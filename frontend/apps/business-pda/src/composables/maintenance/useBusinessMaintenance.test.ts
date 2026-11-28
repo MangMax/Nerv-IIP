@@ -130,8 +130,21 @@ describe('useBusinessMaintenance', () => {
     )
   })
 
-  it('enables list queries once the principal carries an org/env scope', () => {
-    seedPrincipal()
+  it('opens inspection reads without issuing an unauthorized work order query', () => {
+    seedPrincipal({ permissionCodes: ['business.maintenance.plans.read'] })
+    useBusinessMaintenance()
+    expect(
+      coladaState.queryOptionsById.get('listBusinessConsoleMaintenanceWorkOrders')?.enabled,
+    ).toBe(false)
+    expect(
+      coladaState.queryOptionsById.get('listBusinessConsoleMaintenanceInspections')?.enabled,
+    ).toBe(true)
+  })
+
+  it('enables list queries for a scoped principal with the corresponding read permissions', () => {
+    seedPrincipal({
+      permissionCodes: ['business.maintenance.work-orders.read', 'business.maintenance.plans.read'],
+    })
     const result = useBusinessMaintenance()
 
     expect(

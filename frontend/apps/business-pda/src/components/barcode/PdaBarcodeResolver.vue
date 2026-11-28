@@ -4,6 +4,7 @@ import { NvMobileButton, NvScanBar } from '@nerv-iip/ui-mobile'
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { isNavigationFailure, useRouter } from 'vue-router'
 
+import { barcodeCandidateRoute } from './barcodeRoute'
 import { usePdaBarcodeResolver } from '@/composables/shared/usePdaBarcodeResolver'
 import { usePdaIdentity } from '@/composables/workbench/useWorkbenchHome'
 
@@ -14,6 +15,9 @@ const resolver = usePdaBarcodeResolver({
   organizationId: identity.organizationId,
   environmentId: identity.environmentId,
 })
+const routableCandidates = computed(() =>
+  resolver.candidates.value.filter((candidate) => barcodeCandidateRoute(candidate, identity.can)),
+)
 const navigationStatus = shallowRef<'idle' | 'pending' | 'succeeded' | 'error'>('idle')
 const navigationPending = computed(() => navigationStatus.value === 'pending')
 const scanDisabled = navigationPending
@@ -33,11 +37,13 @@ const statusCopy = computed(() => {
     case 'resolved':
       return '已确认唯一对象，正在直达…'
     case 'ambiguous':
-      return '找到多个候选，请手动选择；系统不会猜测。'
+      return routableCandidates.value.length
+        ? '找到多个候选，请手动选择。'
+        : '当前账号没有可直达的候选。'
     case 'unknown':
       return '无法确认该扫码内容，可查询当前权限范围内的候选。'
     case 'unsupported':
-      return '已识别，但当前 PDA 暂不支持直达该对象。'
+      return '已识别，当前账号无法从此处打开该对象。'
     case 'forbidden':
       return '当前账号无权解析该扫码内容。'
     case 'error':
@@ -47,16 +53,10 @@ const statusCopy = computed(() => {
   }
 })
 
-function candidateLabel(candidate: BusinessConsoleBarcodeResolveCandidate) {
-  const labels: Record<string, string> = {
-    'mes-work-order': '生产工单',
-    'mes-operation': '工序任务',
-    'equipment-device': '设备',
-  }
-  const strongIds = Object.values(candidate.strongIds ?? {})
-    .filter(Boolean)
-    .join(' · ')
-  return `${labels[candidate.objectType ?? ''] ?? candidate.objectType ?? '未知对象'}${strongIds ? `：${strongIds}` : ''}`
+const candidateLabels: Record<string, string> = {
+  'mes-work-order': '生产工单',
+  'mes-operation': '工序任务',
+  'equipment-device': '设备',
 }
 
 async function navigate(route: ReturnType<typeof resolver.selectCandidate>) {
@@ -76,12 +76,12 @@ async function onScan(value: string) {
   if (scanDisabled.value) return
   navigationGeneration += 1
   navigationStatus.value = 'idle'
-  await navigate(await resolver.resolve(value))
+  await navigate(await resolver.resolve(value, identity.can))
 }
 
 async function onCandidate(candidate: BusinessConsoleBarcodeResolveCandidate) {
   if (navigationPending.value) return
-  await navigate(resolver.selectCandidate(candidate))
+  await navigate(resolver.selectCandidate(candidate, identity.can))
 }
 </script>
 
@@ -89,7 +89,7 @@ async function onCandidate(candidate: BusinessConsoleBarcodeResolveCandidate) {
   <div class="space-y-3">
     <fieldset :disabled="scanDisabled" class="m-0 min-w-0 border-0 p-0">
       <NvScanBar
-        placeholder="扫描工单 / 工序 / 设备"
+        placeholder="扫描作业条码"
         :active="props.active && !scanDisabled"
         @scan="onScan"
       />
@@ -119,16 +119,25 @@ async function onCandidate(candidate: BusinessConsoleBarcodeResolveCandidate) {
 
     <div v-if="resolver.status.value === 'ambiguous'" class="space-y-2">
       <NvMobileButton
-        v-for="(candidate, index) in resolver.candidates.value"
+        v-for="(candidate, index) in routableCandidates"
         :key="`${candidate.objectType}-${index}`"
         :data-testid="`barcode-candidate-${index}`"
         variant="outline"
         size="lg"
         block
+        class="h-auto min-h-touch justify-start py-2"
         :disabled="navigationPending"
         @click="onCandidate(candidate)"
       >
-        {{ candidateLabel(candidate) }}
+        <span class="min-w-0 whitespace-normal text-left">
+          <span class="block">{{ candidateLabels[candidate.objectType ?? ''] }}</span>
+          <span
+            v-for="(id, name) in candidate.strongIds"
+            :key="name"
+            class="block [overflow-wrap:anywhere] font-mono text-xs"
+            >{{ id }}</span
+          >
+        </span>
       </NvMobileButton>
     </div>
 

@@ -43,6 +43,7 @@ vi.mock('@/composables/quality/useBusinessQualityInspectionTasks', () => ({
 
 vi.mock('@/composables/workbench/useWorkbenchHome', () => ({
   usePdaIdentity: () => ({
+    can: () => true,
     organizationId: shallowRef('org-001'),
     environmentId: shallowRef('env-dev'),
   }),

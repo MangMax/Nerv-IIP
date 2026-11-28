@@ -18,6 +18,14 @@ const state = vi.hoisted(() => ({
   loadMore: vi.fn(),
 }))
 
+const resolveDeviceCode = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/equipment/useBusinessDeviceDirectory', () => ({
+  useDeviceCodeScan: () => ({
+    message: shallowRef(''),
+    cancel: vi.fn(),
+    resolveDeviceCode,
+  }),
+}))
 vi.mock('@/composables/maintenance', () => ({
   normalizeMaintenanceDeviceReferences: (values: unknown) =>
     Array.isArray(values)
@@ -220,6 +228,25 @@ describe('maintenance self work-order queue page', () => {
     await flushPromises()
 
     expect(state.filters.status).toBe('')
+  })
+
+  it('filters with the authoritative asset ID of a scanned device code', async () => {
+    state.scopeReady = true
+    const { wrapper } = await mountPage()
+    const deviceAssetId = '019f0000-0000-7000-8000-000000000302'
+    resolveDeviceCode.mockResolvedValueOnce({
+      deviceAssetId,
+      code: 'SCAN-302',
+      displayName: '扫码设备',
+    })
+    const input = wrapper.get('input[placeholder="扫描设备码筛选工单"]')
+    await input.setValue('SCAN-302')
+    await input.trigger('keydown.enter')
+    await flushPromises()
+
+    expect(resolveDeviceCode).toHaveBeenCalledWith('SCAN-302')
+    expect(state.filters.deviceAssetIds).toEqual([deviceAssetId])
+    expect(wrapper.text()).toContain('扫码设备')
   })
 
   it('restores only a validated strong device ID and keeps its code out of query references', async () => {

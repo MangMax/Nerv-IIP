@@ -6,7 +6,7 @@ import {
 } from '@nerv-iip/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { useQuery } from '@pinia/colada'
-import { computed, reactive, type Ref } from 'vue'
+import { computed, onScopeDispose, reactive, shallowRef, watch, type Ref } from 'vue'
 
 const PAGE_SIZE = 20
 
@@ -104,6 +104,65 @@ export function useBusinessDeviceDirectory() {
     refreshDeviceAssets: () =>
       scopeReady.value ? directoryQuery.refetch() : Promise.resolve(undefined),
   }
+}
+
+export function useDeviceCodeScan() {
+  const auth = useAuthStore()
+  const canScanDevice = computed(
+    () => auth.principal?.permissionCodes?.includes('business.masterdata.resources.read') === true,
+  )
+  const message = shallowRef('')
+  let currentScan: AbortController | undefined
+  onScopeDispose(cancel)
+  watch(
+    [
+      () => auth.principal?.organizationId,
+      () => auth.principal?.environmentId,
+      () => auth.principal?.principalId,
+      canScanDevice,
+    ],
+    cancel,
+    { flush: 'sync' },
+  )
+
+  function cancel() {
+    currentScan?.abort()
+    currentScan = undefined
+    message.value = ''
+  }
+
+  async function resolveDeviceCode(value: string) {
+    cancel()
+    const scan = new AbortController()
+    currentScan = scan
+    const { organizationId, environmentId } = auth.principal ?? {}
+    if (!organizationId || !environmentId || !canScanDevice.value) return
+    const keyword = value.trim()
+    message.value = '正在查找设备…'
+    try {
+      const response = await listBusinessConsoleMasterDataResources({
+        query: {
+          organizationId,
+          environmentId,
+          resourceType: 'device-asset',
+          includeDisabled: false,
+          keyword,
+          all: true,
+        },
+        signal: scan.signal,
+        throwOnError: true,
+      })
+      if (scan.signal.aborted) return
+      if (!response.data.success) throw new Error('设备查询失败')
+      const device = listDeviceAssets(response.data).find((item) => item.code === keyword)
+      message.value = device ? '' : '未找到该设备编码。'
+      return device
+    } catch {
+      if (!scan.signal.aborted) message.value = '设备查询失败，请重新扫码。'
+    }
+  }
+
+  return { canScanDevice, message, resolveDeviceCode, cancel }
 }
 
 /**

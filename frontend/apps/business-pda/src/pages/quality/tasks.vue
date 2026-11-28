@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import QualityExecuteStep from '@/components/quality/QualityExecuteStep.vue'
+import { usePdaIdentity } from '@/composables/workbench/useWorkbenchHome'
 import QualityResultStep from '@/components/quality/QualityResultStep.vue'
 import QualityTaskListStep from '@/components/quality/QualityTaskListStep.vue'
 import { InspectionTaskClaimBlockedError } from '@/components/quality/inspectionTaskBlockReasons'
@@ -27,6 +28,7 @@ definePage({
 type Task = BusinessConsoleQualityInspectionTaskItem
 
 const router = useRouter()
+const { can } = usePdaIdentity()
 
 // 列表 / 提交 / 原因码目录（单一 composable 实例，执行表单复用其 submit）。
 const {
@@ -196,6 +198,8 @@ function openNcr() {
       <QualityResultStep
         v-if="result"
         :state="result"
+        :can-read-ncr="can('business.quality.ncr.read')"
+        @open-record="router.push(`/quality/record/${encodeURIComponent($event)}`)"
         @next="nextTask"
         @back="goBack"
         @retry="retrySubmit"

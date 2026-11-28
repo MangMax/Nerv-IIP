@@ -10,11 +10,13 @@ vi.mock('@nerv-iip/api-client', async (importOriginal) => ({
   resolveBusinessConsoleBarcode: resolveBarcode,
 }))
 
-vi.mock('@/composables/workbench/useWorkbenchHome', () => ({
+vi.mock('@/composables/workbench/useWorkbenchHome', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/composables/workbench/useWorkbenchHome')>()),
   usePdaIdentity: () => ({
     organizationId: computed(() => 'org-1'),
     environmentId: computed(() => 'env-1'),
-    can: (permission: string) => permission.includes('reporting'),
+    can: (permission: string) =>
+      permission.startsWith('business.mes.') || permission === 'business.barcodes.scans.write',
   }),
 }))
 

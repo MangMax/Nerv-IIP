@@ -6,7 +6,8 @@ import { usePendingWriteLeaveGuard } from '@nerv-iip/app-shell/pending-write'
 import { useWmsPutaway } from '@/composables/wms'
 import { useWmsOperationalCandidates } from '@/composables/wms/useWmsOperationalCandidates'
 import { NvAppShellMobile } from '@nerv-iip/ui-mobile'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 definePage({
   meta: {
@@ -14,6 +15,11 @@ definePage({
     title: '上架',
   },
 })
+
+const route = useRoute()
+const sourceOrderNo = computed(() =>
+  typeof route.query.sourceOrderNo === 'string' ? route.query.sourceOrderNo : '',
+)
 
 const {
   filters,
@@ -39,7 +45,10 @@ const {
   refresh,
   loadMore,
   executeTask,
-} = useWmsPutaway({ status: 'Open' })
+} = useWmsPutaway({ status: 'Open', keyword: sourceOrderNo.value })
+watch(sourceOrderNo, (keyword) => {
+  filters.keyword = keyword
+})
 const actionLeaveLocked = computed(() => actionPending.value || actionUnconfirmed.value)
 usePendingWriteLeaveGuard(actionLeaveLocked)
 
@@ -88,6 +97,7 @@ async function execute(intent: WarehouseTaskExecutionIntent) {
         v-model:location-code="filters.locationCode"
         v-model:lot-no="filters.lotNo"
         v-model:candidate-search-keyword="candidates.searchKeyword.value"
+        :source-order-no="sourceOrderNo"
         title="上架"
         task-type="putaway"
         :tasks="tasks"

@@ -3,7 +3,12 @@ import { computed, defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const permissions = vi.hoisted(() => ({ maintenanceRead: true, masterDataRead: true }))
+const permissions = vi.hoisted(() => ({
+  maintenanceRead: true,
+  maintenanceManage: true,
+  masterDataRead: true,
+  warehouse: false,
+}))
 
 vi.mock('@/composables/workbench/useWorkbenchHome', () => ({
   HOME_PERMISSIONS: {
@@ -28,7 +33,8 @@ vi.mock('@/composables/workbench/useWorkbenchHome', () => ({
     can: (permission: string) =>
       permission.includes('quality') ||
       permission.includes('mes') ||
-      (permissions.maintenanceRead && permission.includes('maintenance')) ||
+      (permissions.maintenanceManage && permission === 'business.maintenance.work-orders.manage') ||
+      (permissions.warehouse && permission.startsWith('business.wms.')) ||
       (permissions.masterDataRead && permission.includes('masterdata')),
   }),
   useMyDispatchTasks: () => {
@@ -40,6 +46,8 @@ import TasksPage from './tasks.vue'
 
 describe('PDA tasks page', () => {
   beforeEach(() => {
+    permissions.maintenanceManage = true
+    permissions.warehouse = false
     permissions.maintenanceRead = true
     permissions.masterDataRead = true
   })
@@ -80,6 +88,32 @@ describe('PDA tasks page', () => {
     await production.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/mes/operation')
+  })
+
+  it('shows separate warehouse destinations and hides assigned maintenance tasks for read-only users', async () => {
+    permissions.maintenanceManage = false
+    permissions.warehouse = true
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        '/tasks',
+        '/mes/operation',
+        '/quality/tasks',
+        '/wms/inbound',
+        '/wms/putaway',
+        '/wms/pick',
+        '/wms/review',
+        '/wms/count',
+      ].map((path) => ({ path, component: TasksPage })),
+    })
+    await router.push('/tasks')
+    const wrapper = mount(TasksPage, { global: { plugins: [router] } })
+
+    expect(wrapper.get('a[href="/wms/inbound"]').text()).toContain('收货入库')
+    expect(wrapper.get('a[href="/wms/putaway"]').text()).toContain('上架')
+    expect(wrapper.get('a[href="/wms/pick"]').text()).toContain('拣货')
+    expect(wrapper.get('a[href="/wms/review"]').text()).toContain('复核出库')
+    expect(wrapper.find('[data-testid="maintenance-self-work-orders"]').exists()).toBe(false)
   })
 
   it('hides the maintenance self queue without the maintenance read permission', async () => {

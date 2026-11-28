@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDeviceCodeScan } from '@/composables/equipment/useBusinessDeviceDirectory'
 import DeviceAssetPicker from '@/components/equipment/DeviceAssetPicker.vue'
 import MaintenanceWorkOrderFilters from './components/MaintenanceWorkOrderFilters.vue'
 import MaintenanceWorkOrderList from './components/MaintenanceWorkOrderList.vue'
@@ -10,13 +11,16 @@ import type {
   BusinessConsoleResourceItem,
 } from '@nerv-iip/api-client'
 import { normalizeMaintenanceWorkOrderStatusFilter } from '@nerv-iip/business-core'
-import { NvAppShellMobile, NvNavBar } from '@nerv-iip/ui-mobile'
-import { computed, shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { NvAppShellMobile, NvNavBar, NvScanBar } from '@nerv-iip/ui-mobile'
+import { computed, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 definePage({ meta: { requiresAuth: true, title: '维修工单' } })
 
 const router = useRouter()
+const route = useRoute()
+const deviceScanner = useDeviceCodeScan()
+const routeDeviceAssetId = computed(() => normalizeCanonicalGuid(route.query.deviceAssetId))
 const {
   scopeKey,
   scopeReady,
@@ -59,8 +63,24 @@ function onDeviceSelected(device: BusinessConsoleResourceItem & { deviceAssetId:
   selectedDeviceLabel.value = device.displayName?.trim() || device.code?.trim() || '已选择设备'
 }
 
+function applyRouteDevice(deviceAssetId: string | undefined) {
+  deviceScanner.cancel()
+  filters.deviceAssetIds = deviceAssetId ? [deviceAssetId] : []
+  selectedDeviceCode.value = ''
+  selectedDeviceLabel.value = ''
+}
+
+watch(routeDeviceAssetId, applyRouteDevice, { immediate: true })
+
+async function onDeviceScan(value: string) {
+  const device = await deviceScanner.resolveDeviceCode(value)
+  if (device) onDeviceSelected(device)
+}
+
 function openDevicePicker() {
-  if (scopeReady.value) devicePickerOpen.value = true
+  if (!scopeReady.value) return
+  deviceScanner.cancel()
+  devicePickerOpen.value = true
 }
 
 function openDetail(item: BusinessConsoleMaintenanceWorkOrderItem) {
@@ -69,6 +89,7 @@ function openDetail(item: BusinessConsoleMaintenanceWorkOrderItem) {
 }
 
 function restoreState(state: { filters: Record<string, unknown> }) {
+  if (routeDeviceAssetId.value) return
   const restored = state.filters
   const restoredDeviceReferences = Array.isArray(restored.deviceAssetIds)
     ? restored.deviceAssetIds
@@ -120,6 +141,16 @@ function restoreState(state: { filters: Record<string, unknown> }) {
         @restore="restoreState"
       >
         <template #filters>
+          <div v-if="scopeReady" class="px-3 pt-3">
+            <NvScanBar placeholder="扫描设备码筛选工单" :active="false" @scan="onDeviceScan" />
+            <p
+              v-if="deviceScanner.message.value"
+              role="status"
+              class="text-sm text-muted-foreground"
+            >
+              {{ deviceScanner.message.value }}
+            </p>
+          </div>
           <MaintenanceWorkOrderFilters
             v-model:status="filters.status"
             v-model:device-asset-ids="filters.deviceAssetIds"

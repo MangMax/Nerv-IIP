@@ -100,8 +100,7 @@ test('home shows an honest permission-gated workbench without fake personal disp
   await page.goto('/')
 
   await expect(page.getByTestId('home-name')).toHaveText('李秀英')
-  // scan bar focus input present
-  await expect(page.locator('input[placeholder^="扫描"]')).toBeVisible()
+  await expect(page.locator('input[placeholder^="扫描"]')).toHaveCount(0)
   await expect(page.getByTestId('home-my-tasks')).toHaveCount(0)
   await expect(page.getByText('我的任务', { exact: true })).toHaveCount(0)
   await expect(page.getByText('暂无派给我的任务')).toHaveCount(0)
@@ -148,6 +147,46 @@ test('clicking an app-wall entry navigates to its work page', async ({ page }) =
   await expect(page).toHaveURL('/wms/inbound')
 })
 
+test('长收货单号在窄屏完整显示，终态单只通过去上架进入源单筛选', async ({ page }) => {
+  const sourceOrderNo = 'INBOUND-' + '0123456789'.repeat(9) + '-TAIL'
+  await page.route('**/api/business-console/v1/wms/inbound-orders?**', (route) =>
+    route.fulfill({
+      json: envelope({
+        items: [
+          {
+            inboundOrderId: '019f0000-0000-7000-8000-000000000302',
+            inboundOrderNo: sourceOrderNo,
+            status: 'Completed',
+            qualityGateStatus: 'passed',
+            isReleasedForPutaway: true,
+          },
+        ],
+        total: 1,
+      }),
+    }),
+  )
+  await seedStoredSession(page)
+  await page.goto('/wms/inbound')
+
+  const order = page.getByText(sourceOrderNo, { exact: true })
+  await expect(order).toBeVisible()
+  expect(await order.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await expectNoHorizontalOverflow(page)
+  await order.click()
+  await expect(page.getByText('完成收货入库', { exact: true })).toHaveCount(0)
+
+  const putawayRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url())
+    return (
+      url.pathname.endsWith('/wms/putaway-tasks') &&
+      url.searchParams.get('keyword') === sourceOrderNo
+    )
+  })
+  await page.getByRole('button', { name: '去上架' }).click()
+  await expect(page).toHaveURL('/wms/putaway?sourceOrderNo=' + sourceOrderNo)
+  await putawayRequest
+})
+
 for (const job of ['出库', '收货'] as const) {
   test(`复核发货应用墙入口按${job}专岗读权限裁剪`, async ({ page }) => {
     const jobPrincipal = {
@@ -181,21 +220,6 @@ for (const job of ['出库', '收货'] as const) {
     await expect(page.getByText('OUT-1', { exact: true })).toBeVisible()
   })
 }
-
-test('home scan: an unknown result stays on the workbench and offers honest next steps', async ({
-  page,
-}) => {
-  await seedStoredSession(page)
-  await page.goto('/')
-
-  const scanInput = page.locator('input[placeholder^="扫描"]')
-  await scanInput.focus()
-  await scanInput.type('SKU-12345')
-  await scanInput.press('Enter')
-
-  await expect(page).toHaveURL('/')
-  await expect(page.getByTestId('barcode-status')).toContainText('无法确认')
-})
 
 test('fixed four-entrance navigation adapts the workbench, tasks, scan and profile at 375x812', async ({
   page,

@@ -9,10 +9,8 @@ vi.mock('vue-router', () => ({
   RouterView: { template: '<div />' },
 }))
 
-const resolveBarcode = vi.hoisted(() => vi.fn())
 vi.mock('@nerv-iip/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@nerv-iip/api-client')>()),
-  resolveBusinessConsoleBarcode: resolveBarcode,
 }))
 
 // 报警角标数据源：mock composable，避免拉起 pinia/colada；用 ref 驱动角标可见性。
@@ -126,10 +124,12 @@ const ALL_PERMISSIONS = [
   'business.quality.inspection-records.read',
   'business.iiot.alarms.read',
   'business.mes.reporting.read',
+  'business.mes.work-orders.read',
   'business.mes.materials.read',
   'business.mes.receipts.read',
   'business.mes.operations.read',
   'business.maintenance.work-orders.read',
+  'business.maintenance.work-orders.manage',
   'business.maintenance.plans.read',
 ]
 
@@ -155,7 +155,6 @@ describe('PDA home', () => {
     refreshInspection.mockClear()
     inspectionHasSuccessfulResponse.value = true
     inspectionHasFailedResponse.value = false
-    resolveBarcode.mockReset()
   })
 
   it('shows the unacknowledged-alarm count badge on the 查看报警 tile, and hides it at zero', async () => {
@@ -170,10 +169,8 @@ describe('PDA home', () => {
     expect(badge.text()).toContain('3')
   })
 
-  it('renders the scan bar and the app wall from the task dictionary', () => {
+  it('renders the app wall from the task dictionary', () => {
     const wrapper = mount(HomePage)
-    // 扫码条：以 placeholder 做稳健断言（不依赖 SFC 组件名推断）
-    expect(wrapper.find('input[placeholder^="扫描"]').exists()).toBe(true)
     // 应用墙渲染字典中的任务标签（WMS / MES / 设备运维 三域）
     expect(wrapper.text()).toContain('收货入库')
     expect(wrapper.text()).toContain('报工')
@@ -428,23 +425,7 @@ describe('PDA home', () => {
     expect(push).toHaveBeenCalledWith(route)
   })
 
-  it('uses the shared resolver to navigate a unique strong-ID result', async () => {
-    resolveBarcode.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          status: 'resolved',
-          candidates: [{ objectType: 'mes-work-order', strongIds: { workOrderId: 'WO-1' } }],
-        },
-      },
-    })
-    const wrapper = mount(HomePage)
-    const input = wrapper.get('input[placeholder^="扫描"]')
-    await input.setValue('WO-2026-0001')
-    await input.trigger('keydown.enter')
-
-    await vi.waitFor(() =>
-      expect(push).toHaveBeenCalledWith({ path: '/mes/report', query: { workOrderId: 'WO-1' } }),
-    )
+  it('keeps the dedicated scan entry out of the home content', () => {
+    expect(mount(HomePage).find('input[placeholder^="扫描"]').exists()).toBe(false)
   })
 })

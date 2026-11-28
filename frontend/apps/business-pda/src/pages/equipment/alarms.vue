@@ -6,6 +6,7 @@ import {
   statusActionGate,
 } from '@nerv-iip/business-core'
 import { describeRequestError } from '@/api/request-timeout'
+import { usePdaIdentity } from '@/composables/workbench/useWorkbenchHome'
 import TaskListShell from '@/components/task-list/TaskListShell.vue'
 import {
   ALARM_SHELVE_DURATIONS_MINUTES,
@@ -45,6 +46,7 @@ definePage({
 type Alarm = BusinessConsoleTelemetryAlarmEventItem
 
 const router = useRouter()
+const { can } = usePdaIdentity()
 
 const {
   filters,
@@ -539,6 +541,7 @@ function showToast(message: string, type: 'success' | 'error') {
         </dl>
 
         <NvMobileButton
+          v-if="can('business.maintenance.work-orders.manage')"
           :data-testid="`repair-${detail.alarmEventId}`"
           variant="primary"
           size="lg"

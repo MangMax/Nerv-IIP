@@ -53,7 +53,7 @@ export function registerSelfLookup() {
     )
     const matchingWorkOrders = Array.from({ length: 25 }, (_, index) => ({
       workOrderId: selfWorkOrderId(index + 1),
-      sourceReferenceId: `MWO-2026-${String(index + 1).padStart(4, '0')}`,
+      workOrderNo: `MWO-2026-${String(index + 1).padStart(4, '0')}`,
       deviceAssetId: index === 24 ? commaDevice.deviceAssetId : commaDevice.code,
       priority: 'high',
       status: 'accepted',
@@ -61,7 +61,7 @@ export function registerSelfLookup() {
       assignedTechnicianUserId: principal.principalId,
       assignedTeamId: 'team-a',
       version: 7,
-      allowedActions: ['start', 'cancel'],
+      allowedActions: [],
       blockReasons: ['manage-permission-required'],
       lifecycle: [
         {
@@ -82,13 +82,13 @@ export function registerSelfLookup() {
       {
         ...matchingWorkOrders[0],
         workOrderId: selfWorkOrderId(26),
-        sourceReferenceId: 'MWO-OPEN-DISTRACTOR',
+        workOrderNo: 'MWO-OPEN-DISTRACTOR',
         status: 'open',
       },
       {
         ...matchingWorkOrders[0],
         workOrderId: selfWorkOrderId(27),
-        sourceReferenceId: 'MWO-OTHER-DEVICE',
+        workOrderNo: 'MWO-OTHER-DEVICE',
         deviceAssetId: 'DEV-LATHE-02',
       },
     ]
@@ -129,7 +129,7 @@ export function registerSelfLookup() {
           if (!keyword) return true
           return [
             item.deviceAssetId,
-            item.sourceReferenceId,
+            item.workOrderNo,
             item.assignedTechnicianUserId,
             item.assignedTeamId,
           ].some((value) => value?.toLowerCase().includes(keyword))
@@ -254,9 +254,9 @@ export function registerSelfLookup() {
     const reboundCode = 'DEV-REBIND'
     const currentDeviceACode = 'DEV-A-CURRENT'
     const listRequests: URL[] = []
-    const listItem = (workOrderId: string, sourceReferenceId: string, deviceAssetId: string) => ({
+    const listItem = (workOrderId: string, workOrderNo: string, deviceAssetId: string) => ({
       workOrderId,
-      sourceReferenceId,
+      workOrderNo,
       deviceAssetId,
       priority: 'high',
       status: 'accepted',
@@ -349,7 +349,7 @@ export function registerSelfLookup() {
     }
     const workOrder = {
       workOrderId,
-      sourceReferenceId: 'MWO-GUID-CODE',
+      workOrderNo: 'MWO-GUID-CODE',
       deviceAssetId: deviceCode,
       priority: 'high',
       status: 'accepted',

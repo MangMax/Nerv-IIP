@@ -70,6 +70,7 @@ const props = withDefaults(
     status?: string
     scopeKey?: string
     keyword?: string
+    sourceOrderNo?: string
     locationCode?: string
     lotNo?: string
     locationOptions?: WarehouseTaskCandidateOption[]
@@ -185,7 +186,7 @@ function restoreTaskListState(state: { filters: Record<string, unknown> }) {
   const optionalValue = (key: string) => String(state.filters[key] ?? '') || undefined
   emit('update:scopeKey', optionalValue('scopeKey'))
   emit('update:status', optionalValue('status'))
-  emit('update:keyword', optionalValue('keyword'))
+  emit('update:keyword', props.sourceOrderNo || optionalValue('keyword'))
   emit('update:locationCode', optionalValue('locationCode'))
   emit('update:lotNo', optionalValue('lotNo'))
   emit('update:candidateSearchKeyword', String(state.filters.candidateSearchKeyword ?? ''))

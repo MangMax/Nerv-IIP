@@ -26,6 +26,7 @@ export const principal = {
     'business.quality.inspection-records.read',
     'business.iiot.alarms.read',
     'business.maintenance.work-orders.read',
+    'business.maintenance.work-orders.manage',
     'business.maintenance.plans.read',
     'business.masterdata.resources.read',
     'business.barcodes.read',

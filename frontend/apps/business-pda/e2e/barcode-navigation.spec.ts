@@ -10,7 +10,6 @@ import {
 } from './fixtures'
 
 test.beforeEach(async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 })
   await page.route('**/api/console/v1/**', routeConsoleApi)
   await page.route('**/api/business-console/v1/**', routeBusinessConsoleApi)
   await seedStoredSession(page)
@@ -30,7 +29,7 @@ async function scan(page: Page, value: string) {
   await input.press('Enter')
 }
 
-test('唯一结果：首页仅凭 MES 双强 ID 直达并由目标页精确回读', async ({ page }) => {
+test('唯一结果：扫码页仅凭 MES 双强 ID 直达并由目标页精确回读', async ({ page }) => {
   let requestBody: unknown
   const businessWriteRequests: string[] = []
   page.on('request', (request) => {
@@ -53,7 +52,7 @@ test('唯一结果：首页仅凭 MES 双强 ID 直达并由目标页精确回�
     ])
   })
 
-  await page.goto('/')
+  await page.goto('/scan')
   await scan(page, 'OP-CODE-1')
 
   await expect(page).toHaveURL('/mes/operation?workOrderId=WO-1&operationTaskId=OP-1')
@@ -72,7 +71,7 @@ test('唯一结果：首页仅凭 MES 双强 ID 直达并由目标页精确回�
 test('歧义结果：停留原页并等待人工选择，不自动猜测', async ({ page }) => {
   await page.route('**/api/business-console/v1/barcode/resolve', (route) =>
     fulfillResolve(route, 'ambiguous', [
-      { objectType: 'mes-work-order', strongIds: { workOrderId: 'WO-1' } },
+      { objectType: 'mes-work-order', strongIds: { workOrderId: 'WO-' + 'A'.repeat(120) } },
       {
         objectType: 'mes-operation',
         strongIds: { workOrderId: 'WO-1', operationTaskId: 'OP-1' },

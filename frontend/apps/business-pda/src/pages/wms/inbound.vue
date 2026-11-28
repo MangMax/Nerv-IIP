@@ -228,14 +228,14 @@ const hasNearExpiry = computed(() =>
 )
 // 上架门禁：单据级派生（后端聚合含免检行）。待检/不合格 → 不出现上架引导。
 const selectedCanPutaway = computed(() => selectedOrder.value?.isReleasedForPutaway === true)
-const selectedCanComplete = computed(
-  () =>
-    statusActionGate({
-      domain: 'wms-inbound',
-      action: 'complete',
-      facts: { status: selectedOrder.value?.status },
-    }).executable,
-)
+function canComplete(status?: string) {
+  return statusActionGate({
+    domain: 'wms-inbound',
+    action: 'complete',
+    facts: { status },
+  }).executable
+}
+const selectedCanComplete = computed(() => canComplete(selectedOrder.value?.status))
 const selectedNeedsQuality = computed(
   () => Boolean(selectedOrder.value?.qualityGateStatus) && !selectedCanPutaway.value,
 )
@@ -268,7 +268,7 @@ function onScan(value: string) {
 }
 
 function selectOrder(order: InboundOrder) {
-  if (!order.inboundOrderId) return
+  if (!order.inboundOrderId || !canComplete(order.status)) return
   selectedOrder.value = order
   // 新操作开始：换一把新幂等键。
   intent.start()
@@ -444,8 +444,8 @@ function goHome() {
   router.push('/').catch(() => {})
 }
 
-function goPutaway() {
-  router.push('/wms/putaway').catch(() => {})
+function goPutaway(sourceOrderNo: string) {
+  router.push({ path: '/wms/putaway', query: { sourceOrderNo } }).catch(() => {})
 }
 </script>
 
@@ -529,28 +529,40 @@ function goPutaway() {
             <div
               v-for="order in orders"
               :key="order.inboundOrderId"
-              data-row
-              role="button"
-              tabindex="0"
-              class="min-h-row flex w-full items-center gap-3 border-b border-border bg-card px-4 py-3 text-left last:border-b-0 active:bg-accent"
-              @click="selectOrder(order)"
-              @keydown.enter="selectOrder(order)"
+              class="border-b border-border bg-card last:border-b-0"
             >
-              <div class="min-w-0 flex-1">
-                <div class="truncate text-base font-medium text-foreground">
-                  {{ order.inboundOrderNo ?? '' }}
+              <div
+                data-row
+                :role="canComplete(order.status) ? 'button' : undefined"
+                :tabindex="canComplete(order.status) ? 0 : undefined"
+                class="min-h-row space-y-1 px-4 py-3"
+                :class="{ 'active:bg-accent': canComplete(order.status) }"
+                @click="selectOrder(order)"
+                @keydown.enter="selectOrder(order)"
+              >
+                <div class="[overflow-wrap:anywhere] text-base font-medium text-foreground">
+                  {{ order.inboundOrderNo }}
                 </div>
-                <div class="truncate text-sm text-muted-foreground">
+                <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   {{ inboundOrderStatusLabel(order.status) }}
+                  <NvMobileTag
+                    v-if="order.qualityGateStatus"
+                    :variant="gateVariant(order.qualityGateStatus)"
+                    size="sm"
+                  >
+                    {{ gateLabel(order.qualityGateStatus) }}
+                  </NvMobileTag>
                 </div>
               </div>
-              <NvMobileTag
-                v-if="order.qualityGateStatus"
-                :variant="gateVariant(order.qualityGateStatus)"
-                size="sm"
+              <NvMobileButton
+                v-if="order.isReleasedForPutaway && order.inboundOrderNo"
+                variant="outline"
+                class="mx-4 mb-3 min-h-touch"
+                data-testid="go-putaway"
+                @click="goPutaway(order.inboundOrderNo)"
               >
-                {{ gateLabel(order.qualityGateStatus) }}
-              </NvMobileTag>
+                去上架
+              </NvMobileButton>
             </div>
           </div>
         </div>
@@ -692,7 +704,6 @@ function goPutaway() {
         </NvNoticeBar>
 
         <p v-if="selectedCanComplete" class="text-base text-foreground">确认完成收货入库？</p>
-        <p v-else class="text-sm text-muted-foreground">该单已结束，仅可查看明细或进入后续上架</p>
 
         <p v-if="submitError" class="text-sm text-destructive">{{ submitError }}</p>
 
@@ -707,16 +718,6 @@ function goPutaway() {
             @click="confirmComplete"
           >
             {{ completePending ? '提交中…' : intentLocked ? '按原内容重试' : '确认完成' }}
-          </NvMobileButton>
-          <NvMobileButton
-            v-if="selectedCanPutaway"
-            block
-            variant="outline"
-            class="min-h-touch"
-            data-testid="go-putaway"
-            @click="goPutaway"
-          >
-            去上架
           </NvMobileButton>
           <NvMobileButton
             block

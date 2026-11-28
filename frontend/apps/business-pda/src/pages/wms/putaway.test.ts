@@ -10,10 +10,12 @@ const actionError = shallowRef<unknown>()
 const actionPending = shallowRef(false)
 const actionUnconfirmed = shallowRef(false)
 const candidateState = vi.hoisted(() => ({ refresh: vi.fn(async () => {}) }))
+const query = reactive<{ sourceOrderNo?: string }>({})
 const routeGuardState = vi.hoisted(() => ({
   guard: undefined as (() => boolean) | undefined,
 }))
 vi.mock('vue-router', () => ({
+  useRoute: () => ({ query }),
   onBeforeRouteLeave: vi.fn((guard: () => boolean) => {
     routeGuardState.guard = guard
   }),
@@ -33,8 +35,8 @@ const task = {
 }
 
 vi.mock('@/composables/wms', () => ({
-  useWmsPutaway: () => ({
-    filters,
+  useWmsPutaway: (initial: { keyword: string }) => ({
+    filters: Object.assign(filters, { keyword: initial.keyword || undefined }),
     scopeKey,
     scopeOptions: computed(() => [{ label: '我的任务', value: 'self:emp049' }]),
     tasks: computed(() => [task]),
@@ -74,6 +76,7 @@ import PutawayPage from './putaway.vue'
 describe('WMS 上架作业页', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    query.sourceOrderNo = undefined
     filters.status = 'Open'
     filters.keyword = undefined
     filters.locationCode = undefined
@@ -82,6 +85,12 @@ describe('WMS 上架作业页', () => {
     actionUnconfirmed.value = false
     actionError.value = { message: '上架任务操作失败' }
     routeGuardState.guard = undefined
+  })
+
+  it('uses the inbound source order number as the initial putaway search', () => {
+    query.sourceOrderNo = 'IB-2026-0002'
+    mount(PutawayPage)
+    expect(filters.keyword).toBe('IB-2026-0002')
   })
 
   function dispatchBeforeUnload() {

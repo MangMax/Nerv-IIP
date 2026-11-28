@@ -6,6 +6,11 @@ import { BusinessOperationUnconfirmedError } from '@nerv-iip/api-client'
 
 // ---- vue-router mock（捕获 push）---------------------------------------------
 const push = vi.fn()
+const permissions = vi.hoisted(() => ({ manageWorkOrders: true }))
+vi.mock('@/composables/workbench/useWorkbenchHome', () => ({
+  usePdaIdentity: () => ({ can: () => permissions.manageWorkOrders }),
+}))
+
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push }),
 }))
@@ -87,6 +92,7 @@ vi.mock('@/composables/equipment/useBusinessEquipmentAlarms', () => ({
 import AlarmsPage from './alarms.vue'
 
 beforeEach(() => {
+  permissions.manageWorkOrders = true
   push.mockClear()
   refresh.mockClear()
   acknowledge.mockReset()
@@ -318,6 +324,15 @@ describe('PDA equipment alarms page', () => {
     expect(refresh).toHaveBeenCalled()
     expect(acknowledge).toHaveBeenCalledTimes(1)
     wrapper.unmount()
+  })
+
+  it('hides the repair action without work order management permission', async () => {
+    permissions.manageWorkOrders = false
+    const wrapper = mount(AlarmsPage, { attachTo: document.body })
+    await wrapper
+      .get('[data-testid="detail-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"]')
+      .trigger('click')
+    expect(document.body.querySelector('[data-testid^="repair-"]')).toBeNull()
   })
 
   it('keeps 去报修 in the row detail sheet, carrying deviceAssetId + sourceAlarmId', async () => {
