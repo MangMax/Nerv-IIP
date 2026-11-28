@@ -133,6 +133,9 @@ export function useDeviceDetailPage() {
   const auth = useAuthStore()
   const permissionCodes = computed(() => auth.principal?.permissionCodes ?? [])
   const canControlDevice = computed(() => permissionCodes.value.includes(P.iiotDeviceControlWrite))
+  const canReadDeviceControl = computed(
+    () => permissionCodes.value.includes(P.iiotDeviceControlRead) || canControlDevice.value,
+  )
   const canCreateMaintenanceWorkOrder = computed(() =>
     permissionCodes.value.includes(P.maintenanceWorkOrdersManage),
   )
@@ -151,7 +154,7 @@ export function useDeviceDetailPage() {
     commandsTotal: controlCommandsTotal,
     historyFilters: controlHistoryFilters,
     refreshCommands: refreshControlCommands,
-  } = useBusinessDeviceControlCommands(deviceAssetIdRef)
+  } = useBusinessDeviceControlCommands(deviceAssetIdRef, canReadDeviceControl)
   const { page: controlPage, pageSize: controlPageSize } = usePagedList(controlHistoryFilters)
   const controlCommandsErrorMessage = computed(() => inlineErrorMessage(controlCommandsError.value))
 
@@ -654,6 +657,7 @@ export function useDeviceDetailPage() {
     badgeVariant,
     blockCount,
     canControlDevice,
+    canReadDeviceControl,
     canCreateMaintenanceWorkOrder,
     canManageTelemetryPoints,
     columns,

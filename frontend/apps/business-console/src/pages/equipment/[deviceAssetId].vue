@@ -47,6 +47,7 @@ const {
   badgeVariant,
   blockCount,
   canControlDevice,
+  canReadDeviceControl,
   canCreateMaintenanceWorkOrder,
   canManageTelemetryPoints,
   columns,
@@ -344,6 +345,7 @@ const {
       />
 
       <DeviceControlHistory
+        v-if="canReadDeviceControl"
         v-model:control-sheet-open="controlSheetOpen"
         v-model:control-page="controlPage"
         v-model:control-page-size="controlPageSize"
