@@ -19,6 +19,9 @@ const requestedWorkOrderId = computed(() => {
 const detail = useMaintenanceSelfWorkOrderDetail(requestedWorkOrderId)
 const {
   scopeReady,
+  scopePending,
+  scopeUnavailable,
+  scopeError,
   enabled,
   workOrder,
   device,
@@ -73,12 +76,29 @@ function backToList() {
       </div>
     </template>
 
+    <div v-if="scopePending" class="p-8 text-center text-sm text-muted-foreground">
+      正在核验当前作业范围…
+    </div>
+
+    <RetryableListError
+      v-else-if="scopeError"
+      :error="scopeError"
+      fallback="作业范围核验失败，请刷新后重试。"
+      @retry="refresh"
+    />
+
     <div
-      v-if="!scopeReady"
+      v-else-if="!scopeReady"
       class="m-4 rounded-xl border border-dashed border-border bg-card px-4 py-8 text-center"
     >
       <h2 class="font-semibold text-foreground">工单不可查看</h2>
-      <p class="mt-2 text-sm text-muted-foreground">当前账号暂无法查看，请重新登录或联系管理员。</p>
+      <p class="mt-2 text-sm text-muted-foreground">
+        {{
+          scopeUnavailable
+            ? '当前账号暂无维保作业范围'
+            : '当前账号暂无法查看，请重新登录或联系管理员。'
+        }}
+      </p>
     </div>
 
     <div

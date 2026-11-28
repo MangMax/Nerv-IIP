@@ -10,6 +10,18 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {} }),
 }))
 
+const resolveDeviceCode = vi.fn(async (code: string) => ({
+  deviceAssetId: code === 'DISPLAY-CODE-B' ? 'DEV-2002' : 'DEV-NOT-IN-PLANS',
+}))
+vi.mock('@/composables/equipment/useBusinessDeviceDirectory', () => ({
+  useDeviceCodeScan: () => ({
+    canScanDevice: ref(true),
+    message: ref(''),
+    cancel: vi.fn(),
+    resolveDeviceCode,
+  }),
+}))
+
 // ---- useBusinessMaintenance mock ----------------------------------------------
 const recordInspection = vi.fn(async (_input: Record<string, unknown>) => ({}))
 const recordPending = ref(false)
@@ -176,14 +188,17 @@ describe('PDA equipment inspect page', () => {
     plans.value = original
   })
 
-  it('filters plans client-side from a ScanBar scan (planCode / deviceAssetId)', async () => {
+  it('filters by the resolved asset ID and clears the previous plan', async () => {
     const wrapper = mount(InspectPage)
     expect(wrapper.findAll('[data-testid="plan-option"]')).toHaveLength(2)
 
     const scanInput = wrapper.find('input[placeholder*="扫描"]')
-    await scanInput.setValue('PLAN-B')
+    await wrapper.get('[data-testid="plan-option"]').trigger('click')
+    await scanInput.setValue('DISPLAY-CODE-B')
     await scanInput.trigger('keydown.enter')
 
+    await flushPromises()
+    expect(wrapper.find('[data-testid="result-pass"]').exists()).toBe(false)
     const options = wrapper.findAll('[data-testid="plan-option"]')
     expect(options).toHaveLength(1)
     expect(options[0].text()).toContain('PLAN-B')
@@ -195,7 +210,7 @@ describe('PDA equipment inspect page', () => {
     const wrapper = mount(InspectPage)
 
     const scanInput = wrapper.find('input[placeholder*="扫描"]')
-    await scanInput.setValue('PLAN-ZZZ') // matches nothing on the loaded page
+    await scanInput.setValue('DEVICE-WITHOUT-LOADED-PLAN') // matches nothing on the loaded page
     await scanInput.trigger('keydown.enter')
 
     // No dead-end "未找到匹配的保养计划" message.
@@ -214,7 +229,7 @@ describe('PDA equipment inspect page', () => {
     const wrapper = mount(InspectPage)
 
     const scanInput = wrapper.find('input[placeholder*="扫描"]')
-    await scanInput.setValue('PLAN-ZZZ')
+    await scanInput.setValue('DEVICE-WITHOUT-LOADED-PLAN')
     await scanInput.trigger('keydown.enter')
 
     expect(wrapper.text()).toContain('未找到匹配的保养计划')

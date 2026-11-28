@@ -255,28 +255,13 @@ describe('PDA MES production reporting page', () => {
       operationTaskId: 'OP-1',
       materialIssueRequestId: 'MIR-PDA-001',
     })
-    await scanner.vm.$emit('accepted', {
-      kind: 'device',
-      candidate: {},
-      workOrderId: 'WO-2026-0001',
-      operationTaskId: 'OP-1',
-      scannedObjectId: 'DEVICE-1',
-    })
-    await scanner.vm.$emit('accepted', {
-      kind: 'personnel',
-      candidate: {},
-      workOrderId: 'WO-2026-0001',
-      operationTaskId: 'OP-1',
-      scannedObjectId: 'USER-1',
-    })
+    expect(scanner.props('acceptedKinds')).toEqual(['operation-task', 'material'])
     await flushPromises()
 
     expect(
       document.body.querySelector<HTMLInputElement>('[data-testid="material-lot-MIR-PDA-001"]')!
         .checked,
     ).toBe(true)
-    expect(document.body.querySelector('[data-testid="report-validated-device"]')).not.toBeNull()
-    expect(document.body.querySelector('[data-testid="report-validated-personnel"]')).not.toBeNull()
     wrapper.unmount()
   })
 

@@ -85,6 +85,7 @@ describe('PDA equipment repair page', () => {
     route.query = { deviceAssetId: 'DEV-ROUTE-1' }
     confirmedCreatedWorkOrder.value = {
       workOrderId: '33333333-3333-3333-3333-333333333333',
+      assignedTechnicianUserId: 'principal-1',
     }
     createdDetailHasSuccessfulResponse.value = true
     createdDeviceHasFailedResponse.value = true
@@ -99,6 +100,25 @@ describe('PDA equipment repair page', () => {
     )
     expect(wrapper.get('[data-testid="created-work-order-device-state"]').text()).toContain(
       '设备资料暂不可用',
+    )
+  })
+
+  it('does not confirm personal assignment when the scoped detail belongs to another technician', async () => {
+    route.query = { deviceAssetId: 'DEV-ROUTE-1' }
+    confirmedCreatedWorkOrder.value = {
+      workOrderId: '33333333-3333-3333-3333-333333333333',
+      assignedTechnicianUserId: 'principal-other',
+    }
+    createdDetailHasSuccessfulResponse.value = true
+    const wrapper = mount(RepairPage)
+
+    await selectPriority(wrapper, '高')
+    await wrapper.get('[data-testid="submit"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="view-created-work-order"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="created-work-order-assignment-state"]').text()).toContain(
+      '尚未确认工单指派给当前账号',
     )
   })
 

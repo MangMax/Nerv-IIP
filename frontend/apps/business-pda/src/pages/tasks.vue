@@ -5,23 +5,34 @@ import { computed } from 'vue'
 
 import PdaNavigationCell from '@/components/navigation/PdaNavigationCell.vue'
 import { HOME_PERMISSIONS, usePdaIdentity } from '@/composables/workbench/useWorkbenchHome'
-import { canAccessMaintenanceWorkOrderReadModel } from '@/permissions/maintenanceReadModelAccess'
+import {
+  MAINTENANCE_WORK_ORDERS_MANAGE,
+  canAccessMaintenanceWorkOrderReadModel,
+} from '@/permissions/maintenanceReadModelAccess'
 
 definePage({ meta: { requiresAuth: true, title: '任务' } })
 
 const identity = usePdaIdentity()
 const canSeeMesOperations = computed(() => identity.can(HOME_PERMISSIONS.mesOperations))
 const canSeeQualitySelfTasks = computed(() => identity.can(HOME_PERMISSIONS.quality))
-const canSeeMaintenanceSelfQueue = computed(() =>
-  canAccessMaintenanceWorkOrderReadModel(identity.permissionCodes.value),
+const canSeeMaintenanceSelfQueue = computed(
+  () =>
+    identity.can(MAINTENANCE_WORK_ORDERS_MANAGE) &&
+    canAccessMaintenanceWorkOrderReadModel(identity.permissionCodes.value),
 )
 const warehouseEntrances = computed(() => {
   const entries: Array<{ title: string; note: string; route: string }> = []
   if (identity.can(HOME_PERMISSIONS.wmsReceipts)) {
-    entries.push({ title: '收货与上架', note: '按当前作业范围查看', route: '/wms/inbound' })
+    entries.push(
+      { title: '收货入库', note: '按当前作业范围查看', route: '/wms/inbound' },
+      { title: '上架', note: '按当前作业范围查看', route: '/wms/putaway' },
+    )
   }
   if (identity.can(HOME_PERMISSIONS.wmsShipments)) {
-    entries.push({ title: '拣货与复核', note: '按当前作业范围查看', route: '/wms/pick' })
+    entries.push(
+      { title: '拣货', note: '按当前作业范围查看', route: '/wms/pick' },
+      { title: '复核出库', note: '按当前作业范围查看', route: '/wms/review' },
+    )
   }
   if (identity.can(HOME_PERMISSIONS.wmsCounts)) {
     entries.push({ title: '盘点执行', note: '按当前作业范围查看', route: '/wms/count' })

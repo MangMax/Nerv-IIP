@@ -151,8 +151,6 @@ const telemetryEditing = ref(false)
 const scanGate = useMesScanGate()
 const scanPending = scanGate.pending
 const scanGuarded = scanGate.guarded
-const validatedDeviceAssetId = ref('')
-const validatedPersonnelId = ref('')
 
 // --- 流程上下文（productionReportFlow 驱动当前步/进度）---
 const ctx = reactive<ReportCtx>({
@@ -296,8 +294,6 @@ watch(
       scrapReasonCode.value = ''
       completesOperation.value = false
       resetMaterialSelections()
-      validatedDeviceAssetId.value = ''
-      validatedPersonnelId.value = ''
       ctx.quantityEntered = false
       ctx.recorded = currentIntent.value?.status === 'success'
     }
@@ -422,13 +418,6 @@ async function onScanAccepted(value: MesScanAccepted) {
   if (value.kind === 'material') {
     setMaterialSelected(value.materialIssueRequestId, true)
     return
-  }
-  if (value.kind === 'device') {
-    validatedDeviceAssetId.value = value.scannedObjectId
-    return
-  }
-  if (value.kind === 'personnel') {
-    validatedPersonnelId.value = value.scannedObjectId
   }
 }
 </script>
@@ -683,26 +672,12 @@ async function onScanAccepted(value: MesScanAccepted) {
           :environment-id="workOrderFilters.environmentId"
           :work-order-id="pair?.workOrderId"
           :operation-task-id="pair?.operationTaskId"
-          placeholder="扫描物料批次 / 工序 / 设备 / 工牌"
+          placeholder="扫描物料批次 / 工序"
           :active="!submitting"
-          :accepted-kinds="['operation-task', 'device', 'personnel', 'material']"
+          :accepted-kinds="['operation-task', 'material']"
           @accepted="onScanAccepted"
           @status-change="scanGate.set('context', $event)"
         />
-        <p
-          v-if="validatedDeviceAssetId"
-          data-testid="report-validated-device"
-          class="text-sm text-muted-foreground"
-        >
-          已核验当前工序设备
-        </p>
-        <p
-          v-if="validatedPersonnelId"
-          data-testid="report-validated-personnel"
-          class="text-sm text-muted-foreground"
-        >
-          已核验当前工序人员
-        </p>
 
         <ProductionReportGoodQuantity
           v-model:good-quantity="goodQuantity"

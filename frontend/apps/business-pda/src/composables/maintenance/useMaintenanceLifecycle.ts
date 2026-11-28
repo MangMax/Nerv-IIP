@@ -86,8 +86,13 @@ export function useMaintenanceLifecycle(
           message.value = '工单状态已更新，请重新选择操作。'
           return
         }
+        const { organizationId, environmentId, scopeKind, scopeId } = detail.queryScope()
+        if (!scopeKind || !scopeId) return
         pending.value = {
-          ...detail.queryScope(),
+          organizationId,
+          environmentId,
+          scopeKind,
+          scopeId,
           action: selected,
           expectedVersion: latest.version,
           idempotencyKey: globalThis.crypto.randomUUID(),

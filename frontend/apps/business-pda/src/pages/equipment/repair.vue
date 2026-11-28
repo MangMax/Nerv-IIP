@@ -119,6 +119,7 @@ const submittedIntent = ref<RepairIntent | null>(null)
 const intentLocked = ref(false)
 const createdWorkOrderId = ref('')
 const {
+  principalId: repairPrincipalId,
   authoritativeWorkOrder: confirmedCreatedWorkOrder,
   authoritativeHasSuccessfulResponse: createdDetailHasSuccessfulResponse,
   authoritativePending: createdDetailPending,
@@ -131,7 +132,8 @@ const canViewCreatedWorkOrder = computed(
     canReadWorkOrderDetail.value &&
     Boolean(createdWorkOrderId.value) &&
     createdDetailHasSuccessfulResponse.value &&
-    confirmedCreatedWorkOrder.value?.workOrderId === createdWorkOrderId.value,
+    confirmedCreatedWorkOrder.value?.workOrderId === createdWorkOrderId.value &&
+    confirmedCreatedWorkOrder.value.assignedTechnicianUserId === repairPrincipalId.value,
 )
 // 成功页复述"这次到底登没登设备占用"：决策时刻已经告知过，但结果页只说"报修已提交"
 // 会让"没记"这件事无声通过——尤其目录读失败时用户是被迫走的 null 路径。

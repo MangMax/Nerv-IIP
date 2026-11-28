@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
+  authorizedScopes: undefined as ShallowRef<{ kind: string; id: string }[] | undefined> | undefined,
   detail: vi.fn(),
   workers: vi.fn(),
   resourceDetail: vi.fn(),
@@ -17,6 +18,7 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@nerv-iip/api-client', () => ({
+  getBusinessConsolePrincipalWorkContextQueryOptions: () => ({ key: [{ _id: 'work-context' }] }),
   listBusinessConsoleMaintenanceWorkOrders: api.list,
   getBusinessConsoleMaintenanceWorkOrder: api.detail,
   listBusinessConsoleWorkers: api.workers,
@@ -44,6 +46,26 @@ vi.mock('@pinia/colada', () => ({
     const options = factory()
     const key = (options.key as Array<{ _id?: string }> | undefined)?.[0]
     const id = key?._id ?? ''
+    if (id === 'work-context') {
+      api.authorizedScopes = shallowRef()
+      return {
+        data: {
+          get value() {
+            return {
+              success: true,
+              data: {
+                authorizedScopes: api.authorizedScopes?.value ?? [
+                  { kind: 'self', id: useAuthStore().principal?.principalId },
+                ],
+              },
+            }
+          },
+        },
+        error: shallowRef(),
+        isLoading: shallowRef(false),
+        refetch: vi.fn(),
+      }
+    }
     api.queryFactories.set(id, factory)
     const rawData = shallowRef()
     const data = {

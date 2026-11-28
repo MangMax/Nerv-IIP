@@ -1,3 +1,4 @@
+import { QUALITY_INSPECTION_READ, useAuthorizedWorkScope } from '../shared/useAuthorizedWorkScope'
 import {
   isForbiddenRequestError,
   listBusinessConsoleQualityInspectionTasksQueryOptions,
@@ -31,7 +32,7 @@ export const HOME_PERMISSIONS = {
   wmsReceipts: 'business.wms.receipts.read',
   wmsShipments: 'business.wms.shipments.read',
   wmsCounts: 'business.wms.counts.read',
-  quality: 'business.quality.inspection-records.read',
+  quality: QUALITY_INSPECTION_READ,
   alarms: 'business.iiot.alarms.read',
   maintenanceWorkOrders: MAINTENANCE_READ_MODEL_PERMISSIONS.workOrders,
   masterDataResources: MAINTENANCE_READ_MODEL_PERMISSIONS.masterDataResources,
@@ -235,24 +236,21 @@ export function useWarehouseSummary() {
 export function usePendingInspectionSummary() {
   const identity = usePdaIdentity()
   const visible = computed(() => identity.can(HOME_PERMISSIONS.quality))
-  const scopeReady = identity.hasScope
-  const enabled = computed(() => scopeReady.value && visible.value)
+  const workScope = useAuthorizedWorkScope(QUALITY_INSPECTION_READ)
+  const { scopeReady, scopeKey, scopeUnavailable } = workScope
+  const enabled = scopeReady
 
-  const tasksQuery = useQuery(() => ({
-    ...listBusinessConsoleQualityInspectionTasksQueryOptions({
+  const tasksQuery = useQuery(() => {
+    const options = listBusinessConsoleQualityInspectionTasksQueryOptions({
       query: {
-        organizationId: identity.organizationId.value,
-        environmentId: identity.environmentId.value,
+        ...workScope.queryScope(),
         status: 'pending',
         skip: 0,
         take: HOME_TAKE,
       },
-    }),
-    enabled: enabled.value,
-  }))
-  const scopeKey = computed(() =>
-    scopeReady.value ? `${identity.organizationId.value}:${identity.environmentId.value}` : '',
-  )
+    })
+    return { ...options, key: [...options.key, identity.principalId.value], enabled: enabled.value }
+  })
   const currentResponse = useScopeBoundListResponse(() => tasksQuery.data.value, scopeKey, enabled)
   const { hasSuccessfulResponse, hasFailedResponse } = useListResponseState(
     currentResponse,
@@ -268,10 +266,11 @@ export function usePendingInspectionSummary() {
       listItems<BusinessConsoleQualityInspectionTaskItem>(currentResponse.value),
     ),
     total: computed(() => listTotal(currentResponse.value)),
-    pending: tasksQuery.isLoading,
-    error: tasksQuery.error,
+    scopeUnavailable,
+    pending: computed(() => workScope.scopePending.value || tasksQuery.isLoading.value),
+    error: computed(() => workScope.scopeError.value ?? tasksQuery.error.value),
     hasSuccessfulResponse,
     hasFailedResponse,
-    refresh: () => (enabled.value ? tasksQuery.refetch() : Promise.resolve()),
+    refresh: () => (enabled.value ? tasksQuery.refetch() : workScope.refreshScope()),
   }
 }

@@ -1,3 +1,5 @@
+const allowMes = (permission: string) => permission.startsWith('business.mes.')
+
 import type {
   BusinessConsoleBarcodeResolveCandidate,
   BusinessConsoleBarcodeResolveEnvelope,
@@ -25,7 +27,7 @@ describe('usePdaBarcodeResolver', () => {
     )
     const resolver = usePdaBarcodeResolver({ ...scope, resolveBarcode })
 
-    const resolving = resolver.resolve(' WO-CODE ')
+    const resolving = resolver.resolve(' WO-CODE ', allowMes)
     expect(resolver.status.value).toBe('pending')
     expect(resolveBarcode).toHaveBeenCalledWith({
       organizationId: 'org-1',
@@ -55,10 +57,10 @@ describe('usePdaBarcodeResolver', () => {
       resolveBarcode: vi.fn().mockResolvedValue(envelope('ambiguous', candidates)),
     })
 
-    await expect(resolver.resolve('AMB')).resolves.toBeNull()
+    await expect(resolver.resolve('AMB', allowMes)).resolves.toBeNull()
     expect(resolver.status.value).toBe('ambiguous')
     expect(resolver.candidates.value).toEqual(candidates)
-    expect(resolver.selectCandidate(candidates[1]!)).toEqual({
+    expect(resolver.selectCandidate(candidates[1]!, allowMes)).toEqual({
       path: '/mes/operation',
       query: { workOrderId: 'WO-1', operationTaskId: 'OP-1' },
     })
@@ -98,7 +100,7 @@ describe('usePdaBarcodeResolver', () => {
       searchCandidates,
     })
 
-    await resolver.resolve('UNKNOWN-9')
+    await resolver.resolve('UNKNOWN-9', allowMes)
     expect(resolver.status.value).toBe('unknown')
     await resolver.searchUnknownCandidates()
     expect(searchCandidates).toHaveBeenCalledWith('UNKNOWN-9')
@@ -113,7 +115,7 @@ describe('usePdaBarcodeResolver', () => {
         ...scope,
         resolveBarcode: vi.fn().mockResolvedValue(envelope(status)),
       })
-      await resolver.resolve('CODE')
+      await resolver.resolve('CODE', allowMes)
       expect(resolver.status.value).toBe(status)
     },
   )
@@ -123,14 +125,14 @@ describe('usePdaBarcodeResolver', () => {
       ...scope,
       resolveBarcode: vi.fn().mockRejectedValue({ response: { status: 403 } }),
     })
-    await forbidden.resolve('NOPE')
+    await forbidden.resolve('NOPE', allowMes)
     expect(forbidden.status.value).toBe('forbidden')
 
     const malformed = usePdaBarcodeResolver({
       ...scope,
       resolveBarcode: vi.fn().mockResolvedValue(envelope('resolved', [])),
     })
-    await malformed.resolve('BROKEN')
+    await malformed.resolve('BROKEN', allowMes)
     expect(malformed.status.value).toBe('unsupported')
   })
 
@@ -145,8 +147,8 @@ describe('usePdaBarcodeResolver', () => {
       .mockResolvedValueOnce(envelope('unknown'))
     const resolver = usePdaBarcodeResolver({ ...scope, resolveBarcode })
 
-    const first = resolver.resolve('FIRST')
-    await resolver.resolve('SECOND')
+    const first = resolver.resolve('FIRST', allowMes)
+    await resolver.resolve('SECOND', allowMes)
     settleFirst(
       envelope('resolved', [{ objectType: 'mes-work-order', strongIds: { workOrderId: 'OLD' } }]),
     )
@@ -169,8 +171,8 @@ describe('usePdaBarcodeResolver', () => {
       .mockResolvedValueOnce(envelope('unknown'))
     const resolver = usePdaBarcodeResolver({ ...scope, resolveBarcode })
 
-    const first = resolver.resolve('FIRST')
-    await resolver.resolve('SECOND')
+    const first = resolver.resolve('FIRST', allowMes)
+    await resolver.resolve('SECOND', allowMes)
     rejectFirst(new Error('旧解析请求失败'))
 
     await expect(first).resolves.toBeNull()
@@ -192,7 +194,7 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    const first = resolver.resolve('FIRST')
+    const first = resolver.resolve('FIRST', allowMes)
     organizationId.value = 'org-2'
     await nextTick()
     rejectFirst(new Error('旧 scope 解析请求失败'))
@@ -216,7 +218,7 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    const first = resolver.resolve('FIRST')
+    const first = resolver.resolve('FIRST', allowMes)
     environmentId.value = 'env-2'
     await nextTick()
     settleFirst(
@@ -242,7 +244,7 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    const first = resolver.resolve('FIRST')
+    const first = resolver.resolve('FIRST', allowMes)
     environmentId.value = 'env-2'
     await nextTick()
     rejectFirst(new Error('旧 environment 解析请求失败'))
@@ -262,11 +264,11 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    await resolver.resolve('FIRST')
+    await resolver.resolve('FIRST', allowMes)
     const firstSearch = resolver.searchUnknownCandidates()
     expect(resolver.searchStatus.value).toBe('pending')
 
-    await resolver.resolve('SECOND')
+    await resolver.resolve('SECOND', allowMes)
     settleSearch({
       success: true,
       data: { results: [{ objectType: 'mes-work-order', title: '过期候选' }] },
@@ -292,9 +294,9 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    await resolver.resolve('FIRST')
+    await resolver.resolve('FIRST', allowMes)
     const firstSearch = resolver.searchUnknownCandidates()
-    await resolver.resolve('SECOND')
+    await resolver.resolve('SECOND', allowMes)
     rejectSearch(new Error('旧候选搜索失败'))
     await firstSearch
 
@@ -319,7 +321,7 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    await resolver.resolve('FIRST')
+    await resolver.resolve('FIRST', allowMes)
     const firstSearch = resolver.searchUnknownCandidates()
     organizationId.value = 'org-2'
     await nextTick()
@@ -347,7 +349,7 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    await resolver.resolve('FIRST')
+    await resolver.resolve('FIRST', allowMes)
     const firstSearch = resolver.searchUnknownCandidates()
     environmentId.value = 'env-2'
     await nextTick()
@@ -378,7 +380,7 @@ describe('usePdaBarcodeResolver', () => {
       ),
     })
 
-    await resolver.resolve('FIRST')
+    await resolver.resolve('FIRST', allowMes)
     const firstSearch = resolver.searchUnknownCandidates()
     environmentId.value = 'env-2'
     await nextTick()
@@ -408,7 +410,7 @@ describe('usePdaBarcodeResolver', () => {
       resolveBarcode,
     })
 
-    const first = resolver.resolve('FIRST')
+    const first = resolver.resolve('FIRST', allowMes)
     organizationId.value = 'org-2'
     await nextTick()
     settleFirst(
@@ -419,7 +421,7 @@ describe('usePdaBarcodeResolver', () => {
     expect(resolver.status.value).toBe('idle')
     expect(resolver.scannedValue.value).toBe('')
 
-    await resolver.resolve('SECOND')
+    await resolver.resolve('SECOND', allowMes)
     expect(resolveBarcode).toHaveBeenLastCalledWith({
       organizationId: 'org-2',
       environmentId: 'env-1',

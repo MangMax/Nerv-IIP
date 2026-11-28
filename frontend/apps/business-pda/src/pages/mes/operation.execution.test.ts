@@ -101,7 +101,7 @@ describe('PDA MES operation execution page', () => {
     await flushPromises()
     const contextScanner = wrapper
       .findAllComponents({ name: 'MesScanPrevalidation' })
-      .find((scanner) => (scanner.props('acceptedKinds') as string[]).includes('device'))!
+      .find((scanner) => scanner.props('placeholder') === '扫描当前工序')!
     await contextScanner.vm.$emit('statusChange', 'resolved')
     await nextTick()
 
@@ -111,37 +111,17 @@ describe('PDA MES operation execution page', () => {
     wrapper.unmount()
   })
 
-  it('keeps concurrent scanners aggregated and records validated device and personnel context', async () => {
+  it('keeps actionable scanners aggregated without offering device or personnel validation', async () => {
     const wrapper = mount(OperationPage, { attachTo: document.body })
     await wrapper.findAll('[data-row]')[0].trigger('click')
     await flushPromises()
     const scanners = wrapper.findAllComponents({ name: 'MesScanPrevalidation' })
-    const contextScanner = scanners.find((scanner) =>
-      (scanner.props('acceptedKinds') as string[]).includes('device'),
+    const contextScanner = scanners.find(
+      (scanner) => scanner.props('placeholder') === '扫描当前工序',
     )!
-    const listScanner = scanners.find(
-      (scanner) => !(scanner.props('acceptedKinds') as string[]).includes('device'),
-    )!
+    const listScanner = scanners.find((scanner) => scanner !== contextScanner)!
 
-    await contextScanner.vm.$emit('accepted', {
-      kind: 'device',
-      candidate: {},
-      workOrderId: 'WO-2026-0001',
-      operationTaskId: 'OP-1',
-      scannedObjectId: 'DEVICE-1',
-    })
-    await contextScanner.vm.$emit('accepted', {
-      kind: 'personnel',
-      candidate: {},
-      workOrderId: 'WO-2026-0001',
-      operationTaskId: 'OP-1',
-      scannedObjectId: 'USER-1',
-    })
-    await flushPromises()
-    expect(document.body.querySelector('[data-testid="operation-validated-device"]')).not.toBeNull()
-    expect(
-      document.body.querySelector('[data-testid="operation-validated-personnel"]'),
-    ).not.toBeNull()
+    expect(contextScanner.props('acceptedKinds')).toEqual(['operation-task'])
 
     await listScanner.vm.$emit('statusChange', 'pending')
     await contextScanner.vm.$emit('statusChange', 'pending')

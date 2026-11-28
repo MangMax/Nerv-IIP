@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { QUALITY_SCOPE_UNAVAILABLE } from '@/composables/shared/useAuthorizedWorkScope'
 import type { Component } from 'vue'
+import { canOpenMesReport } from '@/components/barcode/barcodeRoute'
 import {
   BadgeCheck,
   Bell,
@@ -37,7 +39,6 @@ import {
 } from '@nerv-iip/ui-mobile'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import PdaBarcodeResolver from '@/components/barcode/PdaBarcodeResolver.vue'
 
 definePage({
   meta: {
@@ -117,14 +118,13 @@ const KIND_PERMISSIONS: Record<string, string> = {
   'wms.pick': 'business.wms.shipments.read',
   'wms.review': HOME_PERMISSIONS.wmsShipments,
   'wms.count': 'business.wms.counts.read',
-  'mes.report': 'business.mes.reporting.read',
   'mes.issue': 'business.mes.materials.read',
   'mes.receipt': 'business.mes.receipts.read',
   'mes.operation': 'business.mes.operations.read',
   // 交班要写（建单），接班入口先要读（列表）；两条权限不同，入口必须分别裁剪。
   'mes.handover': 'business.mes.handovers.manage',
   'mes.handover-accept': 'business.mes.handovers.read',
-  'equipment.repair': 'business.maintenance.work-orders.read',
+  'equipment.repair': 'business.maintenance.work-orders.manage',
   'equipment.inspect': 'business.maintenance.plans.read',
   'equipment.alarms': 'business.iiot.alarms.read',
   'quality.tasks': 'business.quality.inspection-records.read',
@@ -150,6 +150,7 @@ const KIND_ICONS: Record<string, Component> = {
 
 const visibleKinds = computed(() =>
   PDA_TASK_KINDS.filter((kind) => {
+    if (kind.id === 'mes.report') return kind.routeReady && canOpenMesReport(identity.can)
     const permission = KIND_PERMISSIONS[kind.id]
     return kind.routeReady && (!permission || identity.can(permission))
   }),
@@ -197,8 +198,6 @@ function openRoute(route: string) {
     </template>
 
     <div class="space-y-5 p-4">
-      <PdaBarcodeResolver />
-
       <!-- 仓储任务（有 WMS 读权限的仓储角色可见） -->
       <section v-if="warehouse.enabled.value" data-testid="home-warehouse">
         <h2 class="mb-2 text-sm font-medium text-muted-foreground">仓储任务</h2>
@@ -252,8 +251,11 @@ function openRoute(route: string) {
           test-id="home-inspection-error"
           @retry="() => inspection.refresh()"
         />
+        <p v-if="inspection.scopeUnavailable.value" class="py-4 text-sm text-muted-foreground">
+          {{ QUALITY_SCOPE_UNAVAILABLE }}
+        </p>
         <NvCellGroup
-          v-if="inspectionPreview.length > 0"
+          v-else-if="inspectionPreview.length > 0"
           class="overflow-hidden rounded-xl border border-border"
         >
           <NvCell

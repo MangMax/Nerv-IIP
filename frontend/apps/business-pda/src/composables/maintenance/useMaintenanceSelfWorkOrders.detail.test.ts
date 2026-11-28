@@ -50,6 +50,30 @@ describe('useMaintenanceSelfWorkOrderDetail', () => {
     })
   })
 
+  it('reads an organization-scoped detail assigned to another technician', async () => {
+    seedPrincipal({ principalId: 'user-demo-maintainer' })
+    const workOrderId = '019f0000-0000-7000-8000-000000000101'
+    const result = useMaintenanceSelfWorkOrderDetail(workOrderId)
+    api.authorizedScopes!.value = [{ kind: 'organization', id: 'org-001' }]
+
+    expect(requestFor('maintenance-detail')).toEqual({
+      path: { workOrderId },
+      query: {
+        organizationId: 'org-001',
+        environmentId: 'env-dev',
+        scopeKind: 'organization',
+        scopeId: 'org-001',
+      },
+    })
+
+    api.data.get('maintenance-detail')!.value = {
+      success: true,
+      data: authoritativeDetail(workOrderId, 'device-1'),
+    }
+    await nextTick()
+    expect(result.authoritativeWorkOrder.value?.assignedTechnicianUserId).toBe('principal-1')
+  })
+
   it('rejects and clears a matching-ID detail when authoritative fields are incomplete', async () => {
     seedPrincipal()
     const result = useMaintenanceSelfWorkOrderDetail(

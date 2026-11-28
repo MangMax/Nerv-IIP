@@ -18,7 +18,11 @@ import {
   useScopeBoundListResponse,
 } from '@nerv-iip/business-core'
 import { useAuthStore } from '@/stores/auth'
-import { canAccessMaintenanceWorkOrderReadModel } from '@/permissions/maintenanceReadModelAccess'
+import {
+  MAINTENANCE_PLANS_READ,
+  MAINTENANCE_READ_MODEL_PERMISSIONS,
+  canAccessMaintenanceWorkOrderReadModel,
+} from '@/permissions/maintenanceReadModelAccess'
 import { useMutation, useQuery } from '@pinia/colada'
 import { computed, reactive } from 'vue'
 import { confirmedMaintenanceCreateWorkOrderId } from './maintenanceCreateReceipt'
@@ -118,19 +122,20 @@ export function useBusinessMaintenance() {
         keyword: workOrderFilters.keyword || undefined,
       },
     }),
-    enabled: scopeReady.value,
+    enabled:
+      scopeReady.value && permissionCodes.value.has(MAINTENANCE_READ_MODEL_PERMISSIONS.workOrders),
   }))
 
   const inspectionsQuery = useQuery(() => ({
     ...listBusinessConsoleMaintenanceInspectionsQueryOptions({
       query: scopedQuery(inspectionFilters),
     }),
-    enabled: scopeReady.value,
+    enabled: scopeReady.value && permissionCodes.value.has(MAINTENANCE_PLANS_READ),
   }))
 
   const plansQuery = useQuery(() => ({
     ...listBusinessConsoleMaintenancePlansQueryOptions({ query: scopedQuery(planFilters) }),
-    enabled: scopeReady.value,
+    enabled: scopeReady.value && permissionCodes.value.has(MAINTENANCE_PLANS_READ),
   }))
   const workOrdersResponse = useScopeBoundListResponse(
     () => workOrdersQuery.data.value,

@@ -9,6 +9,7 @@ import TaskListShell from '@/components/task-list/TaskListShell.vue'
 const state = vi.hoisted(() => ({
   scopeKey: 'org-001:env-dev:self:principal-1',
   scopeReady: false,
+  scopeUnavailable: false,
   hasSuccessfulResponse: false,
   hasFailedResponse: false,
   error: undefined as unknown,
@@ -18,6 +19,14 @@ const state = vi.hoisted(() => ({
   loadMore: vi.fn(),
 }))
 
+const resolveDeviceCode = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/equipment/useBusinessDeviceDirectory', () => ({
+  useDeviceCodeScan: () => ({
+    message: shallowRef(''),
+    cancel: vi.fn(),
+    resolveDeviceCode,
+  }),
+}))
 vi.mock('@/composables/maintenance', () => ({
   normalizeMaintenanceDeviceReferences: (values: unknown) =>
     Array.isArray(values)
@@ -32,6 +41,8 @@ vi.mock('@/composables/maintenance', () => ({
   useMaintenanceSelfWorkOrders: () => ({
     scopeKey: shallowRef(state.scopeKey),
     scopeReady: shallowRef(state.scopeReady),
+    scopeUnavailable: shallowRef(state.scopeUnavailable),
+    selfScopeId: shallowRef('principal-1'),
     hasSuccessfulResponse: shallowRef(state.hasSuccessfulResponse),
     hasFailedResponse: shallowRef(state.hasFailedResponse),
     items: shallowRef(state.items),
@@ -83,6 +94,7 @@ describe('maintenance self work-order queue page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     state.scopeReady = false
+    state.scopeUnavailable = false
     state.scopeKey = 'org-001:env-dev:self:principal-1'
     state.hasSuccessfulResponse = false
     state.hasFailedResponse = false
@@ -103,6 +115,14 @@ describe('maintenance self work-order queue page', () => {
       expect(wrapper.text()).not.toContain(diagnostic)
     }
     expect(wrapper.find('[data-testid="select-device"]').exists()).toBe(false)
+  })
+
+  it('explains when the account has no authorized maintenance scope', async () => {
+    state.scopeUnavailable = true
+    const { wrapper } = await mountPage()
+
+    expect(wrapper.text()).toContain('当前账号暂无维保作业范围')
+    expect(wrapper.find('[data-testid="maintenance-work-order-row"]').exists()).toBe(false)
   })
 
   it('renders the composable retry error and its already-safe empty rows', async () => {
@@ -220,6 +240,25 @@ describe('maintenance self work-order queue page', () => {
     await flushPromises()
 
     expect(state.filters.status).toBe('')
+  })
+
+  it('filters with the authoritative asset ID of a scanned device code', async () => {
+    state.scopeReady = true
+    const { wrapper } = await mountPage()
+    const deviceAssetId = '019f0000-0000-7000-8000-000000000302'
+    resolveDeviceCode.mockResolvedValueOnce({
+      deviceAssetId,
+      code: 'SCAN-302',
+      displayName: '扫码设备',
+    })
+    const input = wrapper.get('input[placeholder="扫描设备码筛选工单"]')
+    await input.setValue('SCAN-302')
+    await input.trigger('keydown.enter')
+    await flushPromises()
+
+    expect(resolveDeviceCode).toHaveBeenCalledWith('SCAN-302')
+    expect(state.filters.deviceAssetIds).toEqual([deviceAssetId])
+    expect(wrapper.text()).toContain('扫码设备')
   })
 
   it('restores only a validated strong device ID and keeps its code out of query references', async () => {

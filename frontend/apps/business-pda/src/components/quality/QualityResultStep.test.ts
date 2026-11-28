@@ -3,7 +3,14 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import QualityResultStep from './QualityResultStep.vue'
 
-function submitted(over: { result?: string; ncrId?: string | null; ncrCode?: string | null } = {}) {
+function submitted(
+  over: {
+    result?: string
+    ncrId?: string | null
+    ncrCode?: string | null
+    canReadNcr?: boolean
+  } = {},
+) {
   const state: QualityResultState = {
     phase: 'submitted',
     authoritative: {
@@ -13,7 +20,7 @@ function submitted(over: { result?: string; ncrId?: string | null; ncrCode?: str
       nonconformanceReportCode: 'ncrCode' in over ? (over.ncrCode ?? null) : 'NCR-2026-0001',
     },
   }
-  return mount(QualityResultStep, { props: { state } })
+  return mount(QualityResultStep, { props: { state, canReadNcr: over.canReadNcr ?? true } })
 }
 
 describe('QualityResultStep', () => {
@@ -25,9 +32,18 @@ describe('QualityResultStep', () => {
     expect(wrapper.emitted('openNcr')).toHaveLength(1) // 点按 → 打开 NCR 详情互链
   })
 
-  it('passed: green result with no NCR interlink', () => {
+  it('keeps the NCR number visible without NCR read permission', async () => {
+    const wrapper = submitted({ canReadNcr: false })
+    expect(wrapper.text()).toContain('NCR-2026-0001')
+    expect(wrapper.find('[data-testid="ncr-link"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="inspection-record-link"]').trigger('click')
+    expect(wrapper.emitted('openRecord')).toEqual([['rec-1']])
+  })
+
+  it('passed: green result with a record link and no NCR interlink', async () => {
     const wrapper = submitted({ result: 'passed', ncrId: null, ncrCode: null })
     expect(wrapper.find('[data-testid="ncr-link"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="next-task"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="inspection-record-link"]').trigger('click')
+    expect(wrapper.emitted('openRecord')).toEqual([['rec-1']])
   })
 })

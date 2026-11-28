@@ -8,6 +8,8 @@ import {
   useWarehouseSummary,
 } from './useWorkbenchHome'
 
+import { listBusinessConsoleQualityInspectionTasksQueryOptions } from '@nerv-iip/api-client'
+
 const coladaState = vi.hoisted(() => ({
   optionsById: new Map<string, { enabled?: boolean }>(),
   refetchById: new Map<string, ReturnType<typeof vi.fn>>(),
@@ -21,6 +23,7 @@ const coladaState = vi.hoisted(() => ({
 const authState = vi.hoisted(() => ({
   principal: undefined as
     | {
+        principalId?: string
         organizationId?: string
         environmentId?: string
         permissionCodes?: string[]
@@ -30,8 +33,8 @@ const authState = vi.hoisted(() => ({
 const reactiveAuthState = reactive(authState)
 
 function queryOptions(id: string) {
-  return vi.fn(() => ({
-    key: [{ _id: id }],
+  return vi.fn((request: unknown) => ({
+    key: [{ _id: id, request }],
     query: vi.fn(),
   }))
 }
@@ -43,6 +46,7 @@ function queryOptions(id: string) {
 vi.mock('@nerv-iip/api-client', async () => ({
   ...(await import('../../../../../packages/api-client/src/transport/request-error-status')),
   listBusinessConsoleMesDispatchTasksQueryOptions: queryOptions('dispatch'),
+  getBusinessConsolePrincipalWorkContextQueryOptions: queryOptions('work-context'),
   listBusinessConsoleQualityInspectionTasksQueryOptions: queryOptions('inspection'),
   listBusinessConsoleWmsCountExecutionsQueryOptions: queryOptions('count'),
   listBusinessConsoleWmsInboundOrdersQueryOptions: queryOptions('inbound'),
@@ -245,7 +249,12 @@ describe('usePendingInspectionSummary', () => {
     coladaState.loadingById.clear()
     coladaState.errorById.clear()
     coladaState.errorRefById.clear()
+    coladaState.dataById.set('work-context', {
+      success: true,
+      data: { authorizedScopes: [{ kind: 'self', id: 'user-quality' }] },
+    })
     authState.principal = {
+      principalId: 'user-quality',
       organizationId: 'org-001',
       environmentId: 'env-dev',
       permissionCodes: [HOME_PERMISSIONS.quality],
@@ -265,6 +274,42 @@ describe('usePendingInspectionSummary', () => {
     expect(inspection.visible.value).toBe(true)
     expect(inspection.scopeReady.value).toBe(false)
     expect(inspection.enabled.value).toBe(false)
+    expect(coladaState.optionsById.get('inspection')?.enabled).toBe(false)
+    expect(coladaState.refetchById.get('inspection')).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      [
+        { kind: 'organization', id: 'org-001' },
+        { kind: 'self', id: 'user-quality' },
+      ],
+      'self',
+      'user-quality',
+    ],
+    [[{ kind: 'organization', id: 'org-001' }], 'organization', 'org-001'],
+  ] as const)(
+    'requests the highest-priority authorized inspection scope',
+    (scopes, scopeKind, scopeId) => {
+      coladaState.dataById.set('work-context', {
+        success: true,
+        data: { authorizedScopes: scopes },
+      })
+      const inspection = usePendingInspectionSummary()
+
+      expect(inspection.enabled.value).toBe(true)
+      expect(listBusinessConsoleQualityInspectionTasksQueryOptions).toHaveBeenCalledWith({
+        query: expect.objectContaining({ scopeKind, scopeId }),
+      })
+    },
+  )
+
+  it('suppresses the inspection summary request when the work context grants no scopes', async () => {
+    coladaState.dataById.set('work-context', { success: true, data: { authorizedScopes: [] } })
+    const inspection = usePendingInspectionSummary()
+    await inspection.refresh()
+
+    expect(inspection.scopeUnavailable.value).toBe(true)
     expect(coladaState.optionsById.get('inspection')?.enabled).toBe(false)
     expect(coladaState.refetchById.get('inspection')).not.toHaveBeenCalled()
   })
@@ -326,6 +371,7 @@ describe('usePendingInspectionSummary', () => {
     expect(coladaState.refetchById.get('inspection')).not.toHaveBeenCalled()
 
     reactiveAuthState.principal = {
+      principalId: 'user-quality',
       organizationId: 'org-002',
       environmentId: 'env-prod',
       permissionCodes: [HOME_PERMISSIONS.quality],

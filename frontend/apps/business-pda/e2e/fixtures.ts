@@ -1,6 +1,6 @@
 import { type Route } from '@playwright/test'
 import { fulfillJson, envelope } from './fixtures/http'
-import { workerProfile } from './fixtures/auth'
+import { principal, workerProfile } from './fixtures/auth'
 import { routeWms } from './fixtures/wms'
 import { routeEquipment } from './fixtures/equipment'
 import { routeMes } from './fixtures/mes'
@@ -51,7 +51,21 @@ function routeShared(
     return fulfillJson(route, envelope({ query: requestUrl.searchParams.get('q'), results: [] }))
   }
 }
-function routeHome(route: Route, pathname: string) {
+function routeHome(route: Route, requestUrl: URL, pathname: string) {
+  const permission = requestUrl.searchParams.get('permissionCode')
+  if (
+    pathname === '/api/business-console/v1/me/work-context' &&
+    (permission === 'business.quality.inspection-records.read' ||
+      permission === 'business.maintenance.work-orders.read')
+  ) {
+    return fulfillJson(
+      route,
+      envelope({
+        authorizedScopes: [{ kind: 'self', id: principal.principalId }],
+        selectedScope: null,
+      }),
+    )
+  }
   if (pathname === '/api/business-console/v1/master-data/workers') {
     return fulfillJson(
       route,
@@ -73,7 +87,7 @@ export async function routeBusinessConsoleApi(route: Route) {
     routeShared(route, requestUrl, pathname, method, isPost) ??
     routeWms(route, requestUrl, pathname, isPost) ??
     routeEquipment(route, requestUrl, pathname, method) ??
-    routeHome(route, pathname) ??
+    routeHome(route, requestUrl, pathname) ??
     routeMes(route, requestUrl, pathname, method) ??
     route.fallback()
   )

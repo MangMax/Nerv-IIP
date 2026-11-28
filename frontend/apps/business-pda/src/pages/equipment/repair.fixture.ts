@@ -73,6 +73,7 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
 
 vi.mock('@/composables/maintenance', () => ({
   useMaintenanceSelfWorkOrderDetail: () => ({
+    principalId: ref('principal-1'),
     authoritativeWorkOrder: confirmedCreatedWorkOrder,
     authoritativeHasSuccessfulResponse: createdDetailHasSuccessfulResponse,
     authoritativePending: createdDetailPending,

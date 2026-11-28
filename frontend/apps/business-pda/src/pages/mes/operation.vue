@@ -246,15 +246,6 @@ const andonContext = computed<AndonOperationContext | null>(() => {
 const andon = reactive(useMesAndonCall(andonContext))
 usePendingWriteLeaveGuard(() => operationResultUnknown.value || andon.unresolved)
 const actionOrScanPending = computed(() => actionPending.value || scanGuarded.value)
-const validatedDeviceAssetId = ref('')
-const validatedPersonnelId = ref('')
-watch(
-  () => `${selected.value?.workOrderId ?? ''}\u0000${selected.value?.operationTaskId ?? ''}`,
-  () => {
-    validatedDeviceAssetId.value = ''
-    validatedPersonnelId.value = ''
-  },
-)
 const statusOptions: DropdownOption[] = [
   { label: '全部状态', value: '' },
   { label: '待开始', value: 'queued' },
@@ -669,13 +660,6 @@ async function onScanAccepted(value: MesScanAccepted) {
     })
     return
   }
-  if (value.kind === 'device') {
-    validatedDeviceAssetId.value = value.scannedObjectId
-    return
-  }
-  if (value.kind === 'personnel') {
-    validatedPersonnelId.value = value.scannedObjectId
-  }
 }
 </script>
 
@@ -742,26 +726,12 @@ async function onScanAccepted(value: MesScanAccepted) {
           :environment-id="filters.environmentId"
           :work-order-id="selected?.workOrderId"
           :operation-task-id="selected?.operationTaskId"
-          placeholder="扫描当前工序 / 设备 / 工牌"
+          placeholder="扫描当前工序"
           :active="selected !== null && !result"
-          :accepted-kinds="['operation-task', 'device', 'personnel']"
+          :accepted-kinds="['operation-task']"
           @accepted="onScanAccepted"
           @status-change="scanGate.set('context', $event)"
         />
-        <p
-          v-if="validatedDeviceAssetId"
-          data-testid="operation-validated-device"
-          class="text-sm text-muted-foreground"
-        >
-          已核验当前工序设备
-        </p>
-        <p
-          v-if="validatedPersonnelId"
-          data-testid="operation-validated-personnel"
-          class="text-sm text-muted-foreground"
-        >
-          已核验当前工序人员
-        </p>
       </template>
     </MesOperationExecutionPanel>
 

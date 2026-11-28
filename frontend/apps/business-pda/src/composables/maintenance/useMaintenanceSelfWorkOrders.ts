@@ -56,12 +56,7 @@ export function useMaintenanceSelfWorkOrders() {
   })
   const identity = computed(() =>
     serializeMaintenanceKey({
-      scope: [
-        scope.organizationId.value,
-        scope.environmentId.value,
-        'self',
-        scope.principalId.value,
-      ],
+      scope: scope.scopeKey.value,
       filters: {
         status: normalizeMaintenanceWorkOrderStatusFilter(filters.status),
         deviceAssetIds: normalizedDeviceAssetIds.value,
@@ -71,20 +66,18 @@ export function useMaintenanceSelfWorkOrders() {
     }),
   )
   const generation = useMaintenanceQueryGeneration(identity, scope.scopeReady)
+  const principalEnabled = computed(
+    () => scope.scopeReady.value && Boolean(scope.selfScopeId.value) && scope.canReadDevice.value,
+  )
   const principalIdentity = computed(() =>
-    scope.scopeReady.value
+    principalEnabled.value
       ? serializeMaintenanceKey({
-          scope: [
-            scope.organizationId.value,
-            scope.environmentId.value,
-            'self',
-            scope.principalId.value,
-          ],
+          scope: scope.scopeKey.value,
           instanceNonce,
         })
       : '',
   )
-  const principalGeneration = useMaintenanceQueryGeneration(principalIdentity, scope.scopeReady)
+  const principalGeneration = useMaintenanceQueryGeneration(principalIdentity, principalEnabled)
   const principalIdentityQuery = useQuery(() => {
     const requestedGeneration = principalGeneration.value
     const requestedIdentity = principalIdentity.value
@@ -100,7 +93,7 @@ export function useMaintenanceSelfWorkOrders() {
           identity: requestedIdentity,
         },
       ],
-      enabled: scope.scopeReady.value,
+      enabled: principalEnabled.value,
       query: async () => {
         const { data } = await listBusinessConsoleWorkers({
           query: {
@@ -114,7 +107,6 @@ export function useMaintenanceSelfWorkOrders() {
           throwOnError: true,
         })
         const displayName = parseExactWorker(data, principalId)
-        if (!displayName) throw new Error('身份资料暂不可用')
         return { generation: requestedGeneration, identity: requestedIdentity, value: displayName }
       },
     }
@@ -123,7 +115,7 @@ export function useMaintenanceSelfWorkOrders() {
     () => principalIdentityQuery.data.value,
     principalIdentity,
     principalGeneration,
-    scope.scopeReady,
+    principalEnabled,
   )
   const principalDisplayName = computed(() =>
     !principalIdentityQuery.isLoading.value && !principalIdentityQuery.error.value
@@ -173,7 +165,7 @@ export function useMaintenanceSelfWorkOrders() {
   const firstPageState = computed<{ page?: WorkOrderPage; error?: Error }>(() => {
     if (response.value === undefined) return {}
     try {
-      return { page: parseWorkOrderPage(response.value, 0, PAGE_SIZE, scope.principalId.value) }
+      return { page: parseWorkOrderPage(response.value, 0, PAGE_SIZE, scope.selfScopeId.value) }
     } catch (error) {
       return {
         error: error instanceof Error ? error : new Error('维修工单读取失败，请重试。'),
@@ -189,7 +181,7 @@ export function useMaintenanceSelfWorkOrders() {
     itemKey: (item) => item.workOrderId ?? '',
     fetchPage: async ({ skip, take }) => {
       const query = listQueryParameters()
-      const principalId = scope.principalId.value
+      const selfScopeId = scope.selfScopeId.value
       const { data } = await listBusinessConsoleMaintenanceWorkOrders({
         query: {
           ...query,
@@ -198,16 +190,17 @@ export function useMaintenanceSelfWorkOrders() {
         },
         throwOnError: true,
       })
-      return parseWorkOrderPage(data, skip, take, principalId)
+      return parseWorkOrderPage(data, skip, take, selfScopeId)
     },
     refreshFirstPage: listQuery.refetch,
   })
   const pending = computed(
     () =>
-      scope.scopeReady.value &&
-      (listQuery.isLoading.value ||
-        pager.refreshing.value ||
-        (!listQuery.error.value && response.value === undefined)),
+      scope.scopePending.value ||
+      (scope.scopeReady.value &&
+        (listQuery.isLoading.value ||
+          pager.refreshing.value ||
+          (!listQuery.error.value && response.value === undefined))),
   )
   const hasSuccessfulResponse = computed(
     () =>
@@ -222,7 +215,9 @@ export function useMaintenanceSelfWorkOrders() {
       !pending.value &&
       Boolean(listQuery.error.value || firstPageState.value.error),
   )
-  const error = computed(() => listQuery.error.value ?? firstPageState.value.error)
+  const error = computed(
+    () => scope.scopeError.value ?? listQuery.error.value ?? firstPageState.value.error,
+  )
   const visibleItems = computed(() =>
     pending.value || hasFailedResponse.value ? [] : pager.items.value,
   )
@@ -234,7 +229,7 @@ export function useMaintenanceSelfWorkOrders() {
     () => !pending.value && !hasFailedResponse.value && pager.hasMore.value,
   )
   const refresh = async () => {
-    if (!scope.scopeReady.value) return
+    if (!scope.scopeReady.value) return scope.refreshScope()
     const requestedIdentity = identity.value
     const requestedGeneration = generation.value
     const requestedPrincipalIdentity = principalIdentity.value
@@ -249,7 +244,7 @@ export function useMaintenanceSelfWorkOrders() {
     ) {
       return
     }
-    await principalIdentityQuery.refetch()
+    if (principalEnabled.value) await principalIdentityQuery.refetch()
   }
 
   return {

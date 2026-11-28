@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDeviceCodeScan } from '@/composables/equipment/useBusinessDeviceDirectory'
 import RetryableListError from '@/components/RetryableListError.vue'
 import InspectionMeasurementRow, {
   type MeasurementFormRow,
@@ -23,8 +24,8 @@ import {
   NvNumberKeyboard,
   NvScanBar,
 } from '@nerv-iip/ui-mobile'
-import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 // 保养计划行（composable 的 plans 为 unknown[]，此处收窄为业务字段）。
 interface PlanRow {
@@ -62,6 +63,8 @@ definePage({
 })
 
 const router = useRouter()
+const route = useRoute()
+const deviceScanner = useDeviceCodeScan()
 
 const maintenance = useBusinessMaintenance()
 const {
@@ -103,17 +106,12 @@ const showInspectionsEmpty = computed(
     inspections.value.length === 0,
 )
 
-// 扫码/手输关键字 → 对**已加载**的 plans 做客户端过滤（facade 无 keyword/device 查询参数）。
-const scanKeyword = ref('')
-const plans = computed<PlanRow[]>(() => {
-  const kw = scanKeyword.value.trim().toLowerCase()
-  if (!kw) return allPlans.value
-  return allPlans.value.filter((p) => {
-    const code = (p.planCode ?? '').toLowerCase()
-    const device = (p.deviceAssetId ?? '').toLowerCase()
-    return code.includes(kw) || device.includes(kw)
-  })
-})
+const deviceAssetId = ref('')
+const plans = computed(() =>
+  deviceAssetId.value
+    ? allPlans.value.filter((plan) => plan.deviceAssetId === deviceAssetId.value)
+    : allPlans.value,
+)
 
 // 已加载条数 / 服务端总数：facade 仅支持 org/env/skip/take，关键字命中第一页之外时
 // 不能把"已加载页内未命中"当作"不存在"——还有更多页可加载（loadMorePlans）。
@@ -203,11 +201,38 @@ const { phase, errorTitle, errorDescription, canRetry, run, retry, verify, reset
 // - **录测量文本 / 数字键盘打开时停止抢焦**——否则 ScanBar 的 blur→RAF 回焦会把焦点从
 //   特性/单位输入抢回，戴手套录入无法用正常 tap+输入完成（#812 核心验收）。编辑结束后恢复。
 const textEditing = ref(false)
-const scanActive = computed(() => phase.value === 'form' && !textEditing.value && !keyboard.show)
+const scanActive = computed(
+  () =>
+    phase.value === 'form' &&
+    !recordPending.value &&
+    !confirmOpen.value &&
+    !textEditing.value &&
+    !keyboard.show,
+)
 
-function onScan(value: string) {
-  // 扫设备码/计划号 → 客户端过滤已加载的保养计划列表。
-  scanKeyword.value = value
+function clearPlan() {
+  form.planId = ''
+  form.result = ''
+  measurementRows.splice(0, measurementRows.length, createMeasurementRow())
+}
+
+function filterPlansByDevice(id: string) {
+  deviceScanner.cancel()
+  clearPlan()
+  deviceAssetId.value = id
+}
+
+watch(
+  () => route.query.deviceAssetId,
+  (id) => filterPlansByDevice(typeof id === 'string' ? id : ''),
+  { immediate: true },
+)
+
+async function onScan(value: string) {
+  clearPlan()
+  deviceAssetId.value = ''
+  const device = await deviceScanner.resolveDeviceCode(value)
+  if (device) deviceAssetId.value = device.deviceAssetId
 }
 
 function selectPlan(planId: string | undefined) {
@@ -382,10 +407,26 @@ function inspectionSubtitle(item: {
       <section class="space-y-3">
         <h2 class="text-sm font-medium text-muted-foreground">新建点检</h2>
 
-        <NvScanBar placeholder="扫描设备码或计划号" :active="scanActive" @scan="onScan" />
+        <NvScanBar
+          v-if="deviceScanner.canScanDevice.value"
+          placeholder="扫描设备码"
+          :active="scanActive"
+          @scan="onScan"
+        />
+        <p v-if="deviceScanner.message.value" role="status" class="text-sm text-muted-foreground">
+          {{ deviceScanner.message.value }}
+        </p>
+        <button
+          v-if="deviceAssetId || deviceScanner.message.value"
+          type="button"
+          class="min-h-touch text-sm text-brand"
+          @click="filterPlansByDevice('')"
+        >
+          查看全部计划
+        </button>
 
         <!-- 步骤 1：选择保养计划 -->
-        <div class="space-y-2">
+        <div v-if="!deviceScanner.message.value" class="space-y-2">
           <p class="text-sm text-foreground">选择保养计划</p>
 
           <RetryableListError

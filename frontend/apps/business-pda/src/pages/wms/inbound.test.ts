@@ -327,10 +327,14 @@ describe('WMS 收货入库', () => {
     await wrapper.findAll('[data-row]')[0].trigger('click')
     await flushPromises()
     expect(document.querySelector('[data-quality-gate-notice]')).toBeTruthy()
-    expect(document.querySelector('[data-testid="go-putaway"]')).toBeNull()
+    expect(
+      wrapper
+        .findAll('[data-row]')[0]
+        .element.parentElement?.querySelector('[data-testid="go-putaway"]'),
+    ).toBeNull()
   })
 
-  it('合格（已放行）单据出现「去上架」引导，点按跳上架页', async () => {
+  it('已放行的终态收货单不打开抽屉，去上架携带来源单号', async () => {
     const wrapper = mount(InboundPage, { attachTo: document.body })
     await wrapper.findAll('[data-row]')[1].trigger('click')
     await flushPromises()
@@ -338,9 +342,13 @@ describe('WMS 收货入库', () => {
     expect(putaway).toBeTruthy()
     expect(document.querySelector('[data-quality-gate-notice]')).toBeNull()
     expect(document.querySelector('[data-testid="confirm-complete"]')).toBeNull()
-    expect(document.body.textContent).toContain('该单已结束，仅可查看明细或进入后续上架')
+    expect(wrapper.findAll('[data-row]')[1].attributes('role')).toBeUndefined()
+    expect(document.body.textContent).not.toContain('完成收货入库')
     putaway.click()
-    expect(push).toHaveBeenCalledWith('/wms/putaway')
+    expect(push).toHaveBeenCalledWith({
+      path: '/wms/putaway',
+      query: { sourceOrderNo: 'IB-2026-0002' },
+    })
   })
 
   it('确认完成 → 以单 id/稳定 idempotencyKey/采集 lines 调用 completeInbound（批号效期落库）', async () => {

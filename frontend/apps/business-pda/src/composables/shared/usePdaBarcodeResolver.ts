@@ -149,10 +149,13 @@ export function usePdaBarcodeResolver(options: BarcodeResolverOptions) {
     }
   }
 
-  async function resolve(value: string): Promise<RouteLocationRaw | null> {
+  async function resolve(
+    value: string,
+    can: (permission: string) => boolean,
+  ): Promise<RouteLocationRaw | null> {
     const candidate = await resolveCandidate(value)
     if (!candidate) return null
-    const route = barcodeCandidateRoute(candidate)
+    const route = barcodeCandidateRoute(candidate, can)
     if (!route) status.value = 'unsupported'
     return route
   }
@@ -162,8 +165,11 @@ export function usePdaBarcodeResolver(options: BarcodeResolverOptions) {
     return candidate
   }
 
-  function selectCandidate(candidate: BusinessConsoleBarcodeResolveCandidate) {
-    const route = barcodeCandidateRoute(chooseCandidate(candidate))
+  function selectCandidate(
+    candidate: BusinessConsoleBarcodeResolveCandidate,
+    can: (permission: string) => boolean,
+  ) {
+    const route = barcodeCandidateRoute(chooseCandidate(candidate), can)
     if (!route) status.value = 'unsupported'
     return route
   }

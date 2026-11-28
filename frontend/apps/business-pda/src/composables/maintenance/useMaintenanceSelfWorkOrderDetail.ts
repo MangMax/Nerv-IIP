@@ -43,12 +43,7 @@ export function useMaintenanceSelfWorkOrderDetail(requestedWorkOrderId: MaybeRef
   const detailIdentity = computed(() =>
     enabled.value
       ? serializeMaintenanceKey({
-          scope: [
-            scope.organizationId.value,
-            scope.environmentId.value,
-            'self',
-            scope.principalId.value,
-          ],
+          scope: scope.scopeKey.value,
           workOrderId: workOrderId.value,
           instanceNonce,
         })
@@ -97,7 +92,7 @@ export function useMaintenanceSelfWorkOrderDetail(requestedWorkOrderId: MaybeRef
     return isAuthoritativeMaintenanceWorkOrderDetail(
       item,
       workOrderId.value,
-      scope.principalId.value,
+      scope.selfScopeId.value,
     )
       ? {
           ...item,
@@ -373,6 +368,7 @@ export function useMaintenanceSelfWorkOrderDetail(requestedWorkOrderId: MaybeRef
   const error = computed(() => detailQuery.error.value ?? deviceQuery.error.value)
 
   const refresh = async () => {
+    if (!scope.scopeReady.value) return scope.refreshScope()
     if (!enabled.value) return
     const requestedIdentity = detailIdentity.value
     const requestedGeneration = detailGeneration.value

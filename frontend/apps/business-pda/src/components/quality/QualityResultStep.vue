@@ -3,8 +3,14 @@ import type { QualityResultState } from '@/composables/quality/useInspectionExec
 import { NvCell, NvMobileButton, NvMobileResult } from '@nerv-iip/ui-mobile'
 import { computed } from 'vue'
 
-const props = defineProps<{ state: QualityResultState }>()
-const emit = defineEmits<{ next: []; back: []; retry: []; openNcr: [] }>()
+const props = defineProps<{ state: QualityResultState; canReadNcr: boolean }>()
+const emit = defineEmits<{
+  next: []
+  back: []
+  retry: []
+  openNcr: []
+  openRecord: [recordId: string]
+}>()
 
 // 后端权威结论口径：passed 合格 / rejected 不合格 / conditional-release 条件放行。
 const passed = computed(
@@ -51,7 +57,7 @@ const resultDescription = computed(() => {
     <template #actions>
       <!-- NCR 互链入口：展示人读单号（NcrCode），点按打开该 NCR 详情。 -->
       <NvCell
-        v-if="state.phase === 'submitted' && ncrDisplay"
+        v-if="canReadNcr && ncrId"
         data-testid="ncr-link"
         class="w-full overflow-hidden rounded-lg border border-border"
         arrow
@@ -63,6 +69,20 @@ const resultDescription = computed(() => {
           <span class="max-w-[9rem] truncate font-medium text-foreground">{{ ncrDisplay }}</span>
         </template>
       </NvCell>
+      <p v-else-if="ncrDisplay" class="w-full [overflow-wrap:anywhere] text-sm">
+        不合格报告单号：{{ ncrDisplay }}
+      </p>
+
+      <NvMobileButton
+        v-if="state.phase === 'submitted' && state.authoritative.inspectionRecordId"
+        variant="outline"
+        size="lg"
+        block
+        data-testid="inspection-record-link"
+        @click="emit('openRecord', state.authoritative.inspectionRecordId)"
+      >
+        查看检验记录
+      </NvMobileButton>
 
       <NvMobileButton
         v-if="state.phase === 'submitted'"

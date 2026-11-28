@@ -16,6 +16,7 @@ vi.mock('@nerv-iip/api-client', async (importOriginal) => ({
 
 vi.mock('@/composables/workbench/useWorkbenchHome', () => ({
   usePdaIdentity: () => ({
+    can: (permission: string) => permission.startsWith('business.mes.'),
     organizationId: computed(() => 'org-1'),
     environmentId: computed(() => 'env-1'),
   }),
@@ -169,7 +170,7 @@ describe('PdaBarcodeResolver', () => {
     )
     await scan(wrapper, 'UNSUPPORTED')
     await flushPromises()
-    expect(wrapper.get('[data-testid="barcode-status"]').text()).toContain('暂不支持直达')
+    expect(wrapper.get('[data-testid="barcode-status"]').text()).toContain('无法从此处打开')
   })
 
   it('does not navigate when a pending resolve completes after unmount', async () => {
