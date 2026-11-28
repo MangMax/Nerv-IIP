@@ -190,16 +190,38 @@ export function usePlanningWorkbenchController() {
     return siteNameByCode.value.get(code) ?? code
   }
 
-  const siteOptions = computed(() =>
-    sites.value
-      .filter((s) => s.code)
-      .map((s) => ({ value: s.code as string, label: `${s.displayName ?? s.code} · ${s.code}` })),
-  )
-  const uomOptions = computed(() =>
-    units.value
-      .filter((u) => u.code)
-      .map((u) => ({ value: u.code as string, label: `${u.displayName ?? u.code} · ${u.code}` })),
-  )
+  const siteOptions = computed(() => {
+    const map = new Map<string, string>()
+    for (const s of sites.value) {
+      if (s.code) map.set(s.code, `${s.displayName ?? s.code} · ${s.code}`)
+    }
+    for (const code of [
+      mpsForm.siteCode,
+      demandForm.siteCode,
+      ...demands.value.map((d) => d.siteCode),
+      ...mpsBuckets.value.map((b) => b.siteCode),
+    ]) {
+      const trimmed = code?.trim()
+      if (trimmed && !map.has(trimmed)) map.set(trimmed, trimmed)
+    }
+    return Array.from(map, ([value, label]) => ({ value, label }))
+  })
+  const uomOptions = computed(() => {
+    const map = new Map<string, string>()
+    for (const u of units.value) {
+      if (u.code) map.set(u.code, `${u.displayName ?? u.code} · ${u.code}`)
+    }
+    for (const code of [
+      mpsForm.uomCode,
+      demandForm.uomCode,
+      ...demands.value.map((d) => d.uomCode),
+      ...mpsBuckets.value.map((b) => b.uomCode),
+    ]) {
+      const trimmed = code?.trim()
+      if (trimmed && !map.has(trimmed)) map.set(trimmed, trimmed)
+    }
+    return Array.from(map, ([value, label]) => ({ value, label }))
+  })
 
   const canSubmitDemand = computed(
     () =>
@@ -588,6 +610,15 @@ export function usePlanningWorkbenchController() {
     mpsForm.bucketDate = new Date().toISOString().slice(0, 10)
     mpsForm.quantity = 0
   }
+  function carryDemandIntoMps(row: BusinessConsoleDemandSourceItem) {
+    newMpsBucket()
+    mpsForm.skuCode = row.skuCode ?? ''
+    mpsForm.uomCode = row.uomCode ?? ''
+    mpsForm.siteCode = row.siteCode ?? ''
+    mpsForm.bucketDate = row.dueDate ?? ''
+    mpsForm.quantity = row.quantity ?? 0
+    mpsOpen.value = true
+  }
   const { submitMrpRun, mrpRunInProgress } = usePlanningMrpRunDialog(
     { runMrp, activeMrpRun },
     mrpOpen,
@@ -630,6 +661,26 @@ export function usePlanningWorkbenchController() {
         reference
           ? `计划建议已承接到 ${downstreamLabel(response.data?.downstreamService, response.data?.downstreamDocumentType)}「${reference}」。`
           : '计划建议已接受。',
+        reference &&
+          (isMesWorkOrderDownstream(
+            response.data?.downstreamService,
+            response.data?.downstreamDocumentType,
+          )
+            ? hasPermission(P.mesWorkOrdersRead)
+            : row.suggestionType === 'planned-purchase' && hasPermission(P.erpProcurementRead))
+          ? {
+              label: '查看承接单据',
+              onClick: () => {
+                void router.push(
+                  downstreamRoute(
+                    response.data?.downstreamService,
+                    response.data?.downstreamDocumentType,
+                    reference,
+                  ),
+                )
+              },
+            }
+          : undefined,
       )
       cancelTarget.value = null
     } catch (error) {
@@ -810,6 +861,7 @@ export function usePlanningWorkbenchController() {
     mrpRunsPending,
     mrpSuggestionSeries,
     navigateToSuggestion,
+    carryDemandIntoMps,
     newMpsBucket,
     openBomContext,
     openPeggingSource,
