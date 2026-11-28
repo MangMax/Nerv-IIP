@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { QUALITY_SCOPE_UNAVAILABLE } from '@/composables/shared/useAuthorizedWorkScope'
 import type { Component } from 'vue'
 import { canOpenMesReport } from '@/components/barcode/barcodeRoute'
 import {
@@ -250,8 +251,11 @@ function openRoute(route: string) {
           test-id="home-inspection-error"
           @retry="() => inspection.refresh()"
         />
+        <p v-if="inspection.scopeUnavailable.value" class="py-4 text-sm text-muted-foreground">
+          {{ QUALITY_SCOPE_UNAVAILABLE }}
+        </p>
         <NvCellGroup
-          v-if="inspectionPreview.length > 0"
+          v-else-if="inspectionPreview.length > 0"
           class="overflow-hidden rounded-xl border border-border"
         >
           <NvCell

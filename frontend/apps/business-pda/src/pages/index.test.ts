@@ -20,6 +20,7 @@ vi.mock('@/composables/equipment/useBusinessEquipmentAlarms', () => ({
 }))
 
 // 工作台各板块数据源：mock 掉网络层，页面只消费 refs。
+const inspectionScopeUnavailable = ref(false)
 const permissions = ref(new Set<string>())
 const worker = ref<
   | {
@@ -102,6 +103,7 @@ vi.mock('@/composables/workbench/useWorkbenchHome', () => {
     usePendingInspectionSummary: () => ({
       visible: computed(() => permissions.value.has(HOME_PERMISSIONS.quality)),
       scopeReady: hasScope,
+      scopeUnavailable: inspectionScopeUnavailable,
       enabled: computed(() => permissions.value.has(HOME_PERMISSIONS.quality) && hasScope.value),
       tasks: inspectionTasks,
       total: computed(() => inspectionTasks.value.length),
@@ -148,6 +150,7 @@ describe('PDA home', () => {
     worker.value = undefined
     warehouseEntries.value = []
     inspectionTasks.value = []
+    inspectionScopeUnavailable.value = false
     organizationId.value = 'org-001'
     environmentId.value = 'env-dev'
     inspectionPending.value = false
@@ -322,6 +325,15 @@ describe('PDA home', () => {
     }
     expect(notes.size).toBe(3)
     for (const note of notes) expect(note).toMatch(/请联系管理员|请下拉刷新/)
+  })
+
+  it('explains when work context grants no inspection scope', () => {
+    inspectionScopeUnavailable.value = true
+    const wrapper = mount(HomePage)
+
+    expect(wrapper.get('[data-testid="home-inspection"]').text()).toContain(
+      '当前账号暂无质检作业范围（请先在主数据关联人员档案或分配数据范围）',
+    )
   })
 
   it('keeps the inspection card without a business empty state when permitted without scope', () => {

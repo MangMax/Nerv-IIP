@@ -73,7 +73,7 @@ function isExplicitAssignment(value: unknown) {
 
 function isWorkOrderListItem(
   value: unknown,
-  principalId: string,
+  selfScopeId: string | undefined,
 ): value is BusinessConsoleMaintenanceWorkOrderItem {
   return Boolean(
     value &&
@@ -87,7 +87,8 @@ function isWorkOrderListItem(
     isNonBlankString((value as BusinessConsoleMaintenanceWorkOrderItem).status) &&
     isStrictRfc3339DateTime((value as BusinessConsoleMaintenanceWorkOrderItem).openedAtUtc) &&
     isValidVersion((value as BusinessConsoleMaintenanceWorkOrderItem).version) &&
-    (value as BusinessConsoleMaintenanceWorkOrderItem).assignedTechnicianUserId === principalId,
+    (selfScopeId === undefined ||
+      (value as BusinessConsoleMaintenanceWorkOrderItem).assignedTechnicianUserId === selfScopeId),
   )
 }
 
@@ -95,7 +96,7 @@ export function parseWorkOrderPage(
   envelope: unknown,
   skip: number,
   take: number,
-  principalId: string,
+  selfScopeId: string | undefined,
 ): WorkOrderPage {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) {
     throw new Error('维修工单读取失败，请重试。')
@@ -108,7 +109,7 @@ export function parseWorkOrderPage(
     typeof data !== 'object' ||
     Array.isArray(data) ||
     !Array.isArray(data.items) ||
-    !data.items.every((item) => isWorkOrderListItem(item, principalId)) ||
+    !data.items.every((item) => isWorkOrderListItem(item, selfScopeId)) ||
     !Number.isSafeInteger(data.total) ||
     (data.total ?? -1) < 0 ||
     !Number.isSafeInteger(data.skip) ||
@@ -133,7 +134,7 @@ export function parseWorkOrderPage(
 export function isAuthoritativeMaintenanceWorkOrderDetail(
   value: BusinessConsoleMaintenanceWorkOrderItem | null | undefined,
   requestedWorkOrderId: string,
-  principalId: string,
+  selfScopeId: string | undefined,
 ): value is AuthoritativeMaintenanceWorkOrderDetail {
   const terminalStatus = Boolean(
     value &&
@@ -166,7 +167,8 @@ export function isAuthoritativeMaintenanceWorkOrderDetail(
     value.blockReasons.every(isNonBlankString) &&
     terminalStatus === terminalBlock &&
     (!terminalStatus || value.allowedActions.length === 0) &&
-    value.assignedTechnicianUserId === principalId &&
+    isExplicitAssignment(value.assignedTechnicianUserId) &&
+    (selfScopeId === undefined || value.assignedTechnicianUserId === selfScopeId) &&
     Object.hasOwn(value, 'assignedTeamId') &&
     isExplicitAssignment(value.assignedTeamId) &&
     Array.isArray(value.lifecycle) &&

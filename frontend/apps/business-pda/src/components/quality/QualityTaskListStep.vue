@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { QUALITY_SCOPE_UNAVAILABLE } from '@/composables/shared/useAuthorizedWorkScope'
 import QualityTaskListView from '@/components/quality/QualityTaskListView.vue'
 import QualityTaskScanFilter from '@/components/quality/QualityTaskScanFilter.vue'
 import TaskListShell from '@/components/task-list/TaskListShell.vue'
@@ -26,7 +27,7 @@ const props = withDefaults(
     pending: boolean
     refreshing?: boolean
     error: unknown
-    scopeReady?: boolean
+    scopeUnavailable?: boolean
     hasSuccessfulResponse?: boolean
     hasFailedResponse?: boolean
     status?: string
@@ -38,7 +39,7 @@ const props = withDefaults(
     loadMoreError?: unknown
   }>(),
   {
-    scopeReady: true,
+    scopeUnavailable: false,
     hasSuccessfulResponse: false,
     hasFailedResponse: false,
     status: 'pending',
@@ -166,7 +167,9 @@ function restoreState(state: { filters: Record<string, unknown> }) {
     :load-more-error="props.loadMoreError"
     error-test-id="tasks-error"
     :filter-state="{ status, keyword, sourceType, sourceService, overdue }"
-    empty-description="当前账号没有符合筛选条件的质检任务。"
+    :empty-description="
+      props.scopeUnavailable ? QUALITY_SCOPE_UNAVAILABLE : '当前账号没有符合筛选条件的质检任务。'
+    "
     @refresh="emit('refresh')"
     @retry="emit('refresh')"
     @load-more="emit('loadMore')"

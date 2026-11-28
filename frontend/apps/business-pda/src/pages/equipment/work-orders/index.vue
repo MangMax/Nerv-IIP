@@ -24,6 +24,8 @@ const routeDeviceAssetId = computed(() => normalizeCanonicalGuid(route.query.dev
 const {
   scopeKey,
   scopeReady,
+  scopeUnavailable,
+  selfScopeId,
   items,
   total,
   loaded,
@@ -130,9 +132,11 @@ function restoreState(state: { filters: Record<string, unknown> }) {
         error-test-id="maintenance-self-work-orders-error"
         :filter-state="filterState"
         :empty-description="
-          scopeReady
-            ? '当前维修人员暂无符合筛选条件的维修工单。'
-            : '当前账号暂无法查看，请重新登录或联系管理员。'
+          scopeUnavailable
+            ? '当前账号暂无维保作业范围'
+            : scopeReady
+              ? '当前范围暂无符合筛选条件的维修工单。'
+              : '当前账号暂无法查看，请重新登录或联系管理员。'
         "
         @refresh="refresh"
         @retry="refresh"
@@ -162,6 +166,7 @@ function restoreState(state: { filters: Record<string, unknown> }) {
 
         <MaintenanceWorkOrderList
           :items="items"
+          :self-scoped="Boolean(selfScopeId)"
           :principal-display-name="principalDisplayName"
           @select="openDetail"
         />

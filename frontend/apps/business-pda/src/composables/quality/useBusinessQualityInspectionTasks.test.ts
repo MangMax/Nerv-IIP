@@ -15,7 +15,7 @@ const coladaState = vi.hoisted(() => ({
   getTask: vi.fn(),
   getRecord: vi.fn(),
   listPlain: vi.fn(),
-  listOptions: vi.fn(() => ({
+  listOptions: vi.fn((_request: unknown) => ({
     key: [{ _id: 'listBusinessConsoleQualityInspectionTasks' }],
     query: vi.fn(),
   })),
@@ -38,6 +38,7 @@ vi.mock('@nerv-iip/api-client', () => ({
     }
   },
   confirmBusinessConsoleOperation: vi.fn(async (value) => value),
+  getBusinessConsolePrincipalWorkContextQueryOptions: () => ({ key: [{ _id: 'work-context' }] }),
   getBusinessConsoleQualityInspectionTask: coladaState.getTask,
   getBusinessConsoleQualityInspectionRecord: coladaState.getRecord,
   listBusinessConsoleQualityInspectionTasks: coladaState.listPlain,
@@ -99,6 +100,7 @@ function seedPrincipal(overrides: Record<string, unknown> = {}) {
       loginName: 'admin',
       organizationId: 'org-001',
       environmentId: 'env-dev',
+      permissionCodes: ['business.quality.inspection-records.read'],
       ...overrides,
     } as never
   })
@@ -159,6 +161,13 @@ describe('useBusinessQualityInspectionTasks', () => {
     coladaState.queryOptionsById.clear()
     coladaState.queryFactoryById.clear()
     coladaState.dataById.clear()
+    coladaState.dataById.set(
+      'work-context',
+      shallowRef({
+        success: true,
+        data: { authorizedScopes: [{ kind: 'self', id: 'user-admin' }] },
+      }),
+    )
     coladaState.refetchById.clear()
     coladaState.claim.mockResolvedValue({
       success: true,
@@ -221,6 +230,56 @@ describe('useBusinessQualityInspectionTasks', () => {
     expect(coladaState.queryOptionsById.get('listBusinessConsoleQualityReasonCodes')?.enabled).toBe(
       false,
     )
+  })
+
+  it('uses the authorized organization scope for both pages', async () => {
+    seedPrincipal({ principalId: 'user-demo-qa-manager' })
+    coladaState.dataById.get('work-context')!.value = {
+      success: true,
+      data: { authorizedScopes: [{ kind: 'organization', id: 'org-001' }] },
+    }
+    coladaState.dataById.set(
+      'listBusinessConsoleQualityInspectionTasks',
+      shallowRef({
+        success: true,
+        data: { items: [{ inspectionTaskId: 'TASK-1' }], total: 2 },
+      }),
+    )
+    coladaState.listPlain.mockResolvedValue({
+      data: { success: true, data: { items: [{ inspectionTaskId: 'TASK-2' }], total: 2 } },
+    })
+    const inspection = useBusinessQualityInspectionTasks()
+    await inspection.loadMore()
+
+    const query = expect.objectContaining({ scopeKind: 'organization', scopeId: 'org-001' })
+    expect(coladaState.listOptions).toHaveBeenCalledWith({ query })
+    expect(coladaState.listPlain).toHaveBeenCalledWith({ query })
+    expect(inspection.tasks.value.map((task) => task.inspectionTaskId)).toEqual([
+      'TASK-1',
+      'TASK-2',
+    ])
+  })
+
+  it('blocks list requests and actions when work context grants no scopes', async () => {
+    seedPrincipal({ principalId: 'emp034' })
+    coladaState.dataById.get('work-context')!.value = {
+      success: true,
+      data: { authorizedScopes: [] },
+    }
+    const inspection = useBusinessQualityInspectionTasks()
+    await inspection.refresh()
+    await inspection.loadMore()
+
+    expect(inspection.scopeUnavailable.value).toBe(true)
+    expect(
+      coladaState.queryOptionsById.get('listBusinessConsoleQualityInspectionTasks')?.enabled,
+    ).toBe(false)
+    expect(
+      coladaState.refetchById.get('listBusinessConsoleQualityInspectionTasks'),
+    ).not.toHaveBeenCalled()
+    expect(coladaState.listPlain).not.toHaveBeenCalled()
+    await expect(inspection.submitInspection('TASK-1', LINES)).rejects.toThrow()
+    expect(coladaState.submit).not.toHaveBeenCalled()
   })
 
   it('enables the queries once the principal carries an org/env scope', () => {
@@ -409,33 +468,48 @@ describe('useBusinessQualityInspectionTasks', () => {
     })
   })
 
-  it('round-trips claim through the exact in-progress readback before allowing submit', async () => {
-    seedPrincipal()
-    coladaState.getTask
-      .mockReset()
-      .mockResolvedValueOnce(taskReadback())
-      .mockResolvedValueOnce(taskReadback())
-      .mockResolvedValue(taskReadback('TASK-1', 'completed', 'RECORD-1'))
-    const { claimTask, submitInspection } = useBusinessQualityInspectionTasks()
+  it.each([
+    ['self', 'user-admin'],
+    ['organization', 'org-001'],
+  ])(
+    'round-trips claim and submit through the exact task readback in %s scope',
+    async (scopeKind, scopeId) => {
+      seedPrincipal()
+      coladaState.dataById.get('work-context')!.value = {
+        success: true,
+        data: { authorizedScopes: [{ kind: scopeKind, id: scopeId }] },
+      }
+      coladaState.getTask
+        .mockReset()
+        .mockResolvedValueOnce(taskReadback())
+        .mockResolvedValueOnce(taskReadback())
+        .mockResolvedValue(taskReadback('TASK-1', 'completed', 'RECORD-1'))
+      const { claimTask, submitInspection } = useBusinessQualityInspectionTasks()
 
-    const claimed = await claimTask({
-      inspectionTaskId: 'TASK-1',
-      status: 'pending',
-      version: 2,
-      allowedActions: ['claim'],
-    })
-    await submitInspection('TASK-1', LINES)
+      const claimed = await claimTask({
+        inspectionTaskId: 'TASK-1',
+        status: 'pending',
+        version: 2,
+        allowedActions: ['claim'],
+      })
+      await submitInspection('TASK-1', LINES)
 
-    expect(claimed).toMatchObject({
-      inspectionTaskId: 'TASK-1',
-      status: 'in-progress',
-      assignedInspectorUserId: 'user-admin',
-      version: 3,
-      allowedActions: ['submit-inspection'],
-    })
-    expect(coladaState.getTask).toHaveBeenCalledTimes(3)
-    expect(coladaState.submit).toHaveBeenCalledTimes(1)
-  })
+      expect(claimed).toMatchObject({
+        inspectionTaskId: 'TASK-1',
+        status: 'in-progress',
+        assignedInspectorUserId: 'user-admin',
+        version: 3,
+        allowedActions: ['submit-inspection'],
+      })
+      const scopeQuery = expect.objectContaining({ scopeKind, scopeId })
+      expect(coladaState.claim).toHaveBeenCalledWith(expect.objectContaining({ query: scopeQuery }))
+      expect(coladaState.getTask).toHaveBeenCalledTimes(3)
+      for (const [request] of coladaState.getTask.mock.calls) {
+        expect(request.query).toEqual(scopeQuery)
+      }
+      expect(coladaState.submit).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it.each([
     ['task-already-claimed', '任务已由其他检验员领取。'],

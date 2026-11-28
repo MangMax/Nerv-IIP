@@ -12,6 +12,7 @@ vi.mock('vue-router', () => ({
 const claimTask = vi.fn()
 const submitInspection = vi.fn()
 const refresh = vi.fn(async () => {})
+const scopeUnavailable = ref(false)
 const tasks = ref<BusinessConsoleQualityInspectionTaskItem[]>([])
 
 vi.mock('@/composables/quality/useBusinessQualityInspectionTasks', () => ({
@@ -30,7 +31,7 @@ vi.mock('@/composables/quality/useBusinessQualityInspectionTasks', () => ({
     claimTask,
     hasSuccessfulResponse: shallowRef(true),
     hasFailedResponse: shallowRef(false),
-    scopeReady: shallowRef(true),
+    scopeUnavailable,
   }),
   useInspectionPlanCharacteristics: () => ({
     characteristics: shallowRef([]),
@@ -78,7 +79,18 @@ async function triggerClaimFailure(failure: unknown) {
 describe('PDA quality tasks page claim recovery', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    scopeUnavailable.value = false
     tasks.value = [claimableTask()]
+  })
+
+  it('explains when work context grants no inspection scope', () => {
+    scopeUnavailable.value = true
+    tasks.value = []
+    const wrapper = mount(TasksPage)
+
+    expect(wrapper.text()).toContain(
+      '当前账号暂无质检作业范围（请先在主数据关联人员档案或分配数据范围）',
+    )
   })
 
   it('continues from the claimed authoritative task into the submit mutation', async () => {

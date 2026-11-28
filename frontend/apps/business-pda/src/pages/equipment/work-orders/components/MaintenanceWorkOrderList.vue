@@ -7,6 +7,7 @@ import { maintenanceWorkOrderTitle } from '../maintenanceWorkOrderPresentation'
 
 const props = defineProps<{
   items: BusinessConsoleMaintenanceWorkOrderItem[]
+  selfScoped: boolean
   principalDisplayName?: string
 }>()
 const emit = defineEmits<{ select: [workOrder: BusinessConsoleMaintenanceWorkOrderItem] }>()
@@ -15,8 +16,14 @@ function subtitle(item: BusinessConsoleMaintenanceWorkOrderItem) {
   return [
     item.deviceAssetId?.trim() ? '设备已关联' : '设备未标识',
     `优先级 ${maintenancePriorityLabel(item.priority)}`,
-    props.principalDisplayName ? `维修人员 ${props.principalDisplayName}` : '身份资料暂不可用',
-  ].join(' · ')
+    props.selfScoped
+      ? props.principalDisplayName
+        ? `维修人员 ${props.principalDisplayName}`
+        : '本人'
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 function select(item: BusinessConsoleMaintenanceWorkOrderItem) {

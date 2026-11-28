@@ -47,7 +47,7 @@ const {
   claimTask,
   hasSuccessfulResponse,
   hasFailedResponse,
-  scopeReady,
+  scopeUnavailable,
   filters = { status: 'pending', skip: 0, take: 20 },
   loadingMore = shallowRef(false),
   loadMoreError = shallowRef<unknown>(),
@@ -162,7 +162,7 @@ function openNcr() {
       :pending="pending"
       :refreshing="refreshing"
       :error="error"
-      :scope-ready="scopeReady"
+      :scope-unavailable="scopeUnavailable"
       :has-successful-response="hasSuccessfulResponse"
       :has-failed-response="hasFailedResponse"
       v-model:status="filters.status"

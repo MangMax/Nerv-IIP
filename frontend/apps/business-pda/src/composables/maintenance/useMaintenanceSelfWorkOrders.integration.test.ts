@@ -9,6 +9,7 @@ import { useMaintenanceSelfWorkOrderDetail, useMaintenanceSelfWorkOrders } from 
 
 const sdk = vi.hoisted(() => ({
   list: vi.fn(),
+  workContext: vi.fn(),
   detail: vi.fn(),
   workers: vi.fn(),
   resourceDetail: vi.fn(),
@@ -18,6 +19,10 @@ vi.mock('@nerv-iip/api-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@nerv-iip/api-client')>()
   return {
     ...actual,
+    getBusinessConsolePrincipalWorkContextQueryOptions: (request: unknown) => ({
+      key: [{ _id: 'work-context', request }],
+      query: () => sdk.workContext(request),
+    }),
     listBusinessConsoleMaintenanceWorkOrders: sdk.list,
     getBusinessConsoleMaintenanceWorkOrder: sdk.detail,
     listBusinessConsoleWorkers: sdk.workers,
@@ -158,11 +163,68 @@ describe('maintenance real Pinia Colada component-scope identity', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    sdk.workContext.mockImplementation(() => ({
+      success: true,
+      data: { authorizedScopes: [{ kind: 'self', id: useAuthStore().principal?.principalId }] },
+    }))
     sdk.workers.mockImplementation((request) => workerResponse(request.query.userId))
     sdk.detail.mockImplementation((request) => detailResponse(request.path.workOrderId))
     sdk.resourceDetail.mockImplementation((request) =>
       resourceResponse(request.path.resourceType, request.path.code),
     )
+  })
+
+  it.each([
+    ['organization', 'org-001'],
+    [undefined, undefined],
+  ])('loads maintenance work orders only with an authorized scope (%s)', async (kind, id) => {
+    sdk.workContext.mockResolvedValue({
+      success: true,
+      data: { authorizedScopes: kind ? [{ kind, id }] : [] },
+    })
+    sdk.list.mockResolvedValue(listResponse())
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore(pinia).principal = {
+      principalId: 'user-demo-maintainer',
+      principalType: 'User',
+      organizationId: 'org-001',
+      environmentId: 'env-dev',
+      permissionCodes: [
+        'business.maintenance.work-orders.read',
+        'business.masterdata.resources.read',
+      ],
+    } as never
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          const queue = useMaintenanceSelfWorkOrders()
+          return () =>
+            h(
+              'div',
+              {
+                'data-scope-unavailable': queue.scopeUnavailable.value,
+              },
+              queue.items.value[0]?.workOrderId ?? 'no-row',
+            )
+        },
+      }),
+      { global: { plugins: [pinia, PiniaColada] } },
+    )
+
+    await flushPromises()
+    expect(sdk.workers).not.toHaveBeenCalled()
+    if (kind) {
+      expect(sdk.list).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          query: expect.objectContaining({ scopeKind: kind, scopeId: id }),
+        }),
+      )
+      expect(wrapper.text()).toBe(WORK_ORDER_ID)
+    } else {
+      expect(sdk.list).not.toHaveBeenCalled()
+      expect(wrapper.attributes('data-scope-unavailable')).toBe('true')
+    }
   })
 
   it('never projects a successful component instance cache into a rebuilt instance that gets 403', async () => {

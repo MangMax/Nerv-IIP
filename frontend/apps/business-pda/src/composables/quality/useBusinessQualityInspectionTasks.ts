@@ -1,3 +1,4 @@
+import { QUALITY_INSPECTION_READ, useAuthorizedWorkScope } from '../shared/useAuthorizedWorkScope'
 import {
   createBusinessConsoleQualityInspectionRecordFromTaskMutationOptions,
   claimBusinessConsoleQualityInspectionTaskMutationOptions,
@@ -122,16 +123,14 @@ function safeClaimBlockReason(error: unknown): InspectionTaskBlockReason | undef
  */
 export function useBusinessQualityInspectionTasks() {
   const auth = useAuthStore()
-  const organizationId = computed(() => auth.principal?.organizationId ?? '')
-  const environmentId = computed(() => auth.principal?.environmentId ?? '')
-  const inspectorUserId = computed(() => auth.principal?.principalId ?? '')
-  const scopeReady = computed(() =>
-    Boolean(organizationId.value && environmentId.value && inspectorUserId.value),
-  )
-  const scopeKey = computed(
-    () =>
-      `${organizationId.value.trim()}:${environmentId.value.trim()}:${inspectorUserId.value.trim()}`,
-  )
+  const workScope = useAuthorizedWorkScope(QUALITY_INSPECTION_READ)
+  const {
+    organizationId,
+    environmentId,
+    principalId: inspectorUserId,
+    scopeReady,
+    scopeKey,
+  } = workScope
 
   const queryCache = useQueryCache()
   const filters = reactive<InspectionTaskFilters>({
@@ -151,13 +150,10 @@ export function useBusinessQualityInspectionTasks() {
     ]),
   )
 
-  const listQuery = useQuery(() => ({
-    ...listBusinessConsoleQualityInspectionTasksQueryOptions({
+  const listQuery = useQuery(() => {
+    const options = listBusinessConsoleQualityInspectionTasksQueryOptions({
       query: {
-        organizationId: organizationId.value,
-        environmentId: environmentId.value,
-        scopeKind: 'self',
-        scopeId: inspectorUserId.value,
+        ...workScope.queryScope(),
         status: filters.status,
         keyword: normalizedKeyword.value,
         sourceType: filters.sourceType || undefined,
@@ -166,9 +162,9 @@ export function useBusinessQualityInspectionTasks() {
         skip: filters.skip,
         take: filters.take,
       },
-    }),
-    enabled: scopeReady.value,
-  }))
+    })
+    return { ...options, key: [...options.key, inspectorUserId.value], enabled: scopeReady.value }
+  })
   const currentResponse = useScopeBoundListResponse(
     () => listQuery.data.value,
     listIdentity,
@@ -283,8 +279,7 @@ export function useBusinessQualityInspectionTasks() {
     return {
       epoch: paginationEpoch,
       key: listIdentity.value,
-      organizationId: organizationId.value,
-      environmentId: environmentId.value,
+      queryScope: workScope.queryScope(),
       principalId: inspectorUserId.value,
       status: filters.status,
       keyword: normalizedKeyword.value,
@@ -316,10 +311,7 @@ export function useBusinessQualityInspectionTasks() {
   ) {
     const { data } = await listBusinessConsoleQualityInspectionTasks({
       query: {
-        organizationId: execution.organizationId,
-        environmentId: execution.environmentId,
-        scopeKind: 'self',
-        scopeId: execution.principalId,
+        ...execution.queryScope,
         status: execution.status,
         keyword: execution.keyword,
         sourceType: execution.sourceType || undefined,
@@ -362,7 +354,7 @@ export function useBusinessQualityInspectionTasks() {
   }
 
   async function refresh() {
-    if (!scopeReady.value) return
+    if (!scopeReady.value) return workScope.refreshScope()
     paginationEpoch += 1
     filters.skip = 0
     filters.take = DEFAULT_TAKE
@@ -376,15 +368,13 @@ export function useBusinessQualityInspectionTasks() {
     }
   }
 
-  async function readInspectionTask(inspectionTaskId: string) {
+  async function readInspectionTask(
+    inspectionTaskId: string,
+    query: ReturnType<typeof workScope.queryScope>,
+  ) {
     const { data: envelope } = await getBusinessConsoleQualityInspectionTask({
       path: { inspectionTaskId },
-      query: {
-        organizationId: organizationId.value,
-        environmentId: environmentId.value,
-        scopeKind: 'self',
-        scopeId: inspectorUserId.value,
-      },
+      query,
       throwOnError: true,
     })
     const task = envelope?.success === true ? envelope.data?.task : undefined
@@ -424,6 +414,7 @@ export function useBusinessQualityInspectionTasks() {
     if (!scopeReady.value || !inspectorUserId.value) {
       throw new Error('登录态未就绪，请稍后重试')
     }
+    const query = workScope.queryScope()
     const reason = (dispositionReason ?? '').trim()
     const fingerprint = JSON.stringify({
       inspectionTaskId,
@@ -433,8 +424,8 @@ export function useBusinessQualityInspectionTasks() {
     })
     const scope = {
       principalId: auth.principal?.principalId ?? auth.sessionId ?? 'unrestored-session',
-      organizationId: organizationId.value,
-      environmentId: environmentId.value,
+      organizationId: query.organizationId,
+      environmentId: query.environmentId,
       operationType: 'quality.inspection-task.submit',
       payloadFingerprint: fingerprint,
     }
@@ -444,7 +435,7 @@ export function useBusinessQualityInspectionTasks() {
       () => `quality-submit-${makeIdempotencyKey()}`,
     )
     try {
-      const authoritative = await readInspectionTask(inspectionTaskId)
+      const authoritative = await readInspectionTask(inspectionTaskId, query)
       const hasAuthoritativeSubmitAction =
         authoritative?.allowedActions?.includes('submit-inspection') === true
       const canReplayCommittedSubmit =
@@ -472,8 +463,8 @@ export function useBusinessQualityInspectionTasks() {
         await submitMutation.mutateAsync({
           path: { inspectionTaskId },
           query: {
-            organizationId: organizationId.value,
-            environmentId: environmentId.value,
+            organizationId: query.organizationId,
+            environmentId: query.environmentId,
           },
           body: {
             // business-core 的行结构与 api-client `InspectionCharacteristicResult` 同形，直接透传。
@@ -495,7 +486,7 @@ export function useBusinessQualityInspectionTasks() {
           'quality.inspection-task.submit',
         )
       }
-      const completedTask = await readInspectionTask(inspectionTaskId)
+      const completedTask = await readInspectionTask(inspectionTaskId, query)
       if (
         completedTask?.status?.trim().toLowerCase() !== 'completed' ||
         completedTask.inspectionRecordId !== inspectionRecordId
@@ -508,8 +499,8 @@ export function useBusinessQualityInspectionTasks() {
       const { data: recordEnvelope } = await getBusinessConsoleQualityInspectionRecord({
         path: { inspectionRecordId },
         query: {
-          organizationId: organizationId.value,
-          environmentId: environmentId.value,
+          organizationId: query.organizationId,
+          environmentId: query.environmentId,
         },
         throwOnError: true,
       })
@@ -537,6 +528,7 @@ export function useBusinessQualityInspectionTasks() {
     if (!scopeReady.value || !inspectorUserId.value) {
       throw new Error('登录态未就绪，请稍后重试')
     }
+    const query = workScope.queryScope()
     if (task.status === 'in-progress' && task.assignedInspectorUserId === inspectorUserId.value) {
       return task
     }
@@ -568,12 +560,7 @@ export function useBusinessQualityInspectionTasks() {
       envelope = await completePendingBusinessIntent(scope, () =>
         claimMutation.mutateAsync({
           path: { inspectionTaskId },
-          query: {
-            organizationId: organizationId.value,
-            environmentId: environmentId.value,
-            scopeKind: 'self',
-            scopeId: inspectorUserId.value,
-          },
+          query,
           body: {
             idempotencyKey,
             expectedVersion,
@@ -588,7 +575,7 @@ export function useBusinessQualityInspectionTasks() {
     if (envelope.success !== true || !envelope.data) {
       throw new Error(envelope.message?.trim() || '领取检验任务失败，请重试。')
     }
-    const authoritative = await readInspectionTask(inspectionTaskId)
+    const authoritative = await readInspectionTask(inspectionTaskId, query)
     assertLifecycleActionExecutable({
       domain: 'quality-inspection-task',
       action: 'create-record',
@@ -615,8 +602,9 @@ export function useBusinessQualityInspectionTasks() {
     loadMoreError,
     refreshing,
     loadMore,
-    pending: listQuery.isLoading,
-    error: listQuery.error,
+    scopeUnavailable: workScope.scopeUnavailable,
+    pending: computed(() => workScope.scopePending.value || listQuery.isLoading.value),
+    error: computed(() => workScope.scopeError.value ?? listQuery.error.value),
     hasSuccessfulResponse,
     hasFailedResponse,
     refresh,
