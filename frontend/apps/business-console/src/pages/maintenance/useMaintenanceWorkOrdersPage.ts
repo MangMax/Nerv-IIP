@@ -53,7 +53,9 @@ export function useMaintenanceWorkOrdersPage() {
     completeWorkOrderPending,
     filters,
   } = useMaintenanceWorkOrders()
-  const { page, pageSize } = usePagedList(filters)
+  const { page, pageSize } = usePagedList(filters, {
+    resetOn: [() => filters.deviceAssetId, () => filters.workOrderId],
+  })
   const route = useRoute()
   const router = useRouter()
 
@@ -288,7 +290,6 @@ export function useMaintenanceWorkOrdersPage() {
   // 服务端错误走 toast；这里只留点提交后的字段级校验汇总。
   const createErrorMessage = computed(() => createError.value)
   const completeErrorMessage = computed(() => completeError.value)
-  const queryPrefilled = shallowRef(false)
   // 从报警行「创建维修工单」带入时：设备与来源报警是既定事实，只读呈现，不再给输入位。
   const createCarried = shallowRef(false)
   const createCarriedItems = computed(() => [
@@ -435,7 +436,7 @@ export function useMaintenanceWorkOrdersPage() {
 
   function openCreate(prefill: Partial<typeof createForm> = {}) {
     createCarried.value = Boolean(prefill.deviceAssetId || prefill.sourceAlarmId)
-    createForm.deviceAssetId = prefill.deviceAssetId ?? ''
+    createForm.deviceAssetId = prefill.deviceAssetId ?? filters.deviceAssetId ?? ''
     createForm.priority = 'medium'
     createForm.openedByUserId = currentUserId.value
     createForm.sourceAlarmId = prefill.sourceAlarmId ?? ''
@@ -740,14 +741,15 @@ export function useMaintenanceWorkOrdersPage() {
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
   }
   watch(
-    () => route.query,
-    (query) => {
-      if (queryPrefilled.value || !canManageWorkOrders.value) return
+    [() => route.query, canManageWorkOrders],
+    ([query, canManage], [previousQuery]) => {
       const deviceAssetId = typeof query.deviceAssetId === 'string' ? query.deviceAssetId : ''
       const sourceAlarmId = typeof query.sourceAlarmId === 'string' ? query.sourceAlarmId : ''
-      if (!deviceAssetId && !sourceAlarmId) return
-      queryPrefilled.value = true
-      openCreate({ deviceAssetId, sourceAlarmId })
+      const create = query.action === 'create'
+      filters.deviceAssetId = deviceAssetId || undefined
+      filters.workOrderId = typeof query.workOrderId === 'string' ? query.workOrderId : undefined
+      if (create && canManage) openCreate({ deviceAssetId, sourceAlarmId })
+      else if (previousQuery?.action === 'create') createOpen.value = false
     },
     { immediate: true },
   )

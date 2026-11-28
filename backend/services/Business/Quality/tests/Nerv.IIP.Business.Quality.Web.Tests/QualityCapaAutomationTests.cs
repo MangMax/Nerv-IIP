@@ -11,6 +11,7 @@ using Nerv.IIP.Business.Quality.Infrastructure.Repositories;
 using Nerv.IIP.Business.Quality.Web.Application.Approvals;
 using Nerv.IIP.Business.Quality.Web.Application.Commands.CorrectiveActions;
 using Nerv.IIP.Business.Quality.Web.Application.Commands.NonconformanceReports;
+using Nerv.IIP.Business.Quality.Web.Application.Queries.InspectionRecords;
 using Nerv.IIP.Contracts.Quality;
 using NetCorePal.Extensions.Primitives;
 
@@ -35,8 +36,8 @@ public sealed class QualityCapaAutomationTests
         {
             capa.AddAction("corrective", "Unfinished", "owner", DateTimeOffset.Parse("2026-10-30T00:00:00Z"));
         }
-        var inspection = NewInspectionRecord("VERIFY-REJECT", passed, inspectionOrganizationId, inspectionEnvironmentId);
         db.CorrectiveActions.Add(capa);
+        var inspection = NewInspectionRecord(capa.Id.ToString(), passed, inspectionOrganizationId, inspectionEnvironmentId);
         db.InspectionRecords.Add(inspection);
         await db.SaveChangesAsync();
         var handler = new VerifyCorrectiveActionEffectivenessCommandHandler(
@@ -65,8 +66,8 @@ public sealed class QualityCapaAutomationTests
         using var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var capa = NewCompletedCapa();
-        var inspection = NewInspectionRecord("VERIFY-SCOPE", passed: true);
         db.CorrectiveActions.Add(capa);
+        var inspection = NewInspectionRecord(capa.Id.ToString(), passed: true);
         db.InspectionRecords.Add(inspection);
         await db.SaveChangesAsync();
         var handler = new VerifyCorrectiveActionEffectivenessCommandHandler(
@@ -238,16 +239,17 @@ public sealed class QualityCapaAutomationTests
     }
 
     [Fact]
-    public async Task Capa_effectiveness_verification_must_reference_passed_inspection_before_close()
+    public async Task Capa_effectiveness_requires_a_passed_inspection_linked_to_the_capa()
     {
         await using var provider = CreateInMemoryProvider();
         using var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var rejectedInspection = NewInspectionRecord("RCV-CAPA-VERIFY-REJECTED", passed: false);
-        var passedInspection = NewInspectionRecord("RCV-CAPA-VERIFY-PASSED", passed: true);
+        var unrelatedInspection = NewInspectionRecord("RCV-CAPA-VERIFY-UNRELATED", passed: true);
         var capa = NewCompletedCapa();
-        db.InspectionRecords.AddRange(rejectedInspection, passedInspection);
         db.CorrectiveActions.Add(capa);
+        var passedInspection = NewInspectionRecord(capa.Id.ToString(), passed: true);
+        db.InspectionRecords.AddRange(rejectedInspection, unrelatedInspection, passedInspection);
         await db.SaveChangesAsync(CancellationToken.None);
         var verifyHandler = new VerifyCorrectiveActionEffectivenessCommandHandler(
             new CorrectiveActionRepository(db),
@@ -264,6 +266,22 @@ public sealed class QualityCapaAutomationTests
             CancellationToken.None));
         Assert.Contains("合格", rejectedException.Message, StringComparison.Ordinal);
         Assert.Contains(capa.CapaCode, rejectedException.Message, StringComparison.Ordinal);
+
+        var unrelatedException = await Assert.ThrowsAsync<KnownException>(() => verifyHandler.Handle(
+            new VerifyCorrectiveActionEffectivenessCommand(
+                capa.Id,
+                "qa-manager-001",
+                "Unrelated verification lot",
+                DateTimeOffset.Parse("2026-07-16T00:00:00Z"),
+                unrelatedInspection.Id),
+            CancellationToken.None));
+        Assert.Contains("必须关联", unrelatedException.Message, StringComparison.Ordinal);
+        Assert.Null(capa.EffectivenessInspectionRecordId);
+
+        var candidates = await new ListInspectionRecordsQueryHandler(db).Handle(
+            new("org-001", "env-dev", null, null, null, null, QualityInspectionDispositionStatuses.Passed, CapaId: Guid.Parse(capa.Id.ToString())),
+            CancellationToken.None);
+        Assert.Equal(passedInspection.Id, Assert.Single(candidates.Items).InspectionRecordId);
 
         await verifyHandler.Handle(
             new VerifyCorrectiveActionEffectivenessCommand(
@@ -293,10 +311,10 @@ public sealed class QualityCapaAutomationTests
         await using var provider = CreateInMemoryProvider();
         using var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var inspection = NewInspectionRecord("RCV-CAPA-CLOSE-REJECT", passed: true);
         var capa = NewCompletedCapa();
-        db.InspectionRecords.Add(inspection);
         db.CorrectiveActions.Add(capa);
+        var inspection = NewInspectionRecord(capa.Id.ToString(), passed: true);
+        db.InspectionRecords.Add(inspection);
         await db.SaveChangesAsync(CancellationToken.None);
         var verifyHandler = new VerifyCorrectiveActionEffectivenessCommandHandler(
             new CorrectiveActionRepository(db),

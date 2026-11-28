@@ -4879,7 +4879,7 @@
       "route": "/api/business/v1/quality/first-article-confirmation",
       "operationId": "getBusinessQualityFirstArticleConfirmation",
       "classification": "internal",
-      "rationale": "Service-to-service first-article confirmation read contract consumed by the MES report gate (#2779, wave 2 of #1949); the Business Console reads first-article tasks and records through the existing inspection-task/record facades."
+      "rationale": "Service-to-service confirmation used by the MES report gate and the optional first-article projection on the scoped MES operation task list. Quality task and record details use their existing facades."
     },
     {
       "service": "Quality",
@@ -5879,6 +5879,14 @@
       "gatewayOperationIds": [
         "listBusinessConsoleWmsReceivingQualityGates"
       ]
+    },
+    {
+      "service": "Wms",
+      "method": "GET",
+      "route": "/api/business/internal/v1/wms/supplier-returns/completion",
+      "operationId": "hasCompletedWmsSupplierReturn",
+      "classification": "internal",
+      "rationale": "Quality validates NCR supplier-return closure against WMS posting facts."
     },
     {
       "service": "Wms",

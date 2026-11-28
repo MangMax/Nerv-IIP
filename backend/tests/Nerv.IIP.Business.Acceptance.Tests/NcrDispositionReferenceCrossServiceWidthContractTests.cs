@@ -179,9 +179,9 @@ public sealed class NcrDispositionReferenceCrossServiceWidthContractTests
         Assert.True(
             observedProperties.Any(property => string.Equals(
                 new string([.. property.Where(char.IsLetterOrDigit)]),
-                nameof(CloseNonconformanceReportCommand.ScrapMovementId),
+                nameof(CloseNonconformanceReportCommand.ReturnDocumentId),
                 StringComparison.OrdinalIgnoreCase)),
-            $"越界那一位被拒绝了，但错误没有落在 {nameof(CloseNonconformanceReportCommand.ScrapMovementId)} 这条规则上；"
+            $"越界那一位被拒绝了，但错误没有落在 {nameof(CloseNonconformanceReportCommand.ReturnDocumentId)} 这条规则上；"
             + $"实际的 PropertyName：{(observedProperties.Length == 0 ? "<空>" : string.Join("、", observedProperties))}。");
     }
 
@@ -208,8 +208,8 @@ public sealed class NcrDispositionReferenceCrossServiceWidthContractTests
             "返修支上界与承载列宽相等，本用例退化为同义反复，需要重述而不是删掉断言。");
     }
 
-    private static CloseNonconformanceReportCommand CloseCommand(string scrapMovementId) =>
-        new(new NonconformanceReportId(Guid.NewGuid()), scrapMovementId, null, "closed by acceptance contract test");
+    private static CloseNonconformanceReportCommand CloseCommand(string supplierReturnOrderId) =>
+        new(new NonconformanceReportId(Guid.NewGuid()), null, supplierReturnOrderId, "closed by acceptance contract test");
 
     /// <summary>
     /// Quality 侧三个产出列的宽度。列名不手抄：按 payload 字段名在

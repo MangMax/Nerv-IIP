@@ -152,9 +152,20 @@ public sealed class IamSeedService(
         foreach (var definition in businessRoles)
         {
             var roleId = new RoleId(definition.RoleId);
-            if (!await dbContext.Roles.AnyAsync(role => role.Id == roleId, cancellationToken))
+            var existingRole = await dbContext.Roles.Include(role => role.Permissions)
+                .SingleOrDefaultAsync(role => role.Id == roleId, cancellationToken);
+            if (existingRole is null)
             {
                 dbContext.Roles.Add(new Role(roleId, definition.RoleName, definition.PermissionCodes));
+            }
+            else if (definition == NervIipSeedRoles.MaintenanceTechnician)
+            {
+                var current = existingRole.Permissions.Select(permission => permission.PermissionCode).ToArray();
+                var updated = current.Union([NervIipPermissionCodes.IiotAlarmsRead, NervIipPermissionCodes.IiotTelemetryRead], StringComparer.Ordinal).ToArray();
+                if (updated.Length != current.Length)
+                {
+                    existingRole.ReplacePermissions(updated);
+                }
             }
         }
 

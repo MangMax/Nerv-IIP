@@ -1500,6 +1500,25 @@ public sealed class ListReceivingQualityGatesEndpoint(
     }
 }
 
+public sealed record HasCompletedSupplierReturnRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string InspectionRecordId,
+    string SupplierReturnNo);
+
+public sealed class HasCompletedSupplierReturnEndpoint(ISender sender)
+    : WmsEndpoint<HasCompletedSupplierReturnRequest, ResponseData<bool>>
+{
+    public override void Configure() => ConfigureWmsContract(WmsEndpointContracts.Get<HasCompletedSupplierReturnEndpoint>());
+
+    public override async Task HandleAsync(HasCompletedSupplierReturnRequest req, CancellationToken ct)
+    {
+        var completed = await sender.Send(new HasCompletedSupplierReturnQuery(
+            req.OrganizationId, req.EnvironmentId, req.InspectionRecordId, req.SupplierReturnNo), ct);
+        await Send.OkAsync(completed.AsResponseData(), cancellation: ct);
+    }
+}
+
 public sealed class ListSupplierReturnRequestsEndpoint(ISender sender) : WmsEndpoint<ListSupplierReturnRequestsRequest, ResponseData<ListSupplierReturnRequestsResponse>>
 {
     public override void Configure() => ConfigureWmsContract(WmsEndpointContracts.Get<ListSupplierReturnRequestsEndpoint>());
@@ -1747,6 +1766,7 @@ public static class WmsEndpointContracts
         new(typeof(ListWcsDispatchCircuitsEndpoint), "GET", "/api/business/v1/wms/wcs-dispatch-circuits", WmsPermissionCodes.AutomationManage, InternalServiceAuthorizationPolicy.Name, "listWmsWcsDispatchCircuits"),
         new(typeof(ResetWcsDispatchCircuitEndpoint), "POST", "/api/business/v1/wms/wcs-dispatch-circuits/reset", WmsPermissionCodes.AutomationManage, InternalServiceAuthorizationPolicy.Name, "resetWmsWcsDispatchCircuit"),
         new(typeof(ListReceivingQualityGatesEndpoint), "GET", "/api/business/v1/wms/receiving-quality-gates", WmsPermissionCodes.ReceiptsRead, InternalServiceAuthorizationPolicy.Name, "listWmsReceivingQualityGates"),
+        new(typeof(HasCompletedSupplierReturnEndpoint), "GET", "/api/business/internal/v1/wms/supplier-returns/completion", WmsPermissionCodes.ReceiptsRead, InternalServiceAuthorizationPolicy.Name, "hasCompletedWmsSupplierReturn"),
         new(typeof(ListSupplierReturnRequestsEndpoint), "GET", "/api/business/v1/wms/supplier-return-requests", WmsPermissionCodes.ReceiptsRead, InternalServiceAuthorizationPolicy.Name, "listWmsSupplierReturnRequests"),
         new(typeof(ListWarehouseOperationalCandidatesEndpoint), "GET", "/api/business/v1/wms/operational-candidates", WmsPermissionCodes.ReceiptsRead, InternalServiceAuthorizationPolicy.Name, "listWmsOperationalCandidates"),
         new(typeof(ProvisionWarehouseWorkPoolEndpoint), "POST", "/api/business/v1/wms/work-pools", WmsPermissionCodes.WorkPoolsManage, InternalServiceAuthorizationPolicy.Name, "provisionWmsWorkPool"),

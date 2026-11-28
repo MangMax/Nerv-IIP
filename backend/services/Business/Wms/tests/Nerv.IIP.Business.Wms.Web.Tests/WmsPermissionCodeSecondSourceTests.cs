@@ -71,6 +71,7 @@ public sealed class WmsPermissionCodeSecondSourceTests
             ["listWmsWcsDispatchCircuits"] = "business.wms.automation.manage", // GET /api/business/v1/wms/wcs-dispatch-circuits
             ["resetWmsWcsDispatchCircuit"] = "business.wms.automation.manage", // POST /api/business/v1/wms/wcs-dispatch-circuits/reset
             ["listWmsReceivingQualityGates"] = "business.wms.receipts.read", // GET /api/business/v1/wms/receiving-quality-gates
+            ["hasCompletedWmsSupplierReturn"] = "business.wms.receipts.read", // GET /api/business/internal/v1/wms/supplier-returns/completion
             ["listWmsSupplierReturnRequests"] = "business.wms.receipts.read", // GET /api/business/v1/wms/supplier-return-requests
             ["listWmsOperationalCandidates"] = "business.wms.receipts.read", // GET /api/business/v1/wms/operational-candidates
             ["provisionWmsWorkPool"] = "business.wms.work-pools.manage", // POST /api/business/v1/wms/work-pools

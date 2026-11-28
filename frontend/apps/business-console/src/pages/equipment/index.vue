@@ -487,7 +487,7 @@ function formatDateTime(value?: string | null) {
               <RouterLink
                 :to="{
                   path: '/maintenance/work-orders',
-                  query: { deviceAssetId: row.deviceAssetId },
+                  query: { action: 'create', deviceAssetId: row.deviceAssetId },
                 }"
               >
                 <WrenchIcon aria-hidden="true" />
@@ -573,7 +573,7 @@ function formatDateTime(value?: string | null) {
               <RouterLink
                 :to="{
                   path: '/maintenance/work-orders',
-                  query: { deviceAssetId: block.deviceAssetId },
+                  query: { action: 'create', deviceAssetId: block.deviceAssetId },
                 }"
               >
                 <WrenchIcon aria-hidden="true" />

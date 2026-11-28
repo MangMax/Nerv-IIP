@@ -46,9 +46,8 @@ import { readFaceText } from '@/utils/readFace'
 import { formatDateTime } from '@/utils/format'
 
 export function useDeviceDetailPage() {
-  // 网关维护列表 facade 校验 Take 上限为 200；曾用 250 会被拒（400），使详情页维护上下文
-  // （工单/计划/备件/点检）与运行小时保养卡全部拿不到数据。收敛到上限内。
-  const MAINTENANCE_DETAIL_TAKE = 200
+  // 运行小时卡在设备范围内比较保养计划。网关每页最多返回 200 条。
+  const MAINTENANCE_PLAN_TAKE = 200
   const RUNTIME_HOURS_DEFAULT_WINDOW_DAYS = 90
 
   const route = useRoute()
@@ -93,8 +92,14 @@ export function useDeviceDetailPage() {
     reliabilityError,
     reliabilityPending,
   } = useMaintenanceReliability()
-  const { workOrders, workOrdersError, workOrdersPending } = useMaintenanceWorkOrders({
-    take: MAINTENANCE_DETAIL_TAKE,
+  const {
+    workOrders,
+    workOrdersError,
+    workOrdersPending,
+    filters: workOrdersFilters,
+  } = useMaintenanceWorkOrders({
+    take: 5,
+    deviceAssetId: routeDeviceAssetId.value,
   })
   const {
     plans,
@@ -102,17 +107,35 @@ export function useDeviceDetailPage() {
     plansPending,
     refreshPlans,
     filters: plansFilters,
-  } = useMaintenancePlans({ take: MAINTENANCE_DETAIL_TAKE })
-  const { inspections, inspectionsError, inspectionsPending } = useMaintenanceInspections({
-    take: MAINTENANCE_DETAIL_TAKE,
+  } = useMaintenancePlans({
+    take: MAINTENANCE_PLAN_TAKE,
+    deviceAssetId: routeDeviceAssetId.value,
   })
-  const { spareParts, sparePartsError, sparePartsPending } = useMaintenanceSpareParts({
-    take: MAINTENANCE_DETAIL_TAKE,
+  const {
+    inspections,
+    inspectionsError,
+    inspectionsPending,
+    filters: inspectionsFilters,
+  } = useMaintenanceInspections({
+    take: 5,
+    deviceAssetId: routeDeviceAssetId.value,
+  })
+  const {
+    spareParts,
+    sparePartsError,
+    sparePartsPending,
+    filters: sparePartsFilters,
+  } = useMaintenanceSpareParts({
+    take: 5,
+    deviceAssetId: routeDeviceAssetId.value,
   })
 
   const auth = useAuthStore()
   const permissionCodes = computed(() => auth.principal?.permissionCodes ?? [])
   const canControlDevice = computed(() => permissionCodes.value.includes(P.iiotDeviceControlWrite))
+  const canReadDeviceControl = computed(
+    () => permissionCodes.value.includes(P.iiotDeviceControlRead) || canControlDevice.value,
+  )
   const canCreateMaintenanceWorkOrder = computed(() =>
     permissionCodes.value.includes(P.maintenanceWorkOrdersManage),
   )
@@ -131,7 +154,7 @@ export function useDeviceDetailPage() {
     commandsTotal: controlCommandsTotal,
     historyFilters: controlHistoryFilters,
     refreshCommands: refreshControlCommands,
-  } = useBusinessDeviceControlCommands(deviceAssetIdRef)
+  } = useBusinessDeviceControlCommands(deviceAssetIdRef, canReadDeviceControl)
   const { page: controlPage, pageSize: controlPageSize } = usePagedList(controlHistoryFilters)
   const controlCommandsErrorMessage = computed(() => inlineErrorMessage(controlCommandsError.value))
 
@@ -181,20 +204,13 @@ export function useDeviceDetailPage() {
     () => availabilityWindows.value.filter((w) => w.availabilityStatus !== 'available').length,
   )
   const historyCount = computed(() => visibleHistoryItems.value.length)
-  const currentDeviceId = computed(() => filters.deviceAssetId.trim())
-  const currentDeviceWorkOrderMatches = computed(() =>
-    workOrders.value.filter((row) => row.deviceAssetId === currentDeviceId.value),
-  )
-  const currentDeviceWorkOrders = computed(() => currentDeviceWorkOrderMatches.value.slice(0, 5))
-  const currentDevicePlanMatches = computed(() =>
-    plans.value.filter((row) => row.deviceAssetId === currentDeviceId.value),
-  )
-  const currentDevicePlans = computed(() => currentDevicePlanMatches.value.slice(0, 5))
+  const currentDeviceWorkOrders = workOrders
+  const currentDevicePlans = computed(() => plans.value.slice(0, 5))
   // 运行小时型保养计划（有 runtimeHourInterval）。每条计划的剩余小时由 runtime-hours facade 按各计划
   // 自己的起算窗口算出（不共用一个窗口），距下次保养取剩余最小（最紧迫）的一条；剩余未知（无运行样本）
   // 的计划排在有剩余之后，避免遮住真正快到期的计划。
   const currentDeviceRuntimePlans = computed(() =>
-    currentDevicePlanMatches.value.filter((row) => row.runtimeHourInterval != null),
+    plans.value.filter((row) => row.runtimeHourInterval != null),
   )
   const { remainingByPlanId, remainingPending, refreshRemaining } =
     useMaintenancePlanRuntimeRemaining(currentDeviceRuntimePlans)
@@ -337,25 +353,8 @@ export function useDeviceDetailPage() {
       ? '自运行小时型计划起算日累计'
       : `近 ${RUNTIME_HOURS_DEFAULT_WINDOW_DAYS} 天累计`
   })
-  const currentDeviceSpareParts = computed(() =>
-    spareParts.value.filter((row) => row.deviceAssetId === currentDeviceId.value).slice(0, 5),
-  )
-  const currentDeviceWorkOrderIds = computed(
-    () =>
-      new Set(currentDeviceWorkOrderMatches.value.map((row) => row.workOrderId).filter(Boolean)),
-  )
-  const currentDevicePlanIds = computed(
-    () => new Set(currentDevicePlanMatches.value.map((row) => row.planId).filter(Boolean)),
-  )
-  const currentDeviceInspections = computed(() =>
-    inspections.value
-      .filter(
-        (row) =>
-          (row.workOrderId ? currentDeviceWorkOrderIds.value.has(row.workOrderId) : false) ||
-          (row.planId ? currentDevicePlanIds.value.has(row.planId) : false),
-      )
-      .slice(0, 5),
-  )
+  const currentDeviceSpareParts = spareParts
+  const currentDeviceInspections = inspections
   // --- 指标卡投影 -------------------------------------------------------------
   // 无数据时不喊「无数据」大字：值位收敛成一个安静的破折号，缺口原因交给脚注。
   function rateValue(rate?: number | null) {
@@ -456,9 +455,10 @@ export function useDeviceDetailPage() {
       oeeFilters.deviceAssetId = deviceAssetId
       maintenanceAvailabilityFilters.deviceAssetIds = deviceAssetId
       reliabilityFilters.deviceAssetId = deviceAssetId
-      // Scope the plans query to this device so the runtime cards are not starved by a global,
-      // paginated plan list (a device's plan may otherwise fall outside the first page).
+      workOrdersFilters.deviceAssetId = deviceAssetId
       plansFilters.deviceAssetId = deviceAssetId
+      inspectionsFilters.deviceAssetId = deviceAssetId
+      sparePartsFilters.deviceAssetId = deviceAssetId
       void refreshDevice()
     },
     { immediate: true },
@@ -651,13 +651,13 @@ export function useDeviceDetailPage() {
   }
 
   return {
-    MAINTENANCE_DETAIL_TAKE,
     activeAlarms,
     alarmLabel,
     availabilityWindows,
     badgeVariant,
     blockCount,
     canControlDevice,
+    canReadDeviceControl,
     canCreateMaintenanceWorkOrder,
     canManageTelemetryPoints,
     columns,

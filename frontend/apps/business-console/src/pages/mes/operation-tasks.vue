@@ -80,6 +80,8 @@ import {
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { operationTaskLabel } from '@/utils/mesTaskIdentity'
+import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
+import { usePermission } from '@/composables/usePermission'
 import { useOperationTaskSops } from './useOperationTaskSops'
 
 definePage({
@@ -116,17 +118,16 @@ const {
   refreshOperationTasks,
   resumeOperationTask,
   startOperationTask,
-} = useMesOperationTasks(() => focusedOperationTaskId.value)
+} = useMesOperationTasks(() => focusedOperationTaskId.value, true)
 // 派工在本页行内直接完成：一线看着工序表就能把没人的活派出去，不必先跳派工看板。
 const { assignDispatchTask, assignDispatchTaskPending } = useMesDispatchTasks()
 
 const router = useRouter()
 const auth = useAuthStore()
-const canCallQuality = computed(() =>
-  ['business.quality.inspection-records.read', 'business.quality.inspection-records.create'].every(
-    (permission) => (auth.principal?.permissionCodes ?? []).includes(permission),
-  ),
-)
+const { can } = usePermission()
+const canReadQuality = computed(() => can(P.qualityInspectionRecordsRead))
+const canCallQuality = computed(() => canReadQuality.value && can(P.qualityInspectionRecordsCreate))
+const canRecordDowntime = computed(() => can(P.mesDowntimeRead) && can(P.mesDowntimeManage))
 // devices:true：工序读面只回设备编码，中文设备名要靠设备台账名录在前端补。
 const { resolveDevice, resolveShiftLabel, resolveWorkCenter } = useMesDisplayNames({
   shifts: true,
@@ -379,12 +380,45 @@ function openRoute(path: string, task: Row) {
     },
   })
 }
-// 只带 view，不带任何单据上下文：`quality/inspections` 的 query watch 一旦看到
-// workOrderId / operationTaskId / sourceDocumentId 就会**自动弹开「创建检验记录」抽屉**
-// （inspections.vue 的 `if (source) recordSheetOpen.value = true`）。本入口是去**看**首件结论的，
-// 把人丢进新建表单是走错门。真机走查抓到过一次，别再加回去。
-function openFirstArticleRecords() {
-  void router.push({ path: '/quality/inspections', query: { view: 'first-article-records' } })
+function firstArticleLabel(task: Row) {
+  const fact = task.firstArticle
+  switch (fact?.status) {
+    case 'not-required':
+      return '无需首件'
+    case 'not-opened':
+      return '首件待报工'
+    case 'not-synchronized':
+      return '首件待同步'
+    case 'pending':
+      return '首件待检'
+    case 'decided':
+      switch (fact.result) {
+        case 'passed':
+          return '首件合格'
+        case 'rejected':
+          return '首件不合格'
+        case 'conditional-release':
+          return '首件让步放行'
+      }
+  }
+  return '首件状态未取得'
+}
+
+function openFirstArticle(task: Row) {
+  if (task.firstArticle?.inspectionRecordId) {
+    void router.push({
+      path: '/quality/inspections',
+      query: {
+        view: 'first-article-records',
+        inspectionRecordId: task.firstArticle.inspectionRecordId,
+      },
+    })
+  } else if (task.firstArticle?.inspectionTaskId) {
+    void router.push({
+      path: '/quality/inspection-tasks',
+      query: { inspectionTaskId: task.firstArticle.inspectionTaskId },
+    })
+  }
 }
 function canOpenReport(task: Row) {
   return Boolean(task.workOrderId && task.operationTaskId)
@@ -718,6 +752,7 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
           :label="resolveExecutionState(row.status).label"
           :tone="resolveExecutionState(row.status).tone"
         />
+        <div class="mt-1 text-xs text-muted-foreground">{{ firstArticleLabel(row) }}</div>
       </template>
       <template #cell-scheduleStatus="{ row }">
         <span
@@ -825,10 +860,15 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
               <ClipboardCheckIcon aria-hidden="true" />
               {{ canOpenReport(row) ? '报工' : '暂不可报工（缺工单）' }}
             </NvDropdownMenuItem>
-            <!-- 首件未判合格时服务端会拒绝批量报工（#2780），入口留在报工旁边，被拦下的人一步可达。 -->
-            <NvDropdownMenuItem @click="openFirstArticleRecords()">
+            <NvDropdownMenuItem
+              v-if="
+                canReadQuality &&
+                (row.firstArticle?.inspectionRecordId || row.firstArticle?.inspectionTaskId)
+              "
+              @click="openFirstArticle(row)"
+            >
               <FileCheckIcon aria-hidden="true" />
-              首件检验记录
+              {{ row.firstArticle?.inspectionRecordId ? '首件检验记录' : '首件待检任务' }}
             </NvDropdownMenuItem>
             <NvDropdownMenuItem :disabled="!row.workOrderId" @click="openWorkOrder(row)">
               <EyeIcon aria-hidden="true" />
@@ -842,7 +882,7 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
               <ShieldCheckIcon aria-hidden="true" />
               录入检验记录
             </NvDropdownMenuItem>
-            <NvDropdownMenuItem @click="openRoute('/mes/downtime', row)">
+            <NvDropdownMenuItem v-if="canRecordDowntime" @click="openRoute('/mes/downtime', row)">
               <WrenchIcon aria-hidden="true" />
               记录异常
             </NvDropdownMenuItem>

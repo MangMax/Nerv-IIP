@@ -13,7 +13,6 @@ import type { useDeviceDetailPage } from '../useDeviceDetailPage'
 type View = ShallowUnwrapRef<ReturnType<typeof useDeviceDetailPage>>
 
 defineProps<{
-  MAINTENANCE_DETAIL_TAKE: View['MAINTENANCE_DETAIL_TAKE']
   alarmLabel: View['alarmLabel']
   currentDeviceInspections: View['currentDeviceInspections']
   currentDevicePlans: View['currentDevicePlans']
@@ -123,9 +122,7 @@ defineProps<{
             v-if="!maintenancePending && !currentDeviceWorkOrders.length"
             class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground"
           >
-            最近
-            {{ MAINTENANCE_DETAIL_TAKE }}
-            张维修工单中没有该设备的记录。可前往维护工单查看完整记录或新建工单。
+            该设备暂无维修工单。
           </div>
         </div>
       </div>
@@ -156,6 +153,13 @@ defineProps<{
             <span class="text-xs text-muted-foreground"
               >结果 {{ inspectionResultLabel(row.result) }}</span
             >
+            <RouterLink
+              v-if="row.workOrderId && row.workOrderNo"
+              class="text-xs text-brand hover:underline"
+              :to="{ path: '/maintenance/work-orders', query: { workOrderId: row.workOrderId } }"
+            >
+              {{ row.workOrderNo }}
+            </RouterLink>
           </div>
           <div
             v-if="

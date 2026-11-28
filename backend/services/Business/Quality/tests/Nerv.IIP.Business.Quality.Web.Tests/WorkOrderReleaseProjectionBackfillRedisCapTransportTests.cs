@@ -89,6 +89,7 @@ public sealed class WorkOrderReleaseProjectionBackfillRedisCapTransportTests
             ["Iam:Jwt:JwksJson"] = IamJwtFixture.PublicJwksJson,
             ["Approval:BaseUrl"] = "https://approval.test",
             ["Erp:BaseUrl"] = "https://erp.test",
+            ["Wms:BaseUrl"] = "https://wms.test",
             ["FileStorage:BaseUrl"] = "https://filestorage.test",
         };
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>

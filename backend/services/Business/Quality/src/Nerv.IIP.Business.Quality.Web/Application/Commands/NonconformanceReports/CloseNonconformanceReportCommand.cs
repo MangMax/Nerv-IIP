@@ -2,6 +2,7 @@ using Nerv.IIP.Business.Quality.Domain.AggregatesModel.NonconformanceReportAggre
 using Nerv.IIP.Business.Quality.Infrastructure.Repositories;
 using Nerv.IIP.Business.Quality.Web.Application.Errors;
 using Nerv.IIP.Business.Quality.Web.Application.IntegrationEventConverters;
+using Nerv.IIP.Contracts.Quality;
 
 namespace Nerv.IIP.Business.Quality.Web.Application.Commands.NonconformanceReports;
 
@@ -16,7 +17,7 @@ public sealed class CloseNonconformanceReportCommandValidator : AbstractValidato
     public CloseNonconformanceReportCommandValidator()
     {
         RuleFor(x => x.NcrId).NotEmpty();
-        RuleFor(x => x.ScrapMovementId).MaximumLength(150);
+        RuleFor(x => x.ScrapMovementId).Empty().WithMessage("报废过账引用由库存回写。");
         RuleFor(x => x.ReturnDocumentId).MaximumLength(150);
         RuleFor(x => x.Reason).NotEmpty().MaximumLength(500);
     }
@@ -25,7 +26,8 @@ public sealed class CloseNonconformanceReportCommandValidator : AbstractValidato
 public sealed class CloseNonconformanceReportCommandHandler(
     INonconformanceReportRepository repository,
     ICorrectiveActionRepository correctiveActionRepository,
-    IQualityIntegrationEventContextAccessor integrationEventContextAccessor)
+    IQualityIntegrationEventContextAccessor integrationEventContextAccessor,
+    IWmsSupplierReturnFactClient supplierReturns)
     : ICommandHandler<CloseNonconformanceReportCommand>
 {
     public async Task Handle(CloseNonconformanceReportCommand request, CancellationToken cancellationToken)
@@ -48,11 +50,21 @@ public sealed class CloseNonconformanceReportCommandHandler(
             throw new KnownException($"不合格报告 {ncr.NcrCode} 关闭前需要关联已生效的 CAPA，请在纠正措施台账完成关联 CAPA 的效果验证后再关闭。");
         }
 
+        var returnDocumentId = request.ReturnDocumentId?.Trim();
+        if (ncr.DispositionType == QualityNcrDispositionTypes.ReturnToSupplier
+            && (ncr.SourceInspectionRecordId is null || string.IsNullOrWhiteSpace(returnDocumentId)
+                || !await supplierReturns.HasCompletedReturnAsync(
+                    ncr.OrganizationId, ncr.EnvironmentId, ncr.SourceInspectionRecordId.ToString(),
+                    returnDocumentId, cancellationToken)))
+        {
+            throw new KnownException($"不合格报告 {ncr.NcrCode} 需要关联已完成过账的退供单，请在仓储页面核对原检验记录与出库状态。");
+        }
+
         try
         {
             ncr.Close(
                 request.ScrapMovementId,
-                request.ReturnDocumentId,
+                returnDocumentId,
                 request.Reason,
                 integrationEventContextAccessor.GetContext().Actor);
         }

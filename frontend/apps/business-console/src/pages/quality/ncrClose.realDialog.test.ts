@@ -24,7 +24,7 @@ vi.mock('@/stores/auth', () => ({
  * 这一处比其它清扫点更糟：确认框原先**完全非受控**——`NvAlertDialogTrigger` 开、
  * `NvAlertDialogAction` 关，关框时机整个落在组件里。而 `NvAlertDialogAction` 渲染成
  * reka `DialogClose`，`@click` 里 `onOpenChange(false)` 无条件执行、不看 `defaultPrevented`：
- * 关单失败时框立刻消失，用户填的关闭原因、报废库存移动全都白填一遍
+ * 关单失败时框立刻消失，用户填的关闭原因需要重填
  * （confirm-destroy 规则 3、票面子项 d「注意失败后表单值保留」）。
  *
  * `quality-location.ncr.test.ts` 里这页的弹层被桩成 `<div><slot /></div>`，因此上面这件事在那
@@ -46,6 +46,7 @@ const ncrRow = {
 }
 
 const spies = vi.hoisted(() => ({
+  getNcr: vi.fn(),
   closeNcr: vi.fn(),
   submitDisposition: vi.fn().mockResolvedValue({}),
   toastSuccess: vi.fn(),
@@ -116,6 +117,11 @@ vi.mock('vue-router', async (importOriginal) => {
   }
 })
 
+vi.mock('@nerv-iip/api-client', async (original) => ({
+  ...(await original<typeof import('@nerv-iip/api-client')>()),
+  getBusinessConsoleQualityNcrQueryOptions: () => ({ query: spies.getNcr }),
+}))
+
 vi.mock('@nerv-iip/ui', async (orig) => ({
   ...(await orig<typeof import('@nerv-iip/ui')>()),
   toast: { success: spies.toastSuccess, error: spies.toastError },
@@ -162,7 +168,7 @@ async function setInput(selector: string, value: string) {
 }
 
 /** 打开单据抽屉、填好关闭表单、点开二次确认框。 */
-async function openCloseConfirm() {
+async function openCloseForm() {
   const wrapper = mount(NcrsPage, { global: { stubs }, attachTo: document.body })
   mounted = wrapper
   await flushPromises()
@@ -175,7 +181,11 @@ async function openCloseConfirm() {
   await flushPromises()
 
   await setInput('#ncr-close-reason', '返工后复检合格')
-  await setInput('#ncr-scrap', 'MOV-2026-0007')
+  return wrapper
+}
+
+async function openCloseConfirm() {
+  const wrapper = await openCloseForm()
 
   // 抽屉底部的「关闭不合格品」是 AlertDialogTrigger，只开框、不发请求。
   documentButton('关闭不合格品')!.click()
@@ -188,6 +198,10 @@ async function openCloseConfirm() {
 beforeEach(() => {
   setActivePinia(createPinia())
   state.closeNcrPending.value = false
+  spies.getNcr.mockReset().mockResolvedValue({
+    success: true,
+    data: { ...ncrRow, dispositionType: 'scrap', scrapMovementId: 'MOV-2026-0007' },
+  })
   spies.closeNcr.mockReset()
   spies.closeNcr.mockResolvedValue({})
   spies.toastSuccess.mockClear()
@@ -201,6 +215,24 @@ afterEach(() => {
 })
 
 describe('不合格品关闭确认框在真弹层下的关闭时机', () => {
+  it('等待库存报废过账回写期间禁用关单，刷新后显示真实引用', async () => {
+    spies.getNcr.mockResolvedValueOnce({
+      success: true,
+      data: { ...ncrRow, dispositionType: 'scrap' },
+    })
+    await openCloseForm()
+
+    expect(document.body.textContent).toContain('等待库存过账回写')
+    expect(documentButton('关闭不合格品')?.disabled).toBe(true)
+    expect(document.querySelector('#ncr-scrap')).toBeNull()
+    documentButton('刷新过账进度')!.click()
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('MOV-2026-0007')
+    expect(documentButton('关闭不合格品')?.disabled).toBe(false)
+    expect(spies.closeNcr).not.toHaveBeenCalled()
+  })
+
   it('关单失败时确认框保持打开、抽屉里的表单值全部保留，用户可原地重试', async () => {
     spies.closeNcr.mockRejectedValueOnce(new Error('关闭失败'))
     await openCloseConfirm()
@@ -218,7 +250,7 @@ describe('不合格品关闭确认框在真弹层下的关闭时机', () => {
     expect(document.querySelector<HTMLInputElement>('#ncr-close-reason')!.value).toBe(
       '返工后复检合格',
     )
-    expect(document.querySelector<HTMLInputElement>('#ncr-scrap')!.value).toBe('MOV-2026-0007')
+    expect(document.body.textContent).toContain('MOV-2026-0007')
   })
 
   it('关单成功才关框，系统绑定只读展示且不作为客户端写入提交', async () => {
@@ -233,7 +265,6 @@ describe('不合格品关闭确认框在真弹层下的关闭时机', () => {
 
     expect(spies.closeNcr).toHaveBeenCalledWith('NCR-001', {
       reason: '返工后复检合格',
-      scrapMovementId: 'MOV-2026-0007',
       returnDocumentId: undefined,
     })
     expect(spies.toastSuccess).toHaveBeenCalled()

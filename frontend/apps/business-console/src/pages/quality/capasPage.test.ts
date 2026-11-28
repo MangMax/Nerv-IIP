@@ -9,6 +9,8 @@ const TECHNICAL_USER_PATTERN = /user-emp-/i
 
 const state = vi.hoisted(() => ({
   catalogResolved: true,
+  canManage: false,
+  inspectionQuery: vi.fn(),
   capa: {
     correctiveActionId: '019fbb41-1111-7111-8111-111111111111',
     capaCode: 'CAPA-2026-023',
@@ -41,8 +43,26 @@ const state = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('@pinia/colada', async (original) => ({
+  ...(await original<typeof import('@pinia/colada')>()),
+  useQuery: (options: () => { enabled: boolean }) => {
+    state.inspectionQuery = vi.fn(options)
+    return {
+      data: computed(() =>
+        state.inspectionQuery().enabled
+          ? { data: { items: [{ id: 'REC-001', code: '复检-001' }] } }
+          : undefined,
+      ),
+      error: shallowRef(),
+      isLoading: shallowRef(false),
+    }
+  },
+}))
+
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: () => ({ principal: { permissionCodes: [] } }),
+  useAuthStore: () => ({
+    principal: { permissionCodes: state.canManage ? ['business.quality.ncr.manage'] : [] },
+  }),
 }))
 
 vi.mock('@/composables/quality/useBusinessQualityLedgers', () => ({
@@ -156,6 +176,7 @@ describe('quality CAPA read-face guard', () => {
   beforeEach(() => {
     config.global.renderStubDefaultSlot = true
     state.catalogResolved = true
+    state.canManage = false
     state.capa.sourceNcrCode = 'NCR-2026-D0042'
     vi.clearAllMocks()
   })
@@ -173,6 +194,26 @@ describe('quality CAPA read-face guard', () => {
     expect(visibleText).toContain('赵敏 · EMP-044')
     expect(visibleText).not.toMatch(UUID_PATTERN)
     expect(visibleText).not.toMatch(TECHNICAL_USER_PATTERN)
+  })
+
+  it('从当前 CAPA 的合格检验结果中选取记录', async () => {
+    state.canManage = true
+    const wrapper = shallowMount(CapasPage, { global: { stubs } })
+    ;(wrapper.vm as unknown as { openCapa: (row: typeof state.capa) => void }).openCapa(state.capa)
+    await nextTick()
+
+    expect(state.inspectionQuery().key).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          query: expect.objectContaining({
+            capaId: state.capa.correctiveActionId,
+            status: 'passed',
+          }),
+        }),
+      ]),
+    )
+    expect(wrapper.text()).toContain('复检-001')
+    expect(wrapper.find('input#capa-verification-record').exists()).toBe(false)
   })
 
   it('shows neutral placeholders instead of raw identifiers when catalogs cannot resolve them', async () => {

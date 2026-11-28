@@ -902,6 +902,15 @@ public sealed class MaintenanceEndpointContractTests
         Assert.Equal(2, await dbContext.MaintenanceWorkOrders.CountAsync());
         var generatedWorkOrder = await dbContext.MaintenanceWorkOrders.SingleAsync(x => x.OrganizationId == "org-001");
         Assert.Equal(first.Id.ToString(), GetWorkOrderStringProperty(generatedWorkOrder, "SourceReferenceId"));
+
+        var listed = await new ListMaintenanceInspectionsQueryHandler(dbContext).Handle(
+            new("org-001", "env-dev", DeviceAssetId: "DEV-CNC-01"), CancellationToken.None);
+        Assert.Equal(generatedWorkOrder.WorkOrderNo, Assert.Single(listed.Items, x => x.InspectionId == first.Id).WorkOrderNo);
+        Assert.Null(Assert.Single(listed.Items, x => x.InspectionId == duplicateWithCrossTenantWorkOrder.Id).WorkOrderNo);
+        var unmatched = await new ListMaintenanceInspectionsQueryHandler(dbContext).Handle(
+            new("org-001", "env-dev", DeviceAssetId: "DEV-CNC-99"), CancellationToken.None);
+        Assert.Equal(0, unmatched.Total);
+        Assert.Empty(unmatched.Items);
     }
 
     [Fact]
@@ -917,8 +926,16 @@ public sealed class MaintenanceEndpointContractTests
             CancellationToken.None);
         await dbContext.SaveChangesAsync();
 
+        var otherOrder = MaintenanceWorkOrder.OpenManual("org-001", "env-dev", $"MWO-T-{Guid.NewGuid():N}", "DEV-OTHER", "high", "operator-001");
+        dbContext.MaintenanceWorkOrders.Add(otherOrder);
+        await dbContext.SaveChangesAsync();
+        await new CreateMaintenanceSparePartCommandHandler(dbContext).Handle(
+            new CreateMaintenanceSparePartCommand("org-001", "env-dev", otherOrder.Id, "SPARE-000", 1m, "pcs", "SITE-001", "loc-spare-01"),
+            CancellationToken.None);
+        await dbContext.SaveChangesAsync();
+
         var result = await new ListMaintenanceSparePartsQueryHandler(dbContext).Handle(
-            new ListMaintenanceSparePartsQuery("org-001", "env-dev", 0, 10),
+            new ListMaintenanceSparePartsQuery("org-001", "env-dev", 0, 1, "DEV-CNC-01"),
             CancellationToken.None);
 
         Assert.Equal(1, result.Total);

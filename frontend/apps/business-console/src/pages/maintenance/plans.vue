@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import { i18n } from '@/i18n'
 import type {
@@ -45,9 +46,11 @@ import {
   NvSpinner,
 } from '@nerv-iip/ui'
 import { CalendarClockIcon, PencilIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, reactive, shallowRef } from 'vue'
+import { computed, reactive, shallowRef, watch } from 'vue'
 
 const locale = i18n.global.locale
+
+const route = useRoute()
 
 definePage({
   meta: {
@@ -75,7 +78,14 @@ const {
   generateDuePending,
   filters,
 } = useMaintenancePlans()
-const { page, pageSize } = usePagedList(filters)
+const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+watch(
+  () => route.query.deviceAssetId,
+  (id) => {
+    filters.deviceAssetId = typeof id === 'string' ? id : undefined
+  },
+  { immediate: true },
+)
 // Remaining runtime hours are derived on the client (one runtime-hours read per visible runtime plan,
 // each over the plan's own [startsOn, now] window) — the list query itself never fans out to telemetry.
 const { remainingByPlanId, remainingPending, refreshRemaining } =

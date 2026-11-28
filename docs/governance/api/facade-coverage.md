@@ -41,7 +41,7 @@
 | ProductEngineering | 39 | 38 | 0 | 1 |
 | Quality | 49 | 43 | 5 | 1 |
 | Scheduling | 36 | 33 | 1 | 2 |
-| Wms | 58 | 49 | 4 | 5 |
-| **Total** | **559** | **483** | **33** | **43** |
+| Wms | 59 | 49 | 4 | 6 |
+| **Total** | **560** | **483** | **33** | **44** |
 
 <!-- FACADE-COVERAGE-SUMMARY:END -->

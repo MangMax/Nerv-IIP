@@ -66,6 +66,12 @@ try
         client.BaseAddress = erpBaseAddress;
     }).UseHttpClientMetrics();
 
+    var wmsBaseAddress = InternalServiceBaseAddress.ResolveAllowingTestHost(builder.Configuration, builder.Environment, "Wms:BaseUrl", "http://localhost:5115");
+    builder.Services.AddHttpClient<IWmsSupplierReturnFactClient, WmsSupplierReturnFactClient>(client =>
+    {
+        client.BaseAddress = wmsBaseAddress;
+    }).UseHttpClientMetrics();
+
     var fileStorageBaseAddress = InternalServiceBaseAddress.ResolveAllowingTestHost(
         builder.Configuration, builder.Environment, "FileStorage:BaseUrl", "http://localhost:5104");
     builder.Services.AddHttpClient<IFileStorageClient, HttpFileStorageClient>((services, client) =>

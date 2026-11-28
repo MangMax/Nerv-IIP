@@ -315,7 +315,10 @@ public sealed class NonconformanceReport : Entity<NonconformanceReportId>, IAggr
             throw new InvalidOperationException("NCR cannot be closed before disposition is decided.");
         }
 
-        ScrapMovementId = Optional(scrapMovementId) ?? ScrapMovementId;
+        if (Optional(scrapMovementId) is not null)
+        {
+            throw new ArgumentException("Scrap stock movements must be recorded by Inventory.", nameof(scrapMovementId));
+        }
         ReturnDocumentId = Optional(returnDocumentId) ?? ReturnDocumentId;
         EnsureClosureReferences();
         CloseReason = validReason;
@@ -350,7 +353,8 @@ public sealed class NonconformanceReport : Entity<NonconformanceReportId>, IAggr
             throw new InvalidOperationException("Closed NCR cannot change scrap movement id.");
         }
 
-        Close(movementId, null, Optional(reason) ?? "Inventory scrap disposition completed", Optional(actor) ?? "system:business-quality-inventory-consumer");
+        RecordScrapDispositionMovement(movementId, quantity);
+        Close(null, null, Optional(reason) ?? "Inventory scrap disposition completed", Optional(actor) ?? "system:business-quality-inventory-consumer");
     }
 
     public void RecordScrapDispositionMovement(string scrapMovementId, decimal quantity)

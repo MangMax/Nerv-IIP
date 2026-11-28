@@ -46,8 +46,10 @@ import {
 } from '@nerv-iip/ui'
 import { PackageSearchIcon, PlusIcon, RefreshCwIcon, WrenchIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { notifyOperationFailure, notifySuccess, notifyWarning } from '@/utils/notify'
+
+const route = useRoute()
 
 definePage({
   meta: {
@@ -69,7 +71,14 @@ const {
 } = useMaintenanceSpareParts()
 const { can } = usePermission()
 const canManageSpareParts = computed(() => can(P.maintenanceWorkOrdersManage))
-const { page, pageSize } = usePagedList(filters)
+const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+watch(
+  () => route.query.deviceAssetId,
+  (id) => {
+    filters.deviceAssetId = typeof id === 'string' ? id : undefined
+  },
+  { immediate: true },
+)
 
 const createOpen = shallowRef(false)
 const createForm = reactive({

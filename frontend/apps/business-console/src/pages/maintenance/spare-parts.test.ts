@@ -12,6 +12,11 @@ const state = vi.hoisted(() => ({
   baseUomBySku: undefined as unknown as { value: Map<string, string> },
 }))
 
+vi.mock('vue-router', async (original) => ({
+  ...(await original<typeof import('vue-router')>()),
+  useRoute: () => ({ query: {} }),
+}))
+
 vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
   useMaintenanceSpareParts: () => ({
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 20 }),

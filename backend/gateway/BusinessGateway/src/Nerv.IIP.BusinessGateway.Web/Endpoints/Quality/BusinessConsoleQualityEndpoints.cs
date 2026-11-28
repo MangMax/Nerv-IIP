@@ -1129,6 +1129,7 @@ public sealed class ListBusinessConsoleQualityNcrsEndpoint(
 public sealed class GetBusinessConsoleQualityNcrEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessQualityClient quality,
+    IBusinessWmsClient wms,
     IInternalServiceTokenProvider tokenProvider)
     : AuthorizedBusinessProxyEndpoint<BusinessConsoleQualityNcrDetailRequest, BusinessConsoleQualityNcrDetailResponse>(
         auth,
@@ -1138,11 +1139,33 @@ public sealed class GetBusinessConsoleQualityNcrEndpoint(
 
     protected override string EnvironmentId(BusinessConsoleQualityNcrDetailRequest request) => request.EnvironmentId;
 
-    protected override Task<BusinessConsoleQualityNcrDetailResponse> ForwardAsync(
+    protected override async Task<BusinessConsoleQualityNcrDetailResponse> ForwardAsync(
         BusinessConsoleQualityNcrDetailRequest request,
         string bearerToken,
-        CancellationToken cancellationToken) =>
-        quality.GetNcrAsync(tokenProvider.BearerToken, request, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var token = tokenProvider.BearerToken;
+        var ncr = await quality.GetNcrAsync(token, request, cancellationToken);
+        if (ncr.DispositionType != "return-to-supplier"
+            || ncr.Status != "disposition-in-progress"
+            || string.IsNullOrWhiteSpace(ncr.SourceInspectionRecordId))
+        {
+            return ncr;
+        }
+
+        var returns = await wms.ListSupplierReturnRequestsAsync(
+            token,
+            new BusinessConsoleWmsListRequest(
+                request.OrganizationId, request.EnvironmentId, Keyword: ncr.SourceInspectionRecordId),
+            cancellationToken);
+        return ncr with
+        {
+            RelatedSupplierReturnNos = returns.Items
+                .Where(row => row.InspectionRecordId == ncr.SourceInspectionRecordId && row.Status != "Cancelled")
+                .Select(row => row.SupplierReturnNo)
+                .ToArray(),
+        };
+    }
 }
 
 // PDA NCR 详情「来源检验记录」→ 打开检验记录详情的互链读端点（与 NCR 详情同权限口径）；代理真实

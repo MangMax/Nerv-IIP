@@ -3116,6 +3116,9 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleQ
     closeReason?: string | null;
     reworkWorkOrderId?: string | null;
     attachmentFileIds?: Array<string> | null;
+    scrapMovementId?: string | null;
+    returnDocumentId?: string | null;
+    relatedSupplierReturnNos?: Array<string> | null;
 };
 
 export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleQualityNcrDetailRequest = {
@@ -5234,6 +5237,14 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleM
      * 任务创建时保存的权威工艺路线修订；无权威来源时为 null。
      */
     routingRevision?: string | null;
+    firstArticle?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesFirstArticleConfirmation | null;
+};
+
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesFirstArticleConfirmation = {
+    status?: string;
+    result?: string | null;
+    inspectionTaskId?: string | null;
+    inspectionRecordId?: string | null;
 };
 
 export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesWorkOrderQualityHoldSummary = {
@@ -7680,6 +7691,7 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleM
     inspectedAtUtc?: string;
     measurements?: Array<NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMaintenanceInspectionMeasurementItem> | null;
     planCode?: string | null;
+    workOrderNo?: string | null;
 };
 
 export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMaintenanceInspectionMeasurementItem = {
@@ -14502,6 +14514,8 @@ export type ListBusinessConsoleQualityInspectionRecordsData = {
         sourceType?: string | null;
         skip?: number;
         take?: number;
+        capaId?: string | null;
+        ncrId?: string | null;
     };
     url: '/api/business-console/v1/quality/inspection-records';
 };
@@ -19328,6 +19342,7 @@ export type ListBusinessConsoleMesOperationTasksData = {
         scopeKind?: string | null;
         scopeId?: string | null;
         operationTaskId?: string | null;
+        includeFirstArticle?: boolean;
     };
     url: '/api/business-console/v1/mes/operation-tasks';
 };
@@ -22972,6 +22987,7 @@ export type ListBusinessConsoleMaintenanceInspectionsData = {
         environmentId: string;
         skip?: number;
         take?: number;
+        deviceAssetId?: string | null;
     };
     url: '/api/business-console/v1/maintenance/inspections';
 };
@@ -23083,6 +23099,7 @@ export type ListBusinessConsoleMaintenanceSparePartsData = {
         environmentId: string;
         skip?: number;
         take?: number;
+        deviceAssetId?: string | null;
     };
     url: '/api/business-console/v1/maintenance/spare-parts';
 };

@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import BusinessDocumentApprovalPanel from '@/components/business/BusinessDocumentApprovalPanel.vue'
+import { useQuery } from '@pinia/colada'
+import { hasBusinessContext } from '@/composables/shared/businessContextBinding'
 import { usePermission } from '@/composables/usePermission'
 import {
   closeBusinessConsoleQualityCapa,
   completeBusinessConsoleQualityCapaAction,
+  listBusinessConsoleQualityInspectionRecordsQueryOptions,
   verifyBusinessConsoleQualityCapaEffectiveness,
 } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -167,6 +171,24 @@ const canVerifyCapa = computed(
     detailActions.value.every((row) => row.status === 'completed'),
 )
 
+const verificationRecords = useQuery(() => ({
+  ...listBusinessConsoleQualityInspectionRecordsQueryOptions({
+    query: {
+      organizationId: filters.organizationId,
+      environmentId: filters.environmentId,
+      capaId: detailCapa.value?.correctiveActionId,
+      status: 'passed',
+    },
+  }),
+  enabled:
+    detailOpen.value &&
+    canVerifyCapa.value &&
+    canManageCapa.value &&
+    !!detailCapa.value?.correctiveActionId &&
+    hasBusinessContext(filters),
+}))
+const verificationOptions = computed(() => verificationRecords.data.value?.data?.items ?? [])
+
 watch(
   () => selectedCapa.value?.correctiveActionId,
   () => {
@@ -188,7 +210,12 @@ async function submitCapaAction(action: 'complete' | 'verify' | 'close', actionI
     if (action === 'verify') {
       const result = verificationResult.value.trim()
       const effectivenessInspectionRecordId = verificationRecordId.value.trim()
-      if (!canVerifyCapa.value || !result || !effectivenessInspectionRecordId) return
+      if (
+        !canVerifyCapa.value ||
+        !result ||
+        !verificationOptions.value.some((row) => row.id === effectivenessInspectionRecordId)
+      )
+        return
       const { data } = await verifyBusinessConsoleQualityCapaEffectiveness({
         path,
         body: { ...body, result, effectivenessInspectionRecordId, verifiedAtUtc: now },
@@ -534,7 +561,32 @@ function actionRowKey(row: QualityCapaActionItem) {
                 <label for="capa-verification-record" class="text-sm font-medium"
                   >合格的验证检验记录编号</label
                 >
-                <NvInput id="capa-verification-record" v-model="verificationRecordId" required />
+                <NvSelect v-model="verificationRecordId" :disabled="!verificationOptions.length">
+                  <NvSelectTrigger id="capa-verification-record">
+                    <NvSelectValue placeholder="选择关联检验记录" />
+                  </NvSelectTrigger>
+                  <NvSelectContent>
+                    <NvSelectItem
+                      v-for="record in verificationOptions"
+                      :key="record.id"
+                      :value="record.id!"
+                    >
+                      {{ record.code }}
+                    </NvSelectItem>
+                  </NvSelectContent>
+                </NvSelect>
+                <p v-if="verificationRecords.error.value" class="text-sm text-destructive">
+                  关联检验记录读取失败。
+                </p>
+                <p
+                  v-else-if="verificationRecords.isLoading.value"
+                  class="text-sm text-muted-foreground"
+                >
+                  正在读取关联检验记录。
+                </p>
+                <p v-else-if="!verificationOptions.length" class="text-sm text-muted-foreground">
+                  暂无关联的合格检验记录。
+                </p>
                 <label for="capa-verification-result" class="text-sm font-medium">验证结论</label>
                 <NvInput id="capa-verification-result" v-model="verificationResult" required />
                 <NvButton
@@ -551,10 +603,13 @@ function actionRowKey(row: QualityCapaActionItem) {
                 class="grid gap-2"
                 @submit.prevent="submitCapaAction('close')"
               >
-                <label for="capa-close-approval" class="text-sm font-medium"
-                  >关闭审批链编号（要求审批时填写）</label
-                >
-                <NvInput id="capa-close-approval" v-model="closeApprovalChainId" />
+                <BusinessDocumentApprovalPanel
+                  v-model="closeApprovalChainId"
+                  title="关闭审批链"
+                  source-service="quality"
+                  document-type="corrective-action-closure"
+                  :document-id="detailCapa.capaCode"
+                />
                 <NvButton type="submit" :disabled="capaWritePending">关闭 CAPA</NvButton>
               </form>
               <dl class="grid gap-3 sm:grid-cols-2">

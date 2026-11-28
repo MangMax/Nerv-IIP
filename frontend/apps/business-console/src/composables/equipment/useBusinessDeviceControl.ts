@@ -117,7 +117,10 @@ function unwrapData<TData, TEnvelope extends { success?: boolean; data?: TData |
  * 设备控制命令域组合式：承载「控制命令历史」倒序分页读面、命令下发（连接器主机/实例由后端按设备绑定解析，
  * 前端不传）、以及提交后按 commandId 轮询命令结果（待批 → 执行中 → 成功/失败）。
  */
-export function useBusinessDeviceControlCommands(deviceAssetId: Ref<string>) {
+export function useBusinessDeviceControlCommands(
+  deviceAssetId: Ref<string>,
+  enabled?: Ref<boolean>,
+) {
   const businessContext = useBusinessContextStore()
   const queryCache = useQueryCache()
 
@@ -132,7 +135,10 @@ export function useBusinessDeviceControlCommands(deviceAssetId: Ref<string>) {
   })
 
   const historyEnabled = computed(
-    () => hasBusinessContext(businessContext) && historyFilters.deviceAssetId.trim().length > 0,
+    () =>
+      (enabled?.value ?? true) &&
+      hasBusinessContext(businessContext) &&
+      historyFilters.deviceAssetId.trim().length > 0,
   )
   const historyQuery = useQuery(() => ({
     ...listBusinessConsoleTelemetryDeviceControlCommandsQueryOptions({

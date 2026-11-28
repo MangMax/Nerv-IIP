@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink, useRoute } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleMaintenanceInspectionItem,
@@ -60,7 +61,9 @@ import {
   Trash2Icon,
 } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
-import { computed, reactive, shallowRef } from 'vue'
+import { computed, reactive, shallowRef, watch } from 'vue'
+
+const route = useRoute()
 
 definePage({
   meta: {
@@ -80,7 +83,14 @@ const {
   recordInspection,
   recordInspectionPending,
 } = useMaintenanceInspections()
-const { page, pageSize } = usePagedList(filters)
+const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+watch(
+  () => route.query.deviceAssetId,
+  (id) => {
+    filters.deviceAssetId = typeof id === 'string' ? id : undefined
+  },
+  { immediate: true },
+)
 
 // 人员目录 + 当前登录用户（点检人默认当前用户，可改选他人，不自由输入）。
 const { workers } = useBusinessWorkers()
@@ -182,7 +192,7 @@ const columns: NvDataTableColumn<InspectionRow>[] = [
     header: '保养计划',
     accessor: (r) => (r.planId ? (r.planCode ?? '已关联') : '未关联'),
   },
-  { key: 'workOrderId', header: '维修工单', accessor: (r) => (r.workOrderId ? '—' : '未关联') },
+  { key: 'workOrderId', header: '维修工单', accessor: (r) => r.workOrderNo ?? '未关联' },
   { key: 'inspector', header: '点检人', accessor: (r) => r.inspector ?? '未记录' },
   { key: 'result', header: '结果', width: 'w-24' },
   { key: 'measurements', header: '测量值', width: 'w-40' },
@@ -341,6 +351,16 @@ function formatDateTime(value?: string | null) {
       :column-settings="false"
       empty-message="暂无点检记录。可从保养计划或维修工单补录点检结果。"
     >
+      <template #cell-workOrderId="{ row }">
+        <RouterLink
+          v-if="row.workOrderId && can(P.maintenanceWorkOrdersRead)"
+          :to="{ path: '/maintenance/work-orders', query: { workOrderId: row.workOrderId } }"
+          class="text-brand hover:underline"
+        >
+          {{ row.workOrderNo }}
+        </RouterLink>
+        <span v-else>{{ row.workOrderNo ?? '未关联' }}</span>
+      </template>
       <template #cell-result="{ row }"
         ><NvStatusBadge :value="row.result" :label="resultLabel(row.result)"
       /></template>

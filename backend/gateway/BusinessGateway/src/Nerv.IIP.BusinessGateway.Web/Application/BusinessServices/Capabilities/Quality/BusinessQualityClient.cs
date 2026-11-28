@@ -100,6 +100,14 @@ public interface IBusinessQualityClient
         BusinessConsoleQualityListRequest request,
         CancellationToken cancellationToken);
 
+    Task<BusinessConsoleMesFirstArticleConfirmation> GetFirstArticleConfirmationAsync(
+        string internalBearerToken,
+        string organizationId,
+        string environmentId,
+        string workOrderId,
+        string operationTaskId,
+        CancellationToken cancellationToken);
+
     Task<BusinessConsoleQualityNcrDetailResponse> GetNcrAsync(
         string internalBearerToken,
         BusinessConsoleQualityNcrDetailRequest request,
@@ -491,6 +499,8 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
                 ("sourceType", request.SourceType),
                 ("result", request.Status),
                 ("skuCode", request.Keyword),
+                ("capaId", request.CapaId),
+                ("ncrId", request.NcrId),
                 ("skip", request.Skip),
                 ("take", request.Take)),
             null,
@@ -568,6 +578,24 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             response.Total);
     }
 
+    public Task<BusinessConsoleMesFirstArticleConfirmation> GetFirstArticleConfirmationAsync(
+        string internalBearerToken,
+        string organizationId,
+        string environmentId,
+        string workOrderId,
+        string operationTaskId,
+        CancellationToken cancellationToken) =>
+        SendAsync<BusinessConsoleMesFirstArticleConfirmation>(
+            internalBearerToken,
+            HttpMethod.Get,
+            "/api/business/v1/quality/first-article-confirmation?" + Query(
+                ("organizationId", organizationId),
+                ("environmentId", environmentId),
+                ("workOrderId", workOrderId),
+                ("operationId", operationTaskId)),
+            null,
+            cancellationToken);
+
     public async Task<BusinessConsoleQualityNcrDetailResponse> GetNcrAsync(
         string internalBearerToken,
         BusinessConsoleQualityNcrDetailRequest request,
@@ -600,7 +628,9 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             response.DispositionApprovalChainId,
             response.CloseReason,
             response.ReworkWorkOrderId,
-            response.AttachmentFileIds ?? []);
+            response.AttachmentFileIds ?? [],
+            response.ScrapMovementId,
+            response.ReturnDocumentId);
     }
 
     public async Task<BusinessConsoleInspectionRecordDetailResponse> GetInspectionRecordAsync(
@@ -1307,7 +1337,9 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
         string? DispositionApprovalChainId = null,
         string? CloseReason = null,
         string? ReworkWorkOrderId = null,
-        IReadOnlyCollection<string>? AttachmentFileIds = null);
+        IReadOnlyCollection<string>? AttachmentFileIds = null,
+        string? ScrapMovementId = null,
+        string? ReturnDocumentId = null);
 
     private sealed record DownstreamSubmitNcrDispositionRequest(
         string NcrId,

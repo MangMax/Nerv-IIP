@@ -13,7 +13,8 @@ public sealed record BusinessConsoleMaintenanceListRequest(
     string OrganizationId,
     string EnvironmentId,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? DeviceAssetId = null);
 
 public sealed record BusinessConsoleMaintenancePlanListRequest(
     string OrganizationId,
@@ -293,7 +294,8 @@ public sealed record BusinessConsoleMaintenanceInspectionItem(
     string Result,
     DateTimeOffset InspectedAtUtc,
     IReadOnlyCollection<BusinessConsoleMaintenanceInspectionMeasurementItem>? Measurements = null,
-    string? PlanCode = null);
+    string? PlanCode = null,
+    string? WorkOrderNo = null);
 
 public sealed record BusinessConsoleMaintenanceInspectionMeasurementItem(
     string CharacteristicCode,

@@ -516,14 +516,21 @@ export function resetQualityLocationFixture() {
     .mockReset()
     .mockResolvedValue({ data: { success: true, data: { fileId: 'completed-file' } } })
   evidenceApi.download.mockReset()
-  evidenceApi.read.mockReset().mockResolvedValue({
-    success: true,
-    data: {
-      id: 'NCR-001',
-      code: 'NCR-001',
-      status: 'disposition-in-progress',
-      attachmentFileIds: ['completed-file'],
-    },
+  evidenceApi.read.mockReset().mockImplementation(async ({ path }: { path: { ncrId: string } }) => {
+    const row = qualityState.ncrs.find((item) => item.id === path.ncrId)
+    return {
+      success: true,
+      data: {
+        id: path.ncrId,
+        code: path.ncrId,
+        reworkWorkOrderCreationStatus: 'not-requested',
+        ...row,
+        status: ncrActionSpies.submitDisposition.mock.calls.length
+          ? 'disposition-in-progress'
+          : (row?.status ?? 'open'),
+        attachmentFileIds: ['completed-file'],
+      },
+    }
   })
   setActivePinia(createPinia())
   routeState.route!.query = {}

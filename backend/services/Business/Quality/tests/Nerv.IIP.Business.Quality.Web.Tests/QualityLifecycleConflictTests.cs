@@ -298,7 +298,8 @@ public sealed class QualityLifecycleConflictTests
         var handler = new CloseNonconformanceReportCommandHandler(
             new NonconformanceReportRepository(dbContext),
             new CorrectiveActionRepository(dbContext),
-            new FixedIntegrationEventContextAccessor());
+            new FixedIntegrationEventContextAccessor(),
+            null!);
 
         var exception = await Assert.ThrowsAsync<QualityLifecycleConflictException>(() =>
             handler.Handle(
@@ -320,7 +321,8 @@ public sealed class QualityLifecycleConflictTests
         var handler = new CloseNonconformanceReportCommandHandler(
             new NonconformanceReportRepository(dbContext),
             new CorrectiveActionRepository(dbContext),
-            new FixedIntegrationEventContextAccessor());
+            new FixedIntegrationEventContextAccessor(),
+            null!);
 
         var exception = await Assert.ThrowsAsync<KnownException>(() =>
             handler.Handle(
@@ -347,7 +349,8 @@ public sealed class QualityLifecycleConflictTests
         var handler = new CloseNonconformanceReportCommandHandler(
             new NonconformanceReportRepository(dbContext),
             new CorrectiveActionRepository(dbContext),
-            new FixedIntegrationEventContextAccessor());
+            new FixedIntegrationEventContextAccessor(),
+            null!);
 
         var exception = await Assert.ThrowsAsync<KnownException>(() =>
             handler.Handle(
@@ -372,7 +375,8 @@ public sealed class QualityLifecycleConflictTests
         var handler = new CloseNonconformanceReportCommandHandler(
             new NonconformanceReportRepository(dbContext),
             new CorrectiveActionRepository(dbContext),
-            new FixedIntegrationEventContextAccessor());
+            new FixedIntegrationEventContextAccessor(),
+            null!);
 
         var exception = await Assert.ThrowsAsync<QualityLifecycleConflictException>(() =>
             handler.Handle(

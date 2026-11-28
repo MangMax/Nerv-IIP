@@ -60,7 +60,9 @@ public sealed record ListInspectionRecordsRequest(
     string? SkuCode,
     string? Result,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    Guid? CapaId = null,
+    Guid? NcrId = null);
 
 public sealed record ListInspectionRecordsEndpointResponse(IReadOnlyCollection<InspectionRecordResponse> Items, int Total);
 
@@ -181,7 +183,9 @@ public sealed class ListInspectionRecordsEndpoint(ISender sender)
             req.SkuCode,
             req.Result,
             req.Skip,
-            req.Take), ct);
+            req.Take,
+            req.CapaId,
+            req.NcrId), ct);
         await Send.OkAsync(new ListInspectionRecordsEndpointResponse(response.Items, response.Total).AsResponseData(), cancellation: ct);
     }
 }
