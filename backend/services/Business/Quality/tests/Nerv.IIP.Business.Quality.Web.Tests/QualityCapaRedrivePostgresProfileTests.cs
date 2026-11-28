@@ -19,7 +19,7 @@ namespace Nerv.IIP.Business.Quality.Web.Tests;
 public sealed class QualityCapaRedrivePostgresProfileTests
 {
     [QualityPostgresFact]
-    public async Task Postgres_uow_persists_recorded_scrap_ncr_redrive_after_capa_effectiveness()
+    public async Task Postgres_uow_closes_recorded_scrap_ncr_after_linked_capa_inspection()
     {
         await QualityPostgresLaneDatabase.ResetSchemaAsync();
         var connectionString = QualityPostgresLaneDatabase.ConnectionString;
@@ -47,9 +47,9 @@ public sealed class QualityCapaRedrivePostgresProfileTests
             await db.Database.MigrateAsync();
 
             var ncr = NewRecordedScrapNcr("NCR-SCRAP-CAPA-PG-001", "RCV-SCRAP-CAPA-PG-001");
-            var capa = NewCompletedOpenCapa(ncr, "CAPA-SCRAP-PG-001");
-            var inspection = NewPassedInspectionRecord("RCV-SCRAP-CAPA-PG-VERIFY-001");
             db.NonconformanceReports.Add(ncr);
+            var capa = NewCompletedOpenCapa(ncr, "CAPA-SCRAP-PG-001");
+            var inspection = NewPassedInspectionRecord(ncr.Id.ToString());
             db.CorrectiveActions.Add(capa);
             db.InspectionRecords.Add(inspection);
             await db.SaveChangesAsync();

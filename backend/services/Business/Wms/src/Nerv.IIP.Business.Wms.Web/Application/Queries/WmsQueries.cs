@@ -1802,6 +1802,30 @@ public sealed record ListSupplierReturnRequestsQuery(
     string? Status = null,
     string? Keyword = null) : IQuery<ListSupplierReturnRequestsResponse>;
 
+public sealed record HasCompletedSupplierReturnQuery(
+    string OrganizationId,
+    string EnvironmentId,
+    string InspectionRecordId,
+    string SupplierReturnNo) : IQuery<bool>;
+
+public sealed class HasCompletedSupplierReturnQueryHandler(ApplicationDbContext dbContext)
+    : IQueryHandler<HasCompletedSupplierReturnQuery, bool>
+{
+    public Task<bool> Handle(HasCompletedSupplierReturnQuery request, CancellationToken cancellationToken) =>
+        dbContext.SupplierReturnRequests.AnyAsync(supplierReturn =>
+            supplierReturn.OrganizationId == request.OrganizationId
+            && supplierReturn.EnvironmentId == request.EnvironmentId
+            && supplierReturn.InspectionRecordId == request.InspectionRecordId
+            && supplierReturn.SupplierReturnNo == request.SupplierReturnNo
+            && supplierReturn.Status != SupplierReturnRequestStatus.Cancelled
+            && dbContext.OutboundOrders.Any(order =>
+                order.OrganizationId == supplierReturn.OrganizationId
+                && order.EnvironmentId == supplierReturn.EnvironmentId
+                && order.OutboundOrderNo == supplierReturn.SupplierReturnNo
+                && order.SourceDocumentType == WmsSourceDocumentTypes.PurchaseReceiptReturn
+                && order.Status == OutboundOrderStatus.Completed), cancellationToken);
+}
+
 public sealed record ListSupplierReturnRequestsResponse(IReadOnlyCollection<SupplierReturnRequestFact> Items, int Total);
 
 public sealed record SupplierReturnRequestFact(

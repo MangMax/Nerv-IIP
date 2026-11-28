@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nerv.IIP.Contracts.Iam;
 using Nerv.IIP.Iam.Domain;
 using Nerv.IIP.Iam.Domain.AggregatesModel.RoleAggregate;
 using Nerv.IIP.Iam.Domain.AggregatesModel.SeedAggregate;
@@ -569,6 +570,13 @@ public sealed class IamErpRoleSeedTests
         await demoSeed.SeedPcAccountsAsync();
         var originalHashes = await dbContext.Users.Where(user => user.LoginName.StartsWith("demo-"))
             .ToDictionaryAsync(user => user.LoginName, user => user.PasswordHash);
+        var existingTechnician = await dbContext.Roles.Include(r => r.Permissions)
+            .SingleAsync(r => r.Id == new RoleId("role-maintenance-technician"));
+        existingTechnician.ReplacePermissions(existingTechnician.Permissions
+            .Select(x => x.PermissionCode)
+            .Except([NervIipPermissionCodes.IiotAlarmsRead, NervIipPermissionCodes.IiotTelemetryRead])
+            .ToArray());
+        await dbContext.SaveChangesAsync();
         await seed.SeedAsync();
         await demoSeed.SeedPcAccountsAsync();
         dbContext.ChangeTracker.Clear();
@@ -622,6 +630,8 @@ public sealed class IamErpRoleSeedTests
             "business.maintenance.work-orders.read",
             "business.masterdata.products.read",
             "business.masterdata.resources.read",
+            NervIipPermissionCodes.IiotAlarmsRead,
+            NervIipPermissionCodes.IiotTelemetryRead,
         }.Order(), codes);
         Assert.All(codes, code => Assert.Contains(code, NervIipSeedPermissions.All));
     }

@@ -1353,7 +1353,8 @@ public sealed class QualityInspectionEndpointContractTests
             new HttpQualityIntegrationEventContextAccessor(new HttpContextAccessor
             {
                 HttpContext = httpContext,
-            }));
+            }),
+            null!);
 
         await closeHandler.Handle(
             new CloseNonconformanceReportCommand(ncr.Id, null, null, "Disposition completed"),
@@ -1402,7 +1403,7 @@ public sealed class QualityInspectionEndpointContractTests
             await dbContext.SaveChangesAsync(CancellationToken.None);
             ncr.RecordScrapDispositionMovement("SM-FULL-CAPA-UOW-001", -10m);
             var capa = NewCompletedOpenCapa(ncr, "CAPA-SCRAP-UOW-001");
-            var inspection = NewPassedInspectionRecord("RCV-SCRAP-CAPA-UOW-VERIFY-001");
+            var inspection = NewPassedInspectionRecord(ncr.Id.ToString());
             dbContext.CorrectiveActions.Add(capa);
             dbContext.InspectionRecords.Add(inspection);
             await dbContext.SaveChangesAsync(CancellationToken.None);
@@ -1499,7 +1500,7 @@ public sealed class QualityInspectionEndpointContractTests
             await dbContext.SaveChangesAsync(CancellationToken.None);
             ncr.RecordScrapDispositionMovement("SM-FULL-CAPA-IDEMPOTENT-001", -10m);
             var capa = NewCompletedOpenCapa(ncr, "CAPA-SCRAP-IDEMPOTENT-001");
-            var inspection = NewPassedInspectionRecord("RCV-SCRAP-CAPA-IDEMPOTENT-VERIFY-001");
+            var inspection = NewPassedInspectionRecord(ncr.Id.ToString());
             dbContext.CorrectiveActions.Add(capa);
             dbContext.InspectionRecords.Add(inspection);
             await dbContext.SaveChangesAsync(CancellationToken.None);
@@ -1614,7 +1615,8 @@ public sealed class QualityInspectionEndpointContractTests
         var handler = new CloseNonconformanceReportCommandHandler(
             new NonconformanceReportRepository(dbContext),
             new CorrectiveActionRepository(dbContext),
-            new FixedQualityIntegrationEventContextAccessor("user:qa-manager-001"));
+            new FixedQualityIntegrationEventContextAccessor("user:qa-manager-001"),
+            null!);
 
         var exception = await Assert.ThrowsAsync<KnownException>(() => handler.Handle(
             new CloseNonconformanceReportCommand(
@@ -1627,6 +1629,66 @@ public sealed class QualityInspectionEndpointContractTests
         Assert.Contains("NCR-SCRAP-CAPA-001", exception.Message, StringComparison.Ordinal);
         Assert.Contains("CAPA", exception.Message, StringComparison.Ordinal);
         Assert.Equal("disposition-in-progress", ncr.Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Return_closure_requires_completed_wms_return_for_the_ncr_inspection(bool completed)
+    {
+        await using var provider = CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var inspection = InspectionRecord.Create(
+            "org-001", "env-dev", null, "receiving", "wms", "RCV-RETURN-001", null,
+            "SKU-RM-1000", 1m, null, null,
+            [InspectionResultLineInput.Fail("appearance", "defect", "defect", 1m, [])],
+            "defect", []);
+        db.InspectionRecords.Add(inspection);
+        var ncr = NonconformanceReport.OpenFromInspection("NCR-RETURN-001", inspection, "defect", []);
+        ncr.SubmitDisposition("return-to-supplier", "approval-chain-approved", [],
+            [MrbReviewInput.Approve("qa-manager", "approved", DateTimeOffset.Parse("2026-06-16T08:00:00Z"))]);
+        db.NonconformanceReports.Add(ncr);
+        var capa = NewCompletedOpenCapa(ncr, "CAPA-RETURN-001");
+        var verification = NewPassedInspectionRecord(ncr.Id.ToString());
+        db.InspectionRecords.Add(verification);
+        capa.VerifyEffectiveness("qa-manager", "verified", DateTimeOffset.Parse("2026-07-10T00:00:00Z"), verification.Id, "passed");
+        db.CorrectiveActions.Add(capa);
+        await db.SaveChangesAsync();
+
+        var handler = new CloseNonconformanceReportCommandHandler(
+            new NonconformanceReportRepository(db),
+            new CorrectiveActionRepository(db),
+            new FixedQualityIntegrationEventContextAccessor("user:qa-manager"),
+            new SupplierReturnFact(inspection.Id.ToString(), completed));
+        var command = new CloseNonconformanceReportCommand(ncr.Id, null, "RTV-001", "returned");
+
+        if (completed)
+        {
+            await handler.Handle(command, CancellationToken.None);
+            Assert.Equal("closed", ncr.Status);
+            Assert.Equal("RTV-001", ncr.ReturnDocumentId);
+        }
+        else
+        {
+            var error = await Assert.ThrowsAsync<KnownException>(() => handler.Handle(command, CancellationToken.None));
+            Assert.Contains("已完成过账的退供单", error.Message, StringComparison.Ordinal);
+            Assert.Equal("disposition-in-progress", ncr.Status);
+            Assert.Null(ncr.ReturnDocumentId);
+        }
+    }
+
+    private sealed class SupplierReturnFact(string expectedInspectionId, bool completed) : IWmsSupplierReturnFactClient
+    {
+        public Task<bool> HasCompletedReturnAsync(string organizationId, string environmentId,
+            string inspectionRecordId, string supplierReturnNo, CancellationToken cancellationToken)
+        {
+            Assert.Equal("org-001", organizationId);
+            Assert.Equal("env-dev", environmentId);
+            Assert.Equal(expectedInspectionId, inspectionRecordId);
+            Assert.Equal("RTV-001", supplierReturnNo);
+            return Task.FromResult(completed);
+        }
     }
 
     private static ServiceProvider CreateInMemoryProvider()

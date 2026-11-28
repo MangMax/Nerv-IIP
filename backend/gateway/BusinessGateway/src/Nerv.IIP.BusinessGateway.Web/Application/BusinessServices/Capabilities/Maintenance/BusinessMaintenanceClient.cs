@@ -871,7 +871,7 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
         var inspections = await SendAsync<DownstreamMaintenancePagedResponse<DownstreamMaintenanceInspectionListItem>>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/maintenance/inspections?" + ListQuery(request.OrganizationId, request.EnvironmentId, request.Skip, request.Take),
+            "/api/business/v1/maintenance/inspections?" + ListQuery(request.OrganizationId, request.EnvironmentId, request.Skip, request.Take, request.DeviceAssetId),
             null,
             cancellationToken);
         return new BusinessConsoleMaintenanceInspectionListResponse(inspections.Items.Select(inspection =>
@@ -883,7 +883,8 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
                 inspection.Result,
                 inspection.InspectedAtUtc,
                 inspection.Measurements ?? [],
-                inspection.PlanCode)).ToArray(),
+                inspection.PlanCode,
+                inspection.WorkOrderNo)).ToArray(),
             inspections.Skip,
             inspections.Take,
             inspections.Total);
@@ -927,7 +928,7 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
         var spareParts = await SendAsync<DownstreamMaintenancePagedResponse<DownstreamMaintenanceSparePartListItem>>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/maintenance/spare-parts?" + ListQuery(request.OrganizationId, request.EnvironmentId, request.Skip, request.Take),
+            "/api/business/v1/maintenance/spare-parts?" + ListQuery(request.OrganizationId, request.EnvironmentId, request.Skip, request.Take, request.DeviceAssetId),
             null,
             cancellationToken);
         return new BusinessConsoleMaintenanceSparePartListResponse(spareParts.Items.Select(sparePart =>
@@ -1053,8 +1054,8 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
     private static string ContextQuery(string organizationId, string environmentId) =>
         Query(("organizationId", organizationId), ("environmentId", environmentId));
 
-    private static string ListQuery(string organizationId, string environmentId, int skip, int take) =>
-        Query(("organizationId", organizationId), ("environmentId", environmentId), ("skip", skip), ("take", take));
+    private static string ListQuery(string organizationId, string environmentId, int skip, int take, string? deviceAssetId) =>
+        Query(("organizationId", organizationId), ("environmentId", environmentId), ("skip", skip), ("take", take), ("deviceAssetId", deviceAssetId));
 
     private static string FormatJsonScalar(JsonElement value) => value.ValueKind switch
     {
@@ -1213,7 +1214,8 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
         string Result,
         DateTimeOffset InspectedAtUtc,
         IReadOnlyCollection<BusinessConsoleMaintenanceInspectionMeasurementItem>? Measurements = null,
-        string? PlanCode = null);
+        string? PlanCode = null,
+        string? WorkOrderNo = null);
 
     private sealed record DownstreamMaintenanceSparePartListItem(
         JsonElement SparePartLineId,

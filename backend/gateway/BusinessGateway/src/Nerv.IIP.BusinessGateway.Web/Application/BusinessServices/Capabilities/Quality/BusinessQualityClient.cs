@@ -491,6 +491,8 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
                 ("sourceType", request.SourceType),
                 ("result", request.Status),
                 ("skuCode", request.Keyword),
+                ("capaId", request.CapaId),
+                ("ncrId", request.NcrId),
                 ("skip", request.Skip),
                 ("take", request.Take)),
             null,

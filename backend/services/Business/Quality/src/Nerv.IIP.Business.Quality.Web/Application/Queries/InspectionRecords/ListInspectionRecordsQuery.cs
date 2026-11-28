@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Nerv.IIP.Business.Quality.Domain.AggregatesModel.CorrectiveActionAggregate;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.InspectionRecordAggregate;
 using Nerv.IIP.Business.Quality.Web.Application.Queries;
 
@@ -52,7 +53,9 @@ public sealed record ListInspectionRecordsQuery(
     string? SkuCode,
     string? Result,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake) : IQuery<ListInspectionRecordsResponse>;
+    int Take = OffsetPage.DefaultTake,
+    Guid? CapaId = null,
+    Guid? NcrId = null) : IQuery<ListInspectionRecordsResponse>;
 
 public sealed class ListInspectionRecordsQueryValidator : AbstractValidator<ListInspectionRecordsQuery>
 {
@@ -98,6 +101,29 @@ public sealed class ListInspectionRecordsQueryHandler(ApplicationDbContext dbCon
         if (!string.IsNullOrWhiteSpace(request.Result))
         {
             query = query.Where(x => x.Result == request.Result);
+        }
+
+        if (request.CapaId is { } capaId)
+        {
+            var id = new CorrectiveActionId(capaId);
+            var sourceNcrId = await dbContext.CorrectiveActions.AsNoTracking()
+                .Where(x => x.Id == id && x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
+                .Select(x => new { x.SourceNcrId })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (sourceNcrId is null)
+            {
+                return new ListInspectionRecordsResponse([], 0);
+            }
+
+            var capaReference = id.ToString();
+            var ncrReference = sourceNcrId.SourceNcrId;
+            query = query.Where(x => x.SourceDocumentId == capaReference || x.SourceDocumentId == ncrReference);
+        }
+
+        if (request.NcrId is { } ncrId)
+        {
+            var reference = ncrId.ToString();
+            query = query.Where(x => x.SourceDocumentId == reference);
         }
 
         var total = await query.CountAsync(cancellationToken);

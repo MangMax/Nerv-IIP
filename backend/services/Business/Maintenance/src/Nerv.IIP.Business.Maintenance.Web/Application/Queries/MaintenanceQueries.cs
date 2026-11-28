@@ -400,7 +400,7 @@ public sealed class ListMaintenancePlansQueryHandler(ApplicationDbContext dbCont
     }
 }
 
-public sealed record ListMaintenanceInspectionsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100) : IQuery<PagedMaintenanceListResponse<MaintenanceInspectionListItem>>;
+public sealed record ListMaintenanceInspectionsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null) : IQuery<PagedMaintenanceListResponse<MaintenanceInspectionListItem>>;
 
 public sealed record MaintenanceInspectionListItem(
     MaintenanceInspectionId InspectionId,
@@ -410,7 +410,8 @@ public sealed record MaintenanceInspectionListItem(
     string Result,
     DateTimeOffset InspectedAtUtc,
     IReadOnlyCollection<MaintenanceInspectionMeasurementListItem> Measurements,
-    string? PlanCode = null);
+    string? PlanCode = null,
+    string? WorkOrderNo = null);
 
 public sealed record MaintenanceInspectionMeasurementListItem(
     string CharacteristicCode,
@@ -430,29 +431,65 @@ public sealed class ListMaintenanceInspectionsQueryHandler(ApplicationDbContext 
         var query = dbContext.MaintenanceInspections
             .Include(x => x.Measurements)
             .Where(x => request.OrganizationId == null || x.OrganizationId == request.OrganizationId)
-            .Where(x => request.EnvironmentId == null || x.EnvironmentId == request.EnvironmentId);
+            .Where(x => request.EnvironmentId == null || x.EnvironmentId == request.EnvironmentId)
+            .Where(x => request.DeviceAssetId == null
+                || dbContext.MaintenancePlans.Any(plan => plan.Id == x.PlanId
+                    && plan.OrganizationId == x.OrganizationId && plan.EnvironmentId == x.EnvironmentId
+                    && plan.DeviceAssetId == request.DeviceAssetId)
+                || dbContext.MaintenanceWorkOrders.Any(order => order.Id == x.WorkOrderId
+                    && order.OrganizationId == x.OrganizationId && order.EnvironmentId == x.EnvironmentId
+                    && order.DeviceAssetId == request.DeviceAssetId));
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
+        var page = await query
             .OrderByDescending(x => x.InspectedAtUtc)
             .Skip(skip)
             .Take(take)
-            .Select(x => new MaintenanceInspectionListItem(
-                x.Id,
-                x.PlanId,
-                x.WorkOrderId,
-                x.Inspector,
-                x.Result,
-                x.InspectedAtUtc,
-                x.Measurements
-                    .OrderBy(m => m.CharacteristicCode)
-                    .Select(m => new MaintenanceInspectionMeasurementListItem(m.CharacteristicCode, m.MeasuredValue, m.UomCode, m.LowerSpecLimit, m.UpperSpecLimit, m.IsWithinSpec))
-                    .ToArray(),
-                dbContext.MaintenancePlans
-                    .Where(plan => plan.Id == x.PlanId &&
-                        plan.OrganizationId == x.OrganizationId && plan.EnvironmentId == x.EnvironmentId)
-                    .Select(plan => plan.PlanCode)
-                    .FirstOrDefault()))
+            .Select(x => new
+            {
+                x.OrganizationId,
+                x.EnvironmentId,
+                Item = new MaintenanceInspectionListItem(
+                    x.Id,
+                    x.PlanId,
+                    x.WorkOrderId,
+                    x.Inspector,
+                    x.Result,
+                    x.InspectedAtUtc,
+                    x.Measurements
+                        .OrderBy(m => m.CharacteristicCode)
+                        .Select(m => new MaintenanceInspectionMeasurementListItem(m.CharacteristicCode, m.MeasuredValue, m.UomCode, m.LowerSpecLimit, m.UpperSpecLimit, m.IsWithinSpec))
+                        .ToArray(),
+                    dbContext.MaintenancePlans
+                        .Where(plan => plan.Id == x.PlanId &&
+                            plan.OrganizationId == x.OrganizationId && plan.EnvironmentId == x.EnvironmentId)
+                        .Select(plan => plan.PlanCode)
+                        .FirstOrDefault(),
+                    dbContext.MaintenanceWorkOrders
+                        .Where(order => order.Id == x.WorkOrderId &&
+                            order.OrganizationId == x.OrganizationId && order.EnvironmentId == x.EnvironmentId)
+                        .Select(order => order.WorkOrderNo)
+                        .FirstOrDefault()),
+            })
             .ToArrayAsync(cancellationToken);
+        var inspectionIds = page.Where(x => x.Item.WorkOrderId is null)
+            .Select(x => x.Item.InspectionId.ToString()).ToArray();
+        var generatedOrders = await dbContext.MaintenanceWorkOrders
+            .Where(order => order.SourceType == MaintenanceWorkOrderSourceTypes.Inspection
+                && order.SourceReferenceId != null && inspectionIds.Contains(order.SourceReferenceId))
+            .Where(order => request.OrganizationId == null || order.OrganizationId == request.OrganizationId)
+            .Where(order => request.EnvironmentId == null || order.EnvironmentId == request.EnvironmentId)
+            .Select(order => new { order.OrganizationId, order.EnvironmentId, order.SourceReferenceId, order.Id, order.WorkOrderNo })
+            .ToArrayAsync(cancellationToken);
+        var ordersByInspection = generatedOrders.ToLookup(order =>
+            (order.OrganizationId, order.EnvironmentId, order.SourceReferenceId));
+        var items = page.Select(row =>
+        {
+            var item = row.Item;
+            var generatedOrder = ordersByInspection[(row.OrganizationId, row.EnvironmentId, item.InspectionId.ToString())].FirstOrDefault();
+            return item.WorkOrderId is null && generatedOrder is not null
+                ? item with { WorkOrderId = generatedOrder.Id, WorkOrderNo = generatedOrder.WorkOrderNo }
+                : item;
+        }).ToArray();
         return new PagedMaintenanceListResponse<MaintenanceInspectionListItem>(items, skip, take, total);
     }
 }
@@ -567,7 +604,7 @@ public sealed class QueryMaintenanceInspectionMeasurementTrendQueryHandler(Appli
     }
 }
 
-public sealed record ListMaintenanceSparePartsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100) : IQuery<PagedMaintenanceListResponse<MaintenanceSparePartListItem>>;
+public sealed record ListMaintenanceSparePartsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null) : IQuery<PagedMaintenanceListResponse<MaintenanceSparePartListItem>>;
 
 public sealed record MaintenanceSparePartListItem(
     SparePartLineId SparePartLineId,
@@ -596,6 +633,7 @@ public sealed class ListMaintenanceSparePartsQueryHandler(ApplicationDbContext d
                 on EF.Property<MaintenanceWorkOrderId>(sparePart, "MaintenanceWorkOrderId") equals workOrder.Id
             where request.OrganizationId == null || workOrder.OrganizationId == request.OrganizationId
             where request.EnvironmentId == null || workOrder.EnvironmentId == request.EnvironmentId
+            where request.DeviceAssetId == null || workOrder.DeviceAssetId == request.DeviceAssetId
             select new { sparePart, workOrder };
         var total = await query.CountAsync(cancellationToken);
         var items = await query

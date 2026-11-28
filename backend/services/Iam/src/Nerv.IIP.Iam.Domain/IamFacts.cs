@@ -80,6 +80,8 @@ public static class NervIipSeedRoles
         "role-maintenance-technician",
         "维保技师",
         [
+            "business.iiot.alarms.read",
+            "business.iiot.telemetry.read",
             "business.maintenance.work-orders.read",
             "business.maintenance.work-orders.manage",
             "business.maintenance.plans.read",

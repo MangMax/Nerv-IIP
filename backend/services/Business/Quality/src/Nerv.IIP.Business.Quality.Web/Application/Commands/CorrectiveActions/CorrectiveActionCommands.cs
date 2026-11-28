@@ -160,6 +160,12 @@ public sealed class VerifyCorrectiveActionEffectivenessCommandHandler(
             throw new KnownException($"CAPA {capa.CapaCode} 的效果验证检验记录 {inspectionRecordId} 当前结果不是合格，请先完成检验并达到合格后再验证 CAPA。");
         }
 
+        if (inspection.SourceDocumentId != capa.Id.ToString()
+            && inspection.SourceDocumentId != capa.SourceNcrId)
+        {
+            throw new KnownException($"CAPA {capa.CapaCode} 的效果验证检验记录 {inspectionRecordId} 必须关联该 CAPA 或其来源 NCR。");
+        }
+
         return (inspectionRecordId, inspection.Result);
     }
 }

@@ -5883,6 +5883,14 @@
     {
       "service": "Wms",
       "method": "GET",
+      "route": "/api/business/internal/v1/wms/supplier-returns/completion",
+      "operationId": "hasCompletedWmsSupplierReturn",
+      "classification": "internal",
+      "rationale": "Quality validates NCR supplier-return closure against WMS posting facts."
+    },
+    {
+      "service": "Wms",
+      "method": "GET",
       "route": "/api/business/v1/wms/supplier-return-requests",
       "operationId": "listWmsSupplierReturnRequests",
       "classification": "exposed",

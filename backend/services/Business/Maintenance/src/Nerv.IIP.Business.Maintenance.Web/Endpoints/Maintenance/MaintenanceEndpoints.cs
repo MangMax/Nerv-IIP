@@ -457,7 +457,7 @@ public sealed record RecordMaintenanceInspectionRequest(
 
 public sealed record RecordMaintenanceInspectionResponse(MaintenanceInspectionId InspectionId);
 
-public sealed record ListMaintenanceInspectionsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100);
+public sealed record ListMaintenanceInspectionsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null);
 
 public sealed record QueryMaintenanceInspectionMeasurementTrendRequest(
     string OrganizationId,
@@ -467,7 +467,7 @@ public sealed record QueryMaintenanceInspectionMeasurementTrendRequest(
     DateTimeOffset WindowStartUtc,
     DateTimeOffset WindowEndUtc);
 
-public sealed record ListMaintenanceSparePartsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100);
+public sealed record ListMaintenanceSparePartsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null);
 
 public sealed record CreateMaintenanceSparePartRequest(
     string OrganizationId,
@@ -835,7 +835,7 @@ public sealed class ListMaintenanceInspectionsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListMaintenanceInspectionsRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListMaintenanceInspectionsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take), ct);
+        var result = await sender.Send(new ListMaintenanceInspectionsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take, req.DeviceAssetId), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -859,7 +859,7 @@ public sealed class ListMaintenanceSparePartsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListMaintenanceSparePartsRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListMaintenanceSparePartsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take), ct);
+        var result = await sender.Send(new ListMaintenanceSparePartsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take, req.DeviceAssetId), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }

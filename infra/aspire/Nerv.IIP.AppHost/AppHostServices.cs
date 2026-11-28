@@ -663,6 +663,8 @@ internal sealed partial class AppHostComposition
         // Quality 通过 HTTP 查询 ERP 采购收货事实，以及返工、报废、退供、让步放行的 Approval 状态。
         // 两个基址都使用当前会话的动态端点，避免回退到固定开发端口。内部令牌已在注册 Quality 时注入。
         businessQuality = businessQuality
+            .WithEnvironment("Wms__BaseUrl", businessWms.GetEndpoint("http"))
+            .WithReference(businessWms)
             .WithEnvironment("Erp__BaseUrl", businessErp.GetEndpoint("http"))
             .WithEnvironment("Approval__BaseUrl", businessApproval.GetEndpoint("http"))
             .WithReference(businessErp)

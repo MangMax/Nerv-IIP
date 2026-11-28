@@ -7680,6 +7680,7 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleM
     inspectedAtUtc?: string;
     measurements?: Array<NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMaintenanceInspectionMeasurementItem> | null;
     planCode?: string | null;
+    workOrderNo?: string | null;
 };
 
 export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMaintenanceInspectionMeasurementItem = {
@@ -14502,6 +14503,8 @@ export type ListBusinessConsoleQualityInspectionRecordsData = {
         sourceType?: string | null;
         skip?: number;
         take?: number;
+        capaId?: string | null;
+        ncrId?: string | null;
     };
     url: '/api/business-console/v1/quality/inspection-records';
 };
@@ -22972,6 +22975,7 @@ export type ListBusinessConsoleMaintenanceInspectionsData = {
         environmentId: string;
         skip?: number;
         take?: number;
+        deviceAssetId?: string | null;
     };
     url: '/api/business-console/v1/maintenance/inspections';
 };
@@ -23083,6 +23087,7 @@ export type ListBusinessConsoleMaintenanceSparePartsData = {
         environmentId: string;
         skip?: number;
         take?: number;
+        deviceAssetId?: string | null;
     };
     url: '/api/business-console/v1/maintenance/spare-parts';
 };

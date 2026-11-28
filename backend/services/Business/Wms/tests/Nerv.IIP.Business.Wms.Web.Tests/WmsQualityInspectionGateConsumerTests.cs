@@ -236,6 +236,17 @@ public sealed class WmsQualityInspectionGateConsumerTests
         var line = Assert.Single(outbound.Lines);
         Assert.Equal("LINE-001", line.LineNo);
         Assert.Equal(5m, line.RequestedQuantity);
+
+        var query = new HasCompletedSupplierReturnQuery("org-001", "env-dev", "QI-001", outbound.OutboundOrderNo);
+        var queryHandler = new HasCompletedSupplierReturnQueryHandler(assertionContext);
+        Assert.False(await queryHandler.Handle(query, CancellationToken.None));
+        assertionContext.Entry(outbound).Property(x => x.Status).CurrentValue = OutboundOrderStatus.InventoryPostingPending;
+        outbound.MarkInventoryPostingCompleted();
+        await assertionContext.SaveChangesAsync();
+
+        Assert.True(await queryHandler.Handle(query, CancellationToken.None));
+        Assert.False(await queryHandler.Handle(query with { InspectionRecordId = "QI-OTHER" }, CancellationToken.None));
+        Assert.False(await queryHandler.Handle(query with { OrganizationId = "org-other" }, CancellationToken.None));
     }
 
     [Fact]

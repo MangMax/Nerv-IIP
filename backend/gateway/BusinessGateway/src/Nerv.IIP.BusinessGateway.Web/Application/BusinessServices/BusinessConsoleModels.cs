@@ -1520,7 +1520,9 @@ public sealed record BusinessConsoleQualityInspectionRecordListRequest(
     string? Keyword = null,
     string? SourceType = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    Guid? CapaId = null,
+    Guid? NcrId = null);
 
 public sealed record BusinessConsoleQualityItem(
     string Id,

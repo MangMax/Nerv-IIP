@@ -253,14 +253,19 @@ public sealed class NonconformanceReportAggregateTests
     }
 
     [Fact]
-    public void Close_scrap_requires_scrap_movement_id()
+    public void Close_scrap_accepts_only_inventory_recorded_movement()
     {
         var ncr = NewNcr();
         ncr.SubmitDisposition("scrap", "approval-chain-001", [], ApprovedMrbReview());
 
         Assert.Throws<InvalidOperationException>(() => ncr.Close(null, null, "test closure", "user:test"));
 
-        ncr.Close("SM-0001", null, "scrap completed", "user:test");
+        Assert.Throws<ArgumentException>(() => ncr.Close("SM-FORGED", null, "test closure", "user:test"));
+        Assert.Null(ncr.ScrapMovementId);
+        ncr.RecordScrapDispositionMovement("SM-0001", -ncr.DefectQuantity);
+        Assert.Throws<ArgumentException>(() => ncr.Close("SM-FORGED", null, "test closure", "user:test"));
+
+        ncr.Close(null, null, "scrap completed", "user:test");
 
         Assert.Equal("closed", ncr.Status);
         Assert.Equal("SM-0001", ncr.ScrapMovementId);

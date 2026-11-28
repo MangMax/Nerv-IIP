@@ -8924,6 +8924,24 @@
               "default": 100,
               "nullable": false
             }
+          },
+          {
+            "name": "capaId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "guid",
+              "nullable": true
+            }
+          },
+          {
+            "name": "ncrId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "guid",
+              "nullable": true
+            }
           }
         ],
         "responses": {
@@ -27927,6 +27945,14 @@
               "default": 100,
               "nullable": false
             }
+          },
+          {
+            "name": "deviceAssetId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
           }
         ],
         "responses": {
@@ -28100,6 +28126,14 @@
               "format": "int32",
               "default": 100,
               "nullable": false
+            }
+          },
+          {
+            "name": "deviceAssetId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
             }
           }
         ],
@@ -66238,6 +66272,10 @@
             }
           },
           "planCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "workOrderNo": {
             "type": "string",
             "nullable": true
           }
