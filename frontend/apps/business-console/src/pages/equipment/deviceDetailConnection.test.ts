@@ -139,6 +139,7 @@ vi.mock('@/composables/equipment/useBusinessTelemetry', () => {
 
 vi.mock('@/composables/maintenance/useBusinessMaintenance', () => {
   const list = <K extends string>(key: K) => ({
+    filters: { deviceAssetId: '' },
     [key]: computed(() => []),
     [`${key}Error`]: shallowRef(),
     [`${key}Pending`]: shallowRef(false),

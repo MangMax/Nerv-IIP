@@ -16,7 +16,6 @@ import {
 import NcrEvidenceUpload from '@/components/quality/NcrEvidenceUpload.vue'
 import BusinessDocumentApprovalPanel from '@/components/business/BusinessDocumentApprovalPanel.vue'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
-import SourceDocumentPicker from '@/components/business/SourceDocumentPicker.vue'
 import { hasBusinessContext } from '@/composables/shared/businessContextBinding'
 import { recoverLifecycleAction } from '@/composables/shared/lifecycleAction'
 import { useQualityNcrs } from '@/composables/quality/useBusinessQuality'
@@ -149,8 +148,19 @@ const dispositionForm = reactive({
 })
 const closeForm = reactive({
   reason: '',
-  scrapMovementId: '',
   returnDocumentId: '',
+})
+
+const relatedReturns = computed(() => selectedNcr.value?.relatedSupplierReturnNos ?? [])
+const canCloseDisposition = computed(() => {
+  switch (selectedNcr.value?.dispositionType) {
+    case 'scrap':
+      return !!selectedNcr.value.scrapMovementId
+    case 'return-to-supplier':
+      return relatedReturns.value.includes(closeForm.returnDocumentId)
+    default:
+      return !!selectedNcr.value?.dispositionType
+  }
 })
 
 // 上下文穿透：从工单带入时提供返回入口；返工工单绑定只读取 MES 回执事实。
@@ -276,6 +286,7 @@ const canCloseNcr = computed(
     canManageNcr.value &&
     isNonEmpty(selectedNcrId.value) &&
     isNonEmpty(closeForm.reason) &&
+    canCloseDisposition.value &&
     ncrActionGate(
       selectedNcrId.value,
       selectedNcr.value?.status,
@@ -316,35 +327,39 @@ async function openNcr(ncr: BusinessConsoleQualityNcrItem) {
   dispositionForm.mrbReviewApproved = false
   dispositionForm.mrbComment = ''
   closeForm.reason = ''
+  closeForm.returnDocumentId = ''
   closeConfirmOpen.value = false
   reworkSubmissionOutcome.value = 'idle'
   detailOpen.value = true
-  if (!ncr.id || !hasBusinessContext(filters)) return
+  await refreshNcrDetail()
+}
+
+async function refreshNcrDetail() {
+  const ncrId = selectedNcr.value?.id
+  if (!ncrId || !hasBusinessContext(filters)) return
 
   const opening = dispositionOpening.value
   const query = { organizationId: filters.organizationId, environmentId: filters.environmentId }
   const stillSelected = () =>
     detailOpen.value &&
     dispositionOpening.value === opening &&
-    selectedNcr.value?.id === ncr.id &&
+    selectedNcr.value?.id === ncrId &&
     filters.organizationId === query.organizationId &&
     filters.environmentId === query.environmentId
 
   try {
-    const detailQuery = getBusinessConsoleQualityNcrQueryOptions({ path: { ncrId: ncr.id }, query })
+    const detailQuery = getBusinessConsoleQualityNcrQueryOptions({ path: { ncrId }, query })
     const response = await detailQuery.query({
       signal: new AbortController().signal,
     } as Parameters<typeof detailQuery.query>[0])
     if (!response.success || !response.data) throw new Error('未取得不合格品详情。')
-    if (stillSelected() && selectedNcr.value && selectedNcr.value.attachmentFileIds == null) {
-      selectedNcr.value = {
-        ...selectedNcr.value,
-        attachmentFileIds: response.data.attachmentFileIds,
-      }
+    if (stillSelected()) {
+      selectedNcr.value = response.data
+      dispositionForm.dispositionApprovalChainId = response.data.dispositionApprovalChainId ?? ''
     }
   } catch (error) {
     if (stillSelected()) {
-      notifyOperationFailure('证据读取失败', error, '请重新打开不合格品详情后重试。')
+      notifyOperationFailure('不合格品详情读取失败', error, '请刷新详情后重试。')
     }
   }
 }
@@ -468,8 +483,10 @@ async function submitCloseNcr() {
   if (!canCloseNcr.value) return
   const body: BusinessConsoleNcrCloseRequest = {
     reason: closeForm.reason.trim(),
-    scrapMovementId: optionalText(closeForm.scrapMovementId),
-    returnDocumentId: optionalText(closeForm.returnDocumentId),
+    returnDocumentId:
+      selectedNcr.value?.dispositionType === 'return-to-supplier'
+        ? closeForm.returnDocumentId
+        : undefined,
   }
   const label = selectedNcr.value?.code ?? selectedNcrId.value
   try {
@@ -890,6 +907,30 @@ async function registerNcr() {
             </div>
           </form>
 
+          <section
+            v-if="selectedNcr?.dispositionType === 'scrap'"
+            class="grid gap-2 rounded-lg border p-3"
+          >
+            <h2 class="text-base font-semibold text-foreground">库存报废过账</h2>
+            <p class="text-sm text-muted-foreground">
+              {{
+                selectedNcr.scrapMovementId
+                  ? `已过账 · ${selectedNcr.scrapMovementId}`
+                  : '等待库存过账回写'
+              }}
+            </p>
+            <NvButton
+              v-if="!selectedNcr.scrapMovementId"
+              type="button"
+              variant="outline"
+              size="sm"
+              class="justify-self-start"
+              @click="refreshNcrDetail"
+            >
+              刷新过账进度
+            </NvButton>
+          </section>
+
           <form v-if="canManageNcr" class="grid gap-3 rounded-lg border p-3" @submit.prevent>
             <h2 class="text-base font-semibold text-foreground">关闭不合格品</h2>
             <RouterLink
@@ -915,18 +956,38 @@ async function registerNcr() {
                   placeholder="说明关闭依据与处理结果"
                 />
               </NvField>
-              <NvField>
-                <NvFieldLabel for="ncr-scrap">报废库存移动</NvFieldLabel>
-                <NvInput id="ncr-scrap" v-model="closeForm.scrapMovementId" />
-              </NvField>
-              <NvField>
-                <NvFieldLabel for="ncr-return">退货单据</NvFieldLabel>
-                <!-- 退供应商处置挂仓储的供应商退货单；报废库存移动只能按 ID 精确查，仍手填。 -->
-                <SourceDocumentPicker
-                  id="ncr-return"
-                  v-model="closeForm.returnDocumentId"
-                  kind="wms-supplier-return"
-                />
+              <NvField v-if="selectedNcr?.dispositionType === 'return-to-supplier'">
+                <NvFieldLabel for="ncr-return">关联退供单</NvFieldLabel>
+                <p v-if="selectedNcr.returnDocumentId" class="text-sm">
+                  {{ selectedNcr.returnDocumentId }}
+                </p>
+                <p v-else-if="!relatedReturns.length" class="text-sm text-muted-foreground">
+                  来源检验尚无关联退供单。
+                </p>
+                <NvSelect v-else v-model="closeForm.returnDocumentId">
+                  <NvSelectTrigger id="ncr-return"
+                    ><NvSelectValue placeholder="选择关联退供单"
+                  /></NvSelectTrigger>
+                  <NvSelectContent>
+                    <NvSelectItem
+                      v-for="returnNo in relatedReturns"
+                      :key="returnNo"
+                      :value="returnNo"
+                    >
+                      {{ returnNo }}
+                    </NvSelectItem>
+                  </NvSelectContent>
+                </NvSelect>
+                <NvButton
+                  v-if="selectedNcr.status === 'disposition-in-progress'"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="self-start"
+                  @click="refreshNcrDetail"
+                >
+                  刷新关联退供单
+                </NvButton>
               </NvField>
             </NvFieldGroup>
 

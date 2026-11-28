@@ -19786,6 +19786,15 @@
               "type": "string",
               "nullable": true
             }
+          },
+          {
+            "name": "includeFirstArticle",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "nullable": false
+            }
           }
         ],
         "responses": {
@@ -49089,6 +49098,21 @@
             "items": {
               "type": "string"
             }
+          },
+          "scrapMovementId": {
+            "type": "string",
+            "nullable": true
+          },
+          "returnDocumentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "relatedSupplierReturnNos": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -56616,6 +56640,35 @@
           "routingRevision": {
             "type": "string",
             "description": "任务创建时保存的权威工艺路线修订；无权威来源时为 null。",
+            "nullable": true
+          },
+          "firstArticle": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesFirstArticleConfirmation"
+              }
+            ]
+          }
+        }
+      },
+      "NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesFirstArticleConfirmation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "nullable": true
+          },
+          "inspectionTaskId": {
+            "type": "string",
+            "nullable": true
+          },
+          "inspectionRecordId": {
+            "type": "string",
             "nullable": true
           }
         }

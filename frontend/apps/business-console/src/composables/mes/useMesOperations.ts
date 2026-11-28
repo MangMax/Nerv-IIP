@@ -56,7 +56,10 @@ import {
 import { type MesSelectedWorkScope, useMesPrincipalWorkScope } from './useMesWorkScope'
 import { readMesOperationLifecycleRequest } from './mesOperationLifecycle'
 
-export function useMesOperationTasks(operationTaskId: () => string | undefined = () => undefined) {
+export function useMesOperationTasks(
+  operationTaskId: () => string | undefined = () => undefined,
+  includeFirstArticle?: boolean,
+) {
   const auth = useAuthStore()
   const filters = defaultFilters()
   const operationListScope = useMesPrincipalWorkScope(filters, MES_OPERATIONS_READ_PERMISSION)
@@ -94,6 +97,7 @@ export function useMesOperationTasks(operationTaskId: () => string | undefined =
               take: 1,
             }
           : toListQuery(filters)),
+        includeFirstArticle,
         ...(selectedScope ? { scopeKind: selectedScope.kind, scopeId: selectedScope.id } : {}),
       },
     })

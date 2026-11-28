@@ -2916,8 +2916,10 @@ public sealed class BusinessGatewayProxyTests
         Assert.Equal(JsonValueKind.Null, rows[1].GetProperty("routingRevision").ValueKind);
     }
 
-    [Fact]
-    public async Task Mes_operation_task_list_projects_an_authorized_team_scope()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Mes_operation_task_list_projects_an_authorized_team_scope(bool includeFirstArticle)
     {
         var auth = FakeBusinessGatewayAuthorizationClient.Allowed(
             scopeGrants:
@@ -2930,6 +2932,22 @@ public sealed class BusinessGatewayProxyTests
                     [BusinessGatewayPermissions.MesOperationsRead]),
             ]);
         var mes = new RecordingMesClient();
+        var firstArticleRequests = 0;
+        var qualityHandler = new RecordingHandler(request =>
+        {
+            firstArticleRequests++;
+            Assert.Equal("/api/business/v1/quality/first-article-confirmation", request.RequestUri!.AbsolutePath);
+            Assert.Contains("organizationId=org-001", request.RequestUri.Query);
+            Assert.Contains("environmentId=env-dev", request.RequestUri.Query);
+            Assert.Contains("workOrderId=WO-001", request.RequestUri.Query);
+            Assert.Contains("operationId=OP-10-EXACT", request.RequestUri.Query);
+            return JsonResponse(HttpStatusCode.OK, new
+            {
+                data = new { status = "decided", result = "passed", inspectionRecordId = "IR-10" },
+                success = true,
+            });
+        });
+        using var qualityHttp = new HttpClient(qualityHandler) { BaseAddress = new Uri("http://quality.local") };
         var masterData = new RecordingMasterDataClient
         {
             PrincipalWorkContext = PrincipalWorkContext(
@@ -2942,6 +2960,8 @@ public sealed class BusinessGatewayProxyTests
         };
         await using var lease = LeaseHost(auth, services =>
         {
+            services.RemoveAll<IBusinessQualityClient>();
+            services.AddSingleton<IBusinessQualityClient>(new HttpBusinessQualityClient(qualityHttp));
             services.RemoveAll<IBusinessMesClient>();
             services.AddSingleton<IBusinessMesClient>(mes);
             services.RemoveAll<IBusinessMasterDataClient>();
@@ -2951,7 +2971,7 @@ public sealed class BusinessGatewayProxyTests
         BusinessGatewayTestHost.Authenticated(client);
 
         var response = await client.GetAsync(
-            "/api/business-console/v1/mes/operation-tasks?organizationId=org-001&environmentId=env-dev&scopeKind=team&scopeId=TEAM-A&status=Queued&keyword=OP-10&operationTaskId=OP-10-EXACT&skip=2&take=20");
+            $"/api/business-console/v1/mes/operation-tasks?organizationId=org-001&environmentId=env-dev&scopeKind=team&scopeId=TEAM-A&status=Queued&keyword=OP-10&operationTaskId=OP-10-EXACT&skip=2&take=20&includeFirstArticle={includeFirstArticle.ToString().ToLowerInvariant()}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("TEAM-A", mes.LastOperationTaskListRequest!.TeamIds);
@@ -2962,6 +2982,18 @@ public sealed class BusinessGatewayProxyTests
         Assert.Equal("OP-10-EXACT", mes.LastOperationTaskListRequest.OperationTaskId);
         Assert.Equal(2, mes.LastOperationTaskListRequest.Skip);
         Assert.Equal(20, mes.LastOperationTaskListRequest.Take);
+        Assert.Equal(includeFirstArticle ? 1 : 0, firstArticleRequests);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var firstArticle = body.RootElement.GetProperty("data").GetProperty("items")[0].GetProperty("firstArticle");
+        if (includeFirstArticle)
+        {
+            Assert.Equal("passed", firstArticle.GetProperty("result").GetString());
+            Assert.Equal("IR-10", firstArticle.GetProperty("inspectionRecordId").GetString());
+        }
+        else
+        {
+            Assert.Equal(JsonValueKind.Null, firstArticle.ValueKind);
+        }
     }
 
     // Break caught: PDA self-claim must bind the authenticated worker and the selected work center,
@@ -14935,6 +14967,7 @@ public sealed class BusinessGatewayProxyTests
                     createdAtUtc = "2026-07-14T01:00:00Z",
                     updatedAtUtc = "2026-07-14T01:00:00Z",
                     sourceInspectionRecordId = "rec-77",
+                    scrapMovementId = "MOV-77",
                     reworkWorkOrderCreationStatus = "requested",
                 },
                 success = true,
@@ -14955,6 +14988,7 @@ public sealed class BusinessGatewayProxyTests
         Assert.Equal("appearance", item.DefectReason);
         // 权威业务关系：来源检验记录回链来自服务端，而非客户端 query 参数。
         Assert.Equal("rec-77", item.SourceInspectionRecordId);
+        Assert.Equal("MOV-77", item.ScrapMovementId);
         Assert.Equal("requested", item.ReworkWorkOrderCreationStatus);
         Assert.Null(item.ReworkWorkOrderId);
         Assert.Equal("/api/business/v1/quality/ncrs/ncr-77", seen!.RequestUri!.AbsolutePath);
@@ -19749,6 +19783,15 @@ internal sealed class RecordingQualityClient : IBusinessQualityClient, IBusiness
             [new BusinessConsoleInspectionRecordResultLine("appearance", "scratch", null, null, "failed", "SCRATCH", 2m)],
             DateTime.Parse("2026-07-14T01:00:00Z")));
     }
+
+    public Task<BusinessConsoleMesFirstArticleConfirmation> GetFirstArticleConfirmationAsync(
+        string internalBearerToken,
+        string organizationId,
+        string environmentId,
+        string workOrderId,
+        string operationTaskId,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(new BusinessConsoleMesFirstArticleConfirmation("pending", null, "inspection-task-001", null));
 
     public Task<BusinessConsoleQualityNcrDetailResponse> GetNcrAsync(
         string internalBearerToken,

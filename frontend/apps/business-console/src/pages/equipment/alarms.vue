@@ -29,6 +29,8 @@ import {
 import { RouterLink } from 'vue-router'
 import AlarmShelveDialog from './components/AlarmShelveDialog.vue'
 import AlarmBatchAckDialog from './components/AlarmBatchAckDialog.vue'
+import { usePermission } from '@/composables/usePermission'
+import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { useAlarmPage } from './useAlarmPage'
 
 definePage({
@@ -39,6 +41,7 @@ definePage({
   },
 })
 
+const { can } = usePermission()
 const { deviceOptions, devicesPending } = useEquipmentDeviceCatalog()
 const {
   deviceAssetId,
@@ -109,7 +112,13 @@ const {
         <NvButton size="sm" type="button" variant="outline" as-child>
           <RouterLink to="/equipment">设备看板</RouterLink>
         </NvButton>
-        <NvButton size="sm" type="button" variant="outline" as-child>
+        <NvButton
+          v-if="can(P.iiotAlarmRulesManage)"
+          size="sm"
+          type="button"
+          variant="outline"
+          as-child
+        >
           <RouterLink to="/equipment/telemetry/alarm-rules"
             ><Settings2Icon aria-hidden="true" />报警规则</RouterLink
           >
@@ -275,7 +284,10 @@ const {
               历史趋势
             </RouterLink>
           </NvDropdownMenuItem>
-          <NvDropdownMenuItem @click="recordDowntime(row.deviceAssetId)">
+          <NvDropdownMenuItem
+            v-if="can(P.mesDowntimeRead) && can(P.mesDowntimeManage)"
+            @click="recordDowntime(row.deviceAssetId)"
+          >
             <WrenchIcon aria-hidden="true" />
             记录停机
           </NvDropdownMenuItem>
@@ -283,7 +295,11 @@ const {
             <RouterLink
               :to="{
                 path: '/maintenance/work-orders',
-                query: { deviceAssetId: row.deviceAssetId, sourceAlarmId: row.alarmEventId },
+                query: {
+                  action: 'create',
+                  deviceAssetId: row.deviceAssetId,
+                  sourceAlarmId: row.alarmEventId,
+                },
               }"
             >
               <WrenchIcon aria-hidden="true" />

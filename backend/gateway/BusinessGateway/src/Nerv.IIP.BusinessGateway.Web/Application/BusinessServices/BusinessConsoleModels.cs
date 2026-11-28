@@ -2208,7 +2208,10 @@ public sealed record BusinessConsoleQualityNcrDetailResponse(
     string? DispositionApprovalChainId = null,
     string? CloseReason = null,
     string? ReworkWorkOrderId = null,
-    IReadOnlyCollection<string>? AttachmentFileIds = null);
+    IReadOnlyCollection<string>? AttachmentFileIds = null,
+    string? ScrapMovementId = null,
+    string? ReturnDocumentId = null,
+    IReadOnlyCollection<string>? RelatedSupplierReturnNos = null);
 
 /// <summary>
 /// 按 id 取单条检验记录详情（PDA NCR 详情「来源检验记录」→ 打开记录的互链）。代理真实详情端点，

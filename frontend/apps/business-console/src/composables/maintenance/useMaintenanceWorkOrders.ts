@@ -92,6 +92,8 @@ export function useMaintenanceWorkOrders(initialFilters: Partial<MaintenanceList
           environmentId: filters.environmentId,
           skip: filters.skip,
           take: filters.take,
+          deviceAssetId: filters.deviceAssetId,
+          workOrderId: filters.workOrderId,
         },
       }),
       filters,

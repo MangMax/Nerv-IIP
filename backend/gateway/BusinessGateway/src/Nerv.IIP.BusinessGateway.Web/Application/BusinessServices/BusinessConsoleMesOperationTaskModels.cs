@@ -44,7 +44,8 @@ public sealed record BusinessConsoleMesOperationTaskListRequest(
     int Take = 100,
     string? ScopeKind = null,
     string? ScopeId = null,
-    string? OperationTaskId = null);
+    string? OperationTaskId = null,
+    bool IncludeFirstArticle = false);
 
 public sealed record BusinessConsoleMesReportableOperationTaskListRequest(
     string OrganizationId,
@@ -206,7 +207,14 @@ public sealed record BusinessConsoleMesOperationTaskRow(
     [property: Description("任务创建时保存的权威工艺路线号；无权威来源时为 null。")]
     string? RoutingCode = null,
     [property: Description("任务创建时保存的权威工艺路线修订；无权威来源时为 null。")]
-    string? RoutingRevision = null);
+    string? RoutingRevision = null,
+    BusinessConsoleMesFirstArticleConfirmation? FirstArticle = null);
+
+public sealed record BusinessConsoleMesFirstArticleConfirmation(
+    string Status,
+    string? Result,
+    string? InspectionTaskId,
+    string? InspectionRecordId);
 
 public sealed record BusinessConsoleMesOperationTaskActionRequest(
     [property: RouteParam] string OperationTaskId,

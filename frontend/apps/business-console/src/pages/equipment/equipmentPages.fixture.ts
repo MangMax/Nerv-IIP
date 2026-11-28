@@ -530,7 +530,8 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
     },
     refreshAvailability: vi.fn(),
   }),
-  useMaintenanceInspections: () => ({
+  useMaintenanceInspections: (filters: { deviceAssetId?: string } = {}) => ({
+    filters,
     inspections: computed(() => reviewFixture.inspections),
     inspectionsError: shallowRef(),
     inspectionsPending: shallowRef(false),
@@ -561,13 +562,15 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
     reliabilityPending: shallowRef(false),
     refreshReliability: vi.fn(),
   }),
-  useMaintenanceSpareParts: () => ({
+  useMaintenanceSpareParts: (filters: { deviceAssetId?: string } = {}) => ({
+    filters,
     spareParts: computed(() => readFaceState.spareParts ?? reviewFixture.spareParts),
     sparePartsError: shallowRef(),
     sparePartsPending: shallowRef(false),
     sparePartsTotal: computed(() => 1),
   }),
-  useMaintenanceWorkOrders: () => ({
+  useMaintenanceWorkOrders: (filters: { deviceAssetId?: string } = {}) => ({
+    filters,
     workOrders: computed(() => readFaceState.workOrders ?? reviewFixture.workOrders),
     workOrdersError: shallowRef(),
     workOrdersPending: shallowRef(false),

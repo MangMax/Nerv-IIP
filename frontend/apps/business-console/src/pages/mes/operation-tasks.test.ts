@@ -265,6 +265,7 @@ function mountPage(realQuickView = false) {
               <div v-for="row in rows" :key="row.operationTaskId" data-testid="operation-row">
                 <slot name="cell-operationTaskId" :row="row" />
                 <slot name="cell-workOrderId" :row="row" />
+                <slot name="cell-status" :row="row" />
                 <slot name="cell-scheduleStatus" :row="row" />
                 <slot name="cell-actualHours" :row="row" />
                 <slot name="cell-actions" :row="row" />
@@ -414,14 +415,15 @@ describe('operation-tasks 首件检验记录入口', () => {
       {
         operationTaskId: 'OP-10',
         workOrderId: 'WO-A',
+        firstArticle: { status: 'decided', result: 'passed', inspectionRecordId: 'IR-100' },
         workCenterId: 'WC-FILL',
         operationSequence: 10,
       },
     ]
   })
 
-  // 服务端在首件未判合格时拒绝批量报工（#2780），被拦下的人要能就地走到首件检验记录。
-  it('opens the first-article records view without carrying any document context', async () => {
+  it('展示首件结果并打开同一条只读检验记录', async () => {
+    state.permissionCodes = ['business.quality.inspection-records.read']
     const wrapper = mountPage()
     await flushPromises()
 
@@ -435,12 +437,26 @@ describe('operation-tasks 首件检验记录入口', () => {
     entry!.click()
     await flushPromises()
 
-    // 不带任何单据上下文：落点的 query watch 见到 workOrderId 就会自动弹开「创建检验记录」抽屉，
-    // 把来看结论的人丢进新建表单（真机走查实证）。
+    expect(wrapper.text()).toContain('首件合格')
     expect(routerPush).toHaveBeenCalledWith({
       path: '/quality/inspections',
-      query: { view: 'first-article-records' },
+      query: { view: 'first-article-records', inspectionRecordId: 'IR-100' },
     })
+    wrapper.unmount()
+  })
+
+  it('操作员仍可读首件待检状态，缺少目标权限时不显示跨模块入口', async () => {
+    state.permissionCodes = ['business.mes.downtime.read']
+    state.operationRows[0]!.firstArticle = { status: 'pending', inspectionTaskId: 'IT-100' }
+    const wrapper = mountPage()
+    expect(wrapper.text()).toContain('首件待检')
+    await wrapper.get('[data-slot="nv-dropdown-menu-trigger"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const menu = document.body.querySelector('[role="menu"]')
+    expect(menu).not.toBeNull()
+    expect(menu?.textContent).not.toContain('首件待检任务')
+    expect(menu?.textContent).not.toContain('记录异常')
+    wrapper.unmount()
   })
 })
 

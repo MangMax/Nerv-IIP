@@ -272,6 +272,7 @@ public sealed class BusinessConsoleMesClaimOperationTaskRequestValidator
 public sealed class ListBusinessConsoleMesOperationTasksEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessMesClient mes,
+    IBusinessQualityClient quality,
     PrincipalWorkScopeResolver workScopeResolver,
     IInternalServiceTokenProvider tokenProvider)
     : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesOperationTaskListRequest, BusinessConsoleMesOperationTaskListResponse>(
@@ -298,7 +299,25 @@ public sealed class ListBusinessConsoleMesOperationTasksEndpoint(
             request,
             BusinessGatewayPermissions.MesOperationsRead,
             cancellationToken);
-        return await mes.ListOperationTasksAsync(tokenProvider.BearerToken, scopedRequest, cancellationToken);
+        var token = tokenProvider.BearerToken;
+        var tasks = await mes.ListOperationTasksAsync(token, scopedRequest, cancellationToken);
+        if (!request.IncludeFirstArticle)
+        {
+            return tasks;
+        }
+
+        var rows = tasks.Items.ToArray();
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, rows.Length),
+            new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
+            async (index, ct) =>
+            {
+                var row = rows[index];
+                var firstArticle = await quality.GetFirstArticleConfirmationAsync(
+                    token, request.OrganizationId, request.EnvironmentId, row.WorkOrderId, row.OperationTaskId, ct);
+                rows[index] = row with { FirstArticle = firstArticle };
+            });
+        return tasks with { Items = rows };
     }
 
     internal static async Task<BusinessMesOperationTaskListRequest> ResolveRequestAsync(

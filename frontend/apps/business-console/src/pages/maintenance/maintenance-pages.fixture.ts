@@ -3,17 +3,26 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, vi } from 'vitest'
 import { computed, reactive, shallowRef } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import type { MaintenanceListFilters } from '@/composables/maintenance/useBusinessMaintenance'
 import { i18n } from '@/i18n'
 
 // Hoisted mutable state — safe to reference from vi.mock factories (unlike const locals).
 const state = vi.hoisted(() => ({
-  query: { deviceAssetId: 'DEV-PRESS-01', sourceAlarmId: 'ALARM-9001' } as Record<string, string>,
+  query: { action: 'create', deviceAssetId: 'DEV-PRESS-01', sourceAlarmId: 'ALARM-9001' } as Record<
+    string,
+    string
+  >,
   inspections: [] as Array<Record<string, unknown>>,
   workOrders: [] as Array<Record<string, unknown>>,
   plans: [] as Array<Record<string, unknown>>,
   remainingByPlanId: {} as Record<string, { status: string; hours?: number }>,
   remainingPending: false,
-  maintenanceFilters: { organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 100 },
+  maintenanceFilters: {
+    organizationId: 'org-001',
+    environmentId: 'env-dev',
+    skip: 0,
+    take: 100,
+  } as MaintenanceListFilters,
   directory: { state: 'ok', message: '' },
   createWorkOrder: vi.fn(async (_body: Record<string, unknown>) => ({})),
   expectedRestoreScopes: [] as Array<{ kind: string; id: string; displayName?: string }>,
@@ -289,7 +298,7 @@ beforeEach(() => {
   state.refreshRemaining.mockClear()
   state.toastSuccess.mockClear()
   state.toastError.mockClear()
-  state.query = { deviceAssetId: 'DEV-PRESS-01', sourceAlarmId: 'ALARM-9001' }
+  state.query = { action: 'create', deviceAssetId: 'DEV-PRESS-01', sourceAlarmId: 'ALARM-9001' }
   state.inspections = []
   state.plans = []
   state.remainingByPlanId = {}

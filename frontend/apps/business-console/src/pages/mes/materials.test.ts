@@ -2,6 +2,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, reactive, ref } from 'vue'
 
+const materialIssueRequests = ref<Array<{ requestId: string; wmsRequestId?: string }>>([])
+const permissionCodes = ref<string[]>([])
+
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: () => ({
+    get principal() {
+      return { permissionCodes: permissionCodes.value }
+    },
+  }),
+}))
+
 const refreshLineSideInventory = vi.fn(async () => {})
 const goToLineSideInventoryPage = vi.fn()
 const lineSideInventoryPending = ref(false)
@@ -55,10 +66,10 @@ const initialLineSideInventoryBalances = lineSideInventoryBalances.value
 vi.mock('@/composables/mes', () => ({
   useMesMaterialIssueRequests: () => ({
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev' }),
-    materialIssueRequests: ref([]),
+    materialIssueRequests,
     materialIssueRequestsError: ref(null),
     materialIssueRequestsPending: ref(false),
-    materialIssueRequestsTotal: ref(0),
+    materialIssueRequestsTotal: computed(() => materialIssueRequests.value.length),
     refreshMaterialIssueRequests: vi.fn(async () => {}),
   }),
   useMesLineSideInventoryBalances: () => ({
@@ -91,7 +102,7 @@ vi.mock('@/layouts/BusinessLayout.vue', () => ({
 }))
 
 vi.mock('vue-router', () => ({
-  RouterLink: { template: '<a><slot /></a>' },
+  RouterLink: { name: 'RouterLink', props: ['to'], template: '<a><slot /></a>' },
   useRouter: () => ({ push: vi.fn(async () => {}) }),
 }))
 
@@ -99,6 +110,8 @@ import MaterialsPage from './materials.vue'
 
 describe('Console MES materials page line-side inventory', () => {
   beforeEach(() => {
+    materialIssueRequests.value = []
+    permissionCodes.value = []
     refreshLineSideInventory.mockClear()
     goToLineSideInventoryPage.mockClear()
     lineSideInventoryPending.value = false
@@ -107,6 +120,24 @@ describe('Console MES materials page line-side inventory', () => {
     lineSideInventoryTotal.value = 201
     lineSideInventoryPageSize.value = 200
     lineSideInventoryBalances.value = initialLineSideInventoryBalances
+  })
+
+  it('呈现每张领料单的下发状态，仅仓储读权限可以跳到对应出库单', async () => {
+    materialIssueRequests.value = [
+      { requestId: 'MI-1', wmsRequestId: 'OUT-MI-1' },
+      { requestId: 'MI-2' },
+    ]
+    const wrapper = mount(MaterialsPage)
+    expect(wrapper.text()).toContain('已下发 · OUT-MI-1')
+    expect(wrapper.text()).toContain('未下发')
+    expect(wrapper.text()).not.toContain('查看出库')
+
+    permissionCodes.value = ['business.wms.shipments.read']
+    await flushPromises()
+    const link = wrapper
+      .findAllComponents({ name: 'RouterLink' })
+      .find((node) => node.text().includes('查看出库'))
+    expect(link?.props('to')).toEqual({ path: '/wms/outbound', query: { keyword: 'OUT-MI-1' } })
   })
 
   it('把 composable 的 pageSize 原样传给内建分页', async () => {

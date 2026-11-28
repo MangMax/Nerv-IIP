@@ -89,6 +89,19 @@ describe('maintenance work orders page', () => {
     ).not.toBeNull()
   })
 
+  it.each<Record<string, string>>([{ deviceAssetId: 'DEV-PRESS-01' }, { workOrderId: 'wo-001' }])(
+    '带设备或工单标识时筛选台账且不打开新建表单 %o',
+    async (query) => {
+      state.query = query
+      const wrapper = mount(WorkOrdersPage, mountOptions())
+      await flushPromises()
+
+      expect(state.maintenanceFilters).toMatchObject(query)
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+      wrapper.unmount()
+    },
+  )
+
   it('prefills maintenance work order creation from equipment alarm context', async () => {
     mount(WorkOrdersPage, mountOptions())
     await flushPromises()

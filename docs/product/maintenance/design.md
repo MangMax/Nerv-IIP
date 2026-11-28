@@ -27,6 +27,8 @@
 
 ## 3. UX 要点
 
+设备详情的维护工单、保养计划和备件需求入口按当前设备打开台账。报警行和设备详情中的「创建维修工单」会打开新建表单，报警入口同时带入来源报警。备件与点检台账按关联维保工单定位，点检行显示工单号。
+
 ### 3.1 保养计划触发模式(#794)
 新建/编辑保养计划共用表单,用**分段控件**(NvTabs)选触发模式,三档语义与后端领域模型一一对应:
 
@@ -98,7 +100,7 @@
 ## 5. 数据来源(facade 代码事实)
 - 保养计划:`listBusinessConsoleMaintenancePlans`(纯 DB 投影,支持 `deviceAssetId` 过滤;返回 `interval`/`nextDueOn`/`runtimeHourInterval`/`nextDueRuntimeHours`/`lastGeneratedRuntimeHours`,**不含**剩余小时——剩余由前端派生)、`createBusinessConsoleMaintenancePlan`(`interval` 可空、`runtimeHourInterval` 可选,二选一或都填)、`updateBusinessConsoleMaintenancePlan`(仅更新触发配置,转发到 BusinessMaintenance `PUT /api/business/v1/maintenance/plans/{planId}`)、`generateDueBusinessConsoleMaintenanceWorkOrders`。
 - 运行小时:`queryBusinessConsoleTelemetryRuntimeHours`(窗口聚合 `totalRuntimeHours` / `hasRuntimeSamples` / 日粒度)。
-- 工单:`createBusinessConsoleMaintenanceWorkOrderV2`以`assetUnavailableReasonCode`的 null 或目录码区分“只建工单”和“同时登记设备占用”，目录读取使用`listBusinessConsoleSearchableDirectory`的`downtime-reason`；`listBusinessConsoleMaintenanceWorkOrders`在分页前按`status`、`deviceAssetId`、`keyword`和受信任的 technician/team 范围过滤；`getBusinessConsoleMaintenanceWorkOrder`返回详情、`allowedActions`与生命周期；`assignBusinessConsoleMaintenanceWorkOrder`和`transitionBusinessConsoleMaintenanceWorkOrder`完成分派及状态动作。可靠性 / 点检 / 备件 / 可用窗口继续使用各自 facade，设备详情按返回设备字段客户端收敛。
+- 工单:`createBusinessConsoleMaintenanceWorkOrderV2`以`assetUnavailableReasonCode`的 null 或目录码区分“只建工单”和“同时登记设备占用”，目录读取使用`listBusinessConsoleSearchableDirectory`的`downtime-reason`；`listBusinessConsoleMaintenanceWorkOrders`在分页前按`status`、`deviceAssetId`、`keyword`和受信任的 technician/team 范围过滤；`getBusinessConsoleMaintenanceWorkOrder`返回详情、`allowedActions`与生命周期；`assignBusinessConsoleMaintenanceWorkOrder`和`transitionBusinessConsoleMaintenanceWorkOrder`完成分派及状态动作。设备详情的工单、保养计划、点检与备件各自在服务端按设备筛选后分页。可靠性和可用窗口继续通过各自 facade 查询。
 - 停机原因:读走 `listBusinessConsoleSearchableDirectory` 的 `downtime-reason`;写走 `createBusinessConsoleMaintenanceDowntimeReason` / `updateBusinessConsoleMaintenanceDowntimeReason` / `deleteBusinessConsoleMaintenanceDowntimeReason`,分类与损失类别只收受控码。
 - 备件:`createBusinessConsoleMaintenanceSparePart` 与完工请求的备件行携带 `siteCode` + `locationCode`,维保服务端必填;`listBusinessConsoleMaintenanceSpareParts` 回显领出工厂与库位(早期行为空)。
 

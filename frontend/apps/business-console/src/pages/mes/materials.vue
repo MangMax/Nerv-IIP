@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePermission } from '@/composables/usePermission'
+import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useMesLineSideInventoryBalances, useMesMaterialIssueRequests } from '@/composables/mes'
 import LineSideInventoryBalancesPanel from '@/components/mes/LineSideInventoryBalancesPanel.vue'
@@ -59,6 +61,8 @@ const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.statu
 const { resolveSku } = useMesDisplayNames()
 const { statusLabel } = useMesReferenceLabels()
 const router = useRouter()
+const { can } = usePermission()
+const canReadOutbound = computed(() => can(P.wmsShipmentsRead))
 const statusFilter = shallowRef('all')
 
 // 待收料：已下发但收料未齐的领料申请——驱动「催收料」动作（非机械计数，不冒充后端总量）。
@@ -158,7 +162,7 @@ function formatDateTime(value?: string | null) {
             ? '已发起但仓库尚未发齐，缺料会直接卡开工。'
             : '所有已发起的领料都已收齐，可按计划开工。'
         "
-        :action="awaitingReceiptCount > 0 ? { label: '去仓库跟催' } : undefined"
+        :action="canReadOutbound && awaitingReceiptCount > 0 ? { label: '去仓库跟催' } : undefined"
         @action="router.push({ path: '/wms/outbound' })"
       />
     </div>
@@ -231,15 +235,16 @@ function formatDateTime(value?: string | null) {
         <NvStatusBadge :value="row.status" :label="statusLabel(row.status)" />
       </template>
       <template #cell-wmsRequestId="{ row }">
+        <p v-if="row.wmsRequestId" class="text-sm">已下发 · {{ row.wmsRequestId }}</p>
+        <p v-else class="text-sm text-muted-foreground">未下发</p>
         <RouterLink
-          v-if="row.wmsRequestId"
+          v-if="canReadOutbound && row.wmsRequestId"
           class="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
-          :to="{ path: '/wms/outbound' }"
+          :to="{ path: '/wms/outbound', query: { keyword: row.wmsRequestId } }"
         >
           查看出库
           <ArrowUpRightIcon class="size-3.5" aria-hidden="true" />
         </RouterLink>
-        <span v-else class="text-sm text-muted-foreground">未下发</span>
       </template>
       <template #cell-requestedAtUtc="{ row }">{{ formatDateTime(row.requestedAtUtc) }}</template>
     </NvDataTable>

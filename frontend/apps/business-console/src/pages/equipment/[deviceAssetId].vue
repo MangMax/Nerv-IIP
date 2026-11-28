@@ -41,7 +41,6 @@ definePage({
 })
 
 const {
-  MAINTENANCE_DETAIL_TAKE,
   activeAlarms,
   alarmLabel,
   availabilityWindows,
@@ -198,7 +197,7 @@ const {
               <RouterLink
                 :to="{
                   path: '/maintenance/work-orders',
-                  query: { deviceAssetId: filters.deviceAssetId },
+                  query: { action: 'create', deviceAssetId: filters.deviceAssetId },
                 }"
               >
                 <WrenchIcon aria-hidden="true" />
@@ -323,7 +322,6 @@ const {
       />
 
       <DeviceMaintenanceSection
-        :-m-a-i-n-t-e-n-a-n-c-e_-d-e-t-a-i-l_-t-a-k-e="MAINTENANCE_DETAIL_TAKE"
         :alarm-label="alarmLabel"
         :current-device-inspections="currentDeviceInspections"
         :current-device-plans="currentDevicePlans"

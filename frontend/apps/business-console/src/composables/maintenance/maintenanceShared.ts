@@ -9,6 +9,7 @@ export interface MaintenanceListFilters {
   skip: number
   take: number
   deviceAssetId?: string
+  workOrderId?: string
 }
 
 export function defaultFilters(

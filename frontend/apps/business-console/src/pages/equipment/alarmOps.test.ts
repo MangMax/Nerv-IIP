@@ -135,7 +135,7 @@ function resetRouter() {
 
 const stubs = {
   BusinessLayout: { template: '<main><slot /></main>' },
-  RouterLink: { props: ['to'], template: '<a><slot /></a>' },
+  RouterLink: { name: 'RouterLink', props: ['to'], template: '<a><slot /></a>' },
 }
 
 function seedAlarms() {
@@ -691,8 +691,8 @@ describe('alarm row menu — 创建维修工单 gated by maintenance work-order 
     )
     const wrapper = await openRowMenu()
 
-    // 菜单确实展开了：同一菜单里的「记录停机」在。
-    expect(document.body.textContent).toContain('记录停机')
+    expect(document.body.querySelector('[role="menu"]')?.textContent).toContain('设备详情')
+    expect(document.body.textContent).not.toContain('记录停机')
     expect(document.body.textContent).not.toContain('创建维修工单')
     wrapper.unmount()
   })
@@ -700,7 +700,13 @@ describe('alarm row menu — 创建维修工单 gated by maintenance work-order 
   it('有管理权限时报警行菜单里有「创建维修工单」', async () => {
     const wrapper = await openRowMenu()
 
-    expect(document.body.textContent).toContain('创建维修工单')
+    const create = wrapper
+      .findAllComponents({ name: 'RouterLink' })
+      .find((link) => link.text().includes('创建维修工单'))
+    expect(create?.props('to')).toMatchObject({
+      path: '/maintenance/work-orders',
+      query: { action: 'create', sourceAlarmId: 'ALM-1' },
+    })
     wrapper.unmount()
   })
 })
