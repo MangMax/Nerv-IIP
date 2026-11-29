@@ -79,9 +79,9 @@ export function renderBands(
       block.dataset.blockKind = item.task.blockKind
       block.setAttribute('type', 'button')
       block.dataset.taskId = item.task.id
-      block.title = [BLOCK_LABELS[item.task.blockKind!], item.task.text, row.label]
-        .filter(Boolean)
-        .join(' · ')
+      const kindLabel = BLOCK_LABELS[item.task.blockKind!]
+      const description = item.task.text === kindLabel ? '' : item.task.text
+      block.title = [kindLabel, description, row.label].filter(Boolean).join(' · ')
       block.setAttribute('aria-label', block.title)
     }
   }
@@ -235,6 +235,7 @@ export function renderRow(
   title.title = row.label
   if (row.parent) {
     title.dataset.collapse = row.id
+    title.setAttribute('aria-label', row.label)
     title.setAttribute('aria-expanded', String(!collapsed.has(row.id)))
   }
   label.append(title)
