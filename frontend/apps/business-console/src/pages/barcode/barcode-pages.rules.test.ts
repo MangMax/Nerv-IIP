@@ -111,6 +111,27 @@ describe('barcode pages', () => {
     )
   })
 
+  it('accepts the largest supported total length and blocks an overflow before saving', async () => {
+    const wrapper = mount(RulesPage, {
+      global: { stubs: { ...layoutStub, ...dialogStubs, ...selectStubs, RouterLink: true } },
+    })
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('新建规则'))!
+      .trigger('click')
+    await setInput(wrapper, '#barcode-rule-code', 'MAX-LENGTH')
+    await setInput(wrapper, '#barcode-rule-prefix', 'BOX')
+    await wrapper.get('[role="checkbox"][aria-label="适用场景：库存入库"]').trigger('click')
+    await setInput(wrapper, '#barcode-rule-length', '2147483648')
+    await wrapper.get('form').trigger('submit')
+    expect(barcode.saveRule).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="alert"]').text()).toContain('2147483647')
+    await setInput(wrapper, '#barcode-rule-length', '2147483647')
+    await wrapper.get('form').trigger('submit')
+    expect(barcode.saveRule).toHaveBeenCalledWith(expect.objectContaining({ length: 2147483647 }))
+  })
+
   it('prefills an existing barcode rule for update', async () => {
     const wrapper = mount(RulesPage, {
       global: {

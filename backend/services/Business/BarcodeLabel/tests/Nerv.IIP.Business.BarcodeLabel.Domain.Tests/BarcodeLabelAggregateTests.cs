@@ -81,6 +81,13 @@ public sealed class BarcodeLabelAggregateTests
         Assert.Equal("09506000134352", Gs1BarcodeValue.AppendMod10CheckDigit("0950600013435"));
     }
 
+    [Fact]
+    public void Gs1_check_digits_reject_fullwidth_digits_in_gtin_and_sscc_roots()
+    {
+        Assert.Throws<ArgumentException>(() => Gs1BarcodeValue.AppendMod10CheckDigit("０950600013435"));
+        Assert.Throws<ArgumentException>(() => Gs1BarcodeValue.AppendSsccMod10CheckDigit("１2345678901234567"));
+    }
+
     [Theory]
     [InlineData(6, "urn:epc:id:sgtin:095060.0013435.SN-0001")]
     [InlineData(7, "urn:epc:id:sgtin:0950600.013435.SN-0001")]

@@ -92,7 +92,7 @@ public sealed record Gs1BarcodeValue(
     public static string AppendMod10CheckDigit(string digitsWithoutCheckDigit)
     {
         var digits = BarcodeLabelText.Required(digitsWithoutCheckDigit, nameof(digitsWithoutCheckDigit));
-        if (digits.Any(digit => !char.IsDigit(digit)))
+        if (digits.Any(digit => !char.IsAsciiDigit(digit)))
         {
             throw new ArgumentException("GTIN must contain only digits.", nameof(digitsWithoutCheckDigit));
         }
@@ -108,7 +108,7 @@ public sealed record Gs1BarcodeValue(
     public static string AppendSsccMod10CheckDigit(string digitsWithoutCheckDigit)
     {
         var digits = BarcodeLabelText.Required(digitsWithoutCheckDigit, nameof(digitsWithoutCheckDigit));
-        if (digits.Any(digit => !char.IsDigit(digit)))
+        if (digits.Any(digit => !char.IsAsciiDigit(digit)))
         {
             throw new ArgumentException("SSCC must contain only digits.", nameof(digitsWithoutCheckDigit));
         }

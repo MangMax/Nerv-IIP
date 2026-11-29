@@ -208,17 +208,21 @@ const validGs1Length = computed(
     gs1PrefixNumber.value >= 6 &&
     gs1PrefixNumber.value <= 12,
 )
+const maxBarcodeLength = 2_147_483_647
+const validLength = computed(() => {
+  const length = Number(form.length)
+  return Number.isInteger(length) && length >= 1 && length <= maxBarcodeLength
+})
 const ruleError = computed(() => {
   if (
     !form.ruleCode.trim() ||
     !form.barcodeType.trim() ||
     !form.prefix.trim() ||
-    !Number.isInteger(Number(form.length)) ||
-    Number(form.length) < 1 ||
     !form.checksumRule.trim()
   ) {
     return '请完整填写规则编码、条码类型、前缀、长度和校验规则。'
   }
+  if (!validLength.value) return `总长度须为 1 至 ${maxBarcodeLength} 的整数。`
   if (isGs1.value) {
     if (!validGs1Length.value) return 'GS1 公司前缀长度须为 6 至 12 的整数。'
     if (!/^\d{13}$/.test(form.prefix.trim())) return 'GS1 条码前缀须为 13 位 GTIN 根编码。'
@@ -427,7 +431,7 @@ const queryFilters = computed(() => [
                   />
                   <NvFieldDescription v-if="isGs1">填写 13 位 GTIN 根编码。</NvFieldDescription>
                 </NvField>
-                <NvField :data-invalid="showErrors && !(Number(form.length) > 0)">
+                <NvField :data-invalid="showErrors && !validLength">
                   <NvFieldLabel for="barcode-rule-length"
                     >总长度 <span class="text-destructive">*</span></NvFieldLabel
                   >
@@ -436,6 +440,7 @@ const queryFilters = computed(() => [
                     v-model.number="form.length"
                     type="number"
                     min="1"
+                    :max="maxBarcodeLength"
                   />
                 </NvField>
                 <NvField :data-invalid="showErrors && !form.checksumRule.trim()">
