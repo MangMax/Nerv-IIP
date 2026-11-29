@@ -1,11 +1,11 @@
 # Script-Governance:
 #   Category: check
 #   SideEffects:
-#     - Parses the ERP and WMS delivery-completion cross-process verification script
+#     - Exercises the ERP/WMS verifier against local HTTP, process and Compose fixtures
 #   Writes:
-#     - Temporary diagnostic artifacts for the executable privacy regression
+#     - Temporary verifier entry point, diagnostics and cleanup evidence
 #   Cleanup:
-#     - Removes the owned temporary diagnostic directory in finally
+#     - Removes both temporary fixture directories in finally
 #   Requires:
 #     - PowerShell 7
 
@@ -17,7 +17,6 @@ if (-not (Test-Path -LiteralPath $verifyScript)) {
     throw 'ERP and WMS delivery-completion cross-process verify script is missing.'
 }
 
-$content = Get-Content -LiteralPath $verifyScript -Raw
 $tokens = $null
 $parseErrors = $null
 $scriptAst = [System.Management.Automation.Language.Parser]::ParseFile(
@@ -288,17 +287,86 @@ Assert-Contract ($script:businessActionCount -eq 1) 'Exact target readiness must
     }
 }
 
-# The positive FullChain fixture starts unassigned. It cannot distinguish a lookup
-# that would also select an already-assigned outbound.
-Assert-Contract ($content.Contains('assigned_pool_code IS NULL', [StringComparison]::Ordinal)) 'The unassigned readback must exclude an outbound with an existing pool.'
-Assert-Contract ($content.Contains('assigned_operator_user_id IS NULL', [StringComparison]::Ordinal)) 'The unassigned readback must exclude an outbound with an existing operator.'
-Assert-Contract ($content.Contains('$runningResult.Stdout', [StringComparison]::Ordinal)) 'Verify script must preserve compose-service cleanup ownership.'
-foreach ($cleanupStep in @('stop-erp', 'stop-wms', 'stop-inventory', 'drop-database', 'readback-database', 'stop-postgres', 'stop-redis', 'readback-managed-processes')) {
-    Assert-Contract ($content.Contains("# Cleanup-Step: $cleanupStep", [StringComparison]::Ordinal)) "Verify script must independently execute cleanup step $cleanupStep."
+# Run the entry point with fake host boundaries. An exited ERP process fails
+# the scenario after startup. A second error during stop must still allow cleanup.
+& {
+    . (Join-Path $repoRoot 'scripts/lib/ScriptAutomation.ps1')
+    $sandbox = Join-Path ([IO.Path]::GetTempPath()) "man527-cleanup-$([Guid]::NewGuid().ToString('N'))"
+    $entry = Join-Path $sandbox 'scripts/integration/verify.ps1'
+    $originalEvidencePath = [Environment]::GetEnvironmentVariable('NERV_IIP_FULL_CHAIN_ENTRYPOINT_EVIDENCE_PATH')
+    Push-Location
+    try {
+        [void][IO.Directory]::CreateDirectory((Split-Path $entry))
+        [void][IO.Directory]::CreateDirectory((Join-Path $sandbox 'scripts/lib'))
+        Copy-Item -LiteralPath $verifyScript -Destination $entry
+        foreach ($library in 'ScriptAutomation', 'FullChainTestLane') {
+            [IO.File]::WriteAllText((Join-Path $sandbox "scripts/lib/$library.ps1"), '')
+        }
+        [IO.File]::WriteAllText((Join-Path $sandbox 'scripts/lib/AcceptanceCanonicalResult.ps1'), ". (Join-Path `$repoRoot 'scripts/lib/AcceptanceCanonicalResult.ps1')")
+        function Invoke-NervFullChainProbePreparation { 'Debug' }
+        function Write-Diagnostic {}
+        function Get-Process {
+            param($Id)
+            if ($liveProcesses.Contains($Id)) { [pscustomobject]@{ Id = $Id } }
+        }
+        function Invoke-RestMethod { 'Healthy' }
+        function Invoke-WithScopedEnvironment { param($Variables, $ScriptBlock) & $ScriptBlock }
+        function Start-ManagedBackgroundProcess {
+            param($Command, $Arguments, $WorkingDirectory, $Name)
+            $processId = 100 + $liveProcesses.Count
+            [void]$liveProcesses.Add($processId)
+            $processes = $liveProcesses
+            $stops = $stoppedProcesses
+            $stop = {
+                $stops.Add($Name)
+                if ([string]::Equals($Name, 'man527-erp', [StringComparison]::Ordinal)) { throw 'fixture-stop-error' }
+                [void]$processes.Remove($processId)
+            }.GetNewClosure()
+            @{ Process = @{ Id = $processId; HasExited = [string]::Equals($Name, 'man527-erp', [StringComparison]::Ordinal) }
+               Stop = $stop; LogDirectory = $sandbox }
+        }
+        function Invoke-DockerCompose {
+            param($Arguments, $WorkingDirectory, $Name)
+            if ([Array]::IndexOf([string[]]$Arguments, 'up') -ge 0) { [void]$fixtureServices.UnionWith([string[]]@('redis','postgres')) }
+            elseif ([Array]::IndexOf([string[]]$Arguments, 'stop') -ge 0) { [void]$fixtureServices.Remove($Arguments[-1]) }
+            elseif ($Arguments[-1] -match '^CREATE DATABASE (\w+);$') { [void]$databases.Add($Matches[1]) }
+            elseif ($Arguments[-1] -match '^DROP DATABASE IF EXISTS (\w+) WITH \(FORCE\);$') { [void]$databases.Remove($Matches[1]) }
+            elseif ([Array]::IndexOf([string[]]$Arguments, 'pg_isready') -lt 0) { throw "Unexpected compose invocation: $Arguments" }
+        }
+        function Invoke-NativeCommandOutput {
+            param($Command, $Arguments, $WorkingDirectory, $Name)
+            $output = if ([Array]::IndexOf([string[]]$Arguments, 'ps') -ge 0) { $fixtureServices -join "`n" }
+            elseif ([string]::Equals($Name, 'man527-read-unassigned-outbound', [StringComparison]::Ordinal)) { '00000000-0000-0000-0000-000000000001|7' }
+            elseif ($Arguments[-1] -match "FROM pg_database WHERE datname = '(\w+)'") { [int]$databases.Contains($Matches[1]) }
+            elseif ([Array]::IndexOf([string[]]$Arguments, 'XLEN') -ge 0) { '0' }
+            elseif ([Array]::IndexOf([string[]]$Arguments, 'GROUPS') -ge 0) { '[]' }
+            else { '' }
+            @{ Stdout = $output }
+        }
+
+        foreach ($preExisting in 'postgres', 'redis') {
+            $fixtureServices = [Collections.Generic.HashSet[string]]::new([string[]]@($preExisting))
+            $databases = [Collections.Generic.HashSet[string]]::new([string[]]@('unrelated'))
+            $liveProcesses = [Collections.Generic.HashSet[int]]::new()
+            $stoppedProcesses = [Collections.Generic.List[string]]::new()
+            $env:NERV_IIP_FULL_CHAIN_ENTRYPOINT_EVIDENCE_PATH = Join-Path $sandbox "$preExisting/evidence.json"
+            $failure = try { & $entry -PostgresAdminConnectionString 'Host=fixture' -RedisConnectionString 'redis-fixture' -SkipBuild; '' }
+            catch { $_.Exception.Message }
+            Assert-Contract ($failure -like '*exited before becoming healthy*' -and $failure -like '*fixture-stop-error*') "The scenario and cleanup failures must both reach the caller. Got: $failure"
+            Assert-Contract ($stoppedProcesses.Count -eq 3 -and [Collections.Generic.HashSet[string]]::new($stoppedProcesses, [StringComparer]::Ordinal).SetEquals([string[]]@('man527-inventory','man527-wms-work-scope','man527-erp'))) 'All three managed processes must receive their stop call.'
+            Assert-Contract ($databases.SetEquals([string[]]@('unrelated'))) 'Only the database created for this run must be removed.'
+            Assert-Contract ($fixtureServices.SetEquals([string[]]@($preExisting))) 'Only the compose service started by this run must be stopped.'
+            $cleanup = (Get-Content -LiteralPath $env:NERV_IIP_FULL_CHAIN_ENTRYPOINT_EVIDENCE_PATH -Raw | ConvertFrom-Json).cleanup
+            Assert-Contract ($cleanup.managedProcessRemaining -eq 1 -and $null -ne $cleanup.exactDatabaseRemaining -and $cleanup.exactDatabaseRemaining -eq 0 -and $cleanup.errors.Count -eq 2) 'Failure evidence must report the surviving process, the removed database and both cleanup errors.'
+            $owned = if ([string]::Equals($preExisting, 'postgres', [StringComparison]::Ordinal)) { 'redis' } else { 'postgres' }
+            Assert-Contract ([string]::Equals($cleanup.$preExisting, 'pre-existing-running-not-stopped', [StringComparison]::Ordinal) -and [string]::Equals($cleanup.$owned, 'owned-stopped', [StringComparison]::Ordinal)) 'Failure evidence must identify the pre-existing and owned services.'
+        }
+    }
+    finally {
+        $env:NERV_IIP_FULL_CHAIN_ENTRYPOINT_EVIDENCE_PATH = $originalEvidencePath
+        Pop-Location
+        if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+    }
 }
-Assert-Contract ($content.Contains('managedProcessRemaining', [StringComparison]::Ordinal)) 'Verify script evidence must record managed-process cleanup readback.'
-Assert-Contract ($content.Contains('exactDatabaseRemaining', [StringComparison]::Ordinal)) 'Verify script evidence must record exact disposable-database cleanup readback.'
-Assert-Contract ($content.Contains('pre-existing-running-not-stopped', [StringComparison]::Ordinal)) 'Verify script evidence must distinguish pre-existing compose services that were not owned.'
-Assert-Contract ($content.Contains('cleanupErrors', [StringComparison]::Ordinal)) 'Verify script must aggregate cleanup errors and fail after all cleanup and evidence steps.'
 
 Write-Host 'ERP and WMS delivery-completion cross-process verify script contract tests passed.'

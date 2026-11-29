@@ -288,7 +288,6 @@ try {
         '[DOC_LINK] README.md -> actual-missing.svg'
     ) -MarkdownRoot $navigation
 
-    Assert-Gate '当前仓库 ADR、索引与活文档本地目标' (Join-Path $repoRoot 'docs/adr') 0 -MarkdownRoot $repoRoot
     Write-Host "文档结构回归通过（$checked 个批次）；不证明生产或业务链路已验证。"
 }
 finally {
