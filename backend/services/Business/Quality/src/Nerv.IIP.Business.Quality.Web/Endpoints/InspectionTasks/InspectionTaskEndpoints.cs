@@ -119,8 +119,8 @@ public sealed class ListInspectionTasksEndpoint(ISender sender)
             req.SourceService,
             req.Keyword,
             req.Overdue,
-            req.SortBy,
-            req.SortOrder), ct);
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(new ListInspectionTasksEndpointResponse(response.Items, response.Total).AsResponseData(), cancellation: ct);
     }
 }
