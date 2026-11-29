@@ -5,6 +5,7 @@ import { canOpenMesReport } from '@/components/barcode/barcodeRoute'
 import {
   BadgeCheck,
   Bell,
+  ChevronRight,
   ClipboardCheck,
   ClipboardList,
   Cog,
@@ -33,9 +34,7 @@ import {
   NvCell,
   NvCellGroup,
   NvMobileAvatar,
-  NvMobileGrid,
   NvMobileTag,
-  type GridItem,
 } from '@nerv-iip/ui-mobile'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -156,22 +155,26 @@ const visibleKinds = computed(() =>
   }),
 )
 
-const gridItems = computed<GridItem[]>(() =>
-  visibleKinds.value.map((kind) => ({
-    key: kind.id,
-    text: kind.label,
-    icon: KIND_ICONS[kind.id],
-    badge:
-      kind.id === 'equipment.alarms' && canSeeAlarms.value && unacknowledgedCount.value > 0
-        ? unacknowledgedCount.value
-        : undefined,
-  })),
+const workGroups = computed(() =>
+  [
+    { domain: 'wms', label: '仓储作业' },
+    { domain: 'mes', label: '生产执行' },
+    { domain: 'equipment', label: '设备运维' },
+    { domain: 'quality', label: '质量检验' },
+  ]
+    .map((group) => ({
+      ...group,
+      entries: visibleKinds.value
+        .filter((kind) => kind.id.startsWith(group.domain + '.'))
+        .map((kind) => ({
+          ...kind,
+          pending: warehouse.scopeDenied.value
+            ? undefined
+            : warehouse.entries.value.find((entry) => entry.route === kind.route),
+        })),
+    }))
+    .filter((group) => group.entries.length),
 )
-
-function onGridSelect(item: GridItem) {
-  const kind = visibleKinds.value.find((k) => k.id === item.key)
-  if (kind) router.push(kind.route).catch(() => {})
-}
 
 function openRoute(route: string) {
   router.push(route).catch(() => {})
@@ -182,11 +185,12 @@ function openRoute(route: string) {
   <NvAppShellMobile>
     <template #header>
       <div class="flex items-center gap-3 px-4 py-3">
-        <NvMobileAvatar :name="identity.displayName.value" size="md" />
-        <div class="min-w-0 flex-1">
-          <h1 class="truncate text-base font-semibold text-foreground" data-testid="home-name">
+        <h1 class="mr-auto shrink-0 text-xl font-semibold tracking-tight">工作台</h1>
+        <NvMobileAvatar :name="identity.displayName.value" size="sm" />
+        <div class="min-w-0">
+          <p class="truncate text-sm font-semibold text-foreground" data-testid="home-name">
             {{ identity.displayName.value || '工作台' }}
-          </h1>
+          </p>
           <p v-if="identitySubtitle" class="truncate text-xs text-muted-foreground">
             {{ identitySubtitle }}
           </p>
@@ -197,49 +201,74 @@ function openRoute(route: string) {
       </div>
     </template>
 
-    <div class="space-y-5 p-4">
-      <!-- 仓储任务（有 WMS 读权限的仓储角色可见） -->
-      <section v-if="warehouse.enabled.value" data-testid="home-warehouse">
-        <h2 class="mb-2 text-sm font-medium text-muted-foreground">仓储任务</h2>
-        <p
-          v-if="warehouseScopeNote"
-          class="mb-2 rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground"
-          data-testid="home-warehouse-scope-note"
+    <div class="pda-workspace">
+      <div v-if="workGroups.length" data-testid="home-apps" class="pda-directory">
+        <section
+          v-for="group in workGroups"
+          :key="group.domain"
+          :data-testid="group.domain === 'wms' ? 'home-warehouse' : undefined"
         >
-          {{ warehouseScopeNote }}
-        </p>
-        <div v-if="!warehouse.scopeDenied.value" class="grid grid-cols-4 gap-2">
-          <button
-            v-for="entry in warehouse.entries.value"
-            :key="entry.key"
-            type="button"
-            class="flex min-h-touch flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card py-3 active:bg-accent"
-            :data-testid="`home-warehouse-${entry.key}`"
-            :data-state="entry.state"
-            @click="openRoute(entry.route)"
+          <h2 class="pda-section-heading">{{ group.label }}</h2>
+          <p
+            v-if="group.domain === 'wms' && warehouseScopeNote"
+            class="mb-2 border-l-2 border-border pl-3 text-sm text-muted-foreground"
+            data-testid="home-warehouse-scope-note"
           >
-            <span
-              v-if="entry.state === 'counted'"
-              class="text-lg font-semibold tabular-nums text-foreground"
-              :data-testid="`home-warehouse-${entry.key}-value`"
-              >{{ entry.count }}</span
+            {{ warehouseScopeNote }}
+          </p>
+          <div
+            class="grid border-t border-border"
+            :class="{ 'grid-cols-2': workGroups.length > 1 }"
+          >
+            <button
+              v-for="entry in group.entries"
+              :key="entry.id"
+              type="button"
+              :class="{ 'border-b border-border last:border-b-0': workGroups.length === 1 }"
+              class="pda-work-entry"
+              @click="openRoute(entry.route)"
             >
-            <span
-              v-else
-              class="text-xs font-medium text-muted-foreground"
-              :data-testid="`home-warehouse-${entry.key}-value`"
-              >{{ WAREHOUSE_STATE_TEXT[entry.state] }}</span
-            >
-            <span class="text-xs text-muted-foreground">{{ entry.label }}</span>
-          </button>
-        </div>
-      </section>
-
+              <component :is="KIND_ICONS[entry.id]" aria-hidden="true" />
+              <span class="min-w-0 text-left">
+                {{ entry.label }}
+                <span v-if="entry.pending" class="block text-xs text-muted-foreground">
+                  {{ entry.pending.label }}
+                  <span
+                    class="tabular-nums"
+                    :class="{ 'font-semibold text-brand-strong': entry.pending.count }"
+                    :data-testid="`home-warehouse-${entry.pending.key}-value`"
+                    >{{
+                      entry.pending.state === 'counted'
+                        ? entry.pending.count
+                        : WAREHOUSE_STATE_TEXT[entry.pending.state]
+                    }}</span
+                  >
+                </span>
+              </span>
+              <span
+                v-if="entry.id === 'equipment.alarms' && canSeeAlarms && unacknowledgedCount > 0"
+                class="rounded-full bg-destructive px-1.5 text-xs font-medium text-destructive-foreground"
+                data-testid="alarm-count"
+                >{{ unacknowledgedCount }}</span
+              >
+              <ChevronRight v-if="workGroups.length === 1" aria-hidden="true" class="ml-auto" />
+            </button>
+          </div>
+        </section>
+      </div>
       <!-- 检验任务（有质检读权限的检验员可见） -->
       <section v-if="inspection.visible.value" data-testid="home-inspection">
         <div class="mb-2 flex items-baseline justify-between">
-          <h2 class="text-sm font-medium text-muted-foreground">组织范围待检</h2>
-          <span class="text-xs text-muted-foreground">
+          <h2 class="pda-section-heading">组织范围待检</h2>
+          <span
+            v-if="
+              inspection.total.value > 0 &&
+              inspection.hasSuccessfulResponse.value &&
+              inspection.scopeReady.value &&
+              !inspectionFailure
+            "
+            class="text-xs text-muted-foreground"
+          >
             共 <span class="font-semibold text-foreground">{{ inspection.total.value }}</span> 项
           </span>
         </div>
@@ -275,16 +304,10 @@ function openRoute(route: string) {
             !inspection.error.value &&
             inspection.hasSuccessfulResponse.value
           "
-          class="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground"
+          class="py-1 text-sm text-muted-foreground"
         >
           暂无待检任务
         </div>
-      </section>
-
-      <!-- 快捷应用（按权限裁剪） -->
-      <section data-testid="home-apps">
-        <h2 class="mb-2 text-sm font-medium text-muted-foreground">快捷应用</h2>
-        <NvMobileGrid :items="gridItems" :columns="4" bordered @select="onGridSelect" />
       </section>
     </div>
   </NvAppShellMobile>

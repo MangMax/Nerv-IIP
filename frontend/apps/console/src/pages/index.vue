@@ -5,7 +5,7 @@ import InstanceTable from '@/components/console/InstanceTable.vue'
 import { useConsoleInstances, useRestartOperation } from '@/composables/useConsoleOperations'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import { Alert, AlertDescription, AlertTitle, Button, NvPageHeader } from '@nerv-iip/ui'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useHasPermission } from '@/composables/usePermissions'
@@ -60,6 +60,13 @@ async function handleRestart(instanceKey: string, close: () => void) {
   }
 }
 
+const detailRegion = useTemplateRef<HTMLElement>('detailRegion')
+
+function viewInstance(instanceKey: string) {
+  selectInstance(instanceKey)
+  detailRegion.value?.focus()
+}
+
 async function handleRefreshInstances() {
   try {
     await refreshInstances()
@@ -86,7 +93,9 @@ async function handleRefreshDetail() {
         :count="listError || listPending ? undefined : `${instances.length} 个实例`"
       />
 
-      <div class="grid items-start gap-4 lg:grid-cols-[1fr_22rem] xl:grid-cols-[1fr_26rem]">
+      <div
+        class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]"
+      >
         <div class="flex min-w-0 flex-col gap-3">
           <Alert v-if="listError" variant="destructive" class="flex flex-col gap-3">
             <AlertTitle>{{ t('home.unableToLoadInstances') }}</AlertTitle>
@@ -113,7 +122,7 @@ async function handleRefreshDetail() {
             :restart-error="restartError?.message"
             :selected-instance-key="effectiveInstanceKey"
             @restart-instance="handleRestart"
-            @select-instance="selectInstance"
+            @select-instance="viewInstance"
           />
 
           <Alert v-if="restartError" variant="destructive">
@@ -130,7 +139,12 @@ async function handleRefreshDetail() {
           </RouterLink>
         </div>
 
-        <div class="min-w-0">
+        <section
+          ref="detailRegion"
+          tabindex="-1"
+          aria-label="实例详情"
+          class="min-w-0 scroll-mt-16 focus-visible:outline-ring"
+        >
           <Alert v-if="detailError" variant="destructive" class="flex flex-col gap-3">
             <AlertTitle>{{ t('home.unableToLoadInstanceDetail') }}</AlertTitle>
             <AlertDescription>{{ detailError.message }}</AlertDescription>
@@ -146,7 +160,7 @@ async function handleRefreshDetail() {
             </Button>
           </Alert>
           <InstanceDetailPanel v-else :instance="detail" :pending="detailPending" />
-        </div>
+        </section>
       </div>
     </section>
   </DefaultLayout>

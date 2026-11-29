@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleWmsWcsTaskItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import {
   labelFor,
@@ -36,7 +36,6 @@ import {
   NvSelectItem,
   NvSelectTrigger,
   NvSelectValue,
-  NvMetricStrip,
   NvPageHeader,
   NvRowActions,
   NvStatusBadge,
@@ -217,38 +216,6 @@ const failedCount = computed(() => wcsTasks.value.filter(isFailed).length)
 const runningCount = computed(
   () => wcsTasks.value.filter((t) => (t.status ?? '').toLowerCase() === 'dispatched').length,
 )
-const failedCardStatus = computed(() => {
-  if (!listReady.value) return { label: '取不到数据', tone: 'neutral' as const }
-  if (wcsTasks.value.length === 0) return { label: '暂无设备任务', tone: 'neutral' as const }
-  return failedCount.value > 0
-    ? { label: '需人工跟进', tone: 'danger' as const }
-    : { label: '本页无失败', tone: 'success' as const }
-})
-const failedCardNote = computed(() => {
-  if (!listReady.value) return '设备任务读不到，本页有没有失败任务无法判断，请重试。'
-  if (wcsTasks.value.length === 0) return '当前范围暂无设备任务。'
-  return failedCount.value > 0
-    ? '失败任务不会自动重试，需要在设备侧确认后重新下发。'
-    : '本页暂无失败任务；其余分页请翻页或按状态筛选查看。'
-})
-
-const metricCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'running',
-    label: '本页执行中',
-    value: listReady.value ? runningCount.value : '—',
-    unit: listReady.value ? '条' : undefined,
-  },
-  {
-    key: 'failed',
-    label: '本页执行失败',
-    value: listReady.value ? failedCount.value : '—',
-    unit: listReady.value ? '条' : undefined,
-    valueTone: failedCardStatus.value.tone,
-    meta: failedCardStatus.value.label + ' · ' + failedCardNote.value,
-  },
-])
-
 type WcsRow = BusinessConsoleWmsWcsTaskItem
 const columns: NvDataTableColumn<WcsRow>[] = [
   {
@@ -331,8 +298,6 @@ function formatDateTime(value?: string | null) {
         </NvButton>
       </template>
     </NvPageHeader>
-
-    <NvMetricStrip :cells="metricCells" />
 
     <!-- 读失败 / 未选组织环境都由表格自己的三态呈现，绝不退化成「暂无设备任务」。 -->
     <NvDataTable
@@ -447,6 +412,16 @@ function formatDateTime(value?: string | null) {
         </NvRowActions>
       </template>
     </NvDataTable>
+    <p
+      v-if="listReady && wcsTasks.length"
+      class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
+    >
+      <span>本页执行中 {{ runningCount }} 条</span>
+      <span v-if="failedCount" class="text-destructive"
+        >本页执行失败 {{ failedCount }} 条，需人工跟进。请在设备侧确认后重新下发。</span
+      >
+      <span v-else>本页无失败</span>
+    </p>
 
     <NvDialog
       :open="openAction === 'dispatch'"

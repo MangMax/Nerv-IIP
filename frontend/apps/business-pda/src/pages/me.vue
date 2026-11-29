@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { Building2, IdCard, KeyRound, ShieldCheck, UsersRound, Wifi, WifiOff } from '@lucide/vue'
+import { Building2, IdCard, KeyRound, ShieldCheck, UsersRound } from '@lucide/vue'
 import {
   NvAppShellMobile,
   NvCell,
-  NvCellGroup,
   NvMobileAvatar,
   NvMobileButton,
   NvMobileTag,
@@ -46,7 +45,7 @@ function formatResolvedAt(value: string) {
   <NvAppShellMobile>
     <template #header><NvNavBar title="我的" /></template>
 
-    <div class="space-y-5 p-4">
+    <div class="pda-workspace">
       <section
         v-if="profile.state.value !== 'ready'"
         class="space-y-3 rounded-xl border border-border bg-card p-4 text-sm"
@@ -67,7 +66,7 @@ function formatResolvedAt(value: string) {
         </NvMobileButton>
       </section>
 
-      <section class="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+      <section class="flex items-center gap-3 border-b border-border pb-4">
         <NvMobileAvatar :name="profile.displayName.value" size="lg" />
         <div class="min-w-0 flex-1">
           <h1 class="truncate text-lg font-semibold text-foreground">
@@ -81,8 +80,8 @@ function formatResolvedAt(value: string) {
       </section>
 
       <section>
-        <h2 class="mb-2 text-sm font-semibold text-foreground">岗位信息</h2>
-        <NvCellGroup class="overflow-hidden rounded-xl border border-border">
+        <h2 class="pda-section-heading">岗位信息</h2>
+        <div class="divide-y divide-border border-y border-border">
           <NvCell title="工号" :value="profile.employeeNo.value || '未关联'">
             <template #icon><IdCard /></template>
           </NvCell>
@@ -95,17 +94,12 @@ function formatResolvedAt(value: string) {
           >
             <template #icon><UsersRound /></template>
           </NvCell>
-          <NvCell title="网络" :value="profile.online.value ? '在线' : '离线'">
-            <template #icon><Wifi v-if="profile.online.value" /><WifiOff v-else /></template>
-          </NvCell>
-        </NvCellGroup>
+        </div>
       </section>
 
-      <section>
-        <h2 class="mb-2 text-sm font-semibold text-foreground">当前角色</h2>
-        <div
-          class="flex min-h-touch flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3"
-        >
+      <section class="pda-access-summary">
+        <h2 class="pda-section-heading">当前角色</h2>
+        <div class="flex flex-wrap items-center gap-2 pb-2">
           <ShieldCheck class="size-5 text-brand" aria-hidden="true" />
           <NvMobileTag v-for="role in profile.roleNames.value" :key="role" size="sm">
             {{ role }}
@@ -116,13 +110,8 @@ function formatResolvedAt(value: string) {
             >未返回可读角色</span
           >
         </div>
-      </section>
-
-      <section>
-        <h2 class="mb-2 text-sm font-semibold text-foreground">当前授权范围</h2>
-        <div
-          class="flex min-h-touch flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3"
-        >
+        <h2 class="pda-section-heading">当前授权范围</h2>
+        <div class="flex flex-wrap items-center gap-2 pb-2">
           <NvMobileTag
             v-for="scope in profile.scopeLabels.value"
             :key="scope"
@@ -137,13 +126,8 @@ function formatResolvedAt(value: string) {
             >未返回可用范围</span
           >
         </div>
-      </section>
-
-      <section>
-        <h2 class="mb-2 text-sm font-semibold text-foreground">WMS 授权作业范围</h2>
-        <div
-          class="flex min-h-touch flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3"
-        >
+        <h2 class="pda-section-heading">WMS 授权作业范围</h2>
+        <div class="flex flex-wrap items-center gap-2 pb-2">
           <NvMobileTag
             v-for="scope in profile.wmsAuthorizedScopeLabels.value"
             :key="scope"
@@ -158,13 +142,8 @@ function formatResolvedAt(value: string) {
             >未返回可用 WMS 范围</span
           >
         </div>
-      </section>
-
-      <section>
-        <h2 class="mb-2 text-sm font-semibold text-foreground">WMS 当前选择</h2>
-        <div
-          class="flex min-h-touch flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3"
-        >
+        <h2 class="pda-section-heading">WMS 当前选择</h2>
+        <div class="flex flex-wrap items-center gap-2 pb-2">
           <NvMobileTag v-for="scope in profile.wmsCurrentScopeLabels.value" :key="scope" size="sm">
             {{ scope }}
           </NvMobileTag>
@@ -177,8 +156,8 @@ function formatResolvedAt(value: string) {
       </section>
 
       <section>
-        <h2 class="mb-2 text-sm font-semibold text-foreground">账号安全</h2>
-        <NvCellGroup class="overflow-hidden rounded-xl border border-border">
+        <h2 class="pda-section-heading">账号安全</h2>
+        <div class="divide-y divide-border border-y border-border">
           <NvCell
             data-testid="change-password"
             title="修改密码"
@@ -187,7 +166,7 @@ function formatResolvedAt(value: string) {
           >
             <template #icon><KeyRound /></template>
           </NvCell>
-        </NvCellGroup>
+        </div>
       </section>
 
       <p class="text-xs text-muted-foreground">

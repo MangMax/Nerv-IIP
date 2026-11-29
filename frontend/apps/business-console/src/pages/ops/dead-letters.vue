@@ -31,8 +31,6 @@ import {
   NvField,
   NvFieldLabel,
   NvInput,
-  NvSectionCard,
-  NvSectionCards,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -490,16 +488,28 @@ function formatPayload(value: string | null | undefined) {
           这不代表平台只接入了一个来源）：{{ metricsErrorMessage }}
         </span>
       </p>
-      <!-- 四档互斥且相加等于总数；不再单列「积压」，它只是「待处理 + 重放失败」的和。 -->
-      <NvSectionCards v-else :columns="4">
-        <NvSectionCard description="待处理" :value="metrics?.pendingCount ?? 0" />
-        <NvSectionCard description="重放失败" :value="metrics?.failedCount ?? 0" />
-        <NvSectionCard description="已重放" :value="metrics?.replayedCount ?? 0" />
-        <NvSectionCard description="已忽略" :value="metrics?.ignoredCount ?? 0" />
-      </NvSectionCards>
+      <dl
+        v-else-if="metrics"
+        aria-label="死信状态合计"
+        class="flex flex-wrap gap-x-6 gap-y-1 text-sm"
+      >
+        <div
+          v-for="(value, label) in {
+            待处理: metrics.pendingCount,
+            重放失败: metrics.failedCount,
+            已重放: metrics.replayedCount,
+            已忽略: metrics.ignoredCount,
+          }"
+          :key="label"
+          class="flex items-baseline gap-2"
+        >
+          <dt class="text-muted-foreground">{{ label }}</dt>
+          <dd class="font-medium tabular-nums">{{ value ?? 0 }}</dd>
+        </div>
+      </dl>
 
-      <section v-if="serviceMetrics.length > 0" class="grid gap-3 rounded-lg border bg-card p-4">
-        <h2 class="text-sm font-semibold">按服务分组</h2>
+      <details v-if="!metricsErrorMessage && serviceMetrics.length" class="text-sm">
+        <summary class="cursor-pointer py-2 font-medium">按服务分组</summary>
         <ul class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           <li
             v-for="entry in serviceMetrics"
@@ -513,7 +523,7 @@ function formatPayload(value: string | null | undefined) {
             </span>
           </li>
         </ul>
-      </section>
+      </details>
 
       <section
         aria-labelledby="dead-letter-query-title"

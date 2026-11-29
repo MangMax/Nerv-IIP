@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openSamePageLink } from '../fixtures/history'
 import { routeBusinessConsoleApi, productionReportReceipt } from '../fixtures'
 
 export function registerReporting() {
@@ -292,15 +293,9 @@ export function registerReporting() {
     try {
       await page.goto('/mes/report')
       await expect(page.getByRole('heading', { name: '报工' })).toBeVisible()
-      await page.evaluate(async (target) => {
-        const { router } = await import(/* @vite-ignore */ '/src/router/index.ts')
-        await router.push(target)
-      }, '/mes/report?workOrderId=WO-RW-A&operationTaskId=OP-RW-A')
+      await openSamePageLink(page, '/mes/report?workOrderId=WO-RW-A&operationTaskId=OP-RW-A')
       await firstDetailStarted
-      await page.evaluate(async (target) => {
-        const { router } = await import(/* @vite-ignore */ '/src/router/index.ts')
-        await router.push(target)
-      }, '/mes/report?workOrderId=WO-RW-B&operationTaskId=OP-RW-B')
+      await openSamePageLink(page, '/mes/report?workOrderId=WO-RW-B&operationTaskId=OP-RW-B')
 
       await expect(page.getByText('当前工单')).toBeVisible()
       await expect(

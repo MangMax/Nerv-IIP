@@ -405,10 +405,18 @@ export function useShiftHandoverDirectory() {
 
   return {
     enabled,
+    shiftsLoaded: computed(() => enabled.value && shiftQuery.data.value?.success === true),
     shiftOptions: computed(() => toDirectoryOptions(resources(shiftQuery.data.value))),
     teamOptions: computed(() => toDirectoryOptions(resources(teamQuery.data.value))),
     pending: computed(() => shiftQuery.isLoading.value || teamQuery.isLoading.value),
-    error: computed(() => shiftQuery.error.value ?? teamQuery.error.value),
+    error: computed(() => {
+      if (shiftQuery.error.value || teamQuery.error.value)
+        return shiftQuery.error.value ?? teamQuery.error.value
+      const failed = [shiftQuery.data.value, teamQuery.data.value].find(
+        (reply) => reply?.success === false,
+      )
+      return failed ? new Error(failed.message || '班次与班组目录加载失败，请重试。') : null
+    }),
     refresh: () =>
       enabled.value
         ? Promise.allSettled([shiftQuery.refetch(), teamQuery.refetch()])

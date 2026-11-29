@@ -234,66 +234,71 @@ const {
     MRP 结果已过期（{{ staleDemandChangeCount }} 条需求变更）
   </p>
 
-  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <NvMetricCard
-      v-if="demandsReady && suggestionsReady && demandCoverageRate !== null"
-      variant="target"
-      label="需求物料覆盖率"
-      :value="demandCoverageRate"
-      unit="%"
-      :progress="demandCoverageRate"
-      target-label="目标 100%"
-      :progress-tone="
-        demandCoverageRate >= 100 ? 'success' : demandCoverageRate >= 80 ? 'warning' : 'danger'
-      "
-      :foot-start="
-        coverageRunId ? `有供给建议的物料 ${coveredSkuCodes.size} 个` : '尚未运行 MRP，已覆盖 0 个'
-      "
-      :foot-end="`需求物料 ${demandSkuCodes.size} 个`"
-    />
-    <NvMetricCard
-      v-else-if="demandsReady && suggestionsReady"
-      variant="alert"
-      label="需求物料覆盖率"
-      value="—"
-      tone="neutral"
-      :status="{ label: '暂无样本', tone: 'neutral' }"
-      foot-start="当前范围没有参与计算的需求物料。"
-    />
-    <NvMetricCard
-      variant="breakdown"
-      v-if="mpsReady"
-      label="主计划行"
-      :value="mpsBuckets.length"
-      unit="行"
-      :segments="mpsSegments"
-    />
-    <NvMetricCard
-      variant="sparkline"
-      v-if="runsReady"
-      label="最近一次 MRP"
-      :value="latestRunKpiValue"
-      :series="mrpSuggestionSeries"
-      :series-labels="mrpRunLabels"
-      series-unit="条建议"
-      :foot-start="latestRun ? runHorizonLabel(latestRun) : '尚未运行 MRP'"
-      :foot-end="latestRunKpiHint"
-    />
-    <NvMetricCard
-      variant="alert"
-      v-if="suggestionsReady"
-      label="待评审建议"
-      :value="openSuggestionCount"
-      unit="条"
-      :tone="openSuggestionCount > 0 ? 'warning' : 'neutral'"
-      :status="
-        openSuggestionCount > 0
-          ? { label: '待接受', tone: 'warning' }
-          : { label: '已清空', tone: 'success' }
-      "
-      :foot-start="reviewKpiHint"
-    />
-  </div>
+  <details v-if="mpsReady || runsReady || suggestionsReady" class="text-sm">
+    <summary class="cursor-pointer py-2 font-medium">计划运行概览</summary>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <NvMetricCard
+        v-if="demandsReady && suggestionsReady && demandCoverageRate !== null"
+        variant="target"
+        label="需求物料覆盖率"
+        :value="demandCoverageRate"
+        unit="%"
+        :progress="demandCoverageRate"
+        target-label="目标 100%"
+        :progress-tone="
+          demandCoverageRate >= 100 ? 'success' : demandCoverageRate >= 80 ? 'warning' : 'danger'
+        "
+        :foot-start="
+          coverageRunId
+            ? `有供给建议的物料 ${coveredSkuCodes.size} 个`
+            : '尚未运行 MRP，已覆盖 0 个'
+        "
+        :foot-end="`需求物料 ${demandSkuCodes.size} 个`"
+      />
+      <NvMetricCard
+        v-else-if="demandsReady && suggestionsReady"
+        variant="alert"
+        label="需求物料覆盖率"
+        value="—"
+        tone="neutral"
+        :status="{ label: '暂无样本', tone: 'neutral' }"
+        foot-start="当前范围没有参与计算的需求物料。"
+      />
+      <NvMetricCard
+        variant="breakdown"
+        v-if="mpsReady"
+        label="主计划行"
+        :value="mpsBuckets.length"
+        unit="行"
+        :segments="mpsSegments"
+      />
+      <NvMetricCard
+        variant="sparkline"
+        v-if="runsReady"
+        label="最近一次 MRP"
+        :value="latestRunKpiValue"
+        :series="mrpSuggestionSeries"
+        :series-labels="mrpRunLabels"
+        series-unit="条建议"
+        :foot-start="latestRun ? runHorizonLabel(latestRun) : '尚未运行 MRP'"
+        :foot-end="latestRunKpiHint"
+      />
+      <NvMetricCard
+        variant="alert"
+        v-if="suggestionsReady"
+        label="待评审建议"
+        :value="openSuggestionCount"
+        unit="条"
+        :tone="openSuggestionCount > 0 ? 'warning' : 'neutral'"
+        :status="
+          openSuggestionCount > 0
+            ? { label: '待接受', tone: 'warning' }
+            : { label: '已清空', tone: 'success' }
+        "
+        :foot-start="reviewKpiHint"
+      />
+    </div>
+  </details>
 
   <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 

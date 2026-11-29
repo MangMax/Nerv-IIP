@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openSamePageLink } from '../fixtures/history'
 import { routeBusinessConsoleApi } from '../fixtures'
 
 export function registerOperationList() {
@@ -240,7 +241,7 @@ export function registerOperationList() {
     await expect(blockers).not.toContainText('OP-1')
     await expect(blockers).not.toContainText('OP-2')
     await expect(page.getByTestId('action-start')).toHaveCount(0)
-    await expect(page.getByText('当前状态无可执行动作')).toBeVisible()
+    await expect(page.getByRole('button', { name: '领取任务', exact: true })).toBeEnabled()
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 375)
   })
 
@@ -361,10 +362,7 @@ export function registerOperationList() {
     await expect(page.getByTestId('action-complete')).toBeVisible()
     await expect(page.getByTestId('action-start')).toHaveCount(0)
 
-    await page.evaluate(async (target) => {
-      const { router } = await import(/* @vite-ignore */ '/src/router/index.ts')
-      await router.push(target)
-    }, '/mes/operation?workOrderId=WO-2&operationTaskId=OP-3')
+    await openSamePageLink(page, '/mes/operation?workOrderId=WO-2&operationTaskId=OP-3')
     await expect(page.getByRole('heading', { name: 'WO-2 · 工序 10', exact: true })).toBeVisible()
     await expect(page.getByTestId('action-start')).toBeVisible()
     await expect(page.getByTestId('action-complete')).toHaveCount(0)

@@ -23,8 +23,20 @@ const inboundOrders = [
 ]
 
 const outboundOrders = [
-  { outboundOrderId: 'out-1', outboundOrderNo: 'OUT-1', status: 'pending', createdAtUtc: nowUtc },
-  { outboundOrderId: 'out-2', outboundOrderNo: 'OUT-2', status: 'pending', createdAtUtc: nowUtc },
+  {
+    outboundOrderId: 'out-1',
+    outboundOrderNo: 'OUT-1',
+    status: 'Open',
+    version: 3,
+    createdAtUtc: nowUtc,
+  },
+  {
+    outboundOrderId: 'out-2',
+    outboundOrderNo: 'OUT-2',
+    status: 'Open',
+    version: 4,
+    createdAtUtc: nowUtc,
+  },
 ]
 
 interface WarehouseTaskFixture {
@@ -257,7 +269,20 @@ export function routeWms(route: Route, requestUrl: URL, pathname: string, isPost
     )
   }
   if (isPost && /\/wms\/outbound-orders\/[^/]+\/complete$/.test(pathname)) {
-    return fulfillJson(route, envelope({}))
+    const outboundOrderId = pathname.split('/').at(-2) ?? ''
+    const body = route.request().postDataJSON() as { idempotencyKey: string }
+    return fulfillJson(
+      route,
+      envelope({
+        outboundOrderId,
+        operationReceipt: confirmedOperation(
+          'wms.outbound-order.complete',
+          outboundOrderId,
+          body.idempotencyKey,
+          'completed',
+        ),
+      }),
+    )
   }
   if (isPost && /\/wms\/count-executions\/[^/]+\/complete$/.test(pathname)) {
     const countExecutionId = pathname.split('/').at(-2) ?? ''
@@ -281,7 +306,13 @@ export function routeWms(route: Route, requestUrl: URL, pathname: string, isPost
     return fulfillJson(route, listEnvelope(inboundOrders))
   }
   if (pathname.endsWith('/wms/outbound-orders')) {
-    return fulfillJson(route, listEnvelope(outboundOrders))
+    const id = requestUrl.searchParams.get('outboundOrderId')
+    return fulfillJson(
+      route,
+      listEnvelope(
+        id ? outboundOrders.filter((row) => row.outboundOrderId === id) : outboundOrders,
+      ),
+    )
   }
   if (pathname.endsWith('/wms/picking-tasks')) {
     return fulfillJson(route, warehouseTaskListEnvelope(requestUrl, pickingTasks))

@@ -288,7 +288,12 @@ function goHome() {
           <span class="font-medium text-foreground">{{ selectedTeam?.label ?? '点击选择' }}</span>
         </button>
         <p
-          v-if="!directory.pending.value && shiftOptions.length === 0"
+          v-if="
+            directory.shiftsLoaded.value &&
+            !directory.error.value &&
+            !directory.pending.value &&
+            shiftOptions.length === 0
+          "
           data-testid="no-shift-options"
           class="text-sm text-muted-foreground"
         >

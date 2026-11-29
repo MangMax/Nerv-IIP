@@ -486,7 +486,7 @@ describe('集成事件死信运维页', () => {
     expect(serviceTrigger?.attributes('disabled')).toBeDefined()
   })
 
-  it('四张概览卡各自取自己的字段，不是同一个数', async () => {
+  it('概览分别显示四种状态的服务端计数', async () => {
     const text = (await mountPage()).text().replace(/\s/g, '')
 
     expect(text).toContain('待处理2')

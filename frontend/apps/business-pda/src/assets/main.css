@@ -18,3 +18,69 @@
 @import '../../../../packages/ui-mobile/src/styles/mobile.css';
 /* Host-override decorations (overlay glass, sidebar premium) → nv-overrides. */
 @import '../../../../packages/ui/src/styles/overrides.css' layer(nv-overrides);
+
+@layer app {
+  .pda-workspace {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1rem;
+    background: var(--card);
+    color: var(--foreground);
+  }
+
+  .pda-section-heading {
+    margin: 0 0 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+
+  .pda-directory {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .pda-directory section {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.25rem;
+  }
+
+  .pda-work-entry {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem;
+    text-align: start;
+    font-size: 0.875rem;
+    touch-action: manipulation;
+  }
+
+  .pda-work-entry svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    color: var(--nv-brand-strong);
+  }
+
+  .pda-work-entry:active {
+    background: var(--muted);
+  }
+
+  .pda-work-entry:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .pda-access-summary [data-slot='tag'] {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .pda-access-summary {
+    display: grid;
+    align-items: baseline;
+    grid-template-columns: fit-content(42%) minmax(0, 1fr);
+    gap: 0.625rem 0.75rem;
+  }
+}

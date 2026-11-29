@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { DowntimeTarget } from './downtimeTarget'
-import type { DateRange, NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
+import type { DateRange, NvDataTableColumn } from '@nerv-iip/ui'
 import { makeIdempotencyKey, useMesDowntimeEvents, useMesOperationTasks } from '@/composables/mes'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import {
   mesDowntimeStatusOptions,
   useMesReferenceLabels,
@@ -24,7 +23,6 @@ import {
   NvDialogHeader,
   NvDialogTitle,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -110,29 +108,14 @@ const statusFilter = shallowRef('all')
 const reasonFilter = shallowRef('all')
 const route = useRoute()
 
-const openCount = computed(
-  () => downtimeEvents.value.filter((x) => x.status?.toLowerCase() === 'open').length,
-)
-// 停机的决策点是「还有多少台没恢复」——一张构成卡把总量与恢复进度放在一起。
-const downtimeSegments = computed(() =>
-  pagedBreakdownSegments(downtimeEventsTotal.value, [
-    { key: 'open', label: '未恢复', value: openCount.value, tone: 'danger' },
-    {
-      key: 'recovered',
-      label: '已恢复',
-      value: downtimeEvents.value.length - openCount.value,
-      tone: 'success',
-    },
-  ]),
-)
 // 停机时长按原因分类汇总：读面随列表一起返回，不受原因筛选影响，所以选中一个原因后仍能换到别的原因。
 // 分段之和必须恒等于卡片主数值，所以主数值直接由分段求和，不另行取整（见 metricSegments 的语义前提）。
-const downtimeHoursSegments = computed<NvMetricSegment[]>(() =>
+const downtimeHoursSegments = computed(() =>
   downtimeReasonSummary.value.map((row) => ({
     key: row.reasonCode ?? '',
     label: reasonText(row.reasonName, row.reasonCode),
     value: Number(((row.durationMinutes ?? 0) / 60).toFixed(1)),
-    tone: (row.openCount ?? 0) > 0 ? 'danger' : 'brand',
+    openCount: row.openCount ?? 0,
   })),
 )
 const downtimeHoursTotal = computed(() =>
@@ -619,39 +602,6 @@ function formatDateTime(value?: string | null) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <NvMetricCard
-        variant="breakdown"
-        label="停机事件"
-        :value="downtimeEventsTotal"
-        unit="起"
-        :segments="downtimeSegments"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="未恢复停机"
-        :value="openCount"
-        unit="起"
-        :tone="openCount > 0 ? 'danger' : 'neutral'"
-        :status="
-          openCount > 0
-            ? { label: '需跟进恢复', tone: 'danger' }
-            : { label: '全部恢复', tone: 'success' }
-        "
-        :foot-start="
-          openCount > 0 ? '优先处理仍在影响工序执行的停机事件。' : '当前没有未恢复的停机事件。'
-        "
-      />
-      <NvMetricCard
-        variant="breakdown"
-        label="停机时长按原因"
-        :value="downtimeHoursTotal"
-        unit="小时"
-        :segments="downtimeHoursSegments"
-        foot-start="未恢复停机按窗口结束或当前时刻（取较早者）累计。"
-      />
-    </div>
-
     <!--
       这一行留着不删（#2854 只删「表格数据源」那条手写错误行）：它归因的是**停机原因词表**
       这个另一个读面（403 = 没权限看词表 / 其它 = 真读挂了），与表格数据源
@@ -753,6 +703,35 @@ function formatDateTime(value?: string | null) {
         <span v-else class="text-muted-foreground">—</span>
       </template>
     </NvDataTable>
+
+    <details
+      v-if="!downtimeEventsPending && !downtimeEventsError && downtimeHoursSegments.length"
+      class="text-sm"
+    >
+      <summary class="cursor-pointer py-2 font-medium">停机时长按原因</summary>
+      <p class="py-2 font-medium">合计 {{ downtimeHoursTotal }} 小时</p>
+      <dl class="max-w-xl divide-y">
+        <div
+          v-for="reason in downtimeHoursSegments"
+          :key="reason.key"
+          class="flex justify-between gap-4 py-2"
+        >
+          <dt>
+            {{ reason.label
+            }}<span v-if="reason.openCount" class="ml-2 text-muted-foreground"
+              >未恢复 {{ reason.openCount }} 起</span
+            >
+          </dt>
+          <dd class="shrink-0 tabular-nums">
+            {{ reason.value }} 小时 ·
+            {{ downtimeHoursTotal ? ((reason.value / downtimeHoursTotal) * 100).toFixed(1) : 0 }}%
+          </dd>
+        </div>
+      </dl>
+      <p class="mt-2 text-xs text-muted-foreground">
+        未恢复停机按窗口结束或当前时刻（取较早者）累计。
+      </p>
+    </details>
 
     <RecordDowntimeDialog
       v-model:record-dialog-open="recordDialogOpen"

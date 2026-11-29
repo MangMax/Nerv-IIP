@@ -767,14 +767,22 @@ async function onScanAccepted(value: MesScanAccepted) {
             @accepted="onScanAccepted"
             @status-change="scanGate.set('list', $event)"
           />
-          <MesWorkScopeFilter permission-code="business.mes.operations.read" />
-          <NvMobileDropdownMenu>
-            <NvMobileDropdownMenuItem
-              v-model="statusModel"
-              title="任务状态"
-              :options="statusOptions"
+          <div class="flex items-end gap-2">
+            <MesWorkScopeFilter
+              class="min-w-0 flex-1"
+              permission-code="business.mes.operations.read"
             />
-          </NvMobileDropdownMenu>
+            <div class="min-w-0 flex-1">
+              <p class="px-1 pb-1 text-xs text-muted-foreground">任务状态</p>
+              <NvMobileDropdownMenu class="rounded-lg border border-border">
+                <NvMobileDropdownMenuItem
+                  v-model="statusModel"
+                  title="任务状态"
+                  :options="statusOptions"
+                />
+              </NvMobileDropdownMenu>
+            </div>
+          </div>
           <p
             v-if="deepLinkMessage"
             data-testid="operation-deep-link-message"
@@ -802,22 +810,28 @@ async function onScanAccepted(value: MesScanAccepted) {
         </div>
       </template>
 
-      <div class="space-y-4 p-4">
+      <div>
         <div
           v-if="showOperationTasksEmpty"
-          class="rounded-lg border border-dashed border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground"
+          class="px-4 py-8 text-center text-sm text-muted-foreground"
         >
           当前作业范围内暂无工序任务
         </div>
 
-        <div v-else class="overflow-hidden rounded-lg border border-border">
+        <div v-else>
           <NvListRow
             v-for="task in visibleOperationTasks"
             :key="task.operationTaskId ?? `${task.workOrderId}-${task.operationSequence}`"
             :title="rowTitle(task)"
-            :subtitle="rowSubtitle(task)"
+            wrap-title
             @select="openSheet(task)"
-          />
+          >
+            <template #meta>
+              <p class="mt-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {{ rowSubtitle(task) }}
+              </p>
+            </template>
+          </NvListRow>
         </div>
       </div>
     </TaskListShell>

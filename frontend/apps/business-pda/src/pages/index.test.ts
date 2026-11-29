@@ -162,12 +162,12 @@ describe('PDA home', () => {
 
   it('shows the unacknowledged-alarm count badge on the 查看报警 tile, and hides it at zero', async () => {
     const wrapper = mount(HomePage)
-    expect(wrapper.find('.nv-m-grid-badge').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="alarm-count"]').exists()).toBe(false)
 
     unacknowledgedCount.value = 3
     await wrapper.vm.$nextTick()
     const alarmTile = tileByLabel(wrapper, '查看报警')
-    const badge = alarmTile.find('.nv-m-grid-badge')
+    const badge = alarmTile.find('[data-testid="alarm-count"]')
     expect(badge.exists()).toBe(true)
     expect(badge.text()).toContain('3')
   })
@@ -244,7 +244,7 @@ describe('PDA home', () => {
 
     const wrapper = mount(HomePage)
 
-    expect(wrapper.get('[data-testid="home-warehouse"]').findAll('button')).toHaveLength(0)
+    expect(wrapper.findAll('[data-testid$="-value"]')).toHaveLength(0)
     expect(tileByLabel(wrapper, '收货入库').exists()).toBe(true)
     expect(wrapper.get(NOTE).text()).toBe(
       '当前账号没有仓储数据范围，看不到任何仓储单据——这不是「0 件」。请联系管理员分配仓库范围。',

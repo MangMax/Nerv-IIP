@@ -173,7 +173,9 @@ describe('Console index page', () => {
 
     expect(wrapper.text()).toContain('Demo API')
     expect(wrapper.text()).toContain('运行中')
-    expect(wrapper.text()).toContain('重启')
+    expect(
+      wrapper.get('button[aria-label="重启 demo-api-1"]').attributes('disabled'),
+    ).toBeUndefined()
     expect(listConsoleInstancesQueryOptions).toHaveBeenCalledWith({
       query: {
         organizationId: 'org-page-test',
@@ -272,10 +274,9 @@ describe('Console index page', () => {
 
     await flushPromises()
 
-    const restartButton = wrapper.findAll('button').find((button) => button.text() === '重启')
-    expect(restartButton).toBeDefined()
+    const restartButton = wrapper.get('button[aria-label="重启 demo-api-1"]')
 
-    await restartButton!.trigger('click')
+    await restartButton.trigger('click')
     await flushPromises()
     const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('env-page-test')
@@ -286,7 +287,7 @@ describe('Console index page', () => {
     await flushPromises()
     expect(routerState.push).not.toHaveBeenCalled()
 
-    await restartButton!.trigger('click')
+    await restartButton.trigger('click')
     await flushPromises()
     const confirm = [
       ...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),

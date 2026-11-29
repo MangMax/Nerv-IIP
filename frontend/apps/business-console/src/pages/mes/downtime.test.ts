@@ -204,7 +204,6 @@ const stubs = {
     props: ['title', 'count'],
     template: '<header><h1>{{ title }}</h1><slot name="actions" /></header>',
   },
-  NvMetricCard: { template: '<div />' },
   NvToolbar: { template: '<div><slot name="filters" /></div>' },
   NvDateRangePicker: {
     props: ['modelValue', 'placeholder'],
@@ -261,15 +260,6 @@ const cellRenderingTable = {
     '<span v-for="column in columns" :key="column.key" :data-cell="column.key">' +
     '{{ column.accessor ? column.accessor(row) : row[column.key] }}</span>' +
     '</div></section>',
-}
-
-/** 渲染分段的指标卡桩：默认桩是空 div，汇总断言看不到任何东西。 */
-const segmentRenderingMetricCard = {
-  props: ['label', 'value', 'unit', 'segments'],
-  template:
-    '<div :data-metric="label">{{ value }}{{ unit }}' +
-    '<span v-for="segment in segments ?? []" :key="segment.key" :data-segment="segment.key">' +
-    '{{ segment.label }}={{ segment.value }}</span></div>',
 }
 
 beforeEach(() => {
@@ -616,13 +606,16 @@ describe('MES downtime reason read face', () => {
   })
 
   it('breaks total downtime hours down by reason', () => {
-    const wrapper = mountPage({ NvMetricCard: segmentRenderingMetricCard })
-
-    const card = wrapper.get('[data-metric="停机时长按原因"]')
-    expect(card.text()).toContain('2小时')
-    expect(card.findAll('[data-segment]').map((segment) => segment.text())).toEqual([
-      '机械故障（轴承/传动/密封）=1.5',
-      '换型调整=0.5',
+    const details = mountPage().get('details')
+    expect(details.get('summary').text()).toBe('停机时长按原因')
+    expect(details.text()).toContain('合计 2 小时')
+    expect(details.findAll('dt').map((term) => term.text())).toEqual([
+      expect.stringContaining('机械故障（轴承/传动/密封）'),
+      expect.stringContaining('换型调整'),
+    ])
+    expect(details.findAll('dd').map((value) => value.text())).toEqual([
+      '1.5 小时 · 75.0%',
+      '0.5 小时 · 25.0%',
     ])
   })
 })

@@ -26,9 +26,28 @@ function navigate(value: string) {
 </script>
 
 <template>
-  <footer
-    class="pb-safe px-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background"
-  >
-    <NvTabBar :model-value="activeEntrance" :items="items" @update:model-value="navigate" />
+  <footer class="pb-safe px-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card">
+    <NvTabBar
+      aria-label="现场作业导航"
+      class="pda-tabs"
+      :model-value="activeEntrance"
+      :items="items"
+      @update:model-value="navigate"
+    />
   </footer>
 </template>
+
+<style scoped>
+.pda-tabs :deep(button[aria-current='page']) {
+  font-weight: 650;
+}
+.pda-tabs :deep(button[aria-current='page']::after) {
+  position: absolute;
+  inset-block-start: 0;
+  width: 1.5rem;
+  height: 0.1875rem;
+  border-radius: 0 0 2px 2px;
+  background: currentColor;
+  content: '';
+}
+</style>

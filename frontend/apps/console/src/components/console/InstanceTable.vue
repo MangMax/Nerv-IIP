@@ -2,6 +2,7 @@
 import type { InstanceListItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { Button, NvDataTable, NvStatusBadge } from '@nerv-iip/ui'
+import { EyeIcon, RotateCwIcon } from '@lucide/vue'
 import ConfirmAction from './ConfirmAction.vue'
 import { instanceStatusLabel, instanceTone } from './instanceStatus'
 
@@ -49,7 +50,7 @@ const columns: NvDataTableColumn<InstanceRow>[] = [
     filter: 'enum',
     accessor: (row) => instanceStatusLabel(row.healthStatus),
   },
-  { key: 'actions', header: '操作', align: 'end', width: 'w-40' },
+  { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
 function instanceLabel(instance: InstanceListItem) {
@@ -95,16 +96,19 @@ function rowKey(instance: InstanceListItem) {
       />
     </template>
     <template #cell-actions="{ row }">
-      <div class="flex items-center justify-end gap-2">
+      <div class="flex items-center justify-end gap-1">
         <Button
-          size="sm"
+          size="icon"
+          class="size-8"
           type="button"
           variant="ghost"
+          :title="`查看 ${instanceLabel(row)}`"
           :aria-label="`查看 ${instanceLabel(row)}`"
-          :disabled="!row.instanceKey || row.instanceKey === props.selectedInstanceKey"
+          :aria-current="row.instanceKey === props.selectedInstanceKey ? 'true' : undefined"
+          :disabled="!row.instanceKey"
           @click="row.instanceKey && emit('selectInstance', row.instanceKey)"
         >
-          查看
+          <EyeIcon aria-hidden="true" />
         </Button>
         <ConfirmAction
           v-if="props.canRestart && organizationId && environmentId"
@@ -117,13 +121,15 @@ function rowKey(instance: InstanceListItem) {
           @confirm="(close) => row.instanceKey && emit('restartInstance', row.instanceKey, close)"
         >
           <Button
-            size="sm"
+            size="icon"
+            class="size-8"
             type="button"
-            variant="outline"
+            variant="ghost"
+            :title="`重启 ${instanceLabel(row)}`"
             :aria-label="`重启 ${instanceLabel(row)}`"
             :disabled="props.restartPending || !row.instanceKey"
           >
-            重启
+            <RotateCwIcon aria-hidden="true" />
           </Button>
           <template #description
             >重启 {{ instanceLabel(row) }}（{{ row.instanceKey }}）。组织 {{ organizationId }}，环境
