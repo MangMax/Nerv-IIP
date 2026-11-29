@@ -385,18 +385,12 @@ function Get-UnassignedWmsOutboundOrderReadback {
     param(
         [string]$ComposeFile,
         [string]$DatabaseName,
-        [string]$DeliveryOrderNo)
+        [string]$DeliveryOrderNo,
+        [switch]$VerifyAssignmentFilter)
     if ($DeliveryOrderNo -notmatch '^DO-MAN527-[A-F0-9]{8}$') {
         throw "Refusing WMS outbound readback for an invalid run-scoped delivery key: $DeliveryOrderNo"
     }
-    $result = Invoke-NativeCommandOutput `
-        -Command 'docker' `
-        -Arguments @(
-            'compose', '-f', $ComposeFile,
-            'exec', '-T', 'postgres',
-            'psql', '-U', 'nerv', '-d', $DatabaseName,
-            '-At', '-F', '|',
-            '-c', @"
+    $sql = @"
 SELECT id::text, version::text
 FROM wms.outbound_orders
 WHERE organization_id = 'org-001'
@@ -404,7 +398,32 @@ WHERE organization_id = 'org-001'
   AND outbound_order_no = '$DeliveryOrderNo'
   AND assigned_pool_code IS NULL
   AND assigned_operator_user_id IS NULL;
-"@) `
+"@
+    if ($VerifyAssignmentFilter) {
+        # The scenario database is still empty. Roll back this fixture before WMS migrates it.
+        $sql = @"
+BEGIN;
+CREATE SCHEMA wms;
+CREATE TABLE wms.outbound_orders (
+    organization_id text DEFAULT 'org-001', environment_id text DEFAULT 'env-dev',
+    outbound_order_no text DEFAULT '$DeliveryOrderNo', id uuid, version bigint,
+    assigned_pool_code text, assigned_operator_user_id text
+);
+INSERT INTO wms.outbound_orders (id, version, assigned_pool_code, assigned_operator_user_id) VALUES
+    ('00000000-0000-0000-0000-000000000001', 7, NULL, NULL),
+    ('00000000-0000-0000-0000-000000000002', 8, 'pool', NULL),
+    ('00000000-0000-0000-0000-000000000003', 9, NULL, 'operator');
+$sql
+ROLLBACK;
+"@
+    }
+    $result = Invoke-NativeCommandOutput `
+        -Command 'docker' `
+        -Arguments @(
+            'compose', '-f', $ComposeFile,
+            'exec', '-T', 'postgres',
+            'psql', '-U', 'nerv', '-d', $DatabaseName,
+            '-qAt', '-v', 'ON_ERROR_STOP=1', '-F', '|', '-c', $sql) `
         -WorkingDirectory $root `
         -Name 'man527-read-unassigned-outbound'
     $rows = @("$($result.Stdout)" -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
@@ -585,8 +604,9 @@ function New-WmsWorkPoolFixture {
 $composeFile = Join-Path $root 'infra/docker-compose.dev.yml'
 $runningResult = Invoke-NativeCommandOutput -Command 'docker' -Arguments @('compose', '-f', $composeFile, 'ps', '--services', '--status', 'running') -WorkingDirectory $root -Name 'man527-compose-running'
 $running = @("$($runningResult.Stdout)" -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
-$startedPostgres = (-not [Collections.Generic.HashSet[string]]::new([string[]]@($running), [StringComparer]::OrdinalIgnoreCase).Contains([string]('postgres')))
-$startedRedis = (-not [Collections.Generic.HashSet[string]]::new([string[]]@($running), [StringComparer]::OrdinalIgnoreCase).Contains([string]('redis')))
+$runningServices = [Collections.Generic.HashSet[string]]::new([string[]]$running, [StringComparer]::OrdinalIgnoreCase)
+$startedPostgres = -not $runningServices.Contains('postgres')
+$startedRedis = -not $runningServices.Contains('redis')
 $databaseName = "man527_$([Guid]::NewGuid().ToString('N'))"
 if ($databaseName -notmatch '^man527_[a-f0-9]{32}$') {
     throw "Refusing to use an invalid MAN-527 disposable database name: $databaseName"
@@ -660,6 +680,11 @@ try {
     Wait-PostgresReady -ComposeFile $composeFile
     Invoke-DockerCompose -Arguments @('-f', $composeFile, 'exec', '-T', 'postgres', 'psql', '-U', 'nerv', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', "CREATE DATABASE $databaseName;") -WorkingDirectory $root -Name 'man527-create-database' | Out-Null
     $databaseCreated = $true
+
+    $filterProof = Get-UnassignedWmsOutboundOrderReadback -ComposeFile $composeFile -DatabaseName $databaseName -DeliveryOrderNo $deliveryOrderNo -VerifyAssignmentFilter
+    if (-not [string]::Equals($filterProof.outboundOrderId, '00000000-0000-0000-0000-000000000001', [StringComparison]::Ordinal) -or $filterProof.version -ne 7) {
+        throw 'Unassigned outbound lookup returned the wrong fixture order.'
+    }
 
     if (-not $SkipBuild) {
         foreach ($project in @($erpProject, $wmsProject, $inventoryProject)) {
@@ -1031,28 +1056,14 @@ catch {
     }
 }
 finally {
-    # Cleanup-Step: stop-erp
-    try {
-        if ($erpProcess) { $erpProcess.Stop.Invoke('MAN-527 verification completed') }
+    foreach ($service in ([ordered]@{ erp = $erpProcess; wms = $wmsProcess; inventory = $inventoryProcess }).GetEnumerator()) {
+        try {
+            if ($service.Value) { $service.Value.Stop.Invoke('MAN-527 verification completed') }
+        }
+        catch {
+            [void]$cleanupErrors.Add("stop-$($service.Key): $($_.Exception.Message)")
+        }
     }
-    catch {
-        [void]$cleanupErrors.Add("stop-erp: $($_.Exception.Message)")
-    }
-    # Cleanup-Step: stop-wms
-    try {
-        if ($wmsProcess) { $wmsProcess.Stop.Invoke('MAN-527 verification completed') }
-    }
-    catch {
-        [void]$cleanupErrors.Add("stop-wms: $($_.Exception.Message)")
-    }
-    # Cleanup-Step: stop-inventory
-    try {
-        if ($inventoryProcess) { $inventoryProcess.Stop.Invoke('MAN-527 verification completed') }
-    }
-    catch {
-        [void]$cleanupErrors.Add("stop-inventory: $($_.Exception.Message)")
-    }
-    # Cleanup-Step: drop-database
     try {
         if ($databaseCreated) {
             Invoke-DockerCompose -Arguments @(
@@ -1067,7 +1078,6 @@ finally {
     catch {
         [void]$cleanupErrors.Add("drop-database: $($_.Exception.Message)")
     }
-    # Cleanup-Step: readback-database
     try {
         if (-not $databaseCreated) {
             $cleanupEvidence.exactDatabaseRemaining = 0
@@ -1093,37 +1103,22 @@ finally {
     catch {
         [void]$cleanupErrors.Add("readback-database: $($_.Exception.Message)")
     }
-    # Cleanup-Step: stop-postgres
-    if ($startedPostgres) {
+    foreach ($service in ([ordered]@{ postgres = $startedPostgres; redis = $startedRedis }).GetEnumerator()) {
+        if (-not $service.Value) { continue }
+        $name = $service.Key
         try {
-            Invoke-DockerCompose -Arguments @('-f', $composeFile, 'stop', 'postgres') -WorkingDirectory $root -Name 'man527-stop-postgres' | Out-Null
-            $runningAfterStop = Invoke-NativeCommandOutput -Command 'docker' -Arguments @('compose', '-f', $composeFile, 'ps', '--services', '--status', 'running') -WorkingDirectory $root -Name 'man527-readback-postgres-stop'
-            $runningServices = @("$($runningAfterStop.Stdout)" -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-            if ([Collections.Generic.HashSet[string]]::new([string[]]@($runningServices), [StringComparer]::OrdinalIgnoreCase).Contains([string]('postgres'))) {
-                throw 'Script-owned PostgreSQL service is still running after stop.'
+            Invoke-DockerCompose -Arguments @('-f', $composeFile, 'stop', $name) -WorkingDirectory $root -Name "man527-stop-$name" | Out-Null
+            $runningAfterStop = Invoke-NativeCommandOutput -Command 'docker' -Arguments @('compose', '-f', $composeFile, 'ps', '--services', '--status', 'running') -WorkingDirectory $root -Name "man527-readback-$name-stop"
+            $runningServices = "$($runningAfterStop.Stdout)" -split '\r?\n'
+            if ([Collections.Generic.HashSet[string]]::new([string[]]$runningServices, [StringComparer]::OrdinalIgnoreCase).Contains($name)) {
+                throw "Script-owned $name service is still running after stop."
             }
-            $cleanupEvidence.postgres = 'owned-stopped'
+            $cleanupEvidence[$name] = 'owned-stopped'
         }
         catch {
-            [void]$cleanupErrors.Add("stop-postgres: $($_.Exception.Message)")
+            [void]$cleanupErrors.Add("stop-${name}: $($_.Exception.Message)")
         }
     }
-    # Cleanup-Step: stop-redis
-    if ($startedRedis) {
-        try {
-            Invoke-DockerCompose -Arguments @('-f', $composeFile, 'stop', 'redis') -WorkingDirectory $root -Name 'man527-stop-redis' | Out-Null
-            $runningAfterStop = Invoke-NativeCommandOutput -Command 'docker' -Arguments @('compose', '-f', $composeFile, 'ps', '--services', '--status', 'running') -WorkingDirectory $root -Name 'man527-readback-redis-stop'
-            $runningServices = @("$($runningAfterStop.Stdout)" -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-            if ([Collections.Generic.HashSet[string]]::new([string[]]@($runningServices), [StringComparer]::OrdinalIgnoreCase).Contains([string]('redis'))) {
-                throw 'Script-owned Redis service is still running after stop.'
-            }
-            $cleanupEvidence.redis = 'owned-stopped'
-        }
-        catch {
-            [void]$cleanupErrors.Add("stop-redis: $($_.Exception.Message)")
-        }
-    }
-    # Cleanup-Step: readback-managed-processes
     try {
         $remainingManagedProcesses = @($managedProcessIds | Where-Object {
             $null -ne (Get-Process -Id $_ -ErrorAction SilentlyContinue)
