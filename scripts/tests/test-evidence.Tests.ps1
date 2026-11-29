@@ -1734,7 +1734,7 @@ Assert-Equal 0 @($committedBaseline.assemblies | Where-Object { [string]::IsNull
 $invalidBaselineRoot = Join-Path ([IO.Path]::GetTempPath()) "nerv-iip-man-661-invalid-baseline-$([Guid]::NewGuid().ToString('N'))"
 try {
     $baselineGenerator = Join-Path $repoRoot 'scripts/ci/generate-test-evidence-baseline.ps1'
-    $summaryTemplate = [ordered]@{ workflowRunId = '101'; runAttempt = 1; headSha = '0123456789abcdef0123456789abcdef01234567'; testedSha = '0123456789abcdef0123456789abcdef01234567'; repository = 'Mang-X/Nerv-IIP'; event = 'push'; headBranch = 'main'; sourceUrl = 'https://github.com/Mang-X/Nerv-IIP/actions/runs/101'; runnerOs = 'Linux'; runnerImage = 'ubuntu24@20260720.247.2'; dotnetSdk = '10.0.302'; currentTestOutcome = 'success'; collectionStatus = 'succeeded'; attemptClassification = 'initial'; failed = 0; executed = 1; violations = @(); lane = 'backend-shard-1'; jobName = 'Backend Tests - BusinessGateway'; artifactName = 'backend-shard-1-evidence'; assemblies = @() }
+    $summaryTemplate = [ordered]@{ workflowRunId = '101'; runAttempt = 1; headSha = '0123456789abcdef0123456789abcdef01234567'; testedSha = '0123456789abcdef0123456789abcdef01234567'; repository = 'Mang-X/Nerv-IIP'; event = 'push'; headBranch = 'main'; sourceUrl = 'https://github.com/Mang-X/Nerv-IIP/actions/runs/101'; runnerOs = 'Linux'; runnerImage = 'ubuntu24@20260720.247.2'; dotnetSdk = '10.0.302'; currentTestOutcome = 'success'; collectionStatus = 'succeeded'; attemptClassification = 'initial'; failed = 0; executed = 1; violations = @(); lane = 'backend-shard-1'; jobName = 'Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS'; artifactName = 'backend-shard-1-evidence'; assemblies = @() }
     # A baseline refresh consumes every CI-wired lane, so the fixture set is the full allowlist.
     $evidenceLaneJobs = Get-NervTestEvidenceLaneJobs
     # The fixture reproduces the real per-job image spread observed on run 31149427664 (2026-08-07):
@@ -2206,19 +2206,19 @@ try {
     ) | Out-Null
     Assert-True ((Get-Content (Join-Path $rerunOut 'summary.md') -Raw).Contains('- Attempt: rerun ', [StringComparison]::Ordinal)) 'A rerun without authenticated GitHub evidence must not certify recovery.'
     $priorRun = [pscustomobject]@{ id = 'fixture-rerun'; head_sha = '0123456789abcdef0123456789abcdef01234567'; run_attempt = 2 }
-    $priorJobs = @([pscustomobject]@{ name = 'Backend Tests - Platform'; run_attempt = 1; conclusion = 'failure' })
-    $priorAuthority = Resolve-NervPriorAttemptAuthority -Run $priorRun -Jobs $priorJobs -WorkflowRunId 'fixture-rerun' -HeadSha '0123456789abcdef0123456789abcdef01234567' -RunAttempt 2 -Lane backend-shard-2 -JobName 'Backend Tests - Platform'
+    $priorJobs = @([pscustomobject]@{ name = 'Backend Tests - Platform Services, Contracts and SDK'; run_attempt = 1; conclusion = 'failure' })
+    $priorAuthority = Resolve-NervPriorAttemptAuthority -Run $priorRun -Jobs $priorJobs -WorkflowRunId 'fixture-rerun' -HeadSha '0123456789abcdef0123456789abcdef01234567' -RunAttempt 2 -Lane backend-shard-2 -JobName 'Backend Tests - Platform Services, Contracts and SDK'
     Assert-True $priorAuthority.verified 'Pure prior-attempt validation must accept exact authenticated response data.'
     Assert-Equal 'failure' $priorAuthority.outcome 'Pure prior-attempt validation must return the authoritative failed outcome.'
-    $softHyphenLaneAuthority = Resolve-NervPriorAttemptAuthority -Run $priorRun -Jobs $priorJobs -WorkflowRunId 'fixture-rerun' -HeadSha '0123456789abcdef0123456789abcdef01234567' -RunAttempt 2 -Lane "backend-shard-2$softHyphen" -JobName 'Backend Tests - Platform'
+    $softHyphenLaneAuthority = Resolve-NervPriorAttemptAuthority -Run $priorRun -Jobs $priorJobs -WorkflowRunId 'fixture-rerun' -HeadSha '0123456789abcdef0123456789abcdef01234567' -RunAttempt 2 -Lane "backend-shard-2$softHyphen" -JobName 'Backend Tests - Platform Services, Contracts and SDK'
     Assert-True (-not $softHyphenLaneAuthority.verified) 'Prior-attempt authority must reject a U+00AD-mutated lane through the production allowlist lookup.'
     foreach ($invalidPrior in @(
-        @{ Name = 'wrong-run'; Run = [pscustomobject]@{ id = 'other'; head_sha = '0123456789abcdef0123456789abcdef01234567'; run_attempt = 2 }; Jobs = $priorJobs; JobName = 'Backend Tests - Platform' },
-        @{ Name = 'wrong-sha'; Run = [pscustomobject]@{ id = 'fixture-rerun'; head_sha = '1123456789abcdef0123456789abcdef01234567'; run_attempt = 2 }; Jobs = $priorJobs; JobName = 'Backend Tests - Platform' },
-        @{ Name = 'wrong-current-attempt'; Run = [pscustomobject]@{ id = 'fixture-rerun'; head_sha = '0123456789abcdef0123456789abcdef01234567'; run_attempt = 3 }; Jobs = $priorJobs; JobName = 'Backend Tests - Platform' },
+        @{ Name = 'wrong-run'; Run = [pscustomobject]@{ id = 'other'; head_sha = '0123456789abcdef0123456789abcdef01234567'; run_attempt = 2 }; Jobs = $priorJobs; JobName = 'Backend Tests - Platform Services, Contracts and SDK' },
+        @{ Name = 'wrong-sha'; Run = [pscustomobject]@{ id = 'fixture-rerun'; head_sha = '1123456789abcdef0123456789abcdef01234567'; run_attempt = 2 }; Jobs = $priorJobs; JobName = 'Backend Tests - Platform Services, Contracts and SDK' },
+        @{ Name = 'wrong-current-attempt'; Run = [pscustomobject]@{ id = 'fixture-rerun'; head_sha = '0123456789abcdef0123456789abcdef01234567'; run_attempt = 3 }; Jobs = $priorJobs; JobName = 'Backend Tests - Platform Services, Contracts and SDK' },
         @{ Name = 'wrong-job'; Run = $priorRun; Jobs = $priorJobs; JobName = 'Other Job' },
-        @{ Name = 'wrong-prior-attempt'; Run = $priorRun; Jobs = @([pscustomobject]@{ name = 'Backend Tests - Platform'; run_attempt = 2; conclusion = 'failure' }); JobName = 'Backend Tests - Platform' },
-        @{ Name = 'nonfailure'; Run = $priorRun; Jobs = @([pscustomobject]@{ name = 'Backend Tests - Platform'; run_attempt = 1; conclusion = 'success' }); JobName = 'Backend Tests - Platform' },
+        @{ Name = 'wrong-prior-attempt'; Run = $priorRun; Jobs = @([pscustomobject]@{ name = 'Backend Tests - Platform Services, Contracts and SDK'; run_attempt = 2; conclusion = 'failure' }); JobName = 'Backend Tests - Platform Services, Contracts and SDK' },
+        @{ Name = 'nonfailure'; Run = $priorRun; Jobs = @([pscustomobject]@{ name = 'Backend Tests - Platform Services, Contracts and SDK'; run_attempt = 1; conclusion = 'success' }); JobName = 'Backend Tests - Platform Services, Contracts and SDK' },
         @{ Name = 'aggregate-cannot-certify-a-lane'; Run = $priorRun; Jobs = @([pscustomobject]@{ name = 'Backend Tests'; run_attempt = 1; conclusion = 'failure' }); JobName = 'Backend Tests' }
     )) {
         $invalidLane = if ([string]::Equals([string]($invalidPrior.Name), [string]('aggregate-cannot-certify-a-lane'), [StringComparison]::Ordinal)) { 'backend' } else { 'backend-shard-2' }

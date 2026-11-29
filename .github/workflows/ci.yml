@@ -148,6 +148,10 @@ jobs:
       # impact-plan.json 与 step summary 里作为观测。
       infra: ${{ steps.plan.outputs.infra }}
       backend_contracts: ${{ steps.plan.outputs.backend_contracts }}
+      backend_shard_1: ${{ steps.plan.outputs.backend_shard_1 }}
+      backend_shard_2: ${{ steps.plan.outputs.backend_shard_2 }}
+      backend_shard_3: ${{ steps.plan.outputs.backend_shard_3 }}
+      backend_shard_4: ${{ steps.plan.outputs.backend_shard_4 }}
       backend_testing: ${{ steps.plan.outputs.backend_testing }}
       backend_persistence: ${{ steps.plan.outputs.backend_persistence }}
       backend_messaging: ${{ steps.plan.outputs.backend_messaging }}
@@ -252,9 +256,13 @@ jobs:
           fi
 
           test "${{ needs.backend-test-shard-governance.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_1 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-business-gateway.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_2 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-platform.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_3 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-business-core-a.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_4 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-business-core-b.result }}" = "$expected_result"
 
           {
@@ -298,7 +306,7 @@ jobs:
         run: ./scripts/tests/backend-test-shards.Tests.ps1
 
   backend-tests-business-gateway:
-    name: Backend Tests - BusinessGateway
+    name: Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS
     # 层级 A；计入编译预算后仍保留 6m 余量。job 名称已冻结，MAN-661 将证据 lane backend-shard-1 映射到它，映射定义在
     # scripts/lib/TestEvidence.ps1 中——该名称标识 lane，而非分片内容；这些内容
     # 仅存在于 scripts/config/backend-test-shards.json 中。
@@ -306,7 +314,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_1 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -370,7 +378,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - BusinessGateway"
+          -JobName "Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH
@@ -401,14 +409,14 @@ jobs:
         run: dotnet build infra/aspire/Nerv.IIP.AppHost/Nerv.IIP.AppHost.csproj --configuration Release --nologo
 
   backend-tests-platform:
-    name: Backend Tests - Platform
+    name: Backend Tests - Platform Services, Contracts and SDK
     # 层级 A；共享分片预算为 39m < 45m，仅在超时策略中推导一次，该策略位于
     # `jobs:` 顶部。job 名称已冻结：MAN-661 将证据 lane backend-shard-2 映射到它。
     timeout-minutes: 45
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_2 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -472,7 +480,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - Platform"
+          -JobName "Backend Tests - Platform Services, Contracts and SDK"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH
@@ -495,14 +503,14 @@ jobs:
           retention-days: 14
 
   backend-tests-business-core-a:
-    name: Backend Tests - Business Core A
+    name: Backend Tests - Approval, Barcode, Inventory, MES, Quality and Acceptance
     # 层级 A；共享分片预算为 39m < 45m，仅在超时策略中推导一次，该策略位于
     # `jobs:` 顶部。job 名称已冻结：MAN-661 将证据 lane backend-shard-3 映射到它。
     timeout-minutes: 45
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_3 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -566,7 +574,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - Business Core A"
+          -JobName "Backend Tests - Approval, Barcode, Inventory, MES, Quality and Acceptance"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH
@@ -589,7 +597,7 @@ jobs:
           retention-days: 14
 
   backend-tests-business-core-b:
-    name: Backend Tests - Business Core B
+    name: Backend Tests - Demand Planning, Telemetry, Maintenance and Product Engineering
     # 层级 A；共享分片预算为 39m < 45m，仅在超时策略中推导一次，该策略位于
     # `jobs:` 顶部。job 名称已冻结：MAN-661 将证据 lane backend-shard-4 映射到它。MAN-669 PR-A 为
     # 此分片赋予最低 TRX 份额；该权重依赖于重平衡前的 step-to-TRX 比率，
@@ -598,7 +606,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_4 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -662,7 +670,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - Business Core B"
+          -JobName "Backend Tests - Demand Planning, Telemetry, Maintenance and Product Engineering"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH
@@ -1895,18 +1903,7 @@ jobs:
     # infra/compose 的三个部署输入文件，发现式 runner 选中的 dev-entrypoint / fullstack-session-runtime /
     # fullstack-worker-boundary 也读 Program.cs。选中维度按「改了哪类文件」算，断言维度按「谁读了这个文件」
     # 成立；`infra` 之前零消费，于是只动 infra/ 的 PR 会把这些断言跳过（PR #3484 实见 skipping）。
-    # `docs`（#3510）：同一形状的第二格。本 job 的 scripts/checks/verify-adr-format.ps1 在 CI 用默认参数运行，
-    # 扫描的是 docs/adr/ 的 ADR 身份与索引覆盖，外加整个仓库的 Markdown 本地链接目标
-    # （MarkdownRoot 回落到仓库根，因此 skills/、.claude/、.codex/ 下的 .md 同样在内）；
-    # scripts/tests/verify-adr-format-lifecycle.Tests.ps1 的
-    # Assert-Gate '当前仓库 ADR、索引与活文档本地目标' 对同一对真实目标再断言一次。
-    # 而 impact-plan 对 'docs/' 前缀与任意 '.md' 后缀只点亮 docs：只改一个 README.md 得到
-    # docs=true / scripts=false / backend=false / infra=false，本 job 因此被跳过——跳过的正是这两道
-    # 门禁存在的理由那一类变更。这里用 docs 标志本身而不是再开一张「哪些文档被门禁读」的白名单：
-    # docs 的选中集**严格包含**该门禁的输入集而非与之同形——只点亮 docs 的路径里还有 .claude/settings.json、
-    # t3.json、docs/**/*.png 这类该门禁一个字节都不读的文件，它们现在也会拉起本 job。超出部分只造成
-    # 多跑、不造成漏跑，这是刻意接受的取舍：白名单的失效方向是假绿（漏掉后来者，#3145/#3157 已实证），
-    # 超集的失效方向只是多跑一个 job。
+    # 文档变更也运行 ADR 索引和全仓 Markdown 本地链接检查（#3510）。
     # 这一项必须与 ci-summary 的 script_governance_selected 同步改：ci-summary 用同一个表达式断言
     # 「选中即必须 success、未选中即必须 skipped」，两边不一致会让本 job 跑绿反而使 CI 红。
     if: >-

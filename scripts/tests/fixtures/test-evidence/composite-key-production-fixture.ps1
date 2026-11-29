@@ -69,7 +69,7 @@ function New-ProductionFixtureRecord {
 function New-ProductionFixtureSummary([object[]] $Records) {
     $metadata = New-NervTestEvidenceRunMetadata -WorkflowRunId 'fixture-run' -RunAttempt 1 `
         -HeadSha '0123456789abcdef0123456789abcdef01234567' -TestedSha '0123456789abcdef0123456789abcdef01234567' `
-        -Lane 'backend-shard-1' -SelectedLanes @('backend-shard-1') -JobName 'Backend Tests - BusinessGateway' `
+        -Lane 'backend-shard-1' -SelectedLanes @('backend-shard-1') -JobName 'Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS' `
         -RunnerOs 'Linux' -RunnerImage 'ubuntu24@20260720.247.2' -DotnetSdk '10.0.302' `
         -ArtifactName 'composite-key-production-fixture' -RetentionDays 1
     return New-NervTestEvidenceSummary -Records $Records -RunMetadata $metadata -Violations @() -Baseline $null `
@@ -202,7 +202,7 @@ try {
             generatorCommand = 'composite-key-production-fixture'
             laneProvenance = @([pscustomobject]@{
                 lane = 'backend-shard-1'
-                jobName = 'Backend Tests - BusinessGateway'
+                jobName = 'Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS'
                 runnerOs = 'Linux'
                 runnerImage = 'ubuntu24@20260720.247.2'
                 dotnetSdk = '10.0.302'
