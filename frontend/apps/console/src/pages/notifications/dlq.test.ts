@@ -61,7 +61,6 @@ const rows = [
 vi.mock('@/composables/useNotificationDeadLetters', () => ({
   useNotificationDeadLetters: () => ({
     consoleContext: computed(() => ({ organizationId: 'org-test', environmentId: 'env-test' })),
-    actionableCount: computed(() => 1),
     allError: deadLetterState.allError,
     consumerNameFilter: deadLetterState.consumerNameFilter,
     deadLetters: computed(() => rows),

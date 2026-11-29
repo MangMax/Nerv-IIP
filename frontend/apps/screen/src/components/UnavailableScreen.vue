@@ -2,7 +2,7 @@
 import InspectionDetail from './InspectionDetail.vue'
 import ScreenLayout from '@/layouts/ScreenLayout.vue'
 import HallMetric from '@/components/launcher/HallMetric.vue'
-import type { ScreenDef } from '@/data/screens'
+import { canReadRealScreen, type ScreenDef } from '@/data/screens'
 import { useBackLink } from '@/composables/useBackLink'
 import { useRealAuthStore } from '@/stores/realAuth'
 import { computed } from 'vue'
@@ -31,7 +31,9 @@ const session = computed(() => ({
     <section v-else class="missing">
       <h2>当前范围暂无指标来源</h2>
       <nav aria-label="可用大屏">
-        <RouterLink to="/andon">进入真实安灯队列</RouterLink>
+        <RouterLink v-if="canReadRealScreen('andon', auth.principal?.permissionCodes)" to="/andon">
+          进入真实安灯队列
+        </RouterLink>
         <RouterLink :to="back.to">‹ {{ back.label }}</RouterLink>
       </nav>
     </section>

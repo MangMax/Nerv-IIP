@@ -13,11 +13,15 @@ export const router = createRouter({
   routes,
 })
 
+function realScreenDenied(path: string, codes: string[] | undefined) {
+  const key = path === '/andon' ? 'andon' : screenForPath(path)
+  return key && canReadRealScreen(key, codes) === false
+}
+
 export function screenLoginTarget(redirect: unknown, codes: string[] | undefined) {
   const target = sanitizeRedirectPath(redirect, { defaultRedirectPath: '/', loginPath: LOGIN_PATH })
   const path = router.resolve(target).matched.at(-1)?.path
-  const key = path === '/andon' ? 'andon' : screenForPath(path ?? '')
-  return key && canReadRealScreen(key, codes) === false ? '/' : target
+  return realScreenDenied(path ?? '', codes) ? '/' : target
 }
 
 router.beforeEach(async (to) => {
@@ -34,6 +38,7 @@ router.beforeEach(async (to) => {
     if (to.path === LOGIN_PATH && auth.isAuthenticated) {
       return screenLoginTarget(to.query.redirect, auth.principal?.permissionCodes)
     }
+    if (realScreenDenied(to.matched.at(-1)?.path ?? '', auth.principal?.permissionCodes)) return '/'
   }
 
   // 权限守卫：目标是某大屏、但当前 persona 不可见 → 回大屏选择页。

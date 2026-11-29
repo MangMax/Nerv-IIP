@@ -160,9 +160,8 @@ export function useNotificationDeadLetters() {
   )
   const selectedDeadLetter = computed(() => unwrapResponseData(detailQuery.data.value))
   const metrics = computed(() => unwrapResponseData(metricsQuery.data.value))
-  const actionableCount = computed(() => metrics.value?.actionableCount ?? 0)
-  const pendingCount = computed(() => metrics.value?.pendingCount ?? 0)
-  const failedCount = computed(() => metrics.value?.failedCount ?? 0)
+  const pendingCount = computed(() => metrics.value?.pendingCount)
+  const failedCount = computed(() => metrics.value?.failedCount)
   const listEnvelopeError = computed(() =>
     responseEnvelopeError(listQuery.data.value, '无法加载死信队列。'),
   )
@@ -278,7 +277,6 @@ export function useNotificationDeadLetters() {
 
   return {
     actionError,
-    actionableCount,
     consoleContext,
     allError,
     consumerNameFilter,

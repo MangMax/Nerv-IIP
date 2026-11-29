@@ -6,6 +6,11 @@ import BomAnalysisPage from './bom-analysis.vue'
 
 const businessContext = reactive({ organizationId: 'org-001', environmentId: 'env-dev' })
 
+const publishedEbomError = shallowRef<Error | null>(null)
+const refetchPublishedEboms = vi.fn(() => {
+  publishedEbomError.value = null
+})
+
 const routeState = reactive<{ query: Record<string, unknown> }>({ query: {} })
 const routerReplace = vi.fn(async (location: { query?: Record<string, unknown> }) => {
   routeState.query = location.query ?? {}
@@ -70,6 +75,9 @@ vi.mock('@/composables/engineering', async (importOriginal) => ({
       { value: 'B', label: 'B' },
     ],
     bomVersionsPending: shallowRef(false),
+    ebomsError: publishedEbomError,
+    refreshEboms: refetchPublishedEboms,
+    mbomsError: shallowRef(null),
   }),
 }))
 
@@ -160,6 +168,8 @@ vi.mock('@nerv-iip/ui', () => {
 const layoutStub = { BusinessLayout: { template: '<main><slot /></main>' } }
 
 beforeEach(() => {
+  publishedEbomError.value = null
+  refetchPublishedEboms.mockClear()
   businessContext.organizationId = 'org-001'
   businessContext.environmentId = 'env-dev'
   routeState.query = {}
@@ -218,6 +228,17 @@ beforeEach(() => {
 })
 
 describe('engineering bom analysis page', () => {
+  it('已发布版本目录读取失败时可以重试并保留分析视图', async () => {
+    publishedEbomError.value = new Error('unavailable')
+    const wrapper = mount(BomAnalysisPage, { global: { stubs: layoutStub } })
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('已发布 EBOM目录读取失败')
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(refetchPublishedEboms).toHaveBeenCalledOnce()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
   it('EBOM 展开和反查都能选择没有工程修订的基础数据 SKU', async () => {
     const wrapper = mount(BomAnalysisPage, { global: { stubs: layoutStub } })
     await flushPromises()

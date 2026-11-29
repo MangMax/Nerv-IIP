@@ -54,7 +54,7 @@ describe('barcode pages', () => {
       .trigger('click')
     await flushPromises()
     await setInput(wrapper, '#barcode-rule-code', 'GS1-PALLET')
-    await setInput(wrapper, '#barcode-rule-prefix', '0691234')
+    await setInput(wrapper, '#barcode-rule-prefix', '0691234000000')
     await setInput(wrapper, '#barcode-rule-length', '18')
     await setInput(wrapper, '#barcode-rule-checksum', 'gs1-mod10')
     await wrapper.find('select[aria-label="条码类型"]').setValue('gs1-128')
@@ -64,7 +64,7 @@ describe('barcode pages', () => {
     await flushPromises()
 
     expect(barcode.saveRule).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('GS1 规则必须填写公司前缀长度。')
+    expect(wrapper.text()).toContain('GS1 公司前缀长度须为 6 至 12 的整数。')
   })
 
   it('submits a valid GS1 rule with source document usage', async () => {
@@ -86,11 +86,14 @@ describe('barcode pages', () => {
       .trigger('click')
     await flushPromises()
     await setInput(wrapper, '#barcode-rule-code', 'GS1-PALLET')
-    await setInput(wrapper, '#barcode-rule-prefix', '0691234')
+    await setInput(wrapper, '#barcode-rule-prefix', '0691234000000')
     await setInput(wrapper, '#barcode-rule-length', '18')
     await setInput(wrapper, '#barcode-rule-checksum', 'gs1-mod10')
-    await setInput(wrapper, '#barcode-rule-gs1-prefix', '7')
     await wrapper.find('select[aria-label="条码类型"]').setValue('gs1-128')
+    await setInput(wrapper, '#barcode-rule-gs1-prefix', '7')
+    await wrapper.find('form').trigger('submit')
+    expect(barcode.saveRule).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('请至少选择一个适用场景。')
     await wrapper.get('[role="checkbox"][aria-label="适用场景：库存入库"]').trigger('click')
     await flushPromises()
 
@@ -134,14 +137,14 @@ describe('barcode pages', () => {
     expect(wrapper.find('#barcode-rule-code').exists()).toBe(false)
     expect((wrapper.find('#barcode-rule-prefix').element as HTMLInputElement).value).toBe('0691234')
 
-    await setInput(wrapper, '#barcode-rule-prefix', '0699999')
+    await setInput(wrapper, '#barcode-rule-prefix', '0699999000000')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(barcode.saveRule).toHaveBeenCalledWith(
       expect.objectContaining({
         ruleCode: 'GS1-CASE',
-        prefix: '0699999',
+        prefix: '0699999000000',
         gs1CompanyPrefixLength: 7,
       }),
     )
