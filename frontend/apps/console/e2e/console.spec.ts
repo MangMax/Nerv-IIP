@@ -10,6 +10,7 @@ const principal = {
   organizationId: 'org-1',
   environmentId: 'env-1',
   permissionVersion: 1,
+  permissionCodes: ['apphub.instances.read', 'ops.tasks.read', 'ops.tasks.create'],
 }
 
 const session = {
@@ -82,9 +83,11 @@ if (isVitest) {
     await login(page)
 
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('heading', { name: 'Instances' })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: '一级能力区' }).getByRole('link', { name: '实例' }),
+    ).toBeVisible()
     await expect(page.getByRole('cell', { name: 'Payments API' })).toBeVisible()
-    await expect(page.getByRole('cell', { name: 'payments-1' })).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'payments-1', exact: true })).toBeVisible()
   })
 
   test('visiting a protected page while signed out redirects to login with redirect query', async ({
@@ -93,7 +96,7 @@ if (isVitest) {
     await page.goto('/operations/op-123')
 
     await expect(page).toHaveURL('/login?redirect=/operations/op-123')
-    await expect(page.getByRole('heading', { name: 'Nerv-IIP Console' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
   })
 
   test('login returns to the original protected path from redirect query', async ({ page }) => {
@@ -102,7 +105,7 @@ if (isVitest) {
     await login(page)
 
     await expect(page).toHaveURL('/operations/op-123')
-    await expect(page.getByRole('heading', { name: 'RestartInstance' })).toBeVisible()
+    await expect(page.locator('#operation-timeline-title')).toHaveText('RestartInstance')
     await expect(page.getByText('attempt-1')).toBeVisible()
   })
 
@@ -110,12 +113,13 @@ if (isVitest) {
     await page.goto('/login')
     await login(page)
 
-    await page.getByRole('button', { name: 'Restart' }).click()
+    await page.getByRole('button', { name: '重启 payments-1' }).click()
+    await page.getByRole('button', { name: '确认重启' }).click()
 
     await expect(page).toHaveURL('/operations/op-123')
-    await expect(page.getByRole('heading', { name: 'RestartInstance' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Attempts' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Audit Records' })).toBeVisible()
+    await expect(page.locator('#operation-timeline-title')).toHaveText('RestartInstance')
+    await expect(page.getByRole('heading', { name: '执行尝试' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '审计记录' })).toBeVisible()
     await expect(page.getByText('RestartRequested')).toBeVisible()
   })
 
@@ -132,7 +136,7 @@ if (isVitest) {
     await page.goto('/')
 
     await expect(page).toHaveURL('/login?redirect=/')
-    await expect(page.getByRole('heading', { name: 'Nerv-IIP Console' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
     await expect(page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).resolves.toBeNull()
   })
 
@@ -140,14 +144,14 @@ if (isVitest) {
     await page.goto('/xxx')
 
     await expect(page).toHaveURL('/login?redirect=/xxx')
-    await expect(page.getByRole('heading', { name: 'Nerv-IIP Console' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
   })
 }
 
 async function login(page: Page) {
-  await page.getByLabel('Login name').fill('admin')
-  await page.getByLabel('Password').fill('admin')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('登录名').fill('admin')
+  await page.getByLabel('密码').fill('admin')
+  await page.getByRole('button', { name: '登录' }).click()
 }
 
 async function seedStoredSession(page: Page) {
