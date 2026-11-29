@@ -2,9 +2,9 @@
 
 已有系统地址和岗位账号的用户，从[角色手册](/roles/)进入。首次搭建环境的实施人员需要完成两次检查：管理员能登录管理台，各岗位能在自己的工厂找到第一笔业务需要的资料。
 
-## 在联网 Windows 机器安装本地环境
+## 安装本地环境（macOS、Linux、Windows）
 
-1. 准备 Git、PowerShell 7 和允许安装软件的 Windows 账号。已有交付包时打开解压后的仓库根目录；从 GitHub 获取时，运行下面的命令，然后按交付清单检出指定版本。确认目录内有 `nerv.ps1`。
+1. 准备 Git、PowerShell 7（`pwsh`）、.NET 10 SDK、Node.js 26.x（最低版本见仓库根目录 `.node-version`）、pnpm（版本见 `frontend/package.json` 的 `packageManager`）、Aspire CLI，以及能够启动 Linux 容器的 Docker 引擎。在 macOS 或 Linux 终端输入 `pwsh`，接下来的示例在这个 PowerShell 窗口执行。在 Windows 打开 PowerShell 7。已有交付包时打开解压后的仓库根目录；从 GitHub 获取时，运行下面的命令，然后按交付清单检出指定版本。确认目录内有 `nerv.ps1`。
 
    ```powershell
    git clone https://github.com/MangMax/Nerv-IIP.git
@@ -12,15 +12,17 @@
    git rev-parse --short HEAD
    ```
 
-   准备运行 Linux 容器的 Docker 引擎，有 Docker Desktop 时先启动并等待引擎就绪。
+   在仓库根目录运行 `dotnet --list-sdks`、`node --version`、`pnpm --version`、`aspire --version` 和 `docker info`。如果 Docker 没有输出 Server 信息，先启动 Docker 引擎。运行 `dotnet dev-certs https --check --trust` 核对本机证书；需要信任时运行 `dotnet dev-certs https --trust` 并按平台提示处理。
 
 2. 仅在首次安装、业务库尚未初始化时，使用下面的命令设置本机初始管理员口令。用密码管理器生成并保存符合登录策略的口令。在提示符中输入，命令历史只保存变量名。
 
    ```powershell
    $initialPassword = Read-Host '本机初始管理员口令' -MaskInput
-   .\nerv.ps1 bootstrap -InstallMissing -LocalAdminPassword $initialPassword
+   ./nerv.ps1 bootstrap -LocalAdminPassword $initialPassword
    Remove-Variable initialPassword
    ```
+
+   在已有 Git、PowerShell 7 和 winget 的联网 Windows 机器上，需要脚本代装缺失工具时，可以在上述 bootstrap 命令加 `-InstallMissing`。macOS 和 Linux 先安装本机所缺工具，再运行上述命令。
 
    此步检查 .NET SDK、Node.js、pnpm、Docker 和 Aspire，准备 HTTPS 证书、开发密钥、依赖并构建 AppHost。看到安装或构建错误时，先修复提示的工具并重跑同一入口。已有环境的账号密码另由 IAM 管理，重新运行安装脚本不会重置用户密码。
 
@@ -28,7 +30,7 @@
 
    ```powershell
    $env:NERV_IIP_WALKTHROUGH_SEED = 'false'
-   .\nerv.ps1 dev
+   ./nerv.ps1 dev
    ```
 
    这个开关控制本地走查数据。系统仍会建立运行必需的身份、角色等基础记录。已有数据库中的工厂和单据会保留。请给培训环境准备独立存储，避免为了重新练习而清空业务数据库。
@@ -36,13 +38,13 @@
 4. 在第二个 PowerShell 窗口、同一源码目录查看服务和地址：
 
    ```powershell
-   .\nerv.ps1 status
-   .\nerv.ps1 describe console
-   .\nerv.ps1 describe business-console
-   .\nerv.ps1 describe business-gateway
+   ./nerv.ps1 status
+   ./nerv.ps1 describe console
+   ./nerv.ps1 describe business-console
+   ./nerv.ps1 describe business-gateway
    ```
 
-   打开 `console` URL 进入平台管理台，把 `business-console` URL 发给业务人员。地址以本次输出为准。页面能打开却持续读不到数据时，运行 `.\nerv.ps1 logs business-gateway` 并检查 `status` 中的 IAM、PostgreSQL 和对应业务服务。
+   打开 `console` URL 进入平台管理台，把 `business-console` URL 发给业务人员。地址以本次输出为准。页面能打开却持续读不到数据时，运行 `./nerv.ps1 logs business-gateway` 并检查 `status` 中的 IAM、PostgreSQL 和对应业务服务。
 
 ## 登录、分配岗位与验证范围
 
@@ -64,13 +66,21 @@
 
 依次使用「计量单位」 `/master-data/units`、「工厂结构」 `/master-data/facilities`、「库位」 `/inventory/locations`、「产品分类」 `/master-data/product-categories`、「物料」 `/master-data/skus` 和「业务伙伴」 `/master-data/partners`。选项为空时先回对应目录，核对启用状态、伙伴角色、工厂与当前组织环境。业务人员没有建档按钮时，由主数据维护员完成建档，再重新打开原表单。
 
+## 记录空账套的起点
+
+在实施人员确认本次部署使用独立新数据库后，保持走查资料关闭，从上面的 `dev` 入口启动。用于演示的 `fullstack start` 会主动启用走查资料，请留给带示例数据的培训环境。
+
+首次录入前，用能查看目标组织全范围的管理员登录，记下组织、环境和工厂范围。在「询价 RFQ」清空筛选，核对总数；在「物料」「业务伙伴」「工厂结构」分别记录已有数据。基础字典、计量单位和预置角色可能已有记录。若已有询价或演示物料，先核对部署连接的新数据库与走查开关，保留原记录。只读或数据范围受限的岗位所见空列表，不能用来认定账套为空。
+
 ## 核对首笔业务
 
-采购员新建询价，选中刚才建立的供应商、工厂、物料和单位，填写数量和需求日期并提交。在询价列表找到生成的编号、展开核对明细，说明该采购账号具备读取主数据和创建询价的能力。生产环境请以真实询价验证。随后各岗位按[采购](/roles/procurement)、[销售](/roles/sales)、[财务](/roles/finance)或[工程资料到生产版本](/getting-started/engineering-to-production)继续。
+管理员在目标组织和环境中创建采购用户后，先分配含采购读取、采购办理、物料读取及主数据资源读取权限的角色，再让采购员首次登录并按提示改密。分配成员身份前登录可能提示没有可用成员身份，此时回到管理员的用户行核对角色。
+
+采购员进入「询价 RFQ」点击「新建 RFQ」，选择刚建立的供应商、工厂、物料和单位，填写正数数量及需求日期，提交一次。在列表中按该供应商检索，记下新单号，展开核对工厂、物料、单位、数量及交期。生产环境请以真实询价验证。随后各岗位按[采购](/roles/procurement)、[销售](/roles/sales)、[财务](/roles/finance)或[工程资料到生产版本](/getting-started/engineering-to-production)继续。
 
 ## 客户现场安装
 
-使用 Aspire 生成 Compose 的现场，实施人员在交付版本的仓库根目录执行 `.\nerv.ps1 publish-compose -EnvironmentName Production`，检查产物、卷和目标环境，再用 `.\nerv.ps1 prepare-compose -EnvironmentName Production` 准备配置。确认数据库迁移、服务凭据、文件卷标识和对外网关均已就绪后，使用 `.\nerv.ps1 deploy-compose -EnvironmentName Production` 部署。使用 release-install 的现场，从交付包中的 `scripts/install/start-nerv-iip-apphost.ps1` 和相应迁移入口执行，运行前用 `Get-Help` 核对该版本的入参。
+使用 Aspire 生成 Compose 的现场，实施人员在交付版本的仓库根目录执行 `./nerv.ps1 publish-compose -EnvironmentName Production`，检查产物、卷和目标环境，再用 `./nerv.ps1 prepare-compose -EnvironmentName Production` 准备配置。确认数据库迁移、服务凭据、文件卷标识和对外网关均已就绪后，使用 `./nerv.ps1 deploy-compose -EnvironmentName Production` 部署。使用 release-install 的现场，从交付包中的 `scripts/install/start-nerv-iip-apphost.ps1` 和相应迁移入口执行，运行前用 `Get-Help` 核对该版本的入参。
 
 实施负责人按目标版本选择交付方式、配置对外域名和密钥，核对数据库目标和备份，完成平台与业务数据库迁移，再启动服务。Compose 发布的 Business Console 生产代理还需按部署说明验证。交接时应提供两个控制台的可访问地址、组织和环境、首次管理员登录方式以及负责备份和恢复的人员。完整安装参数、文件卷初始化、数据库迁移与回滚操作见[部署与交付运行手册](https://github.com/MangMax/Nerv-IIP/blob/main/docs/runbooks/deployment.md)和[数据库发布手册](https://github.com/MangMax/Nerv-IIP/blob/main/docs/runbooks/database-release.md)。
 
@@ -92,7 +102,7 @@
 
 | 现象                             | 检查方法                                                                                                                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 控制台无法打开                   | 在仓库根目录运行 `.\nerv.ps1 describe console` 核对本次地址，再运行 `.\nerv.ps1 logs console -Tail 80`。证书问题可用 `dotnet dev-certs https --check --trust` 检查。             |
-| 控制台能开，业务列表报服务错误   | 运行 `.\nerv.ps1 describe business-gateway` 和 `.\nerv.ps1 logs business-gateway -Tail 80`。若日志指向下游服务，用同样命令读取该服务日志。数据库缺表时按目标环境的迁移步骤处理。 |
+| 控制台无法打开                   | 在仓库根目录运行 `./nerv.ps1 describe console` 核对本次地址，再运行 `./nerv.ps1 logs console -Tail 80`。证书问题可用 `dotnet dev-certs https --check --trust` 检查。             |
+| 控制台能开，业务列表报服务错误   | 运行 `./nerv.ps1 describe business-gateway` 和 `./nerv.ps1 logs business-gateway -Tail 80`。若日志指向下游服务，用同样命令读取该服务日志。数据库缺表时按目标环境的迁移步骤处理。 |
 | 新用户能登录，目标单据始终查不到 | 在管理员端查看该用户的有效权限、组织环境和数据范围，逐项比对同一单据的工厂、工作中心、班组。账号还需能读该业务对象。                                                             |
 | 新环境能看到演练工单或旧单       | 核对服务连接的数据库和首次启动配置。关闭走查资料只影响后续初始化。保留原库，由实施负责人另行准备独立的新环境。                                                                   |

@@ -740,9 +740,29 @@ it('refreshes downtime on the persisted draft baseline while preserving manual a
         },
         operationsWithAlternativesCount: 3,
       },
+      {
+        fact: {
+          source: 'mes',
+          sourceReferenceId: 'DT-02',
+          deviceAssetId: operation.resourceId,
+          workCenterId: operation.workCenterId,
+          startedAtUtc: '2026-10-09T06:00:00.000Z',
+          expectedRestoreAtUtc: '2026-10-09T07:00:00.000Z',
+        },
+      },
     ],
   }
   await flushPromises()
+  const groups = wrapper.get('[data-testid="scheduling-downtime"]').findAll('details')
+  expect(groups).toHaveLength(1)
+  const group = groups[0]!
+  expect(group.get('summary').text()).toContain('无 ETR 1 条')
+  expect(group.get('summary').text()).toContain('ETR 已到期，仍未恢复 1 条')
+  expect(group.attributes('open')).toBeUndefined()
+  expect(group.findAll('li').map((event) => event.text())).toEqual([
+    expect.stringContaining('DT-01'),
+    expect.stringContaining('DT-02'),
+  ])
   expect(wrapper.get('[data-testid="scheduling-downtime"]').text()).toContain(
     '3 道受影响工序有合格可用备选',
   )
