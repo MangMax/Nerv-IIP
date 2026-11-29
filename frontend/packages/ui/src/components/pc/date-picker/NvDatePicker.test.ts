@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import NvDatePicker from './NvDatePicker.vue'
 
 describe('NvDatePicker', () => {
@@ -58,6 +58,85 @@ describe('NvDatePicker', () => {
     expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([''])
     expect(wrapper.get('button').text()).toBe('选择日期')
     wrapper.unmount()
+  })
+
+  it('选择日期保留时分，按步长调整分钟，确定后关闭浮层', async () => {
+    const wrapper = mount(NvDatePicker, {
+      attachTo: document.body,
+      props: {
+        modelValue: '2026-06-18T09:12',
+        locale: 'en-US',
+        showTime: true,
+        minuteStep: 15,
+        clearable: true,
+        'onUpdate:modelValue': (value: string) => wrapper.setProps({ modelValue: value }),
+      },
+    })
+    const trigger = wrapper.get('button')
+    expect(trigger.text()).toBe('2026-06-18 09:12')
+    await trigger.trigger('click')
+    await flushPromises()
+    const day = Array.from(document.querySelectorAll<HTMLButtonElement>('.nv-dp-cell')).find(
+      (cell) => cell.textContent?.trim() === '19',
+    )!
+    day.click()
+    await flushPromises()
+    expect(trigger.text()).toBe('2026-06-19 09:12')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    const hours = document.querySelectorAll<HTMLButtonElement>('[aria-label="小时"] button')
+    const minutes = document.querySelectorAll<HTMLButtonElement>('[aria-label="分钟"] button')
+    expect(hours).toHaveLength(24)
+    expect(Array.from(minutes, (button) => button.textContent?.trim())).toEqual([
+      '00',
+      '15',
+      '30',
+      '45',
+    ])
+    hours[23]!.click()
+    await flushPromises()
+    minutes[2]!.click()
+    await flushPromises()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-06-19T23:30'])
+    expect(hours[23]!.getAttribute('aria-pressed')).toBe('true')
+    expect(minutes[2]!.getAttribute('aria-pressed')).toBe('true')
+
+    const confirm = Array.from(document.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === '确定',
+    )!
+    confirm.click()
+    await flushPromises()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await wrapper.get('[aria-label="清除所选日期"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([''])
+    expect(trigger.text()).toBe('选择日期')
+    wrapper.unmount()
+  })
+
+  it('空值选日期从零点开始，此刻使用本地实际分钟', async () => {
+    vi.setSystemTime(new Date(2026, 5, 18, 14, 7))
+    const wrapper = mount(NvDatePicker, {
+      attachTo: document.body,
+      props: { showTime: true, minuteStep: 15 },
+    })
+    try {
+      await wrapper.get('button').trigger('click')
+      await flushPromises()
+      const day = Array.from(document.querySelectorAll<HTMLButtonElement>('.nv-dp-cell')).find(
+        (cell) => cell.textContent?.trim() === '19',
+      )!
+      day.click()
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-06-19T00:00'])
+
+      const now = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === '此刻',
+      )!
+      now.click()
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-06-18T14:07'])
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
   })
 
   it('本地化展示保留禁用和标签、校验关联', () => {

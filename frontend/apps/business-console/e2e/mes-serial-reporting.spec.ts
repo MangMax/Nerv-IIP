@@ -139,12 +139,15 @@ test('序列号报工校验、未知结果刷新恢复、准备重试与只读�
     fullPage: true,
   })
   await dialog.getByRole('button', { name: '重新加载', exact: true }).click()
-  await expect(dialog.getByLabel('标签模板')).toContainText('壳体单件标签')
-  expect(templateReads).toBe(2)
   const template = dialog.getByLabel('标签模板')
+  const housingTemplate = page.getByRole('option', { name: /壳体单件标签/ })
   const normalBorder = await template.evaluate(
     (element) => getComputedStyle(element).borderTopColor,
   )
+  await template.click()
+  await expect(housingTemplate).toBeVisible()
+  await page.keyboard.press('Escape')
+  expect(templateReads).toBe(2)
   const good = dialog.getByRole('spinbutton', { name: '合格数量 *', exact: true })
   await good.fill('1.5')
   await dialog.getByRole('button', { name: '提交报工', exact: true }).click()
@@ -164,7 +167,8 @@ test('序列号报工校验、未知结果刷新恢复、准备重试与只读�
     fullPage: true,
   })
   expect(writes).toHaveLength(0)
-  await template.selectOption('tpl-housing')
+  await template.click()
+  await housingTemplate.click()
   await expect(template).toHaveCSS('border-top-color', normalBorder)
   await dialog.getByRole('checkbox', { name: '本工序已完成' }).uncheck()
   await dialog.getByRole('button', { name: '提交报工', exact: true }).click()

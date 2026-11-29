@@ -1,3 +1,4 @@
+import { timePickerStub } from '@/test/pickerStubs'
 import { useAuthStore } from '@/stores/auth'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -112,6 +113,7 @@ const calRowActionStubs = {
   NvStatusBadge: { template: '<span />' },
 }
 const dialogStubs = {
+  NvTimePicker: timePickerStub,
   NvDialog: { template: '<div><slot /></div>' },
   NvDialogTrigger: { template: '<div><slot /></div>' },
   NvDialogContent: { template: '<div><slot /></div>' },

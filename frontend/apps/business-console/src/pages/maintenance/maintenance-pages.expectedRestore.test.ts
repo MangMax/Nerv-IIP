@@ -1,7 +1,16 @@
+import { datePickerStub } from '@/test/pickerStubs'
 import { state, mountOptions } from './maintenance-pages.fixture'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import WorkOrdersPage from './work-orders.vue'
+
+function workOrderMountOptions() {
+  const options = mountOptions()
+  return {
+    ...options,
+    global: { ...options.global, stubs: { ...options.global.stubs, NvDatePicker: datePickerStub } },
+  }
+}
 
 describe('维修工单预计恢复', () => {
   async function openPrediction() {
@@ -18,7 +27,7 @@ describe('维修工单预计恢复', () => {
     state.workOrders[0]!.assignedTechnicianUserId = 'user-admin'
     state.workOrders[0]!.expectedRestoreAtUtc = '2026-10-09T08:45:00Z'
     state.workOrders[0]!.version = 4
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
     await openPrediction()
     const input = document.body.querySelector<HTMLInputElement>('#mwo-expected-restore')!
@@ -49,7 +58,7 @@ describe('维修工单预计恢复', () => {
 
   it('其他技师不可编辑预测', async () => {
     state.query = {}
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
     document.body.querySelector<HTMLButtonElement>('[aria-label^="维护工单操作"]')!.click()
     await flushPromises()
@@ -63,7 +72,7 @@ describe('维修工单预计恢复', () => {
     state.query = {}
     state.workOrders[0]!.assignedTechnicianUserId = 'user-admin'
     state.updateExpectedRestore.mockRejectedValueOnce(new Error('工单版本已变化，请刷新后重试。'))
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
     await openPrediction()
     const input = document.body.querySelector<HTMLInputElement>('#mwo-expected-restore')!
@@ -87,7 +96,7 @@ it('多授权范围维修人员可按工单团队更新，并只选择 Maintenan
     { kind: 'self', id: 'user-admin', displayName: '本人' },
     { kind: 'team', id: 'TEAM-A', displayName: '维修一班' },
   ]
-  mount(WorkOrdersPage, mountOptions())
+  mount(WorkOrdersPage, workOrderMountOptions())
   await flushPromises()
   document.body.querySelector<HTMLButtonElement>('[aria-label^="维护工单操作"]')!.click()
   await flushPromises()

@@ -5,7 +5,6 @@ import {
   NvField,
   NvFieldDescription,
   NvFieldLabel,
-  NvInput,
   NvSearchSelect,
   NvSheet,
   NvSheetContent,
@@ -14,6 +13,7 @@ import {
   NvSheetHeader,
   NvSheetTitle,
   NvSpinner,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import type { ShallowUnwrapRef } from 'vue'
 import type { useMaintenanceWorkOrdersPage } from '../useMaintenanceWorkOrdersPage'
@@ -76,11 +76,11 @@ const expectedRestoreAtLocal = defineModel<View['expectedRestoreAtLocal']>(
         </NvField>
         <NvField>
           <NvFieldLabel for="mwo-expected-restore">预计恢复时间</NvFieldLabel>
-          <NvInput
+          <NvDatePicker
             id="mwo-expected-restore"
             v-model="expectedRestoreAtLocal"
-            type="datetime-local"
-            step="1"
+            show-time
+            clearable
             :disabled="expectedRestorePending"
           />
           <NvFieldDescription>按本机时区填写。仅已登记设备不可用的工单可更新。</NvFieldDescription>

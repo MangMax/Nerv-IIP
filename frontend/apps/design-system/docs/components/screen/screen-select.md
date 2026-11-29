@@ -74,9 +74,10 @@ const lines = [
 
 ## 属性
 
-| 属性          | 说明             | 类型                                           | 默认           |
-| ------------- | ---------------- | ---------------------------------------------- | -------------- |
-| `v-model`     | 选中项的 `value` | `string \| number`                             | —              |
-| `options`     | 选项列表         | `{ label: string; value: string \| number }[]` | 内置示例产线   |
-| `placeholder` | 未选中时的占位   | `string`                                       | `'请选择产线'` |
-| `disabled`    | 禁用             | `boolean`                                      | `false`        |
+| 属性          | 说明                 | 类型                                           | 默认           |
+| ------------- | -------------------- | ---------------------------------------------- | -------------- |
+| `v-model`     | 选中项的 `value`     | `string \| number`                             | —              |
+| `options`     | 选项列表             | `{ label: string; value: string \| number }[]` | 内置示例产线   |
+| `placeholder` | 未选中时的占位       | `string`                                       | `'请选择产线'` |
+| `disabled`    | 禁用                 | `boolean`                                      | `false`        |
+| `aria-label`  | 触发按钮的可访问名称 | `string`                                       | —              |

@@ -40,6 +40,7 @@ import {
   NvRowActions,
   NvStatusBadge,
   NvToolbar,
+  NvTextarea,
 } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, ref } from 'vue'
@@ -395,13 +396,13 @@ function formatDateTime(value?: string | null) {
           <NvFieldLabel for="binding-disable-reason"
             >停用原因 <span class="text-destructive">*</span></NvFieldLabel
           >
-          <textarea
+          <NvTextarea
             id="binding-disable-reason"
             v-model="disableReason"
             rows="2"
-            class="min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            class="min-h-16"
             placeholder="说明停用原因，进审计"
-          ></textarea>
+          ></NvTextarea>
         </NvField>
         <NvAlertDialogFooter>
           <NvAlertDialogCancel>取消</NvAlertDialogCancel>

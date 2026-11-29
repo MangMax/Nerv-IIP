@@ -46,6 +46,14 @@ const locale = ref('zh-CN')
 <NvDatePicker v-model="planDate" :locale="locale" clearable />
 ```
 
+## 日期与时间
+
+`show-time` 启用小时和分钟选择，绑定值为本地 `YYYY-MM-DDTHH:mm`。触发按钮显示 `YYYY-MM-DD HH:mm`。选择日期沿用已选时分，空值从 `00:00` 开始。日期与时间的选择会即时更新绑定值，「此刻」写入当前本地时间，「确定」关闭日历。
+
+```vue
+<NvDatePicker v-model="startAt" show-time :minute-step="5" clearable />
+```
+
 ## 占位与禁用
 
 <Demo>
@@ -110,6 +118,8 @@ const range = ref({ start: '2026-06-10', end: '2026-06-18' })
 | 属性               | 说明                                  | 类型                      | 默认       |
 | ------------------ | ------------------------------------- | ------------------------- | ---------- |
 | `v-model`          | 绑定日期（`YYYY-MM-DD` 字符串）       | `string \| null`          | `null`     |
+| `show-time`        | 启用日期时间选择                      | `boolean`                 | `false`    |
+| `minute-step`      | 分钟选项的间隔（正整数）              | `number`                  | `1`        |
 | `id`               | 触发按钮 ID，用于关联字段标签         | `string`                  | —          |
 | `locale`           | 已选日期的显示 locale，省略时显示 ISO | `string`                  | —          |
 | `placeholder`      | 未选中占位文本                        | `string`                  | `选择日期` |

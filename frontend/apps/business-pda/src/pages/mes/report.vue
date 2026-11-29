@@ -17,6 +17,7 @@ import {
   NvListRow,
   NvMobileResult,
   NvMobileButton,
+  NvMobileCheckbox,
   NvMobileToast,
 } from '@nerv-iip/ui-mobile'
 import { computed, reactive, ref, watch } from 'vue'
@@ -731,18 +732,14 @@ async function onScanAccepted(value: MesScanAccepted) {
           />
         </label>
 
-        <label
-          class="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-3"
+        <NvMobileCheckbox
+          v-model="completesOperation"
+          data-testid="completes-operation"
+          :disabled="!canCompleteSelectedTask"
+          class="rounded-lg border border-border bg-card px-3 py-3 font-medium text-foreground"
         >
-          <span class="text-sm font-medium text-foreground">完工本工序</span>
-          <input
-            v-model="completesOperation"
-            data-testid="completes-operation"
-            type="checkbox"
-            :disabled="!canCompleteSelectedTask"
-            class="size-5"
-          />
-        </label>
+          完工本工序
+        </NvMobileCheckbox>
 
         <p v-if="!canCompleteSelectedTask" class="text-sm text-muted-foreground">
           当前工序可报数量；仅执行中的工序可同时完工。

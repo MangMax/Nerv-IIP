@@ -14,6 +14,7 @@ import NvButton from '../button/NvButton.vue'
 const props = withDefaults(
   defineProps<{
     modelValue?: string | null
+    id?: string
     placeholder?: string
     minuteStep?: number
     disabled?: boolean
@@ -69,6 +70,8 @@ watch(open, (isOpen) => {
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
       <NvButton
+        :id="id"
+        type="button"
         variant="outline"
         :disabled="disabled"
         :class="
@@ -113,43 +116,12 @@ watch(open, (isOpen) => {
         </div>
       </div>
       <div class="border-t border-border p-1.5">
-        <NvButton variant="ghost" size="sm" class="w-full" @click="now">此刻</NvButton>
+        <NvButton type="button" variant="ghost" size="sm" class="w-full" @click="now"
+          >此刻</NvButton
+        >
       </div>
     </PopoverContent>
   </Popover>
 </template>
 
-<style scoped>
-@layer nv-components {
-  .nv-tp-col {
-    display: flex;
-    flex-direction: column;
-    height: 14rem;
-    width: 4rem;
-    overflow-y: auto;
-    padding: 0.25rem;
-    scrollbar-width: thin;
-  }
-  .nv-tp-cell {
-    flex-shrink: 0;
-    border-radius: var(--radius-md);
-    padding: 0.375rem 0;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    font-size: 0.875rem;
-    color: var(--foreground);
-    transition: background-color 0.12s var(--nv-ease-out-quart, ease-out);
-  }
-  .nv-tp-cell:hover {
-    background: var(--accent);
-  }
-  .nv-tp-cell-active {
-    background: var(--nv-brand);
-    color: var(--nv-brand-foreground);
-    font-weight: 500;
-  }
-  .nv-tp-cell-active:hover {
-    background: var(--nv-brand);
-  }
-}
-</style>
+<style scoped src="./time-columns.css"></style>

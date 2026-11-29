@@ -259,9 +259,10 @@ describe('PDA MES production reporting page', () => {
     await flushPromises()
 
     expect(
-      document.body.querySelector<HTMLInputElement>('[data-testid="material-lot-MIR-PDA-001"]')!
-        .checked,
-    ).toBe(true)
+      document.body
+        .querySelector('[data-testid="material-lot-MIR-PDA-001"]')!
+        .getAttribute('aria-checked'),
+    ).toBe('true')
     wrapper.unmount()
   })
 

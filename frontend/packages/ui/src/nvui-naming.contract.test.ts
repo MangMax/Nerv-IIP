@@ -217,6 +217,7 @@ const NV_ALL = [
   'NvTabsTrigger',
   'NvTaktGantt',
   'NvTechFrame',
+  'NvTextarea',
   'NvThemePicker',
   'NvThemeToggle',
   'NvTimePicker',

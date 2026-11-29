@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { NvMobileButton, NvPicker, type PickerOption } from '@nerv-iip/ui-mobile'
+import { computed, shallowRef } from 'vue'
 
 interface ScrapReasonOption {
   reasonCode?: string | null
@@ -22,9 +23,19 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const hasError = computed(() => Boolean(props.scrapReasonCodesError))
 
-function updateReasonCode(event: Event) {
-  emit('update:modelValue', (event.target as HTMLSelectElement).value)
-}
+const open = shallowRef(false)
+const placeholder = '请选择报废原因码'
+const options = computed<PickerOption[]>(() => [
+  { value: '', label: placeholder },
+  ...props.scrapReasonCodes.flatMap((reason) =>
+    reason.reasonCode
+      ? [{ value: reason.reasonCode, label: `${reason.reasonCode} · ${reason.reasonName ?? ''}` }]
+      : [],
+  ),
+])
+const selectedLabel = computed(
+  () => options.value.find((option) => option.value === props.modelValue)?.label,
+)
 </script>
 
 <template>
@@ -45,11 +56,13 @@ function updateReasonCode(event: Event) {
         刷新
       </button>
     </div>
-    <select
+    <NvMobileButton
       id="scrap-reason-code"
-      :value="modelValue"
+      variant="outline"
+      size="lg"
+      block
+      aria-haspopup="dialog"
       data-testid="scrap-reason-code"
-      class="min-h-touch w-full rounded-lg border border-border bg-background px-3 text-base outline-none focus:border-primary disabled:opacity-60"
       :disabled="
         !qualityInspectionRecordsReadPermission ||
         scrapReasonCodesPending ||
@@ -57,17 +70,17 @@ function updateReasonCode(event: Event) {
         submitting ||
         !reportScopeReady
       "
-      @change="updateReasonCode"
+      @click="open = true"
     >
-      <option value="">请选择报废原因码</option>
-      <option
-        v-for="reason in scrapReasonCodes"
-        :key="reason.reasonCode ?? ''"
-        :value="reason.reasonCode ?? ''"
-      >
-        {{ reason.reasonCode }} · {{ reason.reasonName }}
-      </option>
-    </select>
+      {{ selectedLabel ?? placeholder }}
+    </NvMobileButton>
+    <NvPicker
+      v-model:open="open"
+      :model-value="modelValue"
+      :options="options"
+      title="选择报废原因码"
+      @update:model-value="emit('update:modelValue', $event!)"
+    />
     <p v-if="scrapReasonCodesError" class="text-sm text-destructive" role="alert">
       报废原因码读取失败，请刷新后重试。
     </p>

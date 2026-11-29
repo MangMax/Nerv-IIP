@@ -28,12 +28,12 @@ import type { EntityPickerOption } from '@nerv-iip/ui'
 import {
   NvButton,
   NvEntityPicker,
-  NvInput,
   NvStatusBadge,
   NvTabs,
   NvTabsContent,
   NvTabsList,
   NvTabsTrigger,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { computed, shallowRef, watch } from 'vue'
 import { factoryTimeInput, factoryTimeInstant } from '@/utils/schedulingFactoryTime'
@@ -408,7 +408,7 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
                     />
                     <p class="text-xs text-muted-foreground">{{ timeContextLabel(task) }}</p>
                     <p class="text-xs text-muted-foreground">开始</p>
-                    <NvInput
+                    <NvDatePicker
                       class="h-8 w-full min-w-0"
                       :aria-label="`${task.orderId} · ${task.operationId} 的开始时间`"
                       :disabled="
@@ -418,12 +418,11 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
                         (task.segments?.length ?? 0) > 1
                       "
                       :model-value="factoryTimeInput(task.startUtc, timeZone(task))"
-                      type="datetime-local"
-                      step="1"
+                      show-time
                       @update:model-value="editTime(task, 'startUtc', String($event))"
                     />
                     <p class="text-xs text-muted-foreground">结束</p>
-                    <NvInput
+                    <NvDatePicker
                       class="h-8 w-full min-w-0"
                       :aria-label="`${task.orderId} · ${task.operationId} 的结束时间`"
                       :disabled="
@@ -433,8 +432,7 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
                         (task.segments?.length ?? 0) > 1
                       "
                       :model-value="factoryTimeInput(task.endUtc, timeZone(task))"
-                      type="datetime-local"
-                      step="1"
+                      show-time
                       @update:model-value="editTime(task, 'endUtc', String($event))"
                     />
                     <p

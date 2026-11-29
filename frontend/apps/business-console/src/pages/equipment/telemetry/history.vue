@@ -28,6 +28,7 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvPageHeader,
+  NvCheckbox,
 } from '@nerv-iip/ui'
 import { GaugeIcon, RefreshCwIcon, Settings2Icon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
@@ -346,7 +347,11 @@ function fromDateInput(value: string, dayOffset: number) {
           >自定义</NvButton
         >
         <label class="ml-2 flex items-center gap-2 text-sm"
-          ><input v-model="autoRefresh" type="checkbox" /> 自动刷新（5s）</label
+          ><NvCheckbox
+            :model-value="autoRefresh"
+            @update:model-value="autoRefresh = Boolean($event)"
+          />
+          自动刷新（5s）</label
         >
       </div>
       <NvFieldGroup

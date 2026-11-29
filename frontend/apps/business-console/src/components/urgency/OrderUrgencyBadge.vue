@@ -36,6 +36,7 @@ import {
   NvTooltipContent,
   NvTooltipProvider,
   NvTooltipTrigger,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { computed, reactive, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -372,10 +373,11 @@ function hasTimeReason(code: string) {
               </NvField>
               <NvField>
                 <NvFieldLabel for="urgency-priority-expiry">有效期（可选）</NvFieldLabel>
-                <NvInput
+                <NvDatePicker
                   id="urgency-priority-expiry"
                   v-model="form.expiresAt"
-                  type="datetime-local"
+                  show-time
+                  clearable
                 />
               </NvField>
             </NvFieldGroup>

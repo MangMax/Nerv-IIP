@@ -16,6 +16,7 @@ import {
   NvFieldLabel,
   NvInput,
   NvSpinner,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { CalendarCogIcon, FactoryIcon } from '@lucide/vue'
 import type { ShallowUnwrapRef } from 'vue'
@@ -91,7 +92,7 @@ const rushSheetOpen = defineModel<View['rushSheetOpen']>('rushSheetOpen', { requ
           </NvField>
           <NvField>
             <NvFieldLabel for="rush-due">交期 <span class="text-destructive">*</span></NvFieldLabel>
-            <NvInput id="rush-due" v-model="rushForm.dueUtc" required type="datetime-local" />
+            <NvDatePicker id="rush-due" v-model="rushForm.dueUtc" show-time clearable />
           </NvField>
           <NvField>
             <NvFieldLabel for="rush-work-center"

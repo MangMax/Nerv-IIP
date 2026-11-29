@@ -52,6 +52,7 @@ import {
   NvSheetTitle,
   NvSpinner,
   NvStatusBadge,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import {
   AlertTriangleIcon,
@@ -450,7 +451,12 @@ function formatDateTime(value?: string | null) {
             </NvField>
             <NvField class="sm:col-span-2">
               <NvFieldLabel for="insp-time">点检时间</NvFieldLabel>
-              <NvInput id="insp-time" v-model="recordForm.inspectedAtUtc" type="datetime-local" />
+              <NvDatePicker
+                id="insp-time"
+                v-model="recordForm.inspectedAtUtc"
+                show-time
+                clearable
+              />
             </NvField>
           </NvFieldGroup>
 
