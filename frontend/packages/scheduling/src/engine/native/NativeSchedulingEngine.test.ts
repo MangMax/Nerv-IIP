@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from 'vitest'
+import { toModel } from '../../model/aps-mapper'
+import { samplePlan, samplePlanWithCalendar } from '../../model/fixtures'
+import { makeLargePlan } from '../../model/perf-fixtures'
+import { runEngineConformance } from '../conformance'
+import type { SchedulingEngineOptions } from '../engine'
+import { NativeSchedulingEngine } from './NativeSchedulingEngine'
+
+describe('NativeSchedulingEngine contract', () => {
+  runEngineConformance(() => new NativeSchedulingEngine())
+})
+
+function mount(options: Partial<SchedulingEngineOptions> = {}) {
+  const host = document.createElement('div')
+  const engine = new NativeSchedulingEngine()
+  engine.mount(host, {
+    view: 'order',
+    readOnly: false,
+    scale: 'hour',
+    theme: { isDark: false, tokens: {} },
+    locale: 'zh',
+    ...options,
+  })
+  const scroll = host.querySelector<HTMLElement>('[data-testid="native-schedule-timeline"]')!
+  Object.defineProperties(scroll, {
+    clientWidth: { value: 496 },
+    clientHeight: { value: 270 },
+  })
+  scroll.getBoundingClientRect = () => new DOMRect(0, 0, 496, 270)
+  scroll.setPointerCapture = vi.fn()
+  scroll.hasPointerCapture = () => false
+  const task = (id: string) => host.querySelector<HTMLElement>(`[data-task-id="${id}"]`)
+  return { host, scroll, engine, task }
+}
+
+function pointer(target: Element, type: string, x: number, y: number) {
+  target.dispatchEvent(
+    new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true }),
+  )
+}
+
+function drag(target: Element, root: Element, dx: number, dy = 0) {
+  pointer(target, 'pointerdown', 300, 70)
+  pointer(root, 'pointermove', 300 + dx, 70 + dy)
+  pointer(root, 'pointerup', 300 + dx, 70 + dy)
+}
+
+it('virtualizes 300 lanes and 3,000 operations and reveals a task outside both viewport axes', async () => {
+  const { host, scroll, engine, task } = mount({ view: 'resource', laneOrder: 'directory' })
+  const model = toModel(makeLargePlan(300, 10, 300))
+  engine.setData(model)
+  expect(host.querySelectorAll('[data-resource-lane]').length).toBeLessThan(20)
+  expect(host.querySelectorAll('[data-task-id]').length).toBeLessThan(100)
+  expect(host.querySelectorAll('.nv-native-tick').length).toBeLessThan(25)
+  expect(task('a2999')).toBeNull()
+  engine.applyCommand({ kind: 'revealTask', taskId: 'a2999' })
+  expect(task('a2999')).toBeTruthy()
+  expect(scroll.scrollLeft).toBeGreaterThan(20_000)
+  expect(scroll.scrollTop).toBeGreaterThan(5_000)
+
+  scroll.scrollLeft = 0
+  scroll.scrollTop = 0
+  scroll.dispatchEvent(new Event('scroll'))
+  await new Promise(requestAnimationFrame)
+  expect(task('a2999')).toBeNull()
+  expect(task('a0')).toBeTruthy()
+  engine.destroy()
+})
+
+it('collapses a work order, expands it on reveal, and keeps search context visible', () => {
+  const { host, engine, task } = mount()
+  engine.setData(toModel(samplePlan))
+  host.querySelector<HTMLButtonElement>('[aria-expanded="true"]')!.click()
+  expect(task('a1')).toBeNull()
+  engine.applyCommand({ kind: 'revealTask', taskId: 'a1' })
+  engine.applyCommand({ kind: 'setSearchHighlight', taskIds: ['a1'] })
+  expect(task('a1')?.dataset.search).toBe('match')
+  expect(task('a2')?.dataset.search).toBe('dim')
+  engine.applyCommand({ kind: 'setSearchHighlight', taskIds: [] })
+  expect(task('a2')?.dataset.search).toBeUndefined()
+  engine.destroy()
+})
+
+it('emits snapped move and resize changes, blocks locked and read-only drags, and opens conflicts', () => {
+  const { engine, scroll, task } = mount()
+  const model = toModel(samplePlan)
+  engine.setData(model)
+  const move = vi.fn()
+  const locked = vi.fn()
+  const conflict = vi.fn()
+  engine.on('taskDragEnd', move)
+  engine.on('lockedDragAttempt', locked)
+  engine.on('conflictClicked', conflict)
+
+  drag(task('a1')!.querySelector('[data-drag="move"]')!, scroll, 16)
+  expect(move).toHaveBeenLastCalledWith({
+    taskId: 'a1',
+    operationId: 'op-10',
+    resourceId: 'WC-001',
+    startUtc: '2026-06-10T08:15:00.000Z',
+    endUtc: '2026-06-10T10:15:00.000Z',
+    kind: 'move',
+  })
+  drag(task('a1')!.querySelector('[data-drag="end"]')!, scroll, 32)
+  expect(move).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      startUtc: '2026-06-10T08:00:00.000Z',
+      endUtc: '2026-06-10T10:30:00.000Z',
+      kind: 'resize',
+    }),
+  )
+  drag(task('a2')!.querySelector('[data-drag="move"]')!, scroll, 16)
+  expect(locked).toHaveBeenCalledWith({ taskId: 'a2' })
+  engine.applyCommand({ kind: 'setReadOnly', readOnly: true })
+  expect(task('a1')?.querySelector('[data-drag]')).toBeNull()
+  drag(task('a1')!.querySelector('button')!, scroll, 32)
+  expect(move).toHaveBeenCalledTimes(2)
+  task('a2')!.querySelector<HTMLButtonElement>('[data-conflict-task]')!.click()
+  expect(conflict).toHaveBeenCalledWith({ taskId: 'a2' })
+  expect(model.tasks.find(({ id }) => id === 'a1')?.startUtc).toBe(
+    samplePlan.assignments![0].startUtc,
+  )
+  engine.destroy()
+})
+
+it('layers overlapping operations, reassigns to another lane, and hides unsourced KPIs', () => {
+  const { host, engine, scroll, task } = mount({ view: 'resource', laneOrder: 'directory' })
+  const model = toModel(samplePlan)
+  const first = model.tasks.find(({ id }) => id === 'a1')!
+  model.tasks.push({ ...first, id: 'overlap' })
+  model.groupValues = {
+    workCenter: [
+      { id: 'WC-001', label: '车削' },
+      { id: 'WC-002', label: '装配' },
+    ],
+  }
+  engine.setData(model)
+  expect(task('overlap')!.style.top).not.toBe(task('a1')!.style.top)
+  expect(host.querySelector('[data-resource-lane="WC-002"]')?.textContent).not.toMatch(/0%|OEE/)
+  const move = vi.fn()
+  engine.on('taskDragEnd', move)
+  drag(task('a1')!.querySelector('[data-drag="move"]')!, scroll, 0, 90)
+  expect(move).toHaveBeenCalledWith(
+    expect.objectContaining({
+      taskId: 'a1',
+      kind: 'reassign',
+      resourceId: 'WC-002',
+    }),
+  )
+  engine.destroy()
+})
+
+it('shows calendar and maintenance windows under task bars and binds live theme tokens', () => {
+  const { host, engine, scroll } = mount({ view: 'resource' })
+  const model = toModel(samplePlanWithCalendar)
+  model.horizon.endUtc = '2026-06-11T08:00:00Z'
+  engine.setData(model)
+  engine.applyCommand({ kind: 'fitToScreen' })
+  expect(host.querySelector('.nv-native-nonworking')).toBeTruthy()
+  expect(host.querySelector('.nv-native-shift')).toBeTruthy()
+  expect(host.querySelector('[data-block-kind="maintenance"]')).toBeTruthy()
+  engine.applyCommand({
+    kind: 'setTheme',
+    theme: { isDark: true, tokens: { '--nv-brand': 'red' } },
+  })
+  expect(scroll.style.getPropertyValue('--nv-brand')).toBe('red')
+  expect(scroll.style.colorScheme).toBe('dark')
+  engine.destroy()
+})

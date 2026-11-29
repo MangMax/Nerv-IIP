@@ -10,9 +10,7 @@ import type {
 } from './engine'
 import type { ScheduleModel, TimeScale } from '../model/types'
 
-// 契约套件的最小内联测试替身(test-double)。仅用于自校验 conformance.ts 本身仍能约束一个
-// 合规实现——绝不进入产品 src、绝不导出。真正的产品引擎为 DhtmlxEngine(vendor 存在时跑)。
-// NativeEngine 已删除;正式自研引擎见后续 PR。
+// 使用最小测试替身校验契约套件本身。
 class FakeEngine implements SchedulingEngine {
   private container?: HTMLElement
   private scale: TimeScale = 'day'

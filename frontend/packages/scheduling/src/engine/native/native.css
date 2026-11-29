@@ -1,0 +1,336 @@
+@layer nv-components {
+  .nv-native-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    overflow-anchor: none;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.75rem;
+  }
+
+  .nv-native-content,
+  .nv-native-body {
+    position: relative;
+  }
+
+  .nv-native-header {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    height: 54px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nv-native-ruler {
+    position: absolute;
+    inset: 0;
+  }
+
+  .nv-native-heading,
+  .nv-native-label {
+    position: sticky;
+    left: 0;
+    display: flex;
+    align-items: center;
+    width: 240px;
+    height: 100%;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+    background: var(--card);
+    border-inline-end: 1px solid var(--border);
+  }
+
+  .nv-native-heading {
+    color: var(--muted-foreground);
+    font-weight: 600;
+  }
+
+  .nv-native-row {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .nv-native-block,
+  .nv-native-bar {
+    pointer-events: auto;
+  }
+
+  .nv-native-label-wrap {
+    position: absolute;
+    inset-inline: 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .nv-native-label {
+    pointer-events: auto;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nv-native-label[data-child] {
+    padding-inline-start: 1.8rem;
+  }
+
+  .nv-native-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .nv-native-name[aria-expanded] {
+    cursor: pointer;
+  }
+
+  .nv-native-name[aria-expanded]::before {
+    content: '▸ ';
+  }
+
+  .nv-native-name[aria-expanded='true']::before {
+    content: '▾ ';
+  }
+
+  .nv-native-kpi,
+  .nv-native-tick {
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+
+  .nv-native-badge {
+    flex: none;
+    padding-inline: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nv-native-tick {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline: 0.4rem;
+    line-height: 26px;
+    border: solid var(--border);
+    border-width: 0 0 1px 1px;
+  }
+
+  .nv-native-major-tick {
+    overflow: clip;
+  }
+
+  .nv-native-major-title {
+    position: sticky;
+    left: calc(240px + 0.4rem);
+  }
+
+  .nv-native-tick,
+  .nv-native-gridline,
+  .nv-native-row-line,
+  .nv-native-nonworking,
+  .nv-native-shift,
+  .nv-native-block,
+  .nv-native-freeze,
+  .nv-native-baseline,
+  .nv-native-now,
+  .nv-native-bar,
+  .nv-native-segment,
+  .nv-native-progress,
+  .nv-native-links,
+  .nv-native-drag-preview {
+    position: absolute;
+  }
+
+  .nv-native-gridline,
+  .nv-native-row-line {
+    background: var(--border);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .nv-native-nonworking {
+    background: color-mix(in oklch, var(--muted), transparent 25%);
+  }
+
+  .nv-native-shift {
+    background: var(--muted-foreground);
+    z-index: 2;
+  }
+
+  .nv-native-block,
+  .nv-native-freeze {
+    z-index: 2;
+    background: repeating-linear-gradient(
+      135deg,
+      color-mix(in oklch, var(--block), transparent 75%) 0 2px,
+      transparent 2px 6px
+    );
+  }
+
+  .nv-native-freeze {
+    --block: var(--nv-brand);
+  }
+
+  .nv-native-baseline {
+    background: var(--muted-foreground);
+    border-radius: 2px;
+    z-index: 2;
+  }
+
+  .nv-native-now {
+    background: var(--destructive);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .nv-native-bar {
+    --bar: var(--category, var(--nv-brand));
+    display: flex;
+    z-index: 4;
+    min-width: 0;
+    border: 1px solid var(--bar);
+    border-radius: 4px;
+    background: color-mix(in oklch, var(--bar), var(--card) 80%);
+  }
+
+  .nv-native-bar[data-summary] {
+    --bar: var(--muted-foreground);
+  }
+
+  .nv-native-bar[data-conflict],
+  .nv-native-bar[data-downtime-risk] {
+    --bar: var(--destructive);
+  }
+
+  .nv-native-bar[data-locked] {
+    border-style: dashed;
+  }
+
+  .nv-native-bar[data-milestone] {
+    translate: -50% 0;
+    transform: rotate(45deg);
+  }
+
+  .nv-native-bar[data-milestone] .nv-native-task {
+    color: transparent;
+  }
+
+  .nv-native-bar[data-selected],
+  .nv-native-bar[data-search='match'] {
+    outline: 2px solid var(--nv-brand);
+    outline-offset: 1px;
+  }
+
+  .nv-native-bar[data-search='dim'] {
+    opacity: 0.35;
+  }
+
+  .nv-native-bar[data-segmented] {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .nv-native-segment {
+    background: color-mix(in oklch, var(--bar), var(--card) 80%);
+    border: 1px solid var(--bar);
+    border-radius: 4px;
+  }
+
+  .nv-native-progress {
+    inset-block: 0;
+    background: color-mix(in oklch, var(--bar), transparent 76%);
+    pointer-events: none;
+  }
+
+  .nv-native-milestone {
+    position: absolute;
+    z-index: 1;
+    inset-inline-end: -4px;
+    inset-block-start: calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    background: var(--bar);
+  }
+
+  .nv-native-task {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .nv-native-fact {
+    margin-inline-start: 0.5rem;
+    color: var(--muted-foreground);
+  }
+
+  .nv-native-task[data-drag] {
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+
+  .nv-native-handle {
+    position: absolute;
+    inset-block: 0;
+    width: min(6px, 20%);
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .nv-native-handle[data-drag='start'] {
+    left: 0;
+  }
+  .nv-native-handle[data-drag='end'] {
+    right: 0;
+  }
+
+  .nv-native-conflict {
+    position: relative;
+    align-self: center;
+    margin-inline: 2px 6px;
+    width: 16px;
+    border-radius: 4px;
+    background: var(--destructive);
+    color: var(--card);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .nv-native-links {
+    z-index: 5;
+    color: var(--nv-brand);
+    pointer-events: none;
+  }
+
+  .nv-native-links path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .nv-native-links polygon {
+    fill: currentColor;
+  }
+
+  .nv-native-drag-preview {
+    z-index: 7;
+    pointer-events: none;
+    white-space: nowrap;
+    padding-inline: 0.5rem;
+    border: 1px dashed var(--nv-brand);
+    background: var(--card);
+    color: var(--foreground);
+  }
+}

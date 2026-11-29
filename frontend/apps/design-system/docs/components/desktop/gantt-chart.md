@@ -21,7 +21,7 @@ const ganttLegend = [
   { swatch: 'milestone', label: '里程碑菱形', desc: '菱形节点(冲焊下线)无时长;条尾小菱形+标签为阶段点(冲焊完成)。' },
   { swatch: 'conflict', label: '冲突描边', desc: '红色粗描边 = 产能/交期冲突,点选查看原因。' },
   { swatch: 'locked', label: '锁定虚线', desc: '虚线框 = 已锁定,重预览时不被算法挪动。' },
-  { swatch: 'offwork', label: '非工作底纹', desc: '浅底纹 = 每日 20:00–次日 08:00 及周末,引擎自动着色。' },
+  { swatch: 'offwork', label: '非工作底纹', desc: '浅底纹表示对应工作日历班次之外的时间。' },
   { swatch: 'now', label: '现在线', desc: '竖线 = 当前时刻,横切进度与延误。' },
 ]
 
@@ -71,7 +71,7 @@ const emptyModel = ref({ ...makeModel(), tasks: [], links: [] })
 
 工单 → 工序 WBS 视角的时间线:工序条、依赖链、里程碑、进度。给跟单与管理看进度和瓶颈。来自 `@nerv-iip/scheduling`(引擎无关的复合组件,非 shadcn 原版)。
 
-拖动工序条可改期(可编辑时);时间轴由 DHTMLX 引擎渲染,引擎在部署时提供(开发用试用版,交付时向客户手动分发正式版),无本地引擎包时画布显示占位。
+拖动工序条可改期(可编辑时);原生时间轴支持工单折叠、双层刻度、依赖线和双向虚拟滚动。
 
 ## 基础用法
 
@@ -214,7 +214,7 @@ function onDrag(p) {
 
 ### 工作日历 / 班次
 
-引擎按日历自动着底纹:**每日 20:00–次日 08:00** 与**周末**染成非工作/夜班浅底纹,**「现在」竖线**标当前时刻。下例 horizon 跨周五 → 周一(含夜间),浅色带即不可排产时段——赶工工序(周五夜班、周六加班)会明显压在底纹上。
+浅底纹表示方案工作日历的非工作时段，竖线标出班次实际起点。下例提供周五与周一的班次，周末没有工作班次。计划期覆盖当前时刻时，时间轴另标出「现在」竖线。
 
 <Demo block>
   <div style="height: 300px; width: 100%">
@@ -246,13 +246,12 @@ function onDrag(p) {
 
 ## 属性
 
-| 属性         | 说明                         | 类型                                             | 默认     |
-| ------------ | ---------------------------- | ------------------------------------------------ | -------- |
-| `model`      | 排程数据模型(`toModel` 输出) | `ScheduleModel`                                  | —        |
-| `scale`      | 时间刻度                     | `'auto' \| 'hour' \| 'day' \| 'week' \| 'month'` | `'auto'` |
-| `readOnly`   | 只读(禁用拖拽编辑)           | `boolean`                                        | `false`  |
-| `loading`    | 加载态(骨架占位)             | `boolean`                                        | `false`  |
-| `engineKind` | 渲染引擎选择                 | `'auto' \| 'dhtmlx'`                             | `'auto'` |
+| 属性       | 说明                         | 类型                                             | 默认     |
+| ---------- | ---------------------------- | ------------------------------------------------ | -------- |
+| `model`    | 排程数据模型(`toModel` 输出) | `ScheduleModel`                                  | —        |
+| `scale`    | 时间刻度                     | `'auto' \| 'hour' \| 'day' \| 'week' \| 'month'` | `'auto'` |
+| `readOnly` | 只读(禁用拖拽编辑)           | `boolean`                                        | `false`  |
+| `loading`  | 加载态(骨架占位)             | `boolean`                                        | `false`  |
 
 **Emits**:`taskSelect(taskId)`、`taskDragEnd(payload)`(落点归一化,不泄露引擎结构)、`conflictClick(taskId)`。
 **Expose**:`command(cmd)` — 下发 `zoomIn`/`zoomOut`/`scaleTo`/`scrollToToday`/`fitToScreen`/`selectTask` 等命令。

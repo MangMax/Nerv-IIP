@@ -9,7 +9,7 @@
 
 ## Props / Emits
 
-与 `GanttChart` **完全一致**（`model / scale / readOnly / loading / engineKind`；`taskSelect / taskDragEnd / conflictClick`；expose `command`）。
+与 `GanttChart` **完全一致**（`model / scale / readOnly / loading`；`taskSelect / taskDragEnd / conflictClick`；expose `command`）。
 差异仅在内部 `view='resource'`：行=资源，工序落到其 `resourceId` 行；工单分组节点不出条；额外渲染 `loads` 直方图。
 
 ## 视觉（token）

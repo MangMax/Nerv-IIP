@@ -91,18 +91,7 @@
 - **图例与图面一致**(#1274 铁律):「缺料待备」「设备状态未知」既然出现在甘特卡片与 tooltip 上,
   `deriveLegendSemantics` 就必须同步推导出 `status.materialRisk` / `status.equipmentRisk`,图例随之出现;
   方案全齐套、设备状态全都清楚时图例里不出现对应项。
-- **随刻度出现/消失的语义要按刻度推导**(走查台账 #41):班次边界竖线由引擎逐格判定
-  (单元格起点 === 班次窗口起点)。因此 `deriveLegendSemantics(model, now, scale)` 接受当前刻度,
-  `calendar.shift` 按 `shiftBoundaryRendersAt` 推导,而不是只看「后端有没有带日历」;
-  `'auto'` 的解析与引擎同源(`model/scale.ts` 的 `resolveTimeScale`,引擎直接调用它),
-  图例与图面不许各算各的。图例消费方(`SchedulingLegend`)必须把 `scale` 传下去。
-  两档判定的强度**不同,不要混为一谈**:
-  - **日 / 周 / 月刻度 = 精确**:格子 ≥1 天,08:00 / 16:00 这类班次起点不可能等于格子起点 → 恒 0 条线
-    (零点起班那条也只与日边界重合,讲不出班次信息)。与时间轴相位无关。台账 #41 抓到的正是这一档。
-  - **班次级(hour)= 近似**:按「偶数整点即格线」判定,前提是 DHTMLX 的 2 小时格从偶数整点起步。
-    引擎从不设 `config.start_date`,时间轴范围由任务时间推导后按刻度对齐,**对齐到哪一档单位
-    本仓库没有证据**;时间轴若起于奇数整点,该分支会与图面相反。**治本方向**:让引擎回传实际
-    生成的格线,或显式设置 `config.start_date` 钉死相位,届时该分支可升级为精确判定。
+- **班次边界**：竖线按工作日历中的真实班次起点绘制，图例随已知班次窗口出现。
 - **未排原因是中文人话**(台账 #38):不可排原因与冲突说明由 BusinessScheduling 直接产出中文业务语言,
   读面不再需要翻译枚举名;上游码值(质量放行/物料缺口)套一层中文说明再上屏。
 - 空状态:无计划时指引在需求与计划中生成方案。
@@ -139,8 +128,8 @@ Scheduling owner 的首版创建、修订 candidate 和 detail 响应提供可�
 
 ## 6. 技术落点
 
-详见 [`frontend/packages/scheduling/README.md`](../../../frontend/packages/scheduling/README.md)。Vue 组件层(稳定契约)→ `SchedulingEngine` 适配器 / 包内只读时间轴(无供应商包时)→ `ScheduleModel` + `aps-mapper`。
-DHTMLX Gantt Professional Evaluation 试用版供应商文件已纳入 Git。本仓库无商业部署、不涉及商业行为，按 [ADR 0036](../../adr/2026-10-23-0036-dhtmlx-evaluation-permanent-retention.md) 永久保留现有试用版，不更换、不移除，不设采购或自研承诺，保留厂商声明、提示与水印。无本地引擎包且 `readOnly=true` 时,`SchedulingCanvas` 使用同一 package 的只读 DOM 时间轴，不引入第二套第三方甘特库。编辑态无引擎时仍明确提示引擎未加载。
+详见 [`frontend/packages/scheduling/README.md`](../../../frontend/packages/scheduling/README.md)。Vue 组件层(稳定契约)→ `SchedulingEngine` 原生引擎→ `ScheduleModel` + `aps-mapper`。
+工单与资源视图共用原生时间轴。引擎按视口裁剪行、任务和依赖，拖拽事件由草案处理后写回模型。
 
 ## 7. 分期
 

@@ -204,7 +204,7 @@ async function setLaneOrder(wrapper: ReturnType<typeof mount>, laneOrder: string
 }
 
 function laneNames(wrapper: ReturnType<typeof mount>) {
-  return wrapper.findAll('[data-resource-lane] .nv-timeline-label__name').map((lane) => lane.text())
+  return wrapper.findAll('[data-resource-lane] [data-lane-label]').map((lane) => lane.text())
 }
 
 function sortedLaneNames(wrapper: ReturnType<typeof mount>) {

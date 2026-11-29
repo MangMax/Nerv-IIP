@@ -27,7 +27,7 @@ const resLegend = [
   { swatch: 'block-downtime', label: '停机块', desc: '斜纹块(红)= 计划停机,资源不可用。' },
   { swatch: 'block-linechange', label: '换线块', desc: '斜纹块(蓝)= 换线窗口,产线切换准备占用资源。' },
   { swatch: 'block-changeover', label: '换型块', desc: '斜纹块(橙)= 换型窗口,工装/模具换型占用资源(加工中心-03「产品换型」)。' },
-  { swatch: 'offwork', label: '非工作·夜班底纹', desc: '浅底纹 = 20:00–08:00 及周末;小时刻度下还分早/中/夜三班。' },
+  { swatch: 'offwork', label: '非工作底纹', desc: '浅底纹表示对应工作日历班次之外的时间。' },
   { swatch: 'now', label: '现在线', desc: '竖线 = 当前时刻。' },
 ]
 
@@ -144,7 +144,7 @@ const fmtDur = (t) => Math.round((Date.parse(t.endUtc) - Date.parse(t.startUtc))
 
 一资源一泳道,左轴维度可切换(工作中心 / 设备 / 班组 / 产线)。给计划员看机台负载、换型与过载。来自 `@nerv-iip/scheduling`,与 `GanttChart` 同模型、同引擎。
 
-拖动工单卡片可改时间(横向)或改派到另一资源泳道(纵向);时间轴由 DHTMLX 引擎渲染,无本地引擎包时画布显示占位。
+拖动工单卡片可改时间(横向)或改派到另一资源泳道(纵向);原生时间轴在同一泳道内自动分层展示重叠工序。
 
 ## 基础用法
 
@@ -310,7 +310,7 @@ function onDrag(p) {
 
 ### 工作日历 / 班次
 
-引擎按日历自动渲染:**非工作时段与周末**染浅底纹(每日 20:00–次日 08:00、周六/周日),**小时刻度**下顶部插入三班制刻度(**夜班 00–08 / 早班 08–16 / 中班 16–24**,夜班与非工作淡化),**「现在」竖线**标当前时刻。下例 horizon 跨周五 → 周一(含夜间):浅色带即不可排产/夜班时段,周六整列为周末底纹,赶工卡片压在底纹上一目了然。
+浅底纹表示方案工作日历的非工作时段，竖线标出班次实际起点。下例提供周五与周一的班次，周末没有工作班次。计划期覆盖当前时刻时，时间轴另标出「现在」竖线。
 
 <Demo block>
   <div style="height: 320px; width: 100%">
@@ -410,13 +410,12 @@ function setResource(rid: string) {
 
 与 `GanttChart` 一致(差异仅在视角:排产板按资源泳道)。
 
-| 属性         | 说明                         | 类型                                             | 默认     |
-| ------------ | ---------------------------- | ------------------------------------------------ | -------- |
-| `model`      | 排程数据模型(`toModel` 输出) | `ScheduleModel`                                  | —        |
-| `scale`      | 时间刻度                     | `'auto' \| 'hour' \| 'day' \| 'week' \| 'month'` | `'auto'` |
-| `readOnly`   | 只读(禁用拖拽)               | `boolean`                                        | `false`  |
-| `loading`    | 加载态                       | `boolean`                                        | `false`  |
-| `engineKind` | 渲染引擎选择                 | `'auto' \| 'dhtmlx'`                             | `'auto'` |
+| 属性       | 说明                         | 类型                                             | 默认     |
+| ---------- | ---------------------------- | ------------------------------------------------ | -------- |
+| `model`    | 排程数据模型(`toModel` 输出) | `ScheduleModel`                                  | —        |
+| `scale`    | 时间刻度                     | `'auto' \| 'hour' \| 'day' \| 'week' \| 'month'` | `'auto'` |
+| `readOnly` | 只读(禁用拖拽)               | `boolean`                                        | `false`  |
+| `loading`  | 加载态                       | `boolean`                                        | `false`  |
 
 **Emits**:`taskSelect(taskId)`、`taskDragEnd(payload)`(`kind: 'move' \| 'reassign'`)、`conflictClick(taskId)`。
 **Expose**:`command(cmd)`。

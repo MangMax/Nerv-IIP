@@ -4,7 +4,6 @@ import type {
   BusinessConsoleMesWorkOrderItem,
 } from '@nerv-iip/api-client'
 // 引擎无关的排程数据模型。所有字段为引擎可消费的归一化形态,不含任何引擎私有结构。
-// 这是「换引擎」接缝的数据契约:DHTMLX 适配器与自研适配器都只消费 ScheduleModel。
 
 export type PlanStatus = 'preview' | 'generated' | 'released'
 export type TimeScale = 'hour' | 'day' | 'week' | 'month' | 'auto'
@@ -53,7 +52,7 @@ export interface DimensionValue {
  * **`onlyScheduled` 不做默认**：空泳道保留是有意的设计——「这条线这周没活」本身就是
  * 调度员要看的信息（#1428）。把它做成默认等于把那个决定悄悄撤销，所以只作为可选项。
  */
-export type LaneOrder = 'busiest' | 'name' | 'onlyScheduled'
+export type LaneOrder = 'busiest' | 'name' | 'onlyScheduled' | 'directory'
 
 export interface ScheduleTask {
   /** 展示时区来自已授权工厂上下文；空字符串表示未解析，不回退到浏览器。 */
@@ -313,7 +312,7 @@ export interface ScheduleModel {
   groupValues?: Record<string, DimensionValue[]>
   /**
    * 计划所依据的工作日历。有值时甘特按它画工作/非工作底纹与班次边界;
-   * 无值时引擎退回「周末 + 夜间」的通用作息假设。
+   * 无值时不推断工作时段。
    */
   calendars?: ScheduleCalendar[]
   /** 服务端冻结上下文，仅用于呈现稳定窗口，不在浏览器推导冻结集。 */

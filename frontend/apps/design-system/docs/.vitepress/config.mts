@@ -1,35 +1,9 @@
-import { existsSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, postcssIsolateStyles } from 'vitepress'
 import wasm from 'vite-plugin-wasm'
 import llmstxt from 'vitepress-plugin-llms'
 
-const dhxInstalled = existsSync(
-  fileURLToPath(new URL('../../../../node_modules/@dhx/trial-gantt/package.json', import.meta.url)),
-)
-const dhxVendor = fileURLToPath(
-  new URL('../../../../packages/scheduling/vendor/dhtmlx/dhtmlxgantt.es.js', import.meta.url),
-)
-const dhxCssVendor = fileURLToPath(
-  new URL('../../../../packages/scheduling/vendor/dhtmlx/dhtmlxgantt.css', import.meta.url),
-)
-const dhxStub = fileURLToPath(
-  new URL('../../../../packages/scheduling/src/engine/dhtmlx/stub.ts', import.meta.url),
-)
-const dhxCssStub = fileURLToPath(
-  new URL('../../../../packages/scheduling/src/engine/dhtmlx/empty.css', import.meta.url),
-)
-const dhxAlias: Record<string, string> = dhxInstalled
-  ? {}
-  : {
-      '@dhx/trial-gantt/codebase/dhtmlxgantt.css': existsSync(dhxCssVendor)
-        ? dhxCssVendor
-        : dhxCssStub,
-      '@dhx/trial-gantt': existsSync(dhxVendor) ? dhxVendor : dhxStub,
-    }
-
-// 一体机 / 工位触控侧栏 —— 复用给 /components/touch 与 /components/board（工位看板完整示例）。
 const touchSidebar = [
   {
     text: '一体机 / 工位',
@@ -442,7 +416,6 @@ export default defineConfig({
         '@nerv-iip/api-client': fileURLToPath(
           new URL('../../../../packages/api-client/src/index.ts', import.meta.url),
         ),
-        ...dhxAlias,
       },
     },
   },

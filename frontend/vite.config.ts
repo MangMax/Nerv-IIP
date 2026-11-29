@@ -42,7 +42,6 @@ export default defineConfig({
       'packages/api-client/openapi/**',
       'packages/api-client/src/generated/**',
       ...frozenShadcnSourceIgnorePatterns,
-      'packages/scheduling/vendor/dhtmlx/**',
     ],
   },
   plugins: [
@@ -97,7 +96,6 @@ export default defineConfig({
       'apps/docs/docs/.vitepress/dist/**',
       'packages/api-client/src/generated/**',
       ...frozenShadcnSourceIgnorePatterns,
-      'packages/scheduling/vendor/dhtmlx/**',
     ],
   },
   run: {

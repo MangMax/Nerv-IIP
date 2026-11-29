@@ -1,12 +1,1 @@
-/* 排程组件视觉。所有颜色走设计系统 v2 token(无裸 hex/palette)。
-   原则(impeccable):呼吸感、发丝边框、shadcn 偏平、对比度达标、玻璃仅用于浮层、不用侧边色条。
-   当前仅覆盖 DHTMLX(.nerv-gantt-dhx)渲染。 */
-
 @import './tokens.css';
-@import './dhtmlx-skin.css';
-@import './task-bars.css';
-@import './resource-cards.css';
-@import './drag-feedback.css';
-@import './lane-details-and-tooltips.css';
-@import './reduced-motion.css';
-@import './task-overlays.css';

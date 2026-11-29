@@ -1,9 +1,9 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import { toModel } from '../../model/aps-mapper'
 import { samplePlan } from '../../model/fixtures'
 import { taskFactRows, withWorkOrderFacts } from '../../model/task-facts'
-import { cardHtml, tooltipHtml } from '../../engine/dhtmlx/DhtmlxEngine'
+import ResourceSchedulerBoard from '../ResourceSchedulerBoard.vue'
 import TaskDetailPanel from './TaskDetailPanel.vue'
 import TaskFacts from './TaskFacts.vue'
 
@@ -37,30 +37,41 @@ it('同一工序四处显示相同权威数值，并在页内展开真实商业�
   const task = model.tasks.find((item) => item.id === 'a1')!
   const table = mount(TaskFacts, { props: { task } })
   const detail = mount(TaskDetailPanel, { props: { task, readOnly: true } })
+  const chart = mount(ResourceSchedulerBoard, { props: { model, readOnly: true } })
+  await flushPromises()
+  const card = chart.get('[data-task-id="a1"]')
   for (const [label, value] of taskFactRows(task)) {
     expect(table.text()).toContain(value)
     expect(detail.text()).toContain(value)
-    expect(cardHtml(task)).toContain(value)
-    expect(tooltipHtml(task)).toContain(value)
-    expect(cardHtml(task)).toContain(label)
+    expect(card.text()).toContain(value)
+    expect(card.attributes('title')).toContain(value)
+    expect(card.text()).toContain(label)
   }
   await table.get('summary').trigger('click')
   expect(table.find('a').exists()).toBe(false)
   expect(table.get('details').text()).toContain('SO-261001-018')
   expect(detail.text()).not.toContain('进度25%')
+  chart.unmount()
 })
 
-it('HTML图面把商业关联当文字，不能注入标签', () => {
-  const task = {
-    ...toModel(samplePlan).tasks.find((item) => item.id === 'a1')!,
-    commercialSourceFacts: {
-      status: 'available' as const,
-      salesOrders: [{ salesOrderNo: '<img src=x>', customerCode: 'A&B' }],
-    },
-  }
-  for (const html of [cardHtml(task), tooltipHtml(task)]) {
-    expect(html).toContain('&lt;img src=x&gt;')
-    expect(html).toContain('A&amp;B')
-    expect(html).not.toContain('<img src=x>')
-  }
+it('图面把商业关联渲染为文本', async () => {
+  const model = toModel(samplePlan)
+  model.tasks = model.tasks.map((task) =>
+    task.id === 'a1'
+      ? {
+          ...task,
+          commercialSourceFacts: {
+            status: 'available' as const,
+            salesOrders: [{ salesOrderNo: '<img src=x>', customerCode: 'A&B' }],
+          },
+        }
+      : task,
+  )
+  const chart = mount(ResourceSchedulerBoard, { props: { model } })
+  await flushPromises()
+  const card = chart.get('[data-task-id="a1"]')
+  expect(card.text()).toContain('<img src=x>')
+  expect(card.attributes('title')).toContain('A&B')
+  expect(card.find('img').exists()).toBe(false)
+  chart.unmount()
 })

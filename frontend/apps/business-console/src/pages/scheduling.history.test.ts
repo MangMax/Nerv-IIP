@@ -227,7 +227,7 @@ describe('APS scheduling workbench page', () => {
     await flushPromises()
 
     expect(detailSelection.planId).toBe('plan-001')
-    expect(wrapper.find('[data-testid="readonly-schedule-timeline"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="native-schedule-timeline"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-resource-lane]')).toHaveLength(2)
     expect(wrapper.findAll('[data-task-id]')).toHaveLength(5)
     expect(wrapper.findAll('[data-conflict="true"]')).toHaveLength(1)
@@ -275,7 +275,7 @@ describe('APS scheduling workbench page', () => {
     // 齐套没有权威来源：说明去哪儿看，不给估算数。
     expect(detailPanel.text()).toContain('齐套情况请到「领料与齐套」页核对')
     // 甘特没有被遮挡，仍然在场且可继续换选。
-    expect(wrapper.find('[data-testid="readonly-schedule-timeline"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="native-schedule-timeline"]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('排程方案明细')
 
     await wrapper.find('[data-task-id="assign-003"]').trigger('click')

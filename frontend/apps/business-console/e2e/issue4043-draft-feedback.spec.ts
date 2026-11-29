@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-// #4043 DomainInvariant：真实 DHTMLX 鼠标操作 + HTTP 冻结方案 fixture；不证明真实后端。
+// #4043 DomainInvariant：真实原生甘特鼠标操作 + HTTP 冻结方案 fixture；不证明真实后端。
 const utc = (hour: number) => new Date(Date.UTC(2026, 8, 30, hour)).toISOString()
 const principal = {
   principalId: 'planner-1',
@@ -118,17 +118,16 @@ const plan = {
 async function drag(page: Page, bar: Locator, shiftInBarWidths: number, resize = false) {
   // Select 关闭动画期间 body 暂停命中，真实鼠标操作需等待输入边沿。
   await expect(page.locator('body')).toHaveCSS('pointer-events', 'auto')
-  await bar.scrollIntoViewIfNeeded()
+  await bar.hover()
   const box = (await bar.boundingBox())!
   await bar.hover({ position: { x: box.width / 3, y: box.height * 0.8 } })
-  const handle = resize ? await bar.locator('.gantt_task_drag.task_right').boundingBox() : null
+  const handle = resize ? await bar.locator('[data-drag="end"]').boundingBox() : null
   const x = resize ? handle!.x + 1 : box.x + box.width / 3
   const y = resize ? handle!.y + handle!.height - 2 : box.y + box.height * 0.8
   if (resize)
     expect(
       await page.evaluate(
-        ({ x, y }) =>
-          Boolean(document.elementFromPoint(x, y)?.closest('.gantt_task_drag.task_right')),
+        ({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-drag="end"]')),
         { x, y },
       ),
     ).toBe(true)
@@ -177,20 +176,31 @@ test('move、资源 resize、表格编辑即时反馈并随撤销重做清除', 
         ],
         total: 1,
       }
-    else if (pathname.endsWith('/scheduling/workbench/plans')) data = plan
+    else if (pathname.endsWith('/scheduling/working-drafts')) data = []
+    else if (pathname.endsWith('/scheduling/workbench/first-plan-jobs'))
+      data = {
+        jobId: 'job-001',
+        status: 'completed',
+        planId: plan.planId,
+        input: route.request().postDataJSON(),
+      }
+    else if (pathname.endsWith('/time-context'))
+      data = [{ workCenterCode: 'WC-TURN', plantCode: 'PLANT-01', timezone: 'UTC' }]
     else if (pathname.includes('/scheduling/plans/APS-260930-001')) data = plan
     if (pathname.endsWith('/revisions')) revisions++
     await route.fulfill({ json: { success: true, data } })
   })
   await page.goto('/scheduling')
-  await expect(page.getByRole('button', { name: '全部加入', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '全部加入', exact: true })).toBeEnabled({
+    timeout: 15_000,
+  })
   await page.getByRole('button', { name: '全部加入', exact: true }).click()
   await page.getByRole('button', { name: '生成首版', exact: true }).click()
   const board = page.getByTestId('scheduling-draft-board')
-  await expect(board.locator('[data-engine="dhtmlx"]')).toBeVisible()
+  await expect(board.locator('[data-engine="native"]')).toBeVisible()
   await board.getByRole('combobox', { name: '时间刻度' }).click()
   await page.getByRole('option', { name: '小时', exact: true }).click()
-  const bar = board.locator('.gantt_task_line[task_id="A-20"]')
+  const bar = board.locator('[data-task-id="A-20"]')
   await expect(bar).toBeVisible()
   await drag(page, bar, -1)
   const detail = board.getByTestId('scheduling-draft-task-detail')
@@ -205,20 +215,17 @@ test('move、资源 resize、表格编辑即时反馈并随撤销重做清除', 
   await page.getByRole('button', { name: '撤销', exact: true }).click()
   await board.getByRole('tab', { name: '资源排产板', exact: true }).click()
   await expect(bar).toBeVisible()
-  // DHTMLX evaluation 的关闭按钮位于 closed shadow root；正常点击通知右上角。
-  const evaluationNotice = board.locator('[data-view="resource"] > div[style*="z-index: 3"]')
-  const noticeBox = (await evaluationNotice.boundingBox())!
-  await evaluationNotice.click({ position: { x: noticeBox.width - 10, y: 10 } })
   await drag(page, bar, 2.5, true)
   await expect(detail).toContainText('占用冲突')
   await expect(detail).toContainText('延期')
   await page.screenshot({ path: test.info().outputPath('resource-resize.png'), fullPage: true })
   await board.getByRole('tab', { name: '表格编辑', exact: true }).click()
-  const row = board.locator('tbody tr').filter({ hasText: 'WO-260930-001 · 精车' })
-  await row.locator('input').nth(1).fill(utc(19))
+  const row = board.getByRole('row', { name: /^WO-260930-001 · 精车/ })
+  const end = row.getByLabel('WO-260930-001 · 精车 的结束时间')
+  await end.fill(utc(19).slice(0, 19))
   await expect(row).toContainText('日历外')
   await expect(row).toContainText('延期 420 分钟')
-  await row.locator('input').nth(1).fill(utc(12))
+  await end.fill(utc(12).slice(0, 19))
   await expect(row).toContainText('按期')
   await expect(row).not.toContainText('日历外')
   await page.screenshot({ path: test.info().outputPath('table-restored.png'), fullPage: true })

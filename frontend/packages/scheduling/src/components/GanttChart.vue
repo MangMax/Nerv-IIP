@@ -10,7 +10,6 @@ defineProps<{
   scale?: TimeScale
   readOnly?: boolean
   loading?: boolean
-  engineKind?: 'auto' | 'dhtmlx'
 }>()
 
 defineEmits<{
@@ -35,7 +34,6 @@ defineExpose({ command })
     :scale="scale"
     :read-only="readOnly"
     :loading="loading"
-    :engine-kind="engineKind"
     @task-select="$emit('taskSelect', $event)"
     @task-drag-end="$emit('taskDragEnd', $event)"
     @conflict-click="$emit('conflictClick', $event)"
