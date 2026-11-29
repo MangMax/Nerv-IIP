@@ -231,10 +231,10 @@ function Get-NervTestEvidenceLaneJobs {
     # no job produces it, and `Backend Tests` is now a test-free aggregate that must never be able
     # to certify a lane. `backend` remains a valid logical base lane for `-SelectedLanes`.
     return [ordered]@{
-        'backend-shard-1' = 'Backend Tests - BusinessGateway'
-        'backend-shard-2' = 'Backend Tests - Platform'
-        'backend-shard-3' = 'Backend Tests - Business Core A'
-        'backend-shard-4' = 'Backend Tests - Business Core B'
+        'backend-shard-1' = 'Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS'
+        'backend-shard-2' = 'Backend Tests - Platform Services, Contracts and SDK'
+        'backend-shard-3' = 'Backend Tests - Approval, Barcode, Inventory, MES, Quality and Acceptance'
+        'backend-shard-4' = 'Backend Tests - Demand Planning, Telemetry, Maintenance and Product Engineering'
         'connector-host' = 'Connector Host Tests'
         'postgres' = 'PostgreSQL Provider Tests'
         'redis-cap' = 'Redis/CAP Transport Tests'

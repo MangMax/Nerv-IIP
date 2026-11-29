@@ -40,13 +40,46 @@ if ([string]::Equals($PSCmdlet.ParameterSetName, 'Diff', [StringComparison]::Ord
 }
 
 $plan = Get-NervCiImpactPlan -ChangedPaths $ChangedPaths
-if (@($plan.business_services).Count -gt 0 -and
-    @($ChangedPaths | Where-Object { $_.Replace('\', '/') -cnotmatch '^backend/services/Business/[^/]+/' }).Count -eq 0) {
-    # 此清单只描述项目引用。运行时消费者仍由完整 CI 覆盖。
-    $plan | Add-Member -NotePropertyName backend_module_shards -NotePropertyValue @(
-        Get-NervBackendShardModulePlan -RepositoryRoot $repoRoot -BusinessServices @($plan.business_services)
-    )
+# Only backend-triggering paths constrain the backend plan. Frontend/doc changes may coexist.
+$backendReasons = @($plan.reasons.backend | Where-Object { $_ })
+$canNarrow = $backendReasons.Count -gt 0 -and -not $plan.redis_cap
+$productionChange = $false
+$changedProjects = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($reason in $backendReasons) {
+    if ($reason -cnotmatch '^changed:(backend/services/Business/[^/]+/(src|tests)/([^/]+))/[^:]+\.cs$') {
+        $canNarrow = $false
+        break
+    }
+    $project = "$($Matches[1])/$($Matches[3]).csproj"
+    if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $project) -PathType Leaf)) {
+        $canNarrow = $false
+        break
+    }
+    $productionChange = $productionChange -or [string]::Equals($Matches[2], 'src', [StringComparison]::Ordinal)
+    [void]$changedProjects.Add($project)
 }
+$manifest = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/config/backend-test-shards.json') -Raw | ConvertFrom-Json
+$selected = [ordered]@{}
+foreach ($shard in $manifest.fastShards) {
+    $selected[$shard.evidenceLane.Replace('-', '_')] = $plan.backend
+}
+if ($canNarrow) {
+    $moduleShards = @(Get-NervBackendShardModulePlan -RepositoryRoot $repoRoot -BusinessServices @($plan.business_services) -ChangedProjects @($changedProjects))
+    # A project outside the tracked graph (e.g. a new assembly) forces all shards.
+    $covered = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($shard in $moduleShards) {
+        foreach ($match in $shard.matching_projects) { $covered.UnionWith([string[]]$match.affected_projects) }
+    }
+    if ($covered.SetEquals($changedProjects)) {
+        foreach ($shard in $moduleShards) {
+            # Gateway integration, acceptance and performance suites include runtime-only calls.
+            $runtimeConsumer = $productionChange -and ($shard.owns_module -or $shard.shard -cin @('business-gateway', 'business-core-a'))
+            $selected[$shard.output] = $runtimeConsumer -or $shard.unresolved_projects.Count -gt 0 -or @($shard.matching_projects | Where-Object { $_.affected_projects.Count -gt 0 }).Count -gt 0
+        }
+    }
+    $plan | Add-Member -NotePropertyName backend_module_shards -NotePropertyValue $moduleShards
+}
+$plan | Add-Member -NotePropertyName backend_fast_shards -NotePropertyValue $selected
 $resolvedOutputPath = if ([IO.Path]::IsPathRooted($OutputPath)) { $OutputPath } else { Join-Path $repoRoot $OutputPath }
 $outputDirectory = Split-Path -Parent $resolvedOutputPath
 [IO.Directory]::CreateDirectory($outputDirectory) | Out-Null
@@ -57,6 +90,9 @@ if (-not [string]::IsNullOrWhiteSpace($GitHubOutputPath)) {
     $outputLines = [Collections.Generic.List[string]]::new()
     foreach ($property in @($plan.PSObject.Properties | Where-Object { $_.Value -is [bool] })) {
         $outputLines.Add("$($property.Name)=$(([string]$property.Value).ToLowerInvariant())")
+    }
+    foreach ($entry in $selected.GetEnumerator()) {
+        $outputLines.Add("$($entry.Key)=$(([string]$entry.Value).ToLowerInvariant())")
     }
     $outputLines.Add("business_services=$(ConvertTo-Json -InputObject @($plan.business_services) -Compress)")
     $outputLines.Add("plan_path=$OutputPath")
@@ -77,9 +113,13 @@ if (-not [string]::IsNullOrWhiteSpace($StepSummaryPath)) {
     }
     [void]$summary.AppendLine()
     [void]$summary.AppendLine("Business services: ``$(@($plan.business_services) -join ', ')``")
+    foreach ($shard in $manifest.fastShards) {
+        $selectedForPr = $selected[$shard.evidenceLane.Replace('-', '_')]
+        [void]$summary.AppendLine("- $($shard.jobName): PR selected = $selectedForPr")
+    }
     if ($plan.PSObject.Properties['backend_module_shards']) {
         [void]$summary.AppendLine()
-        [void]$summary.AppendLine('Fast shard project references (observation only, CI still runs all selected backend shards):')
+        [void]$summary.AppendLine('Fast shard project references:')
         foreach ($shard in $plan.backend_module_shards) {
             $projects = @($shard.matching_projects | ForEach-Object {
                 "$([IO.Path]::GetFileNameWithoutExtension($_.project)) [$($_.modules -join ', ')]"

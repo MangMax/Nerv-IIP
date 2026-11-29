@@ -5,7 +5,7 @@
     {
       "id": "business-gateway",
       "evidenceLane": "backend-shard-1",
-      "jobName": "Backend Tests - BusinessGateway",
+      "jobName": "Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS",
       "solutionFilter": "backend/ci/backend-tests-business-gateway.slnf",
       "projects": [
         "backend/gateway/BusinessGateway/tests/Nerv.IIP.BusinessGateway.Web.Tests/Nerv.IIP.BusinessGateway.Web.Tests.csproj",
@@ -55,7 +55,7 @@
     {
       "id": "platform",
       "evidenceLane": "backend-shard-2",
-      "jobName": "Backend Tests - Platform",
+      "jobName": "Backend Tests - Platform Services, Contracts and SDK",
       "solutionFilter": "backend/ci/backend-tests-platform.slnf",
       "projects": [
         "backend/gateway/PlatformGateway/tests/Nerv.IIP.PlatformGateway.Web.Tests/Nerv.IIP.PlatformGateway.Web.Tests.csproj",
@@ -115,7 +115,7 @@
     {
       "id": "business-core-a",
       "evidenceLane": "backend-shard-3",
-      "jobName": "Backend Tests - Business Core A",
+      "jobName": "Backend Tests - Approval, Barcode, Inventory, MES, Quality and Acceptance",
       "solutionFilter": "backend/ci/backend-tests-business-core-a.slnf",
       "projects": [
         "backend/services/Business/Approval/tests/Nerv.IIP.Business.Approval.Domain.Tests/Nerv.IIP.Business.Approval.Domain.Tests.csproj",
@@ -185,7 +185,7 @@
     {
       "id": "business-core-b",
       "evidenceLane": "backend-shard-4",
-      "jobName": "Backend Tests - Business Core B",
+      "jobName": "Backend Tests - Demand Planning, Telemetry, Maintenance and Product Engineering",
       "solutionFilter": "backend/ci/backend-tests-business-core-b.slnf",
       "projects": [
         "backend/services/Business/DemandPlanning/tests/Nerv.IIP.Business.DemandPlanning.Domain.Tests/Nerv.IIP.Business.DemandPlanning.Domain.Tests.csproj",

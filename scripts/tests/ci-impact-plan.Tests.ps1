@@ -133,10 +133,10 @@ function Assert-ConditionalRoutingWorkflow {
     $parsedWorkflow = ConvertFrom-NervCiRequiredSummaryWorkflow -Path $Path -WorkingDirectory $repoRoot
     $routingPolicies = [ordered]@{
         'backend-test-shard-governance' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}"
-        'backend-tests-business-gateway' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}"
-        'backend-tests-platform' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}"
-        'backend-tests-business-core-a' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}"
-        'backend-tests-business-core-b' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}"
+        'backend-tests-business-gateway' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_1 != 'false') }}"
+        'backend-tests-platform' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_2 != 'false') }}"
+        'backend-tests-business-core-a' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_3 != 'false') }}"
+        'backend-tests-business-core-b' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_4 != 'false') }}"
         'connector-host-tests' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.connector_hosts != 'false') }}"
         'openapi-client-drift' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.openapi_codegen != 'false') }}"
         'postgres-provider-tests' = "`${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.postgresql != 'false') }}"
@@ -145,7 +145,7 @@ function Assert-ConditionalRoutingWorkflow {
     }
 
     $impactPlan = $parsedWorkflow.jobs.PSObject.Properties['impact-plan'].Value
-    foreach ($outputName in @('scripts', 'backend', 'apphost_compile', 'connector_hosts', 'openapi_codegen', 'postgresql', 'redis_cap', 'full_chain', 'infra', 'docs')) {
+    foreach ($outputName in @('scripts', 'backend', 'backend_shard_1', 'backend_shard_2', 'backend_shard_3', 'backend_shard_4', 'apphost_compile', 'connector_hosts', 'openapi_codegen', 'postgresql', 'redis_cap', 'full_chain', 'infra', 'docs')) {
         $outputProperty = $impactPlan.outputs.PSObject.Properties[$outputName]
         Assert-Contract ($null -ne $outputProperty) "Impact plan must declare routed output '$outputName'."
         $expectedOutput = '${{ steps.plan.outputs.' + $outputName + ' }}'
@@ -959,7 +959,7 @@ try {
         Assert-Contract (Test-OrdinalMember -Values $barcodeProjects -Expected $project) "BarcodeLabel module evidence must include '$project'."
     }
     $platformShard = $barcodePlan.backend_module_shards | Where-Object { [string]::Equals([string]$_.shard, 'platform', [StringComparison]::Ordinal) }
-    Assert-Contract (@($platformShard.unresolved_projects).Count -gt 0) 'The module observation must surface unresolved MSBuild expressions.'
+    Assert-Contract (@($platformShard.matching_projects | Where-Object { $_.project.EndsWith('/Nerv.IIP.MigrationGovernance.Tests.csproj', [StringComparison]::Ordinal) }).Count -eq 1) 'Migration governance must include BarcodeLabel infrastructure through its recursive project reference.'
     Assert-Contract ([IO.File]::ReadAllText($barcodeSummaryPath).Contains('- platform: Nerv.IIP.FacadeCoverage.Tests [barcode-label]', [StringComparison]::Ordinal)) 'The Actions Summary must show the real shard ID and its BarcodeLabel consumer.'
 
     & $entrypointPath -ChangedPaths @(
@@ -978,6 +978,11 @@ try {
     & $entrypointPath -ChangedPaths @('backend/Directory.Packages.props') -OutputPath $fixtureJson | Out-Null
     $sharedPlan = Get-Content -LiteralPath $fixtureJson -Raw | ConvertFrom-Json -Depth 20
     Assert-Contract ($null -eq $sharedPlan.PSObject.Properties['backend_module_shards']) 'Shared build inputs must retain the conservative execution plan.'
+    Assert-Contract (@($sharedPlan.backend_fast_shards.PSObject.Properties | Where-Object { -not $_.Value }).Count -eq 0) 'All fast shards must run for a shared build input.'
+    Assert-Contract ($barcodePlan.backend_fast_shards.backend_shard_3 -and $barcodePlan.backend_fast_shards.backend_shard_2) 'Barcode changes must retain the owning and infrastructure consumer shards.'
+    & $entrypointPath -ChangedPaths @('backend/services/Business/Erp/tests/Nerv.IIP.Business.Erp.Web.Tests/ErpListQueryCompositionTests.cs', 'frontend/apps/console/src/pages/index.vue') -OutputPath $fixtureJson | Out-Null
+    $mixed = Get-Content -LiteralPath $fixtureJson -Raw | ConvertFrom-Json -Depth 20
+    Assert-Contract ($mixed.backend_fast_shards.backend_shard_1 -and @($mixed.backend_fast_shards.PSObject.Properties | Where-Object Value).Count -eq 1) 'ERP test and unrelated frontend changes must select the ERP shard and skip the three unrelated shards.'
 }
 finally {
     if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
