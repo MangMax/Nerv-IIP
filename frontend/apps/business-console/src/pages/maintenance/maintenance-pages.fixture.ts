@@ -1,4 +1,4 @@
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, vi } from 'vitest'
 import { computed, reactive, shallowRef } from 'vue'
@@ -243,6 +243,7 @@ vi.mock('@/composables/equipment/useEquipmentPickerCatalog', () => ({
 }))
 
 const stubs = {
+  RouterLink: RouterLinkStub,
   BusinessLayout: { template: '<main><slot /></main>' },
   // 实体选择弹窗是 reka portal；单测只关心取值，替成同 id 的输入位。
   NvEntityPicker: {

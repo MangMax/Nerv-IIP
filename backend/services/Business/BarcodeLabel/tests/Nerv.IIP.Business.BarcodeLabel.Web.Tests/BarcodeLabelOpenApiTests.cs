@@ -31,22 +31,22 @@ public sealed class BarcodeLabelOpenApiTests
             paths,
             "/api/business/v1/barcodes/rules",
             "listBusinessBarcodeRules",
-            ["organizationId", "environmentId", "status", "keyword", "skip", "take"]);
+            ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"]);
         AssertListQuery(
             paths,
             "/api/business/v1/barcodes/templates",
             "listBusinessBarcodeTemplates",
-            ["organizationId", "environmentId", "status", "skip", "take"]);
+            ["organizationId", "environmentId", "status", "skip", "take", "sortBy", "sortOrder"]);
         AssertListQuery(
             paths,
             "/api/business/v1/barcodes/print-batches",
             "listBusinessBarcodePrintBatches",
-            ["organizationId", "environmentId", "sourceDocumentType", "sourceDocumentId", "status", "skip", "take"]);
+            ["organizationId", "environmentId", "sourceDocumentType", "sourceDocumentId", "status", "skip", "take", "sortBy", "sortOrder"]);
         AssertListQuery(
             paths,
             "/api/business/v1/barcodes/scans",
             "listBusinessBarcodeScans",
-            ["organizationId", "environmentId", "deviceCode", "scannedValue", "sourceWorkflow", "sourceDocumentId", "skip", "take"]);
+            ["organizationId", "environmentId", "deviceCode", "scannedValue", "sourceWorkflow", "sourceDocumentId", "skip", "take", "sortBy", "sortOrder"]);
     }
 
     [Fact]

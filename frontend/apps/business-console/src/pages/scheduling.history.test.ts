@@ -334,9 +334,10 @@ describe('APS scheduling workbench page', () => {
     await flushPromises()
     await openPlanTable(wrapper)
 
-    await wrapper
+    const row = wrapper.findAll('tbody tr').find((item) => item.text().includes('plan-001'))!
+    await row
       .findAll('button')
-      .find((button) => button.text().includes('明细'))!
+      .find((button) => button.text() === '明细')!
       .trigger('click')
     await flushPromises()
 
@@ -345,9 +346,9 @@ describe('APS scheduling workbench page', () => {
     expect(wrapper.text()).toContain('RES-CNC-01')
     expect(wrapper.text()).toContain('关键物料到货晚于计划开工')
 
-    await wrapper
+    await row
       .findAll('button')
-      .find((button) => button.text().includes('发布'))!
+      .find((button) => button.text() === '发布')!
       .trigger('click')
     await flushPromises()
 
@@ -370,13 +371,14 @@ describe('APS scheduling workbench page', () => {
     })
     await flushPromises()
     await openPlanTable(wrapper)
-    await wrapper
+    const row = wrapper.findAll('tbody tr').find((item) => item.text().includes('plan-001'))!
+    await row
       .findAll('button')
-      .find((button) => button.text().includes('明细'))!
+      .find((button) => button.text() === '明细')!
       .trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('瓶颈资源产能不足')
-    const release = wrapper.findAll('button').find((button) => button.text().includes('发布'))!
+    const release = row.findAll('button').find((button) => button.text() === '发布')!
     expect(release.attributes('disabled')).toBeDefined()
     expect(stub.releasePlan).not.toHaveBeenCalled()
   })

@@ -9080,7 +9080,7 @@ public sealed class BusinessGatewayProxyTests
 
         var payables = await client.GetAsync("/api/business-console/v1/erp/finance/payables?organizationId=org-001&environmentId=env-dev&status=open&keyword=SUP-001&skip=2&take=15");
         var receivables = await client.GetAsync("/api/business-console/v1/erp/finance/receivables?organizationId=org-001&environmentId=env-dev&status=open&keyword=CUST-001&skip=3&take=16");
-        var costs = await client.GetAsync("/api/business-console/v1/erp/finance/cost-candidates?organizationId=org-001&environmentId=env-dev&status=pending&keyword=production&skip=4&take=17");
+        var costs = await client.GetAsync("/api/business-console/v1/erp/finance/cost-candidates?organizationId=org-001&environmentId=env-dev&status=pending&keyword=production&skip=4&take=17&sortBy=amount&sortOrder=desc");
 
         Assert.Equal(HttpStatusCode.OK, payables.StatusCode);
         Assert.Equal(HttpStatusCode.OK, receivables.StatusCode);
@@ -9088,7 +9088,7 @@ public sealed class BusinessGatewayProxyTests
         Assert.Equal("internal-test-token", erp.LastInternalToken);
         Assert.Equal(new BusinessConsoleErpPayableListRequest("org-001", "env-dev", "open", "SUP-001", 2, 15), erp.LastPayableListRequest);
         Assert.Equal(new BusinessConsoleErpReceivableListRequest("org-001", "env-dev", "open", "CUST-001", 3, 16), erp.LastReceivableListRequest);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "pending", "production", 4, 17), erp.LastCostCandidateListRequest);
+        Assert.Equal(new BusinessConsoleErpCostCandidateListRequest("org-001", "env-dev", "pending", "production", 4, 17, "amount", "desc"), erp.LastCostCandidateListRequest);
     }
 
     [Fact]
@@ -11696,6 +11696,8 @@ public sealed class BusinessGatewayProxyTests
         var industrialTelemetry = new RecordingIndustrialTelemetryClient();
         await using var lease = LeaseHost(FakeBusinessGatewayAuthorizationClient.Allowed(), services =>
         {
+            services.RemoveAll<IBusinessMasterDataClient>();
+            services.AddSingleton<IBusinessMasterDataClient>(new RecordingMasterDataClient());
             services.RemoveAll<IBusinessIndustrialTelemetryClient>();
             services.AddSingleton<IBusinessIndustrialTelemetryClient>(industrialTelemetry);
             services.RemoveAll<IInternalServiceTokenProvider>();

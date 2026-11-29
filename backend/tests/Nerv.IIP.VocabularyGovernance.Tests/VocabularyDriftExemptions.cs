@@ -170,6 +170,8 @@ internal static class VocabularyDriftExemptions
         ..Group("critical", "同值不同义：各域严重度/优先级词（IT 报警、CAPA、维修、排产、缺陷），非通知严重度。",
             $"{Svc}/IndustrialTelemetry/src/Nerv.IIP.Business.IndustrialTelemetry.Web/Application/Queries/EquipmentHealthQueries.cs",
             $"{Svc}/IndustrialTelemetry/src/Nerv.IIP.Business.IndustrialTelemetry.Web/Application/Queries/IndustrialTelemetryQueries.cs",
+            $"{Svc}/Maintenance/src/Nerv.IIP.Business.Maintenance.Web/Application/Queries/MaintenanceQueries.cs",
+            $"{Svc}/Quality/src/Nerv.IIP.Business.Quality.Web/Application/Queries/QualityReasons/QualityReasonQueries.cs",
             $"{Svc}/Quality/src/Nerv.IIP.Business.Quality.Web/Application/Commands/CorrectiveActions/CapaAutomationService.cs",
             $"{Svc}/Quality/src/Nerv.IIP.Business.Quality.Web/Application/Seed/QualitySeedService.cs",
             $"{Svc}/Scheduling/src/Nerv.IIP.Business.Scheduling.Web/Application/Urgency/OrderUrgencyApplication.cs",
@@ -181,7 +183,10 @@ internal static class VocabularyDriftExemptions
             $"{Svc}/ProductEngineering/src/Nerv.IIP.Business.ProductEngineering.Web/Application/Queries/ProductEngineeringImpactQueries.cs",
             $"{Svc}/Quality/src/Nerv.IIP.Business.Quality.Web/Application/Queries/Spc/SpcAnalysisQueries.cs",
             "services/Notification/src/Nerv.IIP.Notification.Web/Application/IntegrationEventHandlers/IndustrialTelemetryAlarmIntegrationEventHandlersForNotification.cs"),
-        ..Group("info", "同值不同义：Notification 映射 switch 的输入域（IT 报警严重度），右侧已引用常量。",
+        ..Group("blocked", "设备报警严重度的排序值，与库存或收货质量状态独立。",
+            $"{Svc}/IndustrialTelemetry/src/Nerv.IIP.Business.IndustrialTelemetry.Web/Application/Queries/IndustrialTelemetryQueries.cs"),
+        ..Group("info", "同值不同义：设备报警查询及通知映射输入使用设备域报警严重度。",
+            $"{Svc}/IndustrialTelemetry/src/Nerv.IIP.Business.IndustrialTelemetry.Web/Application/Queries/IndustrialTelemetryQueries.cs",
             "services/Notification/src/Nerv.IIP.Notification.Web/Application/IntegrationEventHandlers/IndustrialTelemetryAlarmIntegrationEventHandlersForNotification.cs"),
 
         // ── 设备运行状态族（EquipmentRuntimeDeviceStates / EquipmentRuntimeReasonCodes） ──
