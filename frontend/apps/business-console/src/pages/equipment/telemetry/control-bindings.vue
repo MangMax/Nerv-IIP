@@ -37,7 +37,7 @@ import {
   NvField,
   NvFieldGroup,
   NvFieldLabel,
-  NvInput,
+  NvCombobox,
   NvPageHeader,
   NvRowActions,
   NvSelect,
@@ -95,6 +95,9 @@ const { connectorInstanceOptions, connectorsPending } = useConnectorInstanceCata
 const errorMessage = computed(() => inlineErrorMessage(bindingsError.value))
 
 const developmentHost = import.meta.env.DEV ? 'connector-host-001' : ''
+const hostSuggestions = developmentHost
+  ? [{ value: developmentHost, hint: '开发环境默认主机' }]
+  : []
 const dialogOpen = ref(false)
 const editing = ref(false)
 const form = reactive({ deviceAssetId: '', connectorHostId: '', instanceKey: '' })
@@ -300,17 +303,15 @@ function formatDateTime(value?: string | null) {
                   <NvFieldLabel for="binding-host"
                     >连接主机 <span class="text-destructive">*</span></NvFieldLabel
                   >
-                  <NvInput
+                  <NvCombobox
                     id="binding-host"
                     v-model="form.connectorHostId"
-                    :list="developmentHost ? 'binding-host-options' : undefined"
+                    :suggestions="hostSuggestions"
+                    :aria-describedby="hostError ? 'binding-host-error' : undefined"
                     placeholder="选择或输入连接主机标识"
                     :aria-invalid="!!hostError"
                   />
-                  <datalist v-if="developmentHost" id="binding-host-options">
-                    <option :value="developmentHost">开发环境默认主机</option>
-                  </datalist>
-                  <p v-if="hostError" class="text-xs text-destructive" role="alert">
+                  <p v-if="hostError" id="binding-host-error" class="text-xs text-destructive" role="alert">
                     {{ hostError }}
                   </p>
                 </NvField>

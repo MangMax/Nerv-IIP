@@ -218,6 +218,7 @@ const groupColumns: NvDataTableColumn<DispatchRow>[] = [
   {
     key: 'operationTaskNo',
     header: '工序',
+    width: 'w-36',
     cellClass: 'font-medium whitespace-normal [overflow-wrap:anywhere]',
     accessor: (r) => r.operationCode ?? r.operationTaskNo ?? r.operationTaskId ?? '无',
   },
@@ -227,6 +228,7 @@ const groupColumns: NvDataTableColumn<DispatchRow>[] = [
   {
     key: 'deviceAssetId',
     header: '设备',
+    width: 'w-40',
     accessor: (r) => deviceText(r),
   },
   { key: 'shiftId', header: '班次', width: 'w-28', accessor: (r) => resolveShiftLabel(r.shiftId) },
@@ -237,6 +239,7 @@ const flatColumns: NvDataTableColumn<DispatchRow>[] = [
   {
     key: 'operationTaskNo',
     header: '工序',
+    width: 'w-36',
     cellClass: 'font-medium whitespace-normal [overflow-wrap:anywhere]',
     accessor: (r) => r.operationCode ?? r.operationTaskNo ?? r.operationTaskId ?? '无',
   },
@@ -244,6 +247,7 @@ const flatColumns: NvDataTableColumn<DispatchRow>[] = [
     key: 'workOrderId',
     sortable: true,
     header: '工单',
+    width: 'w-36',
     accessor: (r) => r.workOrderNo ?? r.workOrderId ?? '无',
   },
   { key: 'status', sortable: true, header: '执行状态', width: 'w-28' },
@@ -253,6 +257,7 @@ const flatColumns: NvDataTableColumn<DispatchRow>[] = [
     key: 'workCenterId',
     sortable: true,
     header: '工作中心',
+    width: 'w-36',
     accessor: (r) =>
       r.workCenterName ?? resolveWorkCenter(r.workCenterCode ?? r.workCenterId) ?? '无',
   },
@@ -260,6 +265,7 @@ const flatColumns: NvDataTableColumn<DispatchRow>[] = [
     key: 'deviceAssetId',
     sortable: true,
     header: '设备',
+    width: 'w-40',
     accessor: (r) => deviceText(r),
   },
   {
@@ -392,6 +398,7 @@ const queryFilters = computed(() => [
           type="button"
           :variant="viewMode === 'grouped' ? 'secondary' : 'ghost'"
           aria-label="按工单分组"
+          :aria-pressed="viewMode === 'grouped'"
           @click="viewMode = 'grouped'"
         >
           <LayoutListIcon aria-hidden="true" />
@@ -402,6 +409,7 @@ const queryFilters = computed(() => [
           type="button"
           :variant="viewMode === 'flat' ? 'secondary' : 'ghost'"
           aria-label="平铺列表"
+          :aria-pressed="viewMode === 'flat'"
           @click="viewMode = 'flat'"
         >
           <TableIcon aria-hidden="true" />

@@ -223,6 +223,7 @@ function clear() {
             <button
               v-for="cell in grid"
               :key="cell.key"
+              :aria-label="cell.key"
               type="button"
               :class="
                 cn(

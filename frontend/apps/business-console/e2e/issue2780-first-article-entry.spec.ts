@@ -79,7 +79,7 @@ test.beforeEach(async ({ page }) => {
 test('#2780 工序执行行操作能就地打开首件检验记录页签', async ({ page }) => {
   await page.goto('/mes/operation-tasks', { waitUntil: 'domcontentloaded' })
   await expect(
-    page.locator('[data-slot="breadcrumb-page"]').filter({ hasText: '工序执行' }),
+    page.getByRole('heading', { level: 1, name: '工序执行', exact: true }),
   ).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('OPT-2026-0007')).toBeVisible({ timeout: 30_000 })
 

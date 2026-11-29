@@ -113,7 +113,7 @@ test('默认窗口显示页面打开后登记的同一停机，刷新和恢复�
   })
 
   await page.goto('/mes/downtime?workOrderId=WO-QJ-1001&operationTaskId=WO-QJ-1001-OP-10')
-  await expect(page.getByText('全部恢复', { exact: true })).toBeVisible()
+  await expect(page.getByText('暂无停机事件。', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '登记停机', exact: true })).toBeEnabled()
   expect(listQueries.at(-1)?.windowEndUtc).toBe('2026-08-30T08:00:05.000Z')
   await page.clock.setFixedTime(new Date('2026-08-30T08:02:05.000Z'))
@@ -125,8 +125,8 @@ test('默认窗口显示页面打开后登记的同一停机，刷新和恢复�
   await dialog.getByRole('button', { name: '确认登记', exact: true }).click()
   const row = page.getByRole('row').filter({ hasText: eventId })
   await expect(row).toContainText('未恢复')
-  await expect(page.getByText('需跟进恢复', { exact: true })).toBeVisible()
-  await expect(page.getByText('全部恢复', { exact: true })).toHaveCount(0)
+  await expect(row.getByRole('button', { name: '恢复', exact: true })).toBeEnabled()
+  await expect(page.getByText('暂无停机事件。', { exact: true })).toHaveCount(0)
   expect(event?.startedAtUtc).toBe('2026-08-30T08:02:00.000Z')
   expect(listQueries.at(-1)?.windowEndUtc).toBe('2026-08-30T08:02:05.000Z')
 
@@ -138,7 +138,7 @@ test('默认窗口显示页面打开后登记的同一停机，刷新和恢复�
   await row.getByRole('button', { name: '恢复', exact: true }).click()
   await page.getByRole('button', { name: '确认恢复', exact: true }).click()
   await expect(row).toContainText('已恢复')
-  await expect(page.getByText('全部恢复', { exact: true })).toBeVisible()
+  await expect(row.getByRole('button', { name: '恢复', exact: true })).toHaveCount(0)
   await expect(
     page.getByRole('link', { name: '返回工单 WO-QJ-1001', exact: true }),
   ).toHaveAttribute('href', /work-orders\/WO-QJ-1001\?operationTaskId=WO-QJ-1001-OP-10/)

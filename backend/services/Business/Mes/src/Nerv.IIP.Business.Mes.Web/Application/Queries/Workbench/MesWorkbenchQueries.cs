@@ -1868,7 +1868,7 @@ public sealed class GetMaterialReadinessQueryHandler(
                 cancellationToken);
         if (workOrder is null)
         {
-            throw new KnownException($"未找到生产工单，WorkOrderId = {request.WorkOrderId}");
+            throw new KnownException($"未找到生产工单，WorkOrderId = {request.WorkOrderId}", errorCode: StatusCodes.Status404NotFound);
         }
 
         var snapshot = await MaterialRequirementSnapshotReader.LoadLatestByWorkOrderAsync(

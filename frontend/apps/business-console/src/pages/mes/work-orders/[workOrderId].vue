@@ -8,6 +8,7 @@ import WorkOrderTransformationDialog from '@/components/mes/WorkOrderTransformat
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import { NvButton, NvMetricCard, NvPageHeader, NvStatusBadge } from '@nerv-iip/ui'
 import { RouterLink } from 'vue-router'
+import { errorStatusCode } from '@/utils/notify'
 import WorkOrderLifecycleActionBar from './components/WorkOrderLifecycleActionBar.vue'
 import WorkOrderQualityHolds from './components/WorkOrderQualityHolds.vue'
 import WorkOrderOperationsSection from './components/WorkOrderOperationsSection.vue'
@@ -184,7 +185,24 @@ const {
 </script>
 
 <template>
-  <BusinessLayout class="max-sm:overflow-x-clip">
+  <BusinessLayout v-if="errorStatusCode(detailError) === 404">
+    <NvPageHeader
+      :title="`工单 ${workOrderLabel}`"
+      :breadcrumbs="[{ label: '制造执行' }, { label: '工单与派工' }]"
+    />
+    <div class="space-y-3" role="alert">
+      <p class="font-medium">无法打开工单</p>
+      <p class="text-sm text-muted-foreground">请核对工单编号和作业范围，再重新加载。</p>
+      <MesWorkScopeSelect permission-code="business.mes.work-orders.read" />
+      <div class="flex gap-2">
+        <NvButton size="sm" variant="outline" as-child>
+          <RouterLink to="/mes/work-orders">返回工单列表</RouterLink>
+        </NvButton>
+        <NvButton size="sm" @click="refreshAll">重新加载</NvButton>
+      </div>
+    </div>
+  </BusinessLayout>
+  <BusinessLayout v-else class="max-sm:overflow-x-clip">
     <NvPageHeader
       :title="`工单 ${workOrderLabel}`"
       :breadcrumbs="[{ label: '制造执行' }, { label: '工单与派工' }]"
