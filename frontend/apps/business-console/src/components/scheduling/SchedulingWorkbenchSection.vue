@@ -218,7 +218,11 @@ const emptyWorkbench = computed(() => {
     </p>
     <template v-if="!emptyWorkbench">
       <p
-        v-if="draft.model.value && publishCandidateBlockedReason"
+        v-if="
+          draft.model.value &&
+          publishCandidateBlockedReason &&
+          publishCandidateBlockedReason !== draftInvalidationReason
+        "
         role="status"
         class="text-sm text-warning-strong"
       >

@@ -267,4 +267,6 @@ it('工单成本差异独立提示范围未就绪与尚未查询工单', async (
   await flushPromises()
   expect(wrapper.text()).toContain('选择工单后，点击「查询工单」。')
   expect(wrapper.text()).not.toContain('请选择业务范围。')
+  expect(wrapper.text()).not.toContain('实际人工工时')
+  expect(wrapper.text()).not.toContain('资本化差额')
 })

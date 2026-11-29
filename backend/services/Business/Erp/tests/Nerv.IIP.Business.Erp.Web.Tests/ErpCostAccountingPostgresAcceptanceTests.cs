@@ -1,4 +1,5 @@
 using MediatR;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.CostCandidateAggregate;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -36,6 +37,34 @@ namespace Nerv.IIP.Business.Erp.Web.Tests;
 [Collection("ERP PostgreSQL acceptance")]
 public sealed class ErpCostAccountingPostgresAcceptanceTests
 {
+    [ErpCostPostgresFact]
+    public async Task Cost_candidate_ledger_pages_pending_vouchers_after_sorting()
+    {
+        await ErpPostgresLaneDatabase.ResetSchemaAsync();
+        await using var db = new ApplicationDbContext(ErpPostgresLaneDatabase.CreateOptions(), new NoopMediator());
+        await db.Database.MigrateAsync();
+        var older = CostCandidate.Create("org", "env", "CC-A", "production", "WO-A", 10, "CNY");
+        db.CostCandidates.AddRange(
+            older,
+            CostCandidate.Create("org", "env", "CC-B", "production", "WO-B", 20, "CNY"),
+            CostCandidate.Create("org", "other", "CC-C", "production", "WO-C", 30, "CNY"));
+        db.Entry(older).Property(x => x.CreatedAtUtc).CurrentValue = DateTime.UnixEpoch;
+        await db.SaveChangesAsync();
+
+        var handler = new ListCostCandidatesQueryHandler(db);
+        var recent = await handler.Handle(new ListCostCandidatesQuery("org", "env", Take: 1), CancellationToken.None);
+        Assert.Equal(2, recent.Total);
+        Assert.Equal("CC-B", Assert.Single(recent.Items).CandidateNo);
+
+        var page = await handler.Handle(new ListCostCandidatesQuery(
+            "org", "env", Status: "pending", Skip: 1, Take: 1, SortBy: "voucherNo,amount", SortOrder: "asc,desc"), CancellationToken.None);
+
+        Assert.Equal(2, page.Total);
+        var candidate = Assert.Single(page.Items);
+        Assert.Equal("CC-A", candidate.CandidateNo);
+        Assert.Null(candidate.VoucherNo);
+    }
+
     [ErpCostPostgresFact]
     public async Task Shipment_migration_blocks_legacy_accrual_with_independent_outbound_number_and_retries_after_reconciliation()
     {

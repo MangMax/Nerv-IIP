@@ -88,7 +88,12 @@ it('opens at the first operation after a long empty interval and preserves the p
 it('collapses a work order, expands it on reveal, and keeps search context visible', () => {
   const { host, engine, task } = mount()
   engine.setData(toModel(samplePlan))
-  host.querySelector<HTMLButtonElement>('[aria-expanded="true"]')!.click()
+  const toggle = () => host.querySelector<HTMLButtonElement>('[data-collapse]')!
+  expect(toggle().getAttribute('aria-label')).toBe('WO-001')
+  expect(toggle().getAttribute('aria-expanded')).toBe('true')
+  toggle().click()
+  expect(toggle().getAttribute('aria-label')).toBe('WO-001')
+  expect(toggle().getAttribute('aria-expanded')).toBe('false')
   expect(task('a1')).toBeNull()
   engine.applyCommand({ kind: 'revealTask', taskId: 'a1' })
   engine.applyCommand({ kind: 'setSearchHighlight', taskIds: ['a1'] })
@@ -211,6 +216,7 @@ it('updates the current line on an idle chart without replacing tasks or stealin
 it('shows calendar and maintenance windows under task bars and binds live theme tokens', () => {
   const { host, engine, scroll } = mount({ view: 'resource' })
   const model = toModel(samplePlanWithCalendar)
+  model.tasks.find((task) => task.blockKind === 'changeover')!.text = '模具更换'
   model.horizon.endUtc = '2026-06-11T08:00:00Z'
   engine.setData(model)
   engine.applyCommand({ kind: 'fitToScreen' })
@@ -219,6 +225,10 @@ it('shows calendar and maintenance windows under task bars and binds live theme 
   const maintenance = host.querySelector<HTMLButtonElement>(
     'button[data-block-kind="maintenance"]',
   )!
+  expect(maintenance.getAttribute('aria-label')).toBe('设备维护 · WC-002')
+  expect(host.querySelector('[data-block-kind="changeover"]')?.getAttribute('aria-label')).toBe(
+    '换型 · 模具更换 · WC-001',
+  )
   const selected = vi.fn()
   engine.on('taskSelected', selected)
   maintenance.click()

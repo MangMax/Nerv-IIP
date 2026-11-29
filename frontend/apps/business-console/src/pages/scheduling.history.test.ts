@@ -762,7 +762,7 @@ describe('APS scheduling workbench page', () => {
       }
       expect(publish.attributes('disabled')).toBeDefined()
       expect(publish.attributes('title')).toContain('设备不可用')
-      expect(wrapper.text()).toContain('方案已失效（设备不可用），请重排后再发布')
+      expect(wrapper.text().match(/方案已失效（设备不可用），请重排后再发布/g)).toHaveLength(1)
       expect(board.props('model')).toBe(editedModel)
       expect(
         board.props('model').tasks.find((task: { id: string }) => task.id === 'assign-001')

@@ -1,3 +1,4 @@
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.CostCandidateAggregate;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.DeliveryOrderAggregate;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.AccountReceivableAggregate;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.AccountPayableAggregate;
@@ -694,13 +695,19 @@ public sealed record CostCandidateListItem(
 public sealed class ListCostCandidatesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListCostCandidatesQuery, ListCostCandidatesResponse>
 {
-    private static readonly ListSortColumns<CostCandidateListItem> SortColumns = new ListSortColumns<CostCandidateListItem>()
-        .Add("candidateNo", x => x.CandidateNo)
-        .Add("currencyCode", x => x.CurrencyCode)
-        .Add("sourceType", x => x.SourceType)
-        .Add("sourceDocumentNo", x => x.SourceDocumentNo)
-        .Add("amount", x => x.Amount)
-        .Add("status", x => x.Status)
+    private sealed class CostCandidateRow
+    {
+        public required CostCandidate Candidate { get; init; }
+        public string? VoucherNo { get; init; }
+    }
+
+    private static readonly ListSortColumns<CostCandidateRow> SortColumns = new ListSortColumns<CostCandidateRow>()
+        .Add("candidateNo", x => x.Candidate.CandidateNo)
+        .Add("currencyCode", x => x.Candidate.CurrencyCode)
+        .Add("sourceType", x => x.Candidate.SourceType)
+        .Add("sourceDocumentNo", x => x.Candidate.SourceDocumentNo)
+        .Add("amount", x => x.Candidate.Amount)
+        .Add("status", x => x.VoucherNo == null ? "pending" : "posted")
         .Add("voucherNo", x => x.VoucherNo);
 
     public async Task<ListCostCandidatesResponse> Handle(ListCostCandidatesQuery request, CancellationToken cancellationToken)
@@ -716,7 +723,7 @@ public sealed class ListCostCandidatesQueryHandler(ApplicationDbContext dbContex
             .Where(x => x.OrganizationId == tenant.OrganizationId
                 && x.EnvironmentId == tenant.EnvironmentId
                 && x.SourceType == JournalVoucherSourceType.CostCandidate.Code);
-        var rows = query.Select(candidate => new
+        var rows = query.Select(candidate => new CostCandidateRow
         {
             Candidate = candidate,
             VoucherNo = vouchers.Where(voucher => voucher.SourceNo == candidate.CandidateNo)
@@ -742,7 +749,11 @@ public sealed class ListCostCandidatesQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await rows.CountAsync(cancellationToken);
-        var projected = rows
+        var ordered = SortColumns.Apply(rows, request.SortBy, request.SortOrder)
+            ?? rows.OrderByDescending(x => x.Candidate.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.Candidate.CandidateNo)
+            .Skip(page.Skip)
+            .Take(page.Take)
             .Select(x => new CostCandidateListItem(
                 x.Candidate.CandidateNo,
                 x.Candidate.SourceType,
@@ -751,11 +762,7 @@ public sealed class ListCostCandidatesQueryHandler(ApplicationDbContext dbContex
                 x.Candidate.CurrencyCode,
                 x.VoucherNo == null ? "pending" : "posted",
                 x.Candidate.CreatedAtUtc,
-                x.VoucherNo));
-        var ordered = SortColumns.Apply(projected, request.SortBy, request.SortOrder) ?? projected.OrderByDescending(x => x.CreatedAtUtc);
-        var items = await ordered.ThenBy(x => x.CandidateNo)
-            .Skip(page.Skip)
-            .Take(page.Take)
+                x.VoucherNo))
             .ToArrayAsync(cancellationToken);
 
         return new ListCostCandidatesResponse(items, total);
