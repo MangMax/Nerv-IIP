@@ -55,9 +55,9 @@ PDA 仓储作业只使用服务端返回的“本人 / 工作池 / 站点”范�
 
 [![未创建的入库空表，最后的质量状态、货主类型及页脚完整可见](/images/dialog-forms/inbound-empty.png)](/images/dialog-forms/inbound-empty.png '查看完整原图')
 
-下图是在同一未提交表单中选用 `FG-QJ-P1-L`、`loc-fg-01`，填写数量 3 和长批次文本后的状态。批次下方显示完整输入值；来源类型与来源单据仍未填写，因此**没有创建入库单，也没有增加库存**。这笔输入与工程教程的 1 件物料用量、生产教程的工单数量分别核对。
+填写库存调拨收货时，来源类型选「库存调拨」，填写调拨单号。下图录入的是 `TR-20261129-001`，收货物料为 `FG-QJ-P1-L`，数量 3 pcs，库位 `loc-fg-01`，批次 `A-20261129-01`。检查单位、质量状态和货主，提交后再查库存移动。截图停在提交前。
 
-[![入库未提交填写状态，长批次的完整提示及质量状态和货主类型均在页脚上方](/images/dialog-forms/inbound-filled-draft.png)](/images/dialog-forms/inbound-filled-draft.png '查看完整原图')
+[![库存调拨入库填写示例，显示来源单、物料、收货数量、批次和暂存库位](/images/dialog-forms/inbound-filled-draft.png)](/images/dialog-forms/inbound-filled-draft.png '查看完整原图')
 
 出库表单还要核对拣货库位与目标批次，下图仍是**未创建空表单**。不能根据表单能够打开，就认定库存已经预留或出库已经完成；结果仍须回到单据状态与库存移动核对。
 
