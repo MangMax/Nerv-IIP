@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import type { InstanceDetailResponse } from '@nerv-iip/api-client'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Separator,
-  Skeleton,
-  NvStatusBadge,
-} from '@nerv-iip/ui'
+import { Card, CardContent, CardHeader, Separator, Skeleton, NvStatusBadge } from '@nerv-iip/ui'
 import { computed } from 'vue'
 import { instanceStatusLabel, instanceTone } from './instanceStatus'
 
@@ -40,9 +32,9 @@ function formatInstanceTime(value?: string | null) {
   <Card class="min-w-0" aria-labelledby="detail-panel-title">
     <CardHeader class="pb-3">
       <p class="text-xs font-bold uppercase tracking-wider text-primary">已选实例</p>
-      <CardTitle id="detail-panel-title" class="text-lg">
+      <h2 id="detail-panel-title" class="break-anywhere text-base font-semibold">
         {{ instance?.instanceName ?? instance?.instanceKey ?? '实例详情' }}
-      </CardTitle>
+      </h2>
     </CardHeader>
 
     <Separator />
@@ -55,7 +47,7 @@ function formatInstanceTime(value?: string | null) {
       </template>
 
       <template v-else-if="instance">
-        <dl class="grid gap-3">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
           <div class="grid gap-0.5">
             <dt class="text-xs font-bold uppercase tracking-wider text-muted-foreground">应用</dt>
             <dd class="break-anywhere text-sm">
@@ -90,13 +82,17 @@ function formatInstanceTime(value?: string | null) {
             <dt class="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               最近心跳
             </dt>
-            <dd class="text-sm">{{ formatInstanceTime(instance.lastHeartbeatAtUtc) }}</dd>
+            <dd class="text-sm tabular-nums">
+              {{ formatInstanceTime(instance.lastHeartbeatAtUtc) }}
+            </dd>
           </div>
           <div class="grid gap-0.5">
             <dt class="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               最近状态
             </dt>
-            <dd class="text-sm">{{ formatInstanceTime(instance.lastStateObservedAtUtc) }}</dd>
+            <dd class="text-sm tabular-nums">
+              {{ formatInstanceTime(instance.lastStateObservedAtUtc) }}
+            </dd>
           </div>
         </dl>
 
@@ -104,11 +100,11 @@ function formatInstanceTime(value?: string | null) {
 
         <section aria-labelledby="capabilities-title">
           <h3 id="capabilities-title" class="mb-3 text-sm font-semibold">能力</h3>
-          <ul v-if="instance.capabilities?.length" class="flex flex-col gap-2 p-0 list-none m-0">
+          <ul v-if="instance.capabilities?.length" class="m-0 list-none divide-y p-0">
             <li
               v-for="(capability, index) in instance.capabilities"
               :key="capabilityKey(capability, index)"
-              class="flex flex-col gap-0.5 rounded-md border bg-muted/40 p-3"
+              class="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0"
             >
               <span class="break-anywhere text-sm font-semibold">
                 {{ capability.capabilityCode ?? '未知' }}
