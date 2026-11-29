@@ -208,7 +208,7 @@ function openRoute(route: string) {
         >
           {{ warehouseScopeNote }}
         </p>
-        <div class="grid grid-cols-4 gap-2">
+        <div v-if="!warehouse.scopeDenied.value" class="grid grid-cols-4 gap-2">
           <button
             v-for="entry in warehouse.entries.value"
             :key="entry.key"

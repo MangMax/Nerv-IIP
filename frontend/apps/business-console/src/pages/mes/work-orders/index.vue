@@ -284,18 +284,19 @@ const canOpenPlans = computed(() => can(P.mesPlansRead))
         </div>
       </template>
       <template #cell-status="{ row }">
-        <div class="flex items-center gap-1.5">
-          <NvStatusBadge :value="row.status" :label="statusLabel(row.status)" />
+        <div class="flex flex-col items-start gap-1">
+          <div class="inline-flex items-center gap-1.5">
+            <NvStatusBadge :value="row.status" :label="statusLabel(row.status)" />
+            <LockIcon
+              v-if="row.hasActiveQualityHold"
+              class="size-3.5 shrink-0 text-destructive"
+              aria-label="存在有效质量保留"
+              title="存在有效质量保留，需处理后才能放行或开工"
+            />
+          </div>
           <WorkOrderDemandChangeBadges
             :has-changed-demand="row.hasChangedDemand"
             :has-cancelled-demand="row.hasCancelledDemand"
-          />
-          <!-- 质量保留锁定标记：与工单生命周期状态无关，来源为活跃 quality hold（#886）。 -->
-          <LockIcon
-            v-if="row.hasActiveQualityHold"
-            class="size-3.5 text-destructive"
-            aria-label="存在有效质量保留"
-            title="存在有效质量保留，需处理后才能放行或开工"
           />
         </div>
       </template>

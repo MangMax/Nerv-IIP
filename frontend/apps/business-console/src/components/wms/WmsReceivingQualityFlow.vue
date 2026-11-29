@@ -4,7 +4,7 @@ import type {
   BusinessConsoleWmsSupplierReturnItem,
 } from '@nerv-iip/api-client'
 import { NvButton, NvStatusBadge } from '@nerv-iip/ui'
-import { AlertCircleIcon, CheckCircle2Icon, ClipboardCheckIcon, MapPinIcon } from '@lucide/vue'
+import { MapPinIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useMasterDataDisplayNames } from '@/composables/master-data/useMasterDataDisplayNames'
@@ -239,107 +239,91 @@ function gateLabel(gate: BusinessConsoleWmsReceivingQualityGateItem) {
   if (category === 'passed') return '合格'
   return '门禁待确认'
 }
+const rejectionReasons = computed(() => [
+  ...new Set(
+    orderGates.value
+      .filter((gate) => gateCategory(gate.qualityGateStatus) === 'rejected')
+      .map((gate) => gate.qualityDispositionReason || '质量不合格'),
+  ),
+])
 </script>
 
 <template>
-  <div class="grid gap-2 rounded-lg border bg-muted/20 p-3" data-testid="receiving-quality-flow">
+  <div
+    class="grid min-w-0 gap-2 whitespace-normal [overflow-wrap:anywhere]"
+    data-testid="receiving-quality-flow"
+  >
     <div class="flex flex-wrap items-center gap-2">
       <NvStatusBadge :value="summary.value" :label="summary.label" />
       <span class="text-sm font-medium">{{ flowLabel }}</span>
       <span class="text-sm text-muted-foreground">{{ summary.description }}</span>
     </div>
 
-    <p
-      v-if="summary.value === 'rejected'"
-      class="flex items-center gap-1 text-sm text-destructive"
-      role="status"
-    >
-      <AlertCircleIcon class="size-4" aria-hidden="true" />
-      不合格行已隔离，禁止直接上架；退供信息以 WMS 返回的真实记录为准。
+    <p v-for="reason in rejectionReasons" :key="reason" class="text-sm text-destructive">
+      {{ reason }}
     </p>
-    <p
-      v-else-if="summary.value === 'pending'"
-      class="flex items-center gap-1 text-sm text-warning"
-      role="status"
-    >
-      <ClipboardCheckIcon class="size-4" aria-hidden="true" />
-      待检期间上架按钮已禁用，检验状态会自动刷新收敛。
-    </p>
-    <p
-      v-else-if="summary.value === 'conditional-release'"
-      class="flex items-center gap-1 text-sm text-warning"
-      role="status"
-    >
-      <AlertCircleIcon class="size-4" aria-hidden="true" />
-      条件放行仅支持受限上架，不代表无条件合格。
-    </p>
-    <p
-      v-else-if="summary.value === 'released'"
-      class="flex items-center gap-1 text-sm text-success"
-      role="status"
-    >
-      <CheckCircle2Icon class="size-4" aria-hidden="true" />
-      {{ summary.description }}
-    </p>
-
-    <div
-      v-if="visibleLocations.length"
-      class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-    >
-      <span
-        v-for="location in visibleLocations"
-        :key="location"
-        class="inline-flex items-center gap-1"
+    <details v-if="lineFacts.length || visibleLocations.length" class="min-w-0 text-xs">
+      <summary class="cursor-pointer font-medium">
+        收货行与库位明细（{{ lineFacts.length }} 行）
+      </summary>
+      <div
+        v-if="visibleLocations.length"
+        class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
       >
-        <MapPinIcon class="size-3.5" aria-hidden="true" />{{ locationLabel(location) }}
-      </span>
-    </div>
-
-    <div
-      v-for="line in lineFacts"
-      :key="line.gate.inboundOrderLineId"
-      class="flex flex-wrap items-center gap-2 text-xs"
-    >
-      <span class="font-medium">
-        第 {{ line.gate.lineNo }} 行 · {{ skuLabel(line.gate.skuCode) }}
-      </span>
-      <NvStatusBadge :value="line.gate.qualityGateStatus" :label="gateLabel(line.gate)" />
-      <NvButton
-        v-if="inboundOrderStatus === 'Completed' && !putawayDisabled && line.gate.lineNo"
-        size="sm"
-        variant="link"
-        as-child
-      >
-        <RouterLink
-          :to="{ ...putawayRoute, query: { ...putawayRoute.query, lineNo: line.gate.lineNo } }"
+        <span
+          v-for="location in visibleLocations"
+          :key="location"
+          class="inline-flex items-center gap-1"
         >
-          去创建上架任务
-        </RouterLink>
-      </NvButton>
-      <span
-        v-if="gateCategory(line.gate.qualityGateStatus) === 'rejected'"
-        class="text-destructive"
-      >
-        {{ line.gate.qualityDispositionReason || '质量不合格' }}
-      </span>
-      <template v-if="line.supplierReturn">
-        <span class="text-destructive"
-          >退供应商 {{ line.supplierReturn.supplierReturnNo }} · 隔离
-          {{ locationLabel(line.supplierReturn.locationCode) }}</span
-        >
-      </template>
-      <span
-        v-else-if="gateCategory(line.gate.qualityGateStatus) === 'rejected'"
-        class="text-muted-foreground"
-      >
-        {{
-          line.gate.inspectionRecordId
-            ? '退供单：暂无真实记录'
-            : '退供关联缺口：门禁未返回真实检验记录引用，未猜配退供单'
-        }}
-      </span>
-    </div>
+          <MapPinIcon class="size-3.5" aria-hidden="true" />{{ locationLabel(location) }}
+        </span>
+      </div>
 
+      <div
+        v-for="line in lineFacts"
+        :key="line.gate.inboundOrderLineId"
+        class="flex flex-wrap items-center gap-2 text-xs"
+      >
+        <span class="font-medium">
+          第 {{ line.gate.lineNo }} 行 · {{ skuLabel(line.gate.skuCode) }}
+        </span>
+        <NvStatusBadge :value="line.gate.qualityGateStatus" :label="gateLabel(line.gate)" />
+        <NvButton
+          v-if="inboundOrderStatus === 'Completed' && !putawayDisabled && line.gate.lineNo"
+          size="sm"
+          variant="link"
+          as-child
+        >
+          <RouterLink
+            :to="{ ...putawayRoute, query: { ...putawayRoute.query, lineNo: line.gate.lineNo } }"
+          >
+            去创建上架任务
+          </RouterLink>
+        </NvButton>
+        <span
+          v-if="gateCategory(line.gate.qualityGateStatus) === 'rejected'"
+          class="text-destructive"
+        >
+          {{ line.gate.qualityDispositionReason || '质量不合格' }}
+        </span>
+        <template v-if="line.supplierReturn">
+          <span class="text-destructive"
+            >退供应商 {{ line.supplierReturn.supplierReturnNo }} · 隔离
+            {{ locationLabel(line.supplierReturn.locationCode) }}</span
+          >
+        </template>
+        <span
+          v-else-if="gateCategory(line.gate.qualityGateStatus) === 'rejected'"
+          class="text-muted-foreground"
+        >
+          {{
+            line.gate.inspectionRecordId
+              ? '退供单：暂无真实记录'
+              : '退供关联缺口：门禁未返回真实检验记录引用，未猜配退供单'
+          }}
+        </span>
+      </div>
+    </details>
     <div class="flex flex-wrap items-center gap-2">
       <span v-if="putawayClosedReason" class="text-xs text-muted-foreground">
         {{ putawayClosedReason }}

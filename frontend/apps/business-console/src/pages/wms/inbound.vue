@@ -536,7 +536,12 @@ const columns: NvDataTableColumn<InboundRow>[] = [
   { key: 'status', sortable: true, header: '状态', width: 'w-28' },
   // `w-[22rem]` 而不是 `min-w-[22rem]`：表格是 `table-layout: fixed`，只认 `width`，
   // `min-width` 不参与列宽计算（#3734）。
-  { key: 'quality', header: '质检门禁', width: 'w-[22rem]' },
+  {
+    key: 'quality',
+    header: '质检门禁',
+    width: 'w-[22rem]',
+    cellClass: 'whitespace-normal break-words',
+  },
   {
     key: 'createdAtUtc',
     sortable: true,
@@ -613,8 +618,8 @@ function formatDateTime(value?: string | null) {
         v-model="filters.skuCode"
         class="w-64"
         :options="skuOptions"
-        title="选择物料"
-        placeholder="选择物料"
+        title="查询物料库存"
+        placeholder="查询物料库存"
         empty-text="暂无物料主数据，请先在基础数据维护物料"
         :loading="skusPending"
         aria-label="选择物料带出库存可用量"
@@ -677,8 +682,8 @@ function formatDateTime(value?: string | null) {
               v-model="filters.skuCode"
               class="w-56"
               :options="skuOptions"
-              title="选择物料"
-              placeholder="选择物料"
+              title="筛选入库单物料"
+              placeholder="筛选入库单物料"
               empty-text="暂无物料主数据，请先在基础数据维护物料"
               :loading="skusPending"
               clearable

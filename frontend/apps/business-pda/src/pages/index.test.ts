@@ -230,20 +230,11 @@ describe('PDA home', () => {
     expect(wrapper.text()).not.toContain('盘点')
   })
 
-  /**
-   * #3474：admin 有 WMS 权限码但没有仓储数据范围，四条请求全 403。旧实现把 403 回落成
-   * `0`，四个卡片写着「待收货 0」——屏上断言「一件都没有」，而真相是「看不到任何数据」。
-   *
-   * 下面几条一律读**值格**（`home-warehouse-<key>-value`）并用 `toBe` 比**整串**，不用
-   * `toContain`：整块 tile 的文本里还有标签（「待收货」等），子串断言对文案漂移
-   * （`'无范围'` → `'无范围XX'`）零鉴别力——这正是 console 侧被抓到过一次的同一形状，
-   * 按形状而不是按位置收掉。板块说明同理，按整句 `toBe`。
-   */
   const NOTE = '[data-testid="home-warehouse-scope-note"]'
   const valueOf = (wrapper: ReturnType<typeof mount>, key: string) =>
     wrapper.get(`[data-testid="home-warehouse-${key}-value"]`).text()
 
-  it('shows 无范围 — never a number — when every warehouse count is forbidden', () => {
+  it('replaces denied warehouse counters with one scope notice and keeps shortcuts', () => {
     permissions.value = new Set(['business.wms.receipts.read', 'business.wms.counts.read'])
     warehouseEntries.value = [
       { key: 'inbound', label: '待收货', route: '/wms/inbound', count: null, state: 'denied' },
@@ -253,11 +244,8 @@ describe('PDA home', () => {
 
     const wrapper = mount(HomePage)
 
-    for (const key of ['inbound', 'putaway', 'count']) {
-      expect(valueOf(wrapper, key)).toBe('无范围')
-      // 「不得是假读数」这条与文案分开钉：任何数字出现在值格里都是回归。
-      expect(valueOf(wrapper, key)).not.toMatch(/\d/)
-    }
+    expect(wrapper.get('[data-testid="home-warehouse"]').findAll('button')).toHaveLength(0)
+    expect(tileByLabel(wrapper, '收货入库').exists()).toBe(true)
     expect(wrapper.get(NOTE).text()).toBe(
       '当前账号没有仓储数据范围，看不到任何仓储单据——这不是「0 件」。请联系管理员分配仓库范围。',
     )

@@ -5,7 +5,7 @@ type Row = BusinessConsoleMesWorkOrderItem
 
 export const columns: NvDataTableColumn<Row>[] = [
   { key: 'workOrderId', header: '工单', sortable: true, cellClass: 'font-medium' },
-  { key: 'status', header: '状态', sortable: true, width: 'w-24' },
+  { key: 'status', header: '状态', sortable: true, width: 'w-32' },
   { key: 'urgency', header: '紧急度', width: 'w-28' },
   {
     key: 'quantity',

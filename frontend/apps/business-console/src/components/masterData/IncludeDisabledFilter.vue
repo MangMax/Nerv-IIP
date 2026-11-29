@@ -11,7 +11,9 @@ const includeDisabled = defineModel<boolean>({ required: true })
 </script>
 
 <template>
-  <label class="flex items-center gap-2 text-sm text-muted-foreground">
+  <label
+    class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-muted-foreground"
+  >
     <NvCheckbox v-model="includeDisabled" data-testid="include-disabled" />
     包含停用
   </label>

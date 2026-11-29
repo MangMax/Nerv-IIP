@@ -119,7 +119,7 @@ function resize(pageSize: number) {
         </template>
       </NvToolbar>
     </form>
-    <section class="mt-6 space-y-4" aria-labelledby="labor-heading">
+    <section v-if="hasQuery && order" class="mt-6 space-y-4" aria-labelledby="labor-heading">
       <h2 id="labor-heading" class="text-lg font-semibold">人工实际与标准</h2>
       <p v-if="order" role="status" class="text-sm">
         {{ order.workOrderId }} ·
@@ -132,7 +132,7 @@ function resize(pageSize: number) {
       <p class="text-sm text-muted-foreground">实际人工按工序结算冻结费率计价，不等同实际工资。</p>
       <NvMetricStrip :cells="actualCells" />
     </section>
-    <section class="mt-6 space-y-4" aria-labelledby="variance-heading">
+    <section v-if="hasQuery && order" class="mt-6 space-y-4" aria-labelledby="variance-heading">
       <h2 id="variance-heading" class="text-lg font-semibold">效率与资本化</h2>
       <p class="text-sm text-muted-foreground">
         效率差异 = 实际 − 标准；资本化差额 = 累计成本 − 已资本化金额。
