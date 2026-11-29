@@ -949,6 +949,10 @@ try {
     Assert-Contract ($writtenSummary.Contains('NERV-685 derives governed frontend workspace shards', [StringComparison]::Ordinal)) 'Actions Summary must identify the frontend workspace routing.'
     Assert-Contract ($writtenSummary.Contains('changed:backend/services/Business/Erp/src/Orders.cs', [StringComparison]::Ordinal)) 'Actions Summary must retain the selected signal reason.'
 
+    & $entrypointPath -ChangedPaths @('docs/README.md') -OutputPath $fixtureJson | Out-Null
+    $docsOnly = Get-Content -LiteralPath $fixtureJson -Raw | ConvertFrom-Json -Depth 20
+    Assert-Contract (@($docsOnly.backend_fast_shards.PSObject.Properties | Where-Object Value).Count -eq 0) 'Documentation-only changes must produce a valid plan with no backend shards.'
+
     $barcodeSummaryPath = Join-Path $fixtureRoot 'barcode-summary.md'
     & $entrypointPath -ChangedPaths @('backend/services/Business/BarcodeLabel/src/Nerv.IIP.Business.BarcodeLabel.Infrastructure/Printing/ZplTcpLabelPrinter.cs') -OutputPath $fixtureJson -StepSummaryPath $barcodeSummaryPath | Out-Null
     $barcodePlan = Get-Content -LiteralPath $fixtureJson -Raw | ConvertFrom-Json -Depth 20

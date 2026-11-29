@@ -41,7 +41,7 @@ if ([string]::Equals($PSCmdlet.ParameterSetName, 'Diff', [StringComparison]::Ord
 
 $plan = Get-NervCiImpactPlan -ChangedPaths $ChangedPaths
 # Only backend-triggering paths constrain the backend plan. Frontend/doc changes may coexist.
-$backendReasons = @($plan.reasons.backend | Where-Object { $_ })
+$backendReasons = @(if ($plan.backend) { $plan.reasons.backend })
 $canNarrow = $backendReasons.Count -gt 0 -and -not $plan.redis_cap
 $productionChange = $false
 $changedProjects = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
