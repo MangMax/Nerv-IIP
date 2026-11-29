@@ -46,6 +46,7 @@ const {
   ignore,
   ignorePending,
   listPending,
+  listError,
   metricsPending,
   pendingCount,
   refreshDeadLetters,
@@ -204,7 +205,9 @@ function formatEventJson(value: string | null | undefined) {
       <NvPageHeader
         title="死信队列"
         :breadcrumbs="[{ label: '通知' }]"
-        :count="`${deadLetters.length} 条`"
+        :count="
+          listPending || listError || !consoleContext ? undefined : `${deadLetters.length} 条`
+        "
       >
         <template #actions>
           <Button
@@ -333,6 +336,11 @@ function formatEventJson(value: string | null | undefined) {
               <tbody>
                 <tr v-if="listPending">
                   <td class="px-3 py-6 text-center text-muted-foreground" colspan="6">正在加载</td>
+                </tr>
+                <tr v-else-if="deadLetters.length === 0 && (listError || !consoleContext)">
+                  <td class="px-3 py-6 text-center text-muted-foreground" colspan="6">
+                    {{ listError ? '未能读取队列，请刷新重试。' : '请先选择组织和环境。' }}
+                  </td>
                 </tr>
                 <tr v-else-if="deadLetters.length === 0">
                   <td class="px-3 py-6 text-center text-muted-foreground" colspan="6">

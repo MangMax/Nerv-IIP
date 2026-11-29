@@ -171,12 +171,12 @@ export function useNotificationDeadLetters() {
   const metricsEnvelopeError = computed(() =>
     responseEnvelopeError(metricsQuery.data.value, '无法加载死信统计。'),
   )
+  const listError = computed(() => listQuery.error.value ?? listEnvelopeError.value)
   const allError = computed(
     () =>
-      listQuery.error.value ??
+      listError.value ??
       detailQuery.error.value ??
       metricsQuery.error.value ??
-      listEnvelopeError.value ??
       detailEnvelopeError.value ??
       metricsEnvelopeError.value ??
       replayMutation.error.value ??
@@ -286,6 +286,7 @@ export function useNotificationDeadLetters() {
     failedCount,
     ignore,
     ignorePending: ignoreMutation.isLoading,
+    listError,
     listPending: listQuery.isLoading,
     metricsPending: metricsQuery.isLoading,
     pendingCount,
