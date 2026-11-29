@@ -9,12 +9,12 @@ import {
   NvField,
   NvFieldGroup,
   NvFieldLabel,
-  NvInput,
   NvSelect,
   NvSelectContent,
   NvSelectItem,
   NvSelectTrigger,
   NvSelectValue,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { computed } from 'vue'
 
@@ -79,22 +79,24 @@ const endLocal = computed({
     <template v-if="model.mode === 'custom'">
       <NvField>
         <NvFieldLabel :for="`${props.idPrefix}-start`">开始时间</NvFieldLabel>
-        <NvInput
+        <NvDatePicker
           :id="`${props.idPrefix}-start`"
           v-model="startLocal"
-          type="datetime-local"
+          show-time
+          clearable
           :disabled="props.disabled"
-          :data-invalid="resolved.ok ? undefined : ''"
+          :aria-invalid="!resolved.ok"
         />
       </NvField>
       <NvField>
         <NvFieldLabel :for="`${props.idPrefix}-end`">结束时间</NvFieldLabel>
-        <NvInput
+        <NvDatePicker
           :id="`${props.idPrefix}-end`"
           v-model="endLocal"
-          type="datetime-local"
+          show-time
+          clearable
           :disabled="props.disabled"
-          :data-invalid="resolved.ok ? undefined : ''"
+          :aria-invalid="!resolved.ok"
         />
       </NvField>
     </template>

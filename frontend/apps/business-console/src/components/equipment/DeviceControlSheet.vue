@@ -41,6 +41,7 @@ import {
   NvTabs,
   NvTabsList,
   NvTabsTrigger,
+  NvTextarea,
 } from '@nerv-iip/ui'
 import { CheckCircle2Icon, Loader2Icon, PlusIcon, Trash2Icon, XCircleIcon } from '@lucide/vue'
 import { computed, reactive, ref, toRef, watch } from 'vue'
@@ -454,13 +455,13 @@ const noWritableTags = computed(() => writableTags.value.length === 0)
           <NvFieldLabel for="devctl-reason"
             >下发原因 <span class="text-destructive">*</span></NvFieldLabel
           >
-          <textarea
+          <NvTextarea
             id="devctl-reason"
             v-model="reason"
             rows="2"
-            class="min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            class="min-h-16"
             placeholder="说明下发目的，进审计"
-          ></textarea>
+          ></NvTextarea>
           <p v-if="showErrors && reasonError" class="text-xs text-destructive" role="alert">
             {{ reasonError }}
           </p>

@@ -1,3 +1,4 @@
+import { datePickerStub } from '@/test/pickerStubs'
 import { mount } from '@vue/test-utils'
 import { NvSelect } from '@nerv-iip/ui'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -45,8 +46,12 @@ afterEach(() => {
 it('shows overlapping assignments on the selected local day and prints only the selected work center sheet', async () => {
   // #4085: a start-date-only predicate loses the overnight operation; <= includes an ended operation.
   const print = vi.spyOn(window, 'print').mockImplementation(() => {})
-  const wrapper = mount(SchedulingDaySchedule, { props: { plan }, attachTo: document.body })
-  await wrapper.get('input[type="date"]').setValue('2026-09-30')
+  const wrapper = mount(SchedulingDaySchedule, {
+    props: { plan },
+    attachTo: document.body,
+    global: { stubs: { NvDatePicker: datePickerStub } },
+  })
+  await wrapper.get('#day-schedule-date').setValue('2026-09-30')
   wrapper.findComponent(NvSelect).vm.$emit('update:modelValue', 'WC-CNC')
   await wrapper.vm.$nextTick()
   expect(wrapper.text()).toContain('WO-ROD-01')

@@ -94,10 +94,30 @@ test('PC 预计恢复填写、权威读回、刷新、清除与拒绝反馈（HT
     }
     await route.fulfill({ json: { success: true, data } })
   })
+  await page.clock.setFixedTime(new Date(2026, 9, 10, 12))
   await page.goto('/maintenance/work-orders')
   const open = async () => {
     await page.getByRole('button', { name: '维护工单操作 MWO-2026-0108' }).click()
     await page.getByRole('menuitem', { name: '更新预计恢复时间' }).click()
+  }
+  const restoreTime = page.locator('#mwo-expected-restore')
+  async function pickRestoreTime(hour: string, minute: string, day?: string) {
+    await restoreTime.click()
+    const calendar = page.locator('[data-slot="popover-content"]')
+    if (day)
+      await calendar
+        .locator('.nv-dp-cell')
+        .filter({ hasText: new RegExp(`^${day}$`) })
+        .click()
+    await calendar
+      .getByRole('group', { name: '小时' })
+      .getByRole('button', { name: hour, exact: true })
+      .click()
+    await calendar
+      .getByRole('group', { name: '分钟' })
+      .getByRole('button', { name: minute, exact: true })
+      .click()
+    await calendar.getByRole('button', { name: '确定', exact: true }).click()
   }
   await open()
   await expect(page.locator('#mwo-expected-restore-scope')).toContainText('维修一班')
@@ -105,7 +125,7 @@ test('PC 预计恢复填写、权威读回、刷新、清除与拒绝反馈（HT
   await expect(page.getByRole('option', { name: '冲压中心' })).toHaveCount(0)
   await expect(page.getByRole('option', { name: '本人' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.locator('#mwo-expected-restore').fill('2026-10-10T13:30')
+  await pickRestoreTime('13', '30', '10')
   await page.getByRole('button', { name: '保存预计恢复时间' }).click()
   await expect(page.getByText('预计恢复时间已保存', { exact: true })).toBeVisible()
   expect(requests[0]).toMatchObject({
@@ -117,28 +137,28 @@ test('PC 预计恢复填写、权威读回、刷新、清除与拒绝反馈（HT
   expect(detailReads).toBe(1)
   await page.reload()
   await open()
-  await expect(page.locator('#mwo-expected-restore')).toHaveValue('2026-10-10T13:31')
+  await expect(restoreTime).toHaveText('2026-10-10 13:31:00')
   await page.screenshot({
     path: path.join(requireBrowserEvidenceOutputDir(), 'expected-restore-readback.png'),
     fullPage: true,
     animations: 'disabled',
   })
   reject = true
-  await page.locator('#mwo-expected-restore').fill('2026-10-10T14:00')
+  await pickRestoreTime('14', '00')
   await page.getByRole('button', { name: '保存预计恢复时间' }).click()
   await expect(page.getByText('预计恢复时间保存失败', { exact: false }).first()).toBeVisible()
-  await expect(page.locator('#mwo-expected-restore')).toHaveValue('2026-10-10T14:00')
+  await expect(restoreTime).toHaveText('2026-10-10 14:00:00')
   await page.screenshot({
     path: path.join(requireBrowserEvidenceOutputDir(), 'expected-restore-error.png'),
     fullPage: true,
     animations: 'disabled',
   })
   reject = false
-  await page.locator('#mwo-expected-restore').fill('')
+  await page.getByRole('button', { name: '清除所选日期' }).click()
   await page.getByRole('button', { name: '保存预计恢复时间' }).click()
-  await expect(page.locator('#mwo-expected-restore')).not.toBeVisible()
+  await expect(restoreTime).not.toBeVisible()
   expect(requests.at(-1)?.expectedRestoreAtUtc).toBeNull()
   await page.reload()
   await open()
-  await expect(page.locator('#mwo-expected-restore')).toHaveValue('')
+  await expect(restoreTime).toHaveText('选择日期')
 })

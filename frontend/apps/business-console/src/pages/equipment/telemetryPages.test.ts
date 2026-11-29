@@ -88,6 +88,18 @@ vi.mock('@nerv-iip/ui', () => ({
     template:
       '<div data-testid="bar-chart"><span v-for="item in data">{{ item.group }} {{ item.oee }}</span></div>',
   },
+  NvCheckbox: {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template: `<input type="checkbox" :checked="modelValue"
+      @change="$emit('update:modelValue', $event.target.checked)" />`,
+  },
+  NvTextarea: {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template: `<textarea :value="modelValue"
+      @input="$emit('update:modelValue', $event.target.value)" />`,
+  },
   NvBadge: { template: '<span><slot /></span>' },
   NvButton: { template: '<button><slot /></button>' },
   // 级联范围选择桩件：把三级选中值挂到 data-* 上便于断言路由 ↔ 范围的同步。
@@ -450,6 +462,18 @@ const stubs = {
   DirectoryPicker: {
     props: ['modelValue', 'directoryType'],
     template: '<input readonly :value="modelValue" :data-directory-type="directoryType" />',
+  },
+  NvCheckbox: {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template: `<input type="checkbox" :checked="modelValue"
+      @change="$emit('update:modelValue', $event.target.checked)" />`,
+  },
+  NvTextarea: {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template: `<textarea :value="modelValue"
+      @input="$emit('update:modelValue', $event.target.value)" />`,
   },
   NvBadge: { template: '<span><slot /></span>' },
   NvButton: { template: '<button><slot /></button>' },

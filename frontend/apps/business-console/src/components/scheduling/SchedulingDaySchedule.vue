@@ -2,12 +2,12 @@
 import type { BusinessConsoleSchedulePlan } from '@nerv-iip/api-client'
 import {
   NvButton,
-  NvInput,
   NvSelect,
   NvSelectContent,
   NvSelectItem,
   NvSelectTrigger,
   NvSelectValue,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { computed, ref, watch } from 'vue'
 import { formatDate, today } from '@/utils/format'
@@ -56,7 +56,7 @@ function print() {
   <section class="mt-6 grid gap-4 rounded-lg border bg-card p-4" aria-label="车间日排程单">
     <div class="flex flex-wrap items-center gap-3">
       <label for="day-schedule-date" class="text-sm font-medium">排程日期</label>
-      <NvInput id="day-schedule-date" v-model="day" type="date" class="w-44" />
+      <NvDatePicker id="day-schedule-date" v-model="day" clearable class="w-44" />
       <label for="day-schedule-center" class="text-sm font-medium">工作中心</label>
       <NvSelect v-model="workCenter">
         <NvSelectTrigger id="day-schedule-center" class="w-52" aria-label="工作中心">

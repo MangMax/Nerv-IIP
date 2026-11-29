@@ -23,6 +23,7 @@ const props = withDefaults(
     disabled?: boolean
     /** 允许清除已选日期（触发按钮左侧出现清除叉，回传空串）。 */
     clearable?: boolean
+    ariaLabel?: string
     ariaInvalid?: boolean
     ariaDescribedby?: string
     class?: HTMLAttributes['class']
@@ -151,13 +152,15 @@ function clear() {
       <PopoverTrigger as-child>
         <NvButton
           :id="id"
+          type="button"
           variant="outline"
           :disabled="disabled"
+          :aria-label="ariaLabel"
           :aria-invalid="ariaInvalid || undefined"
           :aria-describedby="ariaDescribedby"
           :class="
             cn(
-              'w-full justify-between font-normal',
+              'w-full justify-between font-normal aria-invalid:border-destructive',
               !modelValue && 'text-muted-foreground',
               // 有清除叉时给右侧让位，否则 `YYYY-MM-DD` 会钻到叉底下。叉 20px 宽
               // 停在 right-8（32px）上，叉左沿落在 32+8=40px 处，收边到 48px 才
@@ -254,13 +257,14 @@ function clear() {
         </div>
       </div>
       <div class="mt-2 flex items-center gap-1 border-t border-border pt-2">
-        <NvButton variant="ghost" size="sm" class="flex-1" @click="pickToday">
+        <NvButton type="button" variant="ghost" size="sm" class="flex-1" @click="pickToday">
           {{ showTime ? '此刻' : '今天' }}
         </NvButton>
         <!-- 清除留在浮层里与「今天」同排，触发器上的叉是第二道（也是原生 date
              替换掉之后唯一那条无键盘路径的替代：浮层能用 Tab 走到这里）。 -->
         <NvButton
           v-if="clearable && modelValue && !disabled"
+          type="button"
           variant="ghost"
           size="sm"
           class="flex-1"
@@ -268,7 +272,9 @@ function clear() {
         >
           清除
         </NvButton>
-        <NvButton v-if="showTime" size="sm" class="flex-1" @click="open = false">确定</NvButton>
+        <NvButton v-if="showTime" type="button" size="sm" class="flex-1" @click="open = false"
+          >确定</NvButton
+        >
       </div>
     </PopoverContent>
   </Popover>

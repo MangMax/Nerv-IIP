@@ -8,6 +8,11 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
 } from '@nerv-iip/ui'
 import { computed, ref } from 'vue'
 import { useBusinessNotifications } from '@/composables/ops/useBusinessNotifications'
@@ -29,6 +34,12 @@ const loadErrorMessage = computed(() =>
   inlineErrorMessage(messagesError.value, '无法加载通知，请稍后重试。'),
 )
 const resourceType = ref('')
+const resourceTypeSelection = computed({
+  get: () => resourceType.value || '__all__',
+  set: (value: string) => {
+    resourceType.value = value === '__all__' ? '' : value
+  },
+})
 const selectedMessageId = ref<string>()
 const resourceTypes = computed(() =>
   [
@@ -85,16 +96,17 @@ async function handleRefresh() {
         <div class="flex items-end gap-2">
           <label class="grid min-w-0 flex-1 gap-1 text-sm">
             业务类型
-            <select
-              v-model="resourceType"
-              aria-label="业务类型"
-              class="h-9 rounded-md border bg-background px-3"
-            >
-              <option value="">全部类型</option>
-              <option v-for="type in resourceTypes" :key="type" :value="type">
-                {{ resourceTypeLabel(type) }}
-              </option>
-            </select>
+            <NvSelect v-model="resourceTypeSelection">
+              <NvSelectTrigger aria-label="业务类型">
+                <NvSelectValue />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="__all__">全部类型</NvSelectItem>
+                <NvSelectItem v-for="type in resourceTypes" :key="type" :value="type">
+                  {{ resourceTypeLabel(type) }}
+                </NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
           </label>
           <Button variant="outline" size="sm" :disabled="messagesPending" @click="handleRefresh">
             <RefreshCwIcon class="size-4" aria-hidden="true" />刷新

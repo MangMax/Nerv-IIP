@@ -11,12 +11,12 @@ import {
   NvField,
   NvFieldGroup,
   NvFieldLabel,
-  NvInput,
   NvSelect,
   NvSelectContent,
   NvSelectItem,
   NvSelectTrigger,
   NvSelectValue,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { toLocalDateTimeInput } from '../downtimeDates'
 
@@ -134,11 +134,11 @@ const emit = defineEmits<{
 
         <NvField :data-invalid="recordShowErrors && !validStartedAtUtc()">
           <NvFieldLabel>停机开始时间</NvFieldLabel>
-          <NvInput
+          <NvDatePicker
             v-model="recordStartedAtLocal"
-            type="datetime-local"
+            show-time
+            clearable
             aria-label="停机开始时间"
-            :max="toLocalDateTimeInput(new Date())"
           />
           <p v-if="recordShowErrors && !validStartedAtUtc()" class="text-sm text-destructive">
             请输入有效且不晚于当前时间的停机开始时间。

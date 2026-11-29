@@ -12,6 +12,12 @@ import {
   NvSheetDescription,
   NvSheetHeader,
   NvSheetTitle,
+  NvCheckbox,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
 } from '@nerv-iip/ui'
 import { reactive, ref, watch } from 'vue'
 import { useEquipmentDeviceCatalog } from '@/composables/equipment/useEquipmentPickerCatalog'
@@ -200,14 +206,20 @@ async function save() {
             <label>名称<NvInput v-model="form.displayName" required /></label>
             <label
               >协议
-              <select
-                v-model="form.protocol"
-                class="block h-9 w-full rounded-md border bg-background px-2"
-              >
-                <option v-for="protocol in protocols" :key="protocol.value" :value="protocol.value">
-                  {{ protocol.label }}
-                </option>
-              </select>
+              <NvSelect v-model="form.protocol">
+                <NvSelectTrigger aria-label="协议">
+                  <NvSelectValue />
+                </NvSelectTrigger>
+                <NvSelectContent>
+                  <NvSelectItem
+                    v-for="protocol in protocols"
+                    :key="protocol.value"
+                    :value="protocol.value"
+                  >
+                    {{ protocol.label }}
+                  </NvSelectItem>
+                </NvSelectContent>
+              </NvSelect>
             </label>
             <label
               >轮询周期（秒）<NvInput
@@ -218,7 +230,11 @@ async function save() {
             /></label>
             <label class="col-span-2">连接地址<NvInput v-model="form.endpoint" required /></label>
             <label class="flex items-center gap-2"
-              ><input v-model="form.isEnabled" type="checkbox" /> 启用采集</label
+              ><NvCheckbox
+                :model-value="form.isEnabled"
+                @update:model-value="form.isEnabled = Boolean($event)"
+              />
+              启用采集</label
             >
           </div>
           <div class="flex items-center gap-3">
@@ -275,13 +291,15 @@ async function save() {
                   required
               /></label>
               <label
-                >寄存器类型<select
-                  v-model="mapping.dataType"
-                  class="block h-9 w-full rounded-md border bg-background px-2"
-                >
-                  <option>Float32</option>
-                  <option>UInt16</option>
-                </select></label
+                >寄存器类型<NvSelect v-model="mapping.dataType">
+                  <NvSelectTrigger aria-label="寄存器类型">
+                    <NvSelectValue />
+                  </NvSelectTrigger>
+                  <NvSelectContent>
+                    <NvSelectItem value="Float32">Float32</NvSelectItem>
+                    <NvSelectItem value="UInt16">UInt16</NvSelectItem>
+                  </NvSelectContent>
+                </NvSelect></label
               >
             </template>
             <template v-else-if="form.protocol === 'mqtt'">

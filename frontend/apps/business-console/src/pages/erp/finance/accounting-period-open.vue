@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { openBusinessConsoleErpAccountingPeriodMutationOptions } from '@nerv-iip/api-client'
 import { useMutation } from '@pinia/colada'
-import { NvButton, NvField, NvFieldGroup, NvFieldLabel, NvInput, NvPageHeader } from '@nerv-iip/ui'
+import {
+  NvButton,
+  NvField,
+  NvFieldGroup,
+  NvFieldLabel,
+  NvInput,
+  NvPageHeader,
+  NvDatePicker,
+} from '@nerv-iip/ui'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
@@ -114,24 +122,19 @@ async function submit() {
         </NvField>
         <NvField>
           <NvFieldLabel for="period-start">开始日期</NvFieldLabel>
-          <NvInput
+          <NvDatePicker
             id="period-start"
             v-model="draft.startDate"
-            type="date"
-            required
-            :invalid="showErrors && invalid.startDate"
+            clearable
             :aria-invalid="showErrors && invalid.startDate"
           />
         </NvField>
         <NvField>
           <NvFieldLabel for="period-end">结束日期</NvFieldLabel>
-          <NvInput
+          <NvDatePicker
             id="period-end"
             v-model="draft.endDate"
-            type="date"
-            required
-            :min="draft.startDate"
-            :invalid="showErrors && invalid.endDate"
+            clearable
             :aria-invalid="showErrors && invalid.endDate"
           />
         </NvField>

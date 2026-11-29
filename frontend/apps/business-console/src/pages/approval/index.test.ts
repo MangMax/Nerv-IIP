@@ -1,3 +1,4 @@
+import { datePickerStub } from '@/test/pickerStubs'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, reactive, shallowRef } from 'vue'
@@ -217,6 +218,7 @@ function mountApproval(permissionCodes: string[], realPickers = false) {
     global: {
       plugins: [pinia],
       stubs: {
+        NvDatePicker: datePickerStub,
         BusinessLayout: { template: '<main><slot /></main>' },
         NvDataTable: tableStub,
         // 代理人已从自由文本改成只选的实体选择器；这个用例关心的是「提交体的时区换算」，

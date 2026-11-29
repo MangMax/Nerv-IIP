@@ -45,6 +45,7 @@ import {
   NvSheetHeader,
   NvSheetTitle,
   NvStatusBadge,
+  NvTextarea,
 } from '@nerv-iip/ui'
 import { BanIcon, RotateCwIcon, ShieldAlertIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
@@ -729,13 +730,13 @@ function formatPayload(value: string | null | undefined) {
 
           <NvField>
             <NvFieldLabel for="dead-letter-ignore-reason">忽略原因</NvFieldLabel>
-            <textarea
+            <NvTextarea
               id="dead-letter-ignore-reason"
               v-model="ignoreReason"
               rows="2"
-              class="min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              class="min-h-16"
               placeholder="说明为什么不再重放这条死信"
-            ></textarea>
+            ></NvTextarea>
           </NvField>
 
           <div class="flex justify-end">

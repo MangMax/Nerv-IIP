@@ -14,6 +14,7 @@ import NvButton from '../button/NvButton.vue'
 const props = withDefaults(
   defineProps<{
     modelValue?: string | null
+    id?: string
     placeholder?: string
     minuteStep?: number
     disabled?: boolean
@@ -69,6 +70,8 @@ watch(open, (isOpen) => {
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
       <NvButton
+        :id="id"
+        type="button"
         variant="outline"
         :disabled="disabled"
         :class="
@@ -113,7 +116,9 @@ watch(open, (isOpen) => {
         </div>
       </div>
       <div class="border-t border-border p-1.5">
-        <NvButton variant="ghost" size="sm" class="w-full" @click="now">此刻</NvButton>
+        <NvButton type="button" variant="ghost" size="sm" class="w-full" @click="now"
+          >此刻</NvButton
+        >
       </div>
     </PopoverContent>
   </Popover>

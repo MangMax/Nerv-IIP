@@ -18,6 +18,7 @@ import {
   NvSheetHeader,
   NvSheetTitle,
   NvSpinner,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { PackageCheckIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, watch } from 'vue'
@@ -200,12 +201,12 @@ const contextItems = computed(() => [
           </NvField>
           <NvField>
             <NvFieldLabel for="receipt-requested-at">登记时间</NvFieldLabel>
-            <NvInput
+            <NvDatePicker
               id="receipt-requested-at"
               v-model="form.requestedAtUtc"
-              required
-              type="datetime-local"
-              :data-invalid="showErrors && invalid.requestedAtUtc ? '' : undefined"
+              show-time
+              clearable
+              :aria-invalid="showErrors && invalid.requestedAtUtc"
             />
           </NvField>
         </NvFieldGroup>
