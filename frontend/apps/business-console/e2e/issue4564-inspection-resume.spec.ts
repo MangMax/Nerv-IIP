@@ -184,7 +184,7 @@ test('质检员重新进入工作台后续办本人检验并读取提交结果',
   await expect(page).toHaveURL(/\/quality\/inspection-tasks/)
   const detail = page.getByRole('dialog', { name: /检验记录/ })
   await expect(detail.getByText('判定结论')).toBeVisible()
-  await expect(detail.getByText('通过', { exact: true })).toBeVisible()
+  await expect(detail.getByText('合格', { exact: true })).toBeVisible()
   await expect(detail.getByText('无划痕', { exact: true })).toBeVisible()
   resumedUrl.searchParams.set('inspectionTaskId', otherTaskId)
   resumedUrl.searchParams.set('sourceDocumentId', 'GR-OTHER')

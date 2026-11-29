@@ -293,7 +293,9 @@ test('同一物料跨运行时，从屏上建议进入对应历史运行和建�
   const row = page.getByRole('row').filter({ hasText: 'SKU-MOTOR' })
   await expect(row).toHaveCount(1)
   await expect(row).toContainText('48')
-  await expect(row.getByRole('button', { name: '定位追溯' })).toBeVisible()
+  await row.getByRole('button', { name: '查看净算依据' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: '定位追溯' })).toBeVisible()
+  await page.keyboard.press('Escape')
   expect(
     reads.some(
       (url) =>
@@ -515,6 +517,9 @@ test('已授权出库范围按 ERP 发货单号回读实际出库行', async ({ 
     route.fulfill({
       json: { success: true, data: { items: [] } },
     }),
+  )
+  await page.route('**/wms/picking-tasks?**', (route) =>
+    route.fulfill({ json: { success: true, data: { items: [], total: 0 } } }),
   )
   await page.route('**/wms/outbound-orders?**', (route) => {
     const params = new URL(route.request().url()).searchParams
