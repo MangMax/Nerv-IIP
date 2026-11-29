@@ -103,6 +103,25 @@ describe('ScanBar', () => {
       wrapper.unmount()
     })
 
+    it.each(['input', 'textarea', 'select', 'button'])(
+      'keeps focus on the %s selected after a scanner blur',
+      (tag) => {
+        const wrapper = mount(ScanBar, { attachTo: document.body })
+        const field = document.createElement(tag)
+        document.body.appendChild(field)
+        try {
+          flushRaf()
+          expect(document.activeElement).toBe(wrapper.get('input').element)
+          field.focus()
+          flushRaf()
+          expect(document.activeElement).toBe(field)
+        } finally {
+          field.remove()
+          wrapper.unmount()
+        }
+      },
+    )
+
     it('re-arms focus when active flips back from false to true', async () => {
       const wrapper = mount(ScanBar, { props: { active: false }, attachTo: document.body })
       const input = wrapper.get('input').element as HTMLInputElement

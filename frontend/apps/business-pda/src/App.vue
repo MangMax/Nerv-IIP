@@ -12,7 +12,9 @@ const DevScanSimulator = import.meta.env.DEV
   : null
 
 const route = useRoute()
-const showBottomNavigation = computed(() => route?.meta?.requiresAuth === true)
+const showBottomNavigation = computed(
+  () => route?.meta?.requiresAuth === true && route.path !== '/change-password',
+)
 </script>
 
 <template>

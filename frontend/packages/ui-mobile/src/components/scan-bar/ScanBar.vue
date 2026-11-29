@@ -65,10 +65,10 @@ function cancelPendingRefocus() {
 function refocus() {
   if (!props.active) return
   cancelPendingRefocus()
-  // 键盘楔入设备需要输入框始终持有焦点
   pendingRefocusRaf = requestAnimationFrame(() => {
     pendingRefocusRaf = null
-    if (props.active) inputEl.value?.focus()
+    // 显式移到表单或按钮的焦点属于用户；点空白时恢复扫码输入。
+    if (props.active && document.activeElement === document.body) inputEl.value?.focus()
   })
 }
 

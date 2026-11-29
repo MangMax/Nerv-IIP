@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NvMobileButton } from '@nerv-iip/ui-mobile'
 import { useAuthStore } from '@/stores/auth'
 import { sanitizeRedirectPath } from '@nerv-iip/business-core'
 import { computed, ref } from 'vue'
@@ -49,9 +50,8 @@ async function onSubmit() {
   <div
     class="pt-safe pb-safe flex min-h-dvh flex-col justify-center bg-background pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]"
   >
-    <div class="mb-8 text-center">
+    <div class="mb-8">
       <h1 class="text-2xl font-semibold text-foreground">Nerv-IIP 手持作业台</h1>
-      <p class="mt-1 text-sm text-muted-foreground">请登录以开始作业</p>
     </div>
 
     <p
@@ -63,35 +63,33 @@ async function onSubmit() {
     </p>
 
     <form class="space-y-4" @submit.prevent="onSubmit">
-      <input
-        name="loginName"
-        v-model="loginName"
-        aria-label="账号"
-        placeholder="账号"
-        autocomplete="username"
-        autocapitalize="off"
-        spellcheck="false"
-        class="min-h-touch w-full rounded-lg border border-border bg-card px-4 text-base text-foreground outline-none focus:border-brand"
-      />
-      <input
-        name="password"
-        v-model="password"
-        aria-label="密码"
-        type="password"
-        placeholder="密码"
-        autocomplete="current-password"
-        class="min-h-touch w-full rounded-lg border border-border bg-card px-4 text-base text-foreground outline-none focus:border-brand"
-      />
+      <label class="block space-y-1.5">
+        <span class="text-sm font-medium text-foreground">账号</span>
+        <input
+          name="loginName"
+          v-model="loginName"
+          autocomplete="username"
+          autocapitalize="off"
+          spellcheck="false"
+          class="min-h-touch w-full rounded-lg border border-border bg-card px-4 text-base text-foreground outline-none focus:border-brand"
+        />
+      </label>
+      <label class="block space-y-1.5">
+        <span class="text-sm font-medium text-foreground">密码</span>
+        <input
+          name="password"
+          v-model="password"
+          type="password"
+          autocomplete="current-password"
+          class="min-h-touch w-full rounded-lg border border-border bg-card px-4 text-base text-foreground outline-none focus:border-brand"
+        />
+      </label>
 
-      <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
 
-      <button
-        type="submit"
-        :disabled="submitting"
-        class="min-h-touch w-full rounded-lg bg-primary text-base font-medium text-primary-foreground disabled:opacity-60"
-      >
+      <NvMobileButton type="submit" variant="primary" size="lg" block :disabled="submitting">
         {{ submitting ? '登录中…' : '登录' }}
-      </button>
+      </NvMobileButton>
     </form>
   </div>
 </template>

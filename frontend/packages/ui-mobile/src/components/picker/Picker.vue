@@ -28,6 +28,11 @@ function onScroll() {
   const top = scroller.value?.scrollTop ?? 0
   draftIndex.value = Math.max(0, Math.min(props.options.length - 1, Math.round(top / ITEM)))
 }
+function selectItem(index: number) {
+  draftIndex.value = index
+  if (scroller.value) scroller.value.scrollTop = index * ITEM
+}
+
 function confirm() {
   const opt = props.options[draftIndex.value]
   if (opt) model.value = opt.value
@@ -66,8 +71,11 @@ watch(open, (isOpen) => {
         <div class="nv-m-picker-band" aria-hidden="true" />
         <div ref="scroller" class="nv-m-picker-scroll" @scroll="onScroll">
           <div class="nv-m-picker-pad" />
-          <div
+          <button
             v-for="(opt, i) in options"
+            type="button"
+            :aria-pressed="i === draftIndex"
+            @click="selectItem(i)"
             :key="opt.value"
             :class="[
               'nv-m-picker-item',
@@ -75,7 +83,7 @@ watch(open, (isOpen) => {
             ]"
           >
             {{ opt.label }}
-          </div>
+          </button>
           <div class="nv-m-picker-pad" />
         </div>
       </div>
@@ -113,6 +121,7 @@ watch(open, (isOpen) => {
   }
   .nv-m-picker-item {
     display: flex;
+    width: 100%;
     height: 40px;
     align-items: center;
     justify-content: center;

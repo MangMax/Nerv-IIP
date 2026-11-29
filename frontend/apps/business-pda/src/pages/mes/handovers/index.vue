@@ -164,23 +164,22 @@ function openDetail(row: ShiftHandoverRow) {
           v-for="row in handovers"
           :key="row.handoverId"
           :title="rowTitle(row)"
+          wrap-title
           :subtitle="rowSubtitle(row)"
           @select="openDetail(row)"
         >
           <template #meta>
-            <p class="truncate text-xs text-muted-foreground">{{ rowParties(row) }}</p>
-            <p class="truncate text-xs text-muted-foreground">{{ rowCounts(row) }}</p>
-          </template>
-          <template #trailing>
-            <div class="flex shrink-0 flex-col items-end gap-1">
+            <p class="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+              {{ rowParties(row) }}
+            </p>
+            <p class="text-xs text-muted-foreground">{{ rowCounts(row) }}</p>
+            <div class="mt-1 flex flex-wrap items-center gap-2">
               <NvMobileTag size="sm" :variant="isAccepted(row) ? 'success' : 'warning'">
                 {{ shiftHandoverStatusLabel(row.handoverStatus) }}
               </NvMobileTag>
-              <span
-                v-if="rowTimestamp(row)"
-                class="text-[11px] tabular-nums text-muted-foreground"
-                >{{ rowTimestamp(row) }}</span
-              >
+              <span v-if="rowTimestamp(row)" class="text-xs tabular-nums text-muted-foreground">{{
+                rowTimestamp(row)
+              }}</span>
             </div>
           </template>
         </NvListRow>

@@ -7,6 +7,7 @@ withDefaults(
   defineProps<{
     title: string
     subtitle?: string
+    wrapTitle?: boolean
     interactive?: boolean
     class?: HTMLAttributes['class']
   }>(),
@@ -33,7 +34,12 @@ const emit = defineEmits<{ select: [] }>()
     @keydown.enter="interactive && emit('select')"
   >
     <div class="min-w-0 flex-1">
-      <div class="truncate text-base font-medium text-foreground">{{ title }}</div>
+      <div
+        class="text-base font-medium text-foreground"
+        :class="wrapTitle ? '[overflow-wrap:anywhere]' : 'truncate'"
+      >
+        {{ title }}
+      </div>
       <div v-if="subtitle" class="truncate text-sm text-muted-foreground">{{ subtitle }}</div>
       <slot name="meta" />
     </div>

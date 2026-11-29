@@ -8,7 +8,8 @@ import {
   NvSearchBar,
   type PickerOption,
 } from '@nerv-iip/ui-mobile'
-import { computed, ref, watch } from 'vue'
+import { ChevronDown, ListFilter } from '@lucide/vue'
+import { computed, ref, useId, watch } from 'vue'
 
 interface CandidateOption extends PickerOption {
   hint?: string
@@ -53,6 +54,8 @@ const emit = defineEmits<{
   retry: []
 }>()
 
+const expanded = ref(false)
+const candidatePanelId = useId()
 const locationPickerOpen = ref(false)
 const lotPickerOpen = ref(false)
 const scanTarget = ref<'location' | 'lot'>('location')
@@ -172,65 +175,81 @@ watch(
 
 <template>
   <section class="space-y-2" aria-label="仓储作业候选">
-    <div class="flex gap-2 px-1">
-      <NvMobileButton
-        size="sm"
-        :variant="scanTarget === 'location' ? 'primary' : 'outline'"
-        @click="chooseTarget('location')"
-      >
-        库位候选
-      </NvMobileButton>
-      <NvMobileButton
-        v-if="showLot"
-        size="sm"
-        :variant="scanTarget === 'lot' ? 'primary' : 'outline'"
-        @click="chooseTarget('lot')"
-      >
-        批次候选
-      </NvMobileButton>
+    <button
+      type="button"
+      class="flex min-h-touch w-full items-center gap-2 border-y border-border px-1 text-left text-sm"
+      :aria-expanded="expanded"
+      :aria-controls="candidatePanelId"
+      @click="expanded = !expanded"
+    >
+      <ListFilter class="size-4 shrink-0" aria-hidden="true" />
+      <span class="shrink-0">{{ showLot ? '库位与批次' : '库位筛选' }}</span>
+      <span class="ml-auto truncate text-muted-foreground">{{
+        [locationCode, showLot && lotNo].filter(Boolean).join(' · ') || '全部库位'
+      }}</span>
+      <ChevronDown class="size-4 shrink-0" :class="{ 'rotate-180': expanded }" aria-hidden="true" />
+    </button>
+    <div v-show="expanded" :id="candidatePanelId" class="space-y-2">
+      <div class="flex gap-2 px-1">
+        <NvMobileButton
+          size="sm"
+          :variant="scanTarget === 'location' ? 'primary' : 'outline'"
+          @click="chooseTarget('location')"
+        >
+          库位候选
+        </NvMobileButton>
+        <NvMobileButton
+          v-if="showLot"
+          size="sm"
+          :variant="scanTarget === 'lot' ? 'primary' : 'outline'"
+          @click="chooseTarget('lot')"
+        >
+          批次候选
+        </NvMobileButton>
+      </div>
+
+      <NvSearchBar
+        v-if="ready && !error"
+        v-model="searchModel"
+        :placeholder="scanTarget === 'location' ? '搜索库位候选' : '按批次、SKU 或库位搜索'"
+      />
+
+      <NvCellGroup>
+        <NvCell
+          title="库位"
+          :value="locationCode || '从当前范围候选选择'"
+          :note="
+            !ready
+              ? '请先选择可用作业范围'
+              : error
+                ? '候选加载失败'
+                : filteredLocationOptions.length
+                  ? `${filteredLocationOptions.length} 个候选`
+                  : '当前范围暂无库位候选'
+          "
+          :arrow="ready && !error"
+          @click="openLocationPicker"
+        />
+        <NvCell
+          v-if="showLot"
+          title="批次"
+          :value="lotNo || '从当前范围候选选择'"
+          :note="
+            !ready
+              ? '请先选择可用作业范围'
+              : error
+                ? '候选加载失败'
+                : locationCode
+                  ? filteredLotOptions.length
+                    ? `${filteredLotOptions.length} 个候选，已按库位收窄`
+                    : '当前库位暂无批次候选'
+                  : '选择库位后可进一步收窄批次'
+          "
+          :arrow="ready && !error"
+          @click="openLotPicker"
+        />
+      </NvCellGroup>
     </div>
-
-    <NvSearchBar
-      v-if="ready && !error"
-      v-model="searchModel"
-      :placeholder="scanTarget === 'location' ? '搜索库位候选' : '按批次、SKU 或库位搜索'"
-    />
-
-    <NvCellGroup>
-      <NvCell
-        title="库位"
-        :value="locationCode || '从当前范围候选选择'"
-        :note="
-          !ready
-            ? '请先选择可用作业范围'
-            : error
-              ? '候选加载失败'
-              : filteredLocationOptions.length
-                ? `${filteredLocationOptions.length} 个候选`
-                : '当前范围暂无库位候选'
-        "
-        :arrow="ready && !error"
-        @click="openLocationPicker"
-      />
-      <NvCell
-        v-if="showLot"
-        title="批次"
-        :value="lotNo || '从当前范围候选选择'"
-        :note="
-          !ready
-            ? '请先选择可用作业范围'
-            : error
-              ? '候选加载失败'
-              : locationCode
-                ? filteredLotOptions.length
-                  ? `${filteredLotOptions.length} 个候选，已按库位收窄`
-                  : '当前库位暂无批次候选'
-                : '选择库位后可进一步收窄批次'
-        "
-        :arrow="ready && !error"
-        @click="openLotPicker"
-      />
-    </NvCellGroup>
 
     <NvScanBar
       v-if="showScanner && ready && !error"

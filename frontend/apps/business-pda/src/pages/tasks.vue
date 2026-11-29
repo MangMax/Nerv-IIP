@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ClipboardCheck, Factory, PackageOpen, Wrench } from '@lucide/vue'
-import { NvAppShellMobile, NvCellGroup, NvNavBar } from '@nerv-iip/ui-mobile'
+import { NvAppShellMobile, NvNavBar } from '@nerv-iip/ui-mobile'
 import { computed } from 'vue'
 
 import PdaNavigationCell from '@/components/navigation/PdaNavigationCell.vue'
@@ -21,21 +21,18 @@ const canSeeMaintenanceSelfQueue = computed(
     canAccessMaintenanceWorkOrderReadModel(identity.permissionCodes.value),
 )
 const warehouseEntrances = computed(() => {
-  const entries: Array<{ title: string; note: string; route: string }> = []
+  const entries: Array<{ title: string; route: string }> = []
   if (identity.can(HOME_PERMISSIONS.wmsReceipts)) {
     entries.push(
-      { title: '收货入库', note: '按当前作业范围查看', route: '/wms/inbound' },
-      { title: '上架', note: '按当前作业范围查看', route: '/wms/putaway' },
+      { title: '收货入库', route: '/wms/inbound' },
+      { title: '上架', route: '/wms/putaway' },
     )
   }
   if (identity.can(HOME_PERMISSIONS.wmsShipments)) {
-    entries.push(
-      { title: '拣货', note: '按当前作业范围查看', route: '/wms/pick' },
-      { title: '复核出库', note: '按当前作业范围查看', route: '/wms/review' },
-    )
+    entries.push({ title: '拣货', route: '/wms/pick' }, { title: '复核出库', route: '/wms/review' })
   }
   if (identity.can(HOME_PERMISSIONS.wmsCounts)) {
-    entries.push({ title: '盘点执行', note: '按当前作业范围查看', route: '/wms/count' })
+    entries.push({ title: '盘点执行', route: '/wms/count' })
   }
   return entries
 })
@@ -45,11 +42,12 @@ const warehouseEntrances = computed(() => {
   <NvAppShellMobile>
     <template #header><NvNavBar title="任务" /></template>
 
-    <div class="space-y-5 p-4">
-      <section v-if="canSeeMesOperations">
-        <h1 class="mb-2 text-sm font-semibold text-foreground">生产作业</h1>
-        <NvCellGroup class="overflow-hidden rounded-xl border border-border">
+    <div class="pda-workspace">
+      <section v-if="canSeeMesOperations || canSeeQualitySelfTasks || canSeeMaintenanceSelfQueue">
+        <h1 class="pda-section-heading">岗位任务</h1>
+        <div class="divide-y divide-border border-y border-border">
           <PdaNavigationCell
+            v-if="canSeeMesOperations"
             to="/mes/operation"
             title="生产作业"
             note="查看当前账号可执行的生产作业"
@@ -57,13 +55,8 @@ const warehouseEntrances = computed(() => {
           >
             <template #icon><Factory /></template>
           </PdaNavigationCell>
-        </NvCellGroup>
-      </section>
-
-      <section v-if="canSeeQualitySelfTasks">
-        <h2 class="mb-2 text-sm font-semibold text-foreground">质量任务</h2>
-        <NvCellGroup class="overflow-hidden rounded-xl border border-border">
           <PdaNavigationCell
+            v-if="canSeeQualitySelfTasks"
             data-testid="quality-self-tasks"
             to="/quality/tasks"
             title="我的质检任务"
@@ -71,13 +64,8 @@ const warehouseEntrances = computed(() => {
           >
             <template #icon><ClipboardCheck /></template>
           </PdaNavigationCell>
-        </NvCellGroup>
-      </section>
-
-      <section v-if="canSeeMaintenanceSelfQueue">
-        <h2 class="mb-2 text-sm font-semibold text-foreground">维修任务</h2>
-        <NvCellGroup class="overflow-hidden rounded-xl border border-border">
           <PdaNavigationCell
+            v-if="canSeeMaintenanceSelfQueue"
             data-testid="maintenance-self-work-orders"
             to="/equipment/work-orders"
             title="维修工单"
@@ -85,23 +73,23 @@ const warehouseEntrances = computed(() => {
           >
             <template #icon><Wrench /></template>
           </PdaNavigationCell>
-        </NvCellGroup>
+        </div>
       </section>
 
       <section v-if="warehouseEntrances.length">
-        <h2 class="mb-2 text-sm font-semibold text-foreground">仓储作业</h2>
-        <NvCellGroup class="overflow-hidden rounded-xl border border-border">
+        <h2 class="pda-section-heading">仓储作业</h2>
+        <p class="mb-2 text-xs text-muted-foreground">按当前作业范围查看</p>
+        <div class="divide-y divide-border border-y border-border">
           <PdaNavigationCell
             v-for="entry in warehouseEntrances"
             :key="entry.route"
             :to="entry.route"
             :title="entry.title"
-            :note="entry.note"
-            :accessible-name="`${entry.title}，${entry.note}`"
+            :accessible-name="`${entry.title}，按当前作业范围查看`"
           >
             <template #icon><PackageOpen /></template>
           </PdaNavigationCell>
-        </NvCellGroup>
+        </div>
       </section>
     </div>
   </NvAppShellMobile>

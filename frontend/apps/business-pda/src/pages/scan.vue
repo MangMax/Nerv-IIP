@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ClipboardCheck, Cog, FilePen, PackageCheck, PackageSearch, Wrench } from '@lucide/vue'
-import { NvAppShellMobile, NvCellGroup, NvNavBar } from '@nerv-iip/ui-mobile'
+import { NvAppShellMobile, NvNavBar } from '@nerv-iip/ui-mobile'
 import { computed, shallowRef } from 'vue'
 
 import {
@@ -77,12 +77,12 @@ const workEntrances = computed(() =>
   <NvAppShellMobile>
     <template #header><NvNavBar title="扫码" /></template>
 
-    <div class="space-y-5 p-4">
+    <div class="pda-workspace">
       <PdaBarcodeResolver v-if="canScanObjects" :active="!navigationFocused" />
 
       <section v-if="workEntrances.length">
-        <h1 class="mb-2 text-sm font-semibold text-foreground">选择作业</h1>
-        <NvCellGroup class="overflow-hidden rounded-xl border border-border">
+        <h1 class="pda-section-heading">选择作业</h1>
+        <div class="divide-y divide-border border-y border-border">
           <PdaNavigationCell
             v-for="entry in workEntrances"
             :key="entry.route"
@@ -93,7 +93,7 @@ const workEntrances = computed(() =>
           >
             <template #icon><component :is="entry.icon" /></template>
           </PdaNavigationCell>
-        </NvCellGroup>
+        </div>
       </section>
     </div>
   </NvAppShellMobile>

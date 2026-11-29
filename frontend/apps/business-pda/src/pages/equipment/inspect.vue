@@ -402,10 +402,10 @@ function inspectionSubtitle(item: {
       </template>
     </NvMobileResult>
 
-    <div v-else class="space-y-6 p-4">
+    <div v-else class="pda-workspace">
       <!-- 新建点检 -->
       <section class="space-y-3">
-        <h2 class="text-sm font-medium text-muted-foreground">新建点检</h2>
+        <h2 class="pda-section-heading">新建点检</h2>
 
         <NvScanBar
           v-if="deviceScanner.canScanDevice.value"
@@ -475,7 +475,7 @@ function inspectionSubtitle(item: {
             未找到匹配的保养计划
           </div>
 
-          <div v-else class="overflow-hidden rounded-lg border border-border">
+          <div v-else class="border-t border-border">
             <NvListRow
               v-for="item in plans"
               :key="item.planId"
@@ -546,6 +546,7 @@ function inspectionSubtitle(item: {
 
         <!-- 步骤 3：提交（有超差先确认） -->
         <button
+          v-if="form.planId"
           data-testid="submit"
           type="button"
           :disabled="!valid || recordPending"
@@ -558,7 +559,7 @@ function inspectionSubtitle(item: {
 
       <!-- 近期点检记录 -->
       <section class="space-y-2">
-        <h2 class="text-sm font-medium text-muted-foreground">近期点检记录</h2>
+        <h2 class="pda-section-heading">近期点检记录</h2>
 
         <RetryableListError
           v-if="inspectionsError || inspectionsHasFailedResponse"
@@ -583,7 +584,7 @@ function inspectionSubtitle(item: {
           暂无点检记录
         </div>
 
-        <div v-else class="overflow-hidden rounded-lg border border-border">
+        <div v-else class="border-t border-border">
           <NvListRow
             v-for="item in inspections"
             :key="item.inspectionId"

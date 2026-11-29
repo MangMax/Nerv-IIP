@@ -47,6 +47,7 @@ vi.mock('@/composables/mes/useBusinessShiftHandover', async (importOriginal) => 
     ...actual,
     useShiftHandoverDirectory: () => ({
       enabled: directoryEnabled,
+      shiftsLoaded: computed(() => !directoryError.value),
       shiftOptions: computed(() => shiftOptions.value),
       teamOptions: computed(() => teamOptions.value),
       pending: ref(false),
@@ -358,6 +359,7 @@ describe('PDA 交班录入页', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="handover-directory-error"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="no-shift-options"]').exists()).toBe(false)
     await wrapper.get('[data-testid="handover-directory-error"] button').trigger('click')
     expect(refreshDirectory).toHaveBeenCalled()
   })
