@@ -11,6 +11,7 @@ it('接班后返回当前岗位有权查看的原屏；没有该读权时回门�
   expect(screenLoginTarget(target, ['business.wms.shipments.read'])).toBe('/')
   expect(screenLoginTarget(target, ['business.iiot.alarms.read'])).toBe(target)
   expect(screenLoginTarget('/andon', ['business.wms.shipments.read'])).toBe('/')
+  expect(screenLoginTarget('/andon', undefined)).toBe('/')
   expect(screenLoginTarget('/andon', ['business.mes.operations.read'])).toBe('/andon')
   expect(screenLoginTarget('/line/WC-A', [])).toBe('/line/WC-A')
 })

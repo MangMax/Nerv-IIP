@@ -4,7 +4,13 @@ import { expect, it, vi } from 'vitest'
 import Hall from '@/pages/index.vue'
 
 vi.mock('@/stores/realAuth', () => ({
-  useRealAuthStore: () => ({ principal: { organizationId: 'org-a', environmentId: 'env-a' } }),
+  useRealAuthStore: () => ({
+    principal: {
+      organizationId: 'org-a',
+      environmentId: 'env-a',
+      permissionCodes: ['business.mes.operations.read'],
+    },
+  }),
 }))
 
 it('正常门厅首帧保留导航和真实范围，缺源不会显示正常链路', () => {
