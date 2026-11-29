@@ -78,9 +78,9 @@ test.beforeEach(async ({ page }) => {
 
 test('#2780 工序执行行操作能就地打开首件检验记录页签', async ({ page }) => {
   await page.goto('/mes/operation-tasks', { waitUntil: 'domcontentloaded' })
-  await expect(
-    page.getByRole('heading', { level: 1, name: '工序执行', exact: true }),
-  ).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { level: 1, name: '工序执行', exact: true })).toBeVisible({
+    timeout: 30_000,
+  })
   await expect(page.getByText('OPT-2026-0007')).toBeVisible({ timeout: 30_000 })
 
   // 真实的行操作菜单：展不开就点不到，这正是 jsdom 证不到的那一段。

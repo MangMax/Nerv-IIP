@@ -118,9 +118,9 @@ test('生产日报呈现跨源上下文、服务端第二页并导出当前筛�
 
   await page.goto('/mes/reports', { waitUntil: 'domcontentloaded' })
 
-  await expect(
-    page.getByRole('heading', { level: 1, name: '生产日报', exact: true }),
-  ).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { level: 1, name: '生产日报', exact: true })).toBeVisible({
+    timeout: 15_000,
+  })
   await expect(page.getByText('WO-20260831-0042-OP-20', { exact: true })).toBeVisible()
   await expect(page.getByText('81.2%', { exact: true })).toBeVisible()
 

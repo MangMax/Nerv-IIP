@@ -213,6 +213,14 @@ function groupSummary(group: DispatchGroup) {
   return parts.join(' · ')
 }
 
+const actionColumn: NvDataTableColumn<DispatchRow> = {
+  key: 'actions',
+  header: '操作',
+  align: 'end',
+  width: 'w-12',
+  headerClass: 'sticky end-0 z-20 border-l bg-card',
+  cellClass: 'sticky end-0 z-10 border-l bg-card',
+}
 // 分组视图的组内表不重复「工单」列（组头已写），平铺视图才需要。
 const groupColumns: NvDataTableColumn<DispatchRow>[] = [
   {
@@ -233,7 +241,7 @@ const groupColumns: NvDataTableColumn<DispatchRow>[] = [
   },
   { key: 'shiftId', header: '班次', width: 'w-28', accessor: (r) => resolveShiftLabel(r.shiftId) },
   { key: 'plannedStartUtc', header: '计划开始', width: 'w-44' },
-  { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
+  actionColumn,
 ]
 const flatColumns: NvDataTableColumn<DispatchRow>[] = [
   {
@@ -276,7 +284,7 @@ const flatColumns: NvDataTableColumn<DispatchRow>[] = [
     accessor: (r) => resolveShiftLabel(r.shiftId),
   },
   { key: 'plannedStartUtc', sortable: true, header: '计划开始', width: 'w-44' },
-  { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
+  actionColumn,
 ]
 
 // ── 派工 ────────────────────────────────────────────────────────

@@ -311,7 +311,12 @@ function formatDateTime(value?: string | null) {
                     placeholder="选择或输入连接主机标识"
                     :aria-invalid="!!hostError"
                   />
-                  <p v-if="hostError" id="binding-host-error" class="text-xs text-destructive" role="alert">
+                  <p
+                    v-if="hostError"
+                    id="binding-host-error"
+                    class="text-xs text-destructive"
+                    role="alert"
+                  >
                     {{ hostError }}
                   </p>
                 </NvField>
