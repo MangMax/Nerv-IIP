@@ -42,7 +42,9 @@ export async function runWarehouseSupply(
   const auth = ((await login.json()) as { data: Auth }).data
   expect(auth.principal).toMatchObject(scope)
   expect(auth.principal!.principalId).toBe('user-emp-049')
-  await expect(worker).toHaveURL(new URL('/', process.env.NERV_IIP_PLAYWRIGHT_BASE_URL).toString())
+  await expect(worker).toHaveURL(
+    new URL('/wms/inbound', process.env.NERV_IIP_PLAYWRIGHT_BASE_URL).toString(),
+  )
   // 公开动作期间卸载首页，避免后台刷新使已捕获的会话失效；结束后再回真实业务页。
   await worker.goto('about:blank')
   const workerCalls: Row[] = []
@@ -83,8 +85,8 @@ export async function runWarehouseSupply(
         expect(catalog.actorPrincipalId).toBe(auth.principal!.principalId)
         const workScope = { scopeKind: 'work-pool', scopeId: pool[0].scopeId! }
         const requirement = order.requirement
-        const storageLocation = options.storageLocation?.(requirement.skuCode) ?? 'loc-wip-01'
-        const stagingLocation = storageLocation === 'loc-raw-01' ? 'loc-wip-01' : 'loc-raw-01'
+        const storageLocation = options.storageLocation?.(requirement.skuCode) ?? 'loc-semi-01'
+        const stagingLocation = storageLocation === 'loc-raw-01' ? 'loc-semi-01' : 'loc-raw-01'
         const quantity = order.quantity
         const suffix = order.purchaseOrderNo.replace('PO-', '')
         const lotNo = `LOT-${suffix}`

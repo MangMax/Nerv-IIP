@@ -42,6 +42,11 @@ const operationTask = {
   workCenterCode: 'WC-ASSY-01',
   workCenterName: '总装一线',
   qualityStatus: 'released',
+  firstArticle: {
+    status: 'decided',
+    result: 'rejected',
+    inspectionRecordId: 'a1d0c6e8-3f4b-4b6a-9c1d-2b7e5f0a1c33',
+  },
   assignedUserName: '张建国',
 }
 
@@ -51,6 +56,7 @@ const firstArticleRecord = {
   skuCode: 'SKU-FG-1000',
   sourceDocumentId: 'WO-2026-0142:OPT-2026-0007',
   status: 'rejected',
+  result: 'rejected',
   batchNo: 'LOT-2026-0142-01',
 }
 
@@ -92,7 +98,10 @@ test('#2780 工序执行行操作能就地打开首件检验记录页签', async
   // 首轮走查就栽在这里——入口带了 workOrderId，被 inspections.vue 的 query watch
   // 当成建单上下文，人一点进来就被丢进新建表单。
   await expect(page.getByRole('dialog', { name: '创建检验记录' })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '首件检验记录' })).toBeVisible()
+  const detail = page.getByRole('dialog', { name: /检验记录/ })
+  await expect(detail.getByText('不合格', { exact: true })).toBeVisible()
+  await detail.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(page.getByText('IR-FA-2026-0031', { exact: true })).toBeVisible()
 })
 
 async function routeConsoleApi(route: Route) {
@@ -133,6 +142,9 @@ async function routeBusinessConsoleApi(route: Route) {
     return fulfillJson(route, envelope({ items: [firstArticleRecord], total: 1 }))
   }
 
+  if (pathname === '/api/business-console/v1/quality/inspection-records/' + firstArticleRecord.id) {
+    return fulfillJson(route, envelope(firstArticleRecord))
+  }
   return fulfillJson(route, envelope({ items: [], total: 0 }))
 }
 

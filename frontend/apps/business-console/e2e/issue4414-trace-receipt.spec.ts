@@ -250,8 +250,6 @@ test('关联工单没有真实 FGR 时显示空态，不从批次推导单据', 
   await setup(page, ['business.mes.receipts.read', 'business.inventory.ledger.read'], 0)
   await page.goto(`/mes/traceability${originalQuery}`)
   await page.getByRole('link', { name: '查看完工入库', exact: true }).click()
-  await expect(
-    page.getByText('还没有完工入库登记。末道工序报完工后，在此把成品登记入库即会出现对应记录。'),
-  ).toBeVisible()
+  await expect(page.getByText('没有符合条件的完工入库登记。')).toBeVisible()
   await expect(page.getByRole('button', { name: '库存来源', exact: true })).toHaveCount(0)
 })

@@ -43,6 +43,7 @@ interface ConsoleIamSession {
   expiresAtUtc: string
   issuedAtUtc: string
   permissionVersion: number
+  status: string
   revokedAtUtc: string | null
   sessionId: string
   userId: string
@@ -79,18 +80,24 @@ if (isVitest) {
     await page.goto('/login')
     await login(page)
 
-    await page.getByRole('link', { name: 'Users' }).click()
+    await page
+      .locator('a[href="/iam/users"]')
+      .filter({ hasText: /^用户$/ })
+      .click()
     await expect(page).toHaveURL('/iam/users')
-    await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'breadcrumb' }).getByText('用户'),
+    ).toBeVisible()
     await expect(page.getByRole('cell', { name: 'admin@nerv-iip.local' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Create user' }).click()
-    const createUserDialog = page.getByRole('dialog', { name: 'Create user' })
+    await page.getByRole('button', { name: '新建用户' }).click()
+    const createUserDialog = page.getByRole('dialog', { name: '新建用户' })
     await expect(createUserDialog).toBeVisible()
-    await createUserDialog.getByLabel('Login name').fill('operator')
-    await createUserDialog.getByLabel('Email').fill('operator@nerv-iip.local')
-    await createUserDialog.getByLabel('Password').fill('Operator123!')
-    await createUserDialog.getByRole('button', { name: 'Create user' }).click()
+    await createUserDialog.getByLabel('登录名').fill('operator')
+    await createUserDialog.getByLabel('邮箱').fill('operator@nerv-iip.local')
+    await createUserDialog.getByLabel('密码').fill('Operator123!')
+    await createUserDialog.getByText('Platform Administrator', { exact: true }).click()
+    await createUserDialog.getByRole('button', { name: '新建用户' }).click()
     await expect(page.getByRole('cell', { name: 'operator@nerv-iip.local' })).toBeVisible()
     expect(fixture.requests.createdUsers).toContainEqual({
       email: 'operator@nerv-iip.local',
@@ -98,12 +105,12 @@ if (isVitest) {
       password: 'Operator123!',
     })
 
-    await openUserAction(page, 'operator', 'Edit')
-    const editUserDialog = page.getByRole('dialog', { name: 'Edit user' })
+    await openUserAction(page, 'operator', '编辑用户')
+    const editUserDialog = page.getByRole('dialog', { name: '编辑用户' })
     await expect(editUserDialog).toBeVisible()
-    await editUserDialog.getByLabel('Login name').fill('operator-edited')
-    await editUserDialog.getByLabel('Email').fill('operator-edited@nerv-iip.local')
-    await editUserDialog.getByRole('button', { name: 'Save changes' }).click()
+    await editUserDialog.getByLabel('登录名').fill('operator-edited')
+    await editUserDialog.getByLabel('邮箱').fill('operator-edited@nerv-iip.local')
+    await editUserDialog.getByRole('button', { name: '保存修改' }).click()
     await expect(page.getByRole('cell', { name: 'operator-edited@nerv-iip.local' })).toBeVisible()
     expect(fixture.requests.updatedUsers).toContainEqual({
       body: {
@@ -114,47 +121,51 @@ if (isVitest) {
       userId: 'user-operator',
     })
 
-    await openUserAction(page, 'operator-edited', 'Reset password')
-    const resetPasswordDialog = page.getByRole('dialog', { name: 'Reset password' })
+    await openUserAction(page, 'operator-edited', '重置密码')
+    const resetPasswordDialog = page.getByRole('dialog', { name: '重置密码' })
     await expect(resetPasswordDialog).toBeVisible()
-    await resetPasswordDialog.getByLabel('New password').fill('Operator456!')
-    await resetPasswordDialog.getByRole('button', { name: 'Reset password' }).click()
+    await resetPasswordDialog.getByLabel('新密码').fill('Operator456!')
+    await resetPasswordDialog.getByRole('button', { name: '重置密码' }).click()
     expect(fixture.requests.resetPasswords).toContainEqual({
       body: { newPassword: 'Operator456!' },
       userId: 'user-operator',
     })
 
-    await openUserAction(page, 'operator-edited', 'Disable')
-    await expect(
-      page.getByRole('row', { name: /operator-edited/ }).getByText('Disabled'),
-    ).toBeVisible()
+    await openUserAction(page, 'operator-edited', '停用用户')
+    await page.getByRole('alertdialog').getByRole('button', { name: '停用' }).click()
+    await expect(page.getByRole('row', { name: /operator-edited/ }).getByText('禁用')).toBeVisible()
     expect(fixture.requests.disabledUsers).toContain('user-operator')
 
-    await page.getByRole('link', { name: 'Roles' }).click()
+    await page
+      .locator('a[href="/iam/roles"]')
+      .filter({ hasText: /^角色$/ })
+      .click()
     await expect(page).toHaveURL('/iam/roles')
-    await expect(page.getByRole('heading', { name: 'Roles' })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'breadcrumb' }).getByText('角色'),
+    ).toBeVisible()
     await expect(
       page.getByRole('cell', { name: 'Platform Administrator', exact: true }),
     ).toBeVisible()
     await expect(page.getByText('iam.users.read')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Create role' }).click()
-    const createRoleDialog = page.getByRole('dialog', { name: 'Create role' })
+    await page.getByRole('button', { name: '新建角色' }).click()
+    const createRoleDialog = page.getByRole('dialog', { name: '新建角色' })
     await expect(createRoleDialog).toBeVisible()
-    await createRoleDialog.getByLabel('Role name').fill('Operations Auditor')
+    await createRoleDialog.getByLabel('角色名称').fill('Operations Auditor')
     await createRoleDialog.getByRole('checkbox', { name: /iam\.users\.read/ }).setChecked(true)
-    await createRoleDialog.getByRole('button', { name: 'Create role' }).click()
+    await createRoleDialog.getByRole('button', { name: '新建角色' }).click()
     await expect(page.getByRole('cell', { name: 'Operations Auditor', exact: true })).toBeVisible()
     expect(fixture.requests.createdRoles).toContainEqual({
       permissionCodes: ['iam.users.read'],
       roleName: 'Operations Auditor',
     })
 
-    await openRoleAction(page, 'Operations Auditor', 'Edit permissions')
-    const editRoleDialog = page.getByRole('dialog', { name: 'Edit role permissions' })
+    await page.getByRole('button', { name: '编辑权限 Operations Auditor' }).click()
+    const editRoleDialog = page.getByRole('dialog', { name: '编辑角色权限' })
     await expect(editRoleDialog).toBeVisible()
     await editRoleDialog.getByRole('checkbox', { name: /iam\.roles\.read/ }).setChecked(true)
-    await editRoleDialog.getByRole('button', { name: 'Save permissions' }).click()
+    await editRoleDialog.getByRole('button', { name: '保存权限' }).click()
     await expect(
       page.getByRole('row', { name: /Operations Auditor/ }).getByText('iam.roles.read'),
     ).toBeVisible()
@@ -163,18 +174,22 @@ if (isVitest) {
       roleId: 'role-operations-auditor',
     })
 
-    await page.getByRole('link', { name: 'Sessions' }).click()
+    await page
+      .locator('a[href="/iam/sessions"]')
+      .filter({ hasText: /^会话$/ })
+      .click()
     await expect(page).toHaveURL('/iam/sessions')
-    await expect(page.getByRole('heading', { name: 'Sessions' })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'breadcrumb' }).getByText('会话'),
+    ).toBeVisible()
+    await page.getByText('user-admin', { exact: true }).click()
     await expect(page.getByText('session-current')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Revoke session session-operator' }).click()
-    const revokeDialog = page.getByRole('alertdialog', { name: 'Revoke session' })
+    await page.getByRole('button', { name: '吊销会话 user-operator' }).click()
+    const revokeDialog = page.getByRole('alertdialog', { name: '吊销会话' })
     await expect(revokeDialog).toBeVisible()
-    await revokeDialog.getByRole('button', { name: 'Revoke session' }).click()
-    await expect(
-      page.getByRole('row', { name: /session-operator/ }).getByText('Revoked'),
-    ).toBeVisible()
+    await revokeDialog.getByRole('button', { name: '吊销会话' }).click()
+    await expect(page.getByRole('row', { name: /user-operator/ }).getByText('已吊销')).toBeVisible()
     expect(fixture.requests.revokedSessions).toContain('session-operator')
   })
 
@@ -185,14 +200,18 @@ if (isVitest) {
     await page.goto('/login')
     await login(page)
 
-    await page.getByRole('link', { name: 'Users' }).click()
+    await page
+      .locator('a[href="/iam/users"]')
+      .filter({ hasText: /^用户$/ })
+      .click()
 
     await expect(page).toHaveURL('/iam/users')
-    await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
-    await expect(page.getByText('Unable to complete user request')).toBeVisible()
-    await expect(page.getByText('Unable to complete IAM request.')).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'breadcrumb' }).getByText('用户'),
+    ).toBeVisible()
+    await expect(page.getByRole('alert')).toContainText('操作未完成，请稍后重试。')
     await expect(page.getByRole('cell', { name: 'admin@nerv-iip.local' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Create user' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '新建用户' })).toBeVisible()
     expect(fixture.requests.deniedIamRequests).toBeGreaterThan(0)
   })
 
@@ -208,55 +227,51 @@ if (isVitest) {
 
     for (const path of ['/iam/users', '/iam/roles', '/iam/sessions']) {
       await page.goto(path)
-      await expect(page.locator('main')).toBeVisible()
+      await expect(page.locator('main').last()).toBeVisible()
       await expectNoHorizontalOverflow(page)
-      await expectNoVisibleTextOverlap(page.locator('main'))
-      await expectSelectedNavigationIsBlue(page)
+      await expectNoVisibleTextOverlap(page.locator('main').last())
+      await expectSelectedNavigationIsHighlighted(page)
     }
 
     await page.goto('/iam/users')
-    await expectNonPrimaryBadge(page.getByText('Enabled'))
+    await expectNonPrimaryBadge(page.getByText('启用'))
     await page.goto('/iam/sessions')
-    await expectNonPrimaryBadge(page.getByText('Active').first())
+    await expectNonPrimaryBadge(page.getByText('有效').first())
 
     await page.goto('/iam/users')
-    await expectPrimaryActionButtonIsBlue(page.getByRole('button', { name: 'Create user' }))
-    await expectFocusedControlUsesBlueRing(page.getByRole('searchbox', { name: 'Search users' }))
-    await page.getByRole('button', { name: 'Create user' }).click()
-    await expect(page.getByRole('dialog', { name: 'Create user' })).toBeVisible()
+    await expectPrimaryActionColors(page.getByRole('button', { name: '新建用户' }))
+    await expectVisibleFocusBorder(page.getByRole('searchbox', { name: '搜索用户' }))
+    await page.getByRole('button', { name: '新建用户' }).click()
+    await expect(page.getByRole('dialog', { name: '新建用户' })).toBeVisible()
 
     await page.goto('/iam/roles')
-    await expectPrimaryActionButtonIsBlue(page.getByRole('button', { name: 'Create role' }))
-    await page.getByRole('button', { name: 'Create role' }).click()
-    await expect(page.getByRole('dialog', { name: 'Create role' })).toBeVisible()
+    await expectPrimaryActionColors(page.getByRole('button', { name: '新建角色' }))
+    await page.getByRole('button', { name: '新建角色' }).click()
+    await expect(page.getByRole('dialog', { name: '新建角色' })).toBeVisible()
 
     await page.goto('/iam/sessions')
-    await page.getByRole('button', { name: 'Revoke session session-operator' }).click()
-    await expect(page.getByRole('alertdialog', { name: 'Revoke session' })).toBeVisible()
+    await page.getByRole('button', { name: '吊销会话 user-operator' }).click()
+    await expect(page.getByRole('alertdialog', { name: '吊销会话' })).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
     for (const path of ['/iam/users', '/iam/roles', '/iam/sessions']) {
       await page.goto(path)
-      await expect(page.locator('main')).toBeVisible()
+      await expect(page.locator('main').last()).toBeVisible()
       await expectNoHorizontalOverflow(page)
-      await expectNoVisibleTextOverlap(page.locator('main'))
+      await expectNoVisibleTextOverlap(page.locator('main').last())
     }
   })
 }
 
 async function login(page: Page) {
-  await page.getByLabel('Login name').fill('admin')
-  await page.getByLabel('Password').fill('Admin123!')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('登录名').fill('admin')
+  await page.getByLabel('密码').fill('Admin123!')
+  await page.getByRole('button', { name: '登录' }).click()
+  await expect(page).toHaveURL('/iam/users')
 }
 
 async function openUserAction(page: Page, loginName: string, action: string) {
-  await page.getByRole('button', { name: `Open actions for ${loginName}` }).click()
-  await page.getByRole('menuitem', { name: action }).click()
-}
-
-async function openRoleAction(page: Page, roleName: string, action: string) {
-  await page.getByRole('button', { name: `Open actions for ${roleName}` }).click()
+  await page.getByRole('button', { name: `操作 ${loginName}` }).click()
   await page.getByRole('menuitem', { name: action }).click()
 }
 
@@ -282,6 +297,7 @@ function createConsoleIamFixture(options: { denyIam?: boolean } = {}): ConsoleIa
       userId: 'user-admin',
       issuedAtUtc: '2026-05-20T08:00:00Z',
       expiresAtUtc: '2099-01-01T00:00:00Z',
+      status: 'active',
       revokedAtUtc: null,
       permissionVersion: 1,
     },
@@ -290,6 +306,7 @@ function createConsoleIamFixture(options: { denyIam?: boolean } = {}): ConsoleIa
       userId: 'user-operator',
       issuedAtUtc: '2026-05-20T09:00:00Z',
       expiresAtUtc: '2099-01-01T00:00:00Z',
+      status: 'active',
       revokedAtUtc: null,
       permissionVersion: 1,
     },
@@ -358,6 +375,11 @@ function createConsoleIamFixture(options: { denyIam?: boolean } = {}): ConsoleIa
         }
         users.push(created)
         return fulfillJson(route, envelope(created), 201)
+      }
+
+      if (pathname === '/api/console/v1/iam/users/user-operator/membership' && method === 'PUT') {
+        expect(route.request().postDataJSON()).toEqual({ roleIds: ['role-platform-admin'] })
+        return fulfillJson(route, envelope({ roleIds: ['role-platform-admin'] }))
       }
 
       const userId = matchPath(pathname, /^\/api\/console\/v1\/iam\/users\/([^/]+)$/)
@@ -462,6 +484,7 @@ function createConsoleIamFixture(options: { denyIam?: boolean } = {}): ConsoleIa
         requests.revokedSessions.push(sessionId)
         const current = sessions.find((item) => item.sessionId === sessionId)
         if (current) {
+          current.status = 'revoked'
           current.revokedAtUtc = '2026-05-20T10:00:00Z'
         }
         return fulfillJson(route, envelope({}))
@@ -495,50 +518,63 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 async function expectNoVisibleTextOverlap(scope: Locator) {
-  const overlaps = await scope.evaluate((root) => {
-    const elements = [
-      ...root.querySelectorAll<HTMLElement>('h1,h2,h3,p,a,button,td,th,label,span'),
-    ].filter((element) => {
-      const rect = element.getBoundingClientRect()
-      const style = window.getComputedStyle(element)
-      return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden'
-    })
-
-    for (let index = 0; index < elements.length; index += 1) {
-      const first = elements[index].getBoundingClientRect()
-      for (let nextIndex = index + 1; nextIndex < elements.length; nextIndex += 1) {
-        const second = elements[nextIndex].getBoundingClientRect()
-        const sameAncestor =
-          elements[index].contains(elements[nextIndex]) ||
-          elements[nextIndex].contains(elements[index])
-        const intersects =
-          first.left < second.right &&
-          first.right > second.left &&
-          first.top < second.bottom &&
-          first.bottom > second.top
-        if (intersects && !sameAncestor) {
-          return true
+  const overlap = await scope.evaluate((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    const boxes: {
+      node: Node
+      text: string
+      left: number
+      right: number
+      top: number
+      bottom: number
+    }[] = []
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const text = node.textContent?.trim()
+      const parent = node.parentElement
+      if (!text || !parent || parent.closest('[aria-hidden="true"], .sr-only')) continue
+      if (!parent.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const rect of range.getClientRects()) {
+        let { left, right, top, bottom } = rect
+        for (
+          let ancestor: HTMLElement | null = parent;
+          ancestor;
+          ancestor = ancestor.parentElement
+        ) {
+          const style = getComputedStyle(ancestor)
+          const clip = ancestor.getBoundingClientRect()
+          if (style.overflowX !== 'visible') {
+            left = Math.max(left, clip.left)
+            right = Math.min(right, clip.right)
+          }
+          if (style.overflowY !== 'visible') {
+            top = Math.max(top, clip.top)
+            bottom = Math.min(bottom, clip.bottom)
+          }
         }
+        if (right - left <= 1 || bottom - top <= 1) continue
+        const conflict = boxes.find(
+          (other) =>
+            other.node !== node &&
+            Math.min(other.right, right) - Math.max(other.left, left) > 1 &&
+            Math.min(other.bottom, bottom) - Math.max(other.top, top) > 1,
+        )
+        if (conflict) return [conflict.text, text]
+        boxes.push({ node, text, left, right, top, bottom })
       }
     }
-
-    return false
+    return null
   })
-
-  expect(overlaps).toBe(false)
+  expect(overlap).toBeNull()
 }
 
-async function expectSelectedNavigationIsBlue(page: Page) {
-  const activeLinkColors = await page.locator('a[aria-current="page"]').evaluate((element) => {
-    const style = window.getComputedStyle(element)
-    return {
-      className: element.className,
-      color: style.color,
-    }
-  })
-
-  expect(activeLinkColors.className).toContain('router-link-active')
-  expect(isBlueColor(activeLinkColors.color)).toBe(true)
+async function expectSelectedNavigationIsHighlighted(page: Page) {
+  const active = page.locator('a[data-sidebar="menu-button"][aria-current="page"]')
+  await expect(active).toHaveAttribute('data-active', 'true')
+  const background = await active.evaluate((link) => getComputedStyle(link).backgroundColor)
+  expect(background).not.toBe('rgba(0, 0, 0, 0)')
 }
 
 async function expectNonPrimaryBadge(badge: Locator) {
@@ -555,208 +591,33 @@ async function expectNonPrimaryBadge(badge: Locator) {
   expect(colorData.background).not.toBe('rgb(0, 72, 184)')
 }
 
-async function expectPrimaryActionButtonIsBlue(button: Locator) {
-  const colorData = await button.evaluate((element) => {
-    const style = window.getComputedStyle(element)
-    return {
-      background: style.backgroundColor,
-      borderColor: style.borderColor,
-      className: element.className,
-      color: style.color,
-      primary: style.getPropertyValue('--primary'),
-      primaryForeground: style.getPropertyValue('--primary-foreground'),
+async function expectPrimaryActionColors(button: Locator) {
+  const colors = await button.evaluate((element) => {
+    const sample = document.createElement('span')
+    sample.style.color = 'var(--primary-foreground)'
+    sample.style.backgroundColor = 'var(--primary)'
+    element.appendChild(sample)
+    const expected = getComputedStyle(sample)
+    const actual = getComputedStyle(element)
+    const result = {
+      actual: [actual.color, actual.backgroundColor],
+      expected: [expected.color, expected.backgroundColor],
     }
+    sample.remove()
+    return result
   })
-
-  expect(colorData.className).toContain('bg-primary')
-  expect(colorData.className).toContain('text-primary-foreground')
-  expect(
-    isBlueColor(colorData.background) ||
-      isBlueColor(colorData.borderColor) ||
-      isBlueColor(colorData.primary),
-    JSON.stringify(colorData),
-  ).toBe(true)
-  expect(
-    isTransparent(colorData.borderColor) ||
-      isBlueColor(colorData.borderColor) ||
-      isBlueColor(colorData.primary),
-    JSON.stringify(colorData),
-  ).toBe(true)
-  expect(
-    isLightColor(colorData.color) || isLightColor(colorData.primaryForeground),
-    JSON.stringify(colorData),
-  ).toBe(true)
+  expect(colors.actual).toEqual(colors.expected)
+  expect(colors.actual[0]).not.toEqual(colors.actual[1])
 }
 
-async function expectFocusedControlUsesBlueRing(control: Locator) {
+async function expectVisibleFocusBorder(control: Locator) {
+  await control.press('Tab')
+  const border = () =>
+    control.locator('xpath=..').evaluate((element) => getComputedStyle(element).borderColor)
+  const blurred = await border()
   await control.focus()
   await expect(control).toBeFocused()
-
-  const focusData = await control.evaluate((element) => {
-    const style = window.getComputedStyle(element)
-    return {
-      borderColor: style.borderColor,
-      boxShadow: style.boxShadow,
-      className: element.className,
-      outlineColor: style.outlineColor,
-      ring: style.getPropertyValue('--ring'),
-    }
-  })
-
-  expect(focusData.className).toContain('focus-visible:border-ring')
-  expect(focusData.className).toContain('focus-visible:ring-ring/50')
-  expect(
-    isBlueColor(focusData.borderColor) ||
-      isBlueColor(focusData.boxShadow) ||
-      isBlueColor(focusData.outlineColor) ||
-      isBlueColor(focusData.ring),
-    JSON.stringify(focusData),
-  ).toBe(true)
-}
-
-function isBlueColor(value: string) {
-  return parseColors(value).some((color) => {
-    if (color.kind === 'rgb') {
-      return color.alpha > 0 && color.blue > color.red && color.blue >= color.green
-    }
-
-    return (
-      color.alpha > 0 &&
-      color.lightness >= 0.2 &&
-      color.lightness <= 0.98 &&
-      color.chroma >= 0.025 &&
-      isBlueHue(color.hue)
-    )
-  })
-}
-
-function isLightColor(value: string) {
-  return parseColors(value).some((color) => {
-    if (color.kind === 'rgb') {
-      return color.alpha > 0 && color.red >= 240 && color.green >= 240 && color.blue >= 240
-    }
-
-    return color.alpha > 0 && color.lightness >= 0.9 && color.chroma <= 0.04
-  })
-}
-
-type ParsedColor =
-  | {
-      alpha: number
-      blue: number
-      green: number
-      kind: 'rgb'
-      red: number
-    }
-  | {
-      alpha: number
-      chroma: number
-      hue: number
-      kind: 'oklch'
-      lightness: number
-    }
-
-function parseColors(value: string): ParsedColor[] {
-  return [...parseRgbColors(value), ...parseOklchColors(value)]
-}
-
-function parseRgbColors(value: string): ParsedColor[] {
-  const rgbPattern =
-    /rgba?\(\s*([+-]?(?:\d+|\d*\.\d+)%?)\s*(?:,|\s)\s*([+-]?(?:\d+|\d*\.\d+)%?)\s*(?:,|\s)\s*([+-]?(?:\d+|\d*\.\d+)%?)(?:\s*(?:,|\/)\s*([+-]?(?:\d+|\d*\.\d+)%?))?\s*\)/gi
-  const colors: ParsedColor[] = []
-
-  for (const match of value.matchAll(rgbPattern)) {
-    const red = parseRgbChannel(match[1])
-    const green = parseRgbChannel(match[2])
-    const blue = parseRgbChannel(match[3])
-    const alpha = parseAlpha(match[4])
-
-    if (red === undefined || green === undefined || blue === undefined || alpha === undefined) {
-      continue
-    }
-
-    colors.push({ kind: 'rgb', red, green, blue, alpha })
-  }
-
-  return colors
-}
-
-function parseOklchColors(value: string): ParsedColor[] {
-  const oklchPattern =
-    /oklch\(\s*([+-]?(?:\d+|\d*\.\d+)%?)\s+([+-]?(?:\d+|\d*\.\d+))\s+([+-]?(?:\d+|\d*\.\d+)(?:deg)?)(?:\s*\/\s*([+-]?(?:\d+|\d*\.\d+)%?))?\s*\)/gi
-  const colors: ParsedColor[] = []
-
-  for (const match of value.matchAll(oklchPattern)) {
-    const lightness = parseLightness(match[1])
-    const chroma = Number(match[2])
-    const hue = normalizeHue(Number(match[3].replace('deg', '')))
-    const alpha = parseAlpha(match[4])
-
-    if (
-      lightness === undefined ||
-      !Number.isFinite(chroma) ||
-      !Number.isFinite(hue) ||
-      alpha === undefined
-    ) {
-      continue
-    }
-
-    colors.push({ kind: 'oklch', lightness, chroma, hue, alpha })
-  }
-
-  return colors
-}
-
-function parseRgbChannel(value: string) {
-  const parsed = parseCssNumber(value)
-  if (parsed === undefined) {
-    return undefined
-  }
-
-  if (value.endsWith('%')) {
-    return Math.min(Math.max((parsed / 100) * 255, 0), 255)
-  }
-
-  return Math.min(Math.max(parsed, 0), 255)
-}
-
-function parseLightness(value: string) {
-  const parsed = parseCssNumber(value)
-  if (parsed === undefined) {
-    return undefined
-  }
-
-  return value.endsWith('%') ? parsed / 100 : parsed
-}
-
-function parseAlpha(value: string | undefined) {
-  if (value === undefined) {
-    return 1
-  }
-
-  const parsed = parseCssNumber(value)
-  if (parsed === undefined) {
-    return undefined
-  }
-
-  return value.endsWith('%') ? parsed / 100 : parsed
-}
-
-function parseCssNumber(value: string) {
-  const parsed = Number(value.replace('%', ''))
-  return Number.isFinite(parsed) ? parsed : undefined
-}
-
-function normalizeHue(hue: number) {
-  return ((hue % 360) + 360) % 360
-}
-
-function isBlueHue(hue: number) {
-  return hue >= 200 && hue <= 285
-}
-
-function isTransparent(value: string) {
-  return parseColors(value).some((color) => color.alpha === 0) || value === 'transparent'
+  await expect.poll(border).not.toBe(blurred)
 }
 
 function envelope<T>(data: T) {

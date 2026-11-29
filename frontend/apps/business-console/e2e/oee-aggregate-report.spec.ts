@@ -85,7 +85,7 @@ test('设备工程师分站点查看业务日趋势并核对同名班次', async
   await expect(page.getByRole('heading', { name: 'SITE-SUZHOU', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'SITE-DETROIT', exact: true })).toHaveCount(0)
   await expect(page.getByText('1 台', { exact: true }).first()).toBeVisible()
-  await expect(page.getByPlaceholder('设备资产编号')).toHaveValue('DEV-CNC-01')
+  await expect(page.getByRole('button', { name: '设备', exact: true })).toContainText('DEV-CNC-01')
   await page.screenshot({
     path: testInfo.outputPath('issue-2819-oee-device-scope.png'),
     fullPage: true,
@@ -100,23 +100,23 @@ test('设备工程师分站点查看业务日趋势并核对同名班次', async
       !url.searchParams.has('deviceAssetId')
     )
   })
-  await page.getByPlaceholder('设备资产编号').fill('')
+  await page.getByRole('button', { name: '清除设备', exact: true }).click()
   await organizationTrendResponse
 
   await expect(page.getByText(/所选时段共 65 条日统计，按\s*2 个工厂分别展示/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'SITE-SUZHOU', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'SITE-DETROIT', exact: true })).toBeVisible()
   await expect(
-    page.getByText('34 条日统计，33 条数据完整，1 条缺数、原因见下方明细。'),
+    page.getByText('34 条日统计，33 条四项指标齐全，1 条缺数、原因见下方明细。'),
   ).toBeVisible()
-  await expect(page.getByText('31 条日统计，31 条数据完整。', { exact: true })).toBeVisible()
+  await expect(page.getByText('31 条日统计，31 条四项指标齐全。', { exact: true })).toBeVisible()
   await expect(page.getByText(/1 条日统计缺少数据，图中未按 0%/)).toBeVisible()
   await expect(page.getByText('SITE-SUZHOU · OEE', { exact: true })).toHaveCount(3)
   await expect(page.getByText('SITE-DETROIT · OEE', { exact: true })).toHaveCount(1)
   await expect(page.getByText('3/1', { exact: true })).toHaveCount(3)
   await expect(page.getByText('3/31', { exact: true })).toHaveCount(2)
   await expect(page.getByText('数据不完整', { exact: true })).toHaveCount(0)
-  await expect(page.getByPlaceholder('设备资产编号')).toHaveValue('')
+  await expect(page.getByRole('button', { name: '清除设备', exact: true })).toHaveCount(0)
 
   const suzhouPanel = page.locator('[data-oee-site="SITE-SUZHOU"]')
   await expect(suzhouPanel.locator('[data-oee-segment]')).toHaveCount(2)
@@ -147,7 +147,7 @@ test('设备工程师分站点查看业务日趋势并核对同名班次', async
   await page.getByRole('combobox', { name: '报表视角' }).click()
   await page.getByRole('option', { name: '按班次对比' }).click()
   await page.keyboard.press('Escape')
-  await expect(page.getByPlaceholder('设备资产编号')).toHaveValue('')
+  await expect(page.getByRole('button', { name: '清除设备', exact: true })).toHaveCount(0)
   await expect(page.getByText('SHIFT-DAY', { exact: true })).toHaveCount(2)
   await expect(
     page.getByText('工厂 SITE-SUZHOU › 车间 WORKSHOP-MACHINING › 产线 LINE-CNC', {

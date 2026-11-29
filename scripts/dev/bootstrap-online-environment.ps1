@@ -532,7 +532,7 @@ function Restore-WorkspaceDependencies {
     Invoke-DotNet -Arguments @('restore', 'backend/Nerv.IIP.sln') -WorkingDirectory $root -TimeoutSeconds 900 -Name 'bootstrap-backend-restore' | Out-Null
     Invoke-DotNet -Arguments @('restore', 'connector-hosts/Nerv.IIP.ConnectorHost.sln') -WorkingDirectory $root -TimeoutSeconds 600 -Name 'bootstrap-connector-restore' | Out-Null
     Invoke-Pnpm -Arguments @('install', '--frozen-lockfile') -WorkingDirectory (Join-Path $root 'frontend') -TimeoutSeconds 900 -Name 'bootstrap-frontend-install' | Out-Null
-    Invoke-DotNet -Arguments @('build', 'infra/aspire/Nerv.IIP.AppHost/Nerv.IIP.AppHost.csproj', '--no-restore') -WorkingDirectory $root -TimeoutSeconds 600 -Name 'bootstrap-apphost-build' | Out-Null
+    Invoke-DotNet -Arguments @('build', 'infra/aspire/Nerv.IIP.AppHost/Nerv.IIP.AppHost.csproj') -WorkingDirectory $root -TimeoutSeconds 600 -Name 'bootstrap-apphost-build' | Out-Null
     Write-Diagnostic 'Workspace restore and AppHost build passed.'
 }
 

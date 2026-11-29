@@ -39,7 +39,9 @@ test('PC 从权威目录选择停机原因并原样提交 v2', async ({ page }) 
     }
     await route.fulfill({ json: { success: true, data } })
   })
-  await page.goto('/maintenance/work-orders?deviceAssetId=PRESS-01&sourceAlarmId=ALARM-2026-018')
+  await page.goto(
+    '/maintenance/work-orders?action=create&deviceAssetId=PRESS-01&sourceAlarmId=ALARM-2026-018',
+  )
   await page.locator('#mwo-unavailability-mode').click()
   await page.getByRole('option', { name: '登记设备不可用', exact: true }).click()
   await page.locator('#mwo-asset-unavailable-reason').click()

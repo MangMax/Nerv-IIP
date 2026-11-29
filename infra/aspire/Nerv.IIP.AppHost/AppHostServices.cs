@@ -601,7 +601,7 @@ internal sealed partial class AppHostComposition
             .WithEnvironment("Persistence__AutoMigrate", developmentOnlyEnabledValue)
             .WithEnvironment("Messaging__Provider", messagingProvider)
             .WithEnvironment("Walkthrough__Seed__Enabled", walkthroughSeedEnabledValue)
-            .WithEnvironment("Erp__Seed__SalesOrderDemandDemo__Enabled", developmentOnlyEnabledValue)
+            .WithEnvironment("Erp__Seed__SalesOrderDemandDemo__Enabled", walkthroughSeedEnabledValue)
             .WithEnvironment("MasterData__BaseUrl", businessMasterData.GetEndpoint("http"))
             .WithEnvironment("Approval__BaseUrl", businessApproval.GetEndpoint("http"))
             // ERP 出/入库单取消联动 WMS（HttpWmsOutbound/InboundCancellationClient）；
