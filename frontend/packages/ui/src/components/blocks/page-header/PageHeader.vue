@@ -5,7 +5,6 @@ import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
-  BreadcrumbPage,
   BreadcrumbSeparator,
 } from '../../ui/breadcrumb'
 import { cn } from '../../../lib/utils'
@@ -51,9 +50,13 @@ defineProps<{
             </template>
           </slot>
           <BreadcrumbItem>
-            <BreadcrumbPage class="text-sm font-semibold text-foreground">{{
-              title
-            }}</BreadcrumbPage>
+            <h1
+              data-slot="breadcrumb-page"
+              aria-current="page"
+              class="text-sm font-semibold text-foreground"
+            >
+              {{ title }}
+            </h1>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
