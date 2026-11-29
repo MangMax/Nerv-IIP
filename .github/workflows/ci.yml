@@ -148,6 +148,10 @@ jobs:
       # impact-plan.json 与 step summary 里作为观测。
       infra: ${{ steps.plan.outputs.infra }}
       backend_contracts: ${{ steps.plan.outputs.backend_contracts }}
+      backend_shard_1: ${{ steps.plan.outputs.backend_shard_1 }}
+      backend_shard_2: ${{ steps.plan.outputs.backend_shard_2 }}
+      backend_shard_3: ${{ steps.plan.outputs.backend_shard_3 }}
+      backend_shard_4: ${{ steps.plan.outputs.backend_shard_4 }}
       backend_testing: ${{ steps.plan.outputs.backend_testing }}
       backend_persistence: ${{ steps.plan.outputs.backend_persistence }}
       backend_messaging: ${{ steps.plan.outputs.backend_messaging }}
@@ -252,9 +256,13 @@ jobs:
           fi
 
           test "${{ needs.backend-test-shard-governance.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_1 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-business-gateway.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_2 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-platform.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_3 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-business-core-a.result }}" = "$expected_result"
+          expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_4 != 'false') && 'success' || 'skipped' }}"
           test "${{ needs.backend-tests-business-core-b.result }}" = "$expected_result"
 
           {
@@ -298,7 +306,7 @@ jobs:
         run: ./scripts/tests/backend-test-shards.Tests.ps1
 
   backend-tests-business-gateway:
-    name: Backend Tests - BusinessGateway
+    name: Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS
     # 层级 A；计入编译预算后仍保留 6m 余量。job 名称已冻结，MAN-661 将证据 lane backend-shard-1 映射到它，映射定义在
     # scripts/lib/TestEvidence.ps1 中——该名称标识 lane，而非分片内容；这些内容
     # 仅存在于 scripts/config/backend-test-shards.json 中。
@@ -306,7 +314,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_1 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -370,7 +378,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - BusinessGateway"
+          -JobName "Backend Tests - Gateway, ERP, Master Data, Scheduling, WMS"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH
@@ -401,14 +409,14 @@ jobs:
         run: dotnet build infra/aspire/Nerv.IIP.AppHost/Nerv.IIP.AppHost.csproj --configuration Release --nologo
 
   backend-tests-platform:
-    name: Backend Tests - Platform
+    name: Backend Tests - Platform Services, Contracts and SDK
     # 层级 A；共享分片预算为 39m < 45m，仅在超时策略中推导一次，该策略位于
     # `jobs:` 顶部。job 名称已冻结：MAN-661 将证据 lane backend-shard-2 映射到它。
     timeout-minutes: 45
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_2 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -472,7 +480,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - Platform"
+          -JobName "Backend Tests - Platform Services, Contracts and SDK"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH
@@ -495,14 +503,14 @@ jobs:
           retention-days: 14
 
   backend-tests-business-core-a:
-    name: Backend Tests - Business Core A
+    name: Backend Tests - Approval, Barcode, Inventory, MES, Quality and Acceptance
     # 层级 A；共享分片预算为 39m < 45m，仅在超时策略中推导一次，该策略位于
     # `jobs:` 顶部。job 名称已冻结：MAN-661 将证据 lane backend-shard-3 映射到它。
     timeout-minutes: 45
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_3 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -566,7 +574,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - Business Core A"
+          -JobName "Backend Tests - Approval, Barcode, Inventory, MES, Quality and Acceptance"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH
@@ -589,7 +597,7 @@ jobs:
           retention-days: 14
 
   backend-tests-business-core-b:
-    name: Backend Tests - Business Core B
+    name: Backend Tests - Demand Planning, Telemetry, Maintenance and Product Engineering
     # 层级 A；共享分片预算为 39m < 45m，仅在超时策略中推导一次，该策略位于
     # `jobs:` 顶部。job 名称已冻结：MAN-661 将证据 lane backend-shard-4 映射到它。MAN-669 PR-A 为
     # 此分片赋予最低 TRX 份额；该权重依赖于重平衡前的 step-to-TRX 比率，
@@ -598,7 +606,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: impact-plan
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend != 'false') }}
+      ${{ !cancelled() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_4 != 'false') }}
     steps:
       - name: Checkout
         timeout-minutes: 3
@@ -662,7 +670,7 @@ jobs:
           -TestedSha ${{ steps.shard-evidence-environment.outputs.tested-sha }}
           -RunnerOs ${{ runner.os }}
           -Repository ${{ github.repository }}
-          -JobName "Backend Tests - Business Core B"
+          -JobName "Backend Tests - Demand Planning, Telemetry, Maintenance and Product Engineering"
           -CurrentTestOutcome ${{ steps.shard-tests.outcome }}
           -Event ${{ github.event_name }}
           -HeadBranch $env:HEAD_BRANCH

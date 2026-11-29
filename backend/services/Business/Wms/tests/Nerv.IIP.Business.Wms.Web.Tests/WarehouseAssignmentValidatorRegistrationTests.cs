@@ -12,6 +12,7 @@ using Nerv.IIP.Business.Wms.Domain.AggregatesModel.InboundOrderAggregate;
 using Nerv.IIP.Business.Wms.Domain.AggregatesModel.OutboundOrderAggregate;
 using Nerv.IIP.Business.Wms.Domain.AggregatesModel.WarehouseTaskAggregate;
 using Nerv.IIP.Business.Wms.Web.Application.Commands;
+using Nerv.IIP.Testing;
 using NetCorePal.Extensions.Primitives;
 
 namespace Nerv.IIP.Business.Wms.Web.Tests;
@@ -233,6 +234,7 @@ public sealed class WarehouseAssignmentValidatorRegistrationTests
     public async Task Every_assignment_command_resolves_a_validator_from_the_real_host()
     {
         await using var factory = CreateHost();
+        await CapTestHost.WaitForCapBootstrapAsync(factory.Services);
         using var scope = factory.Services.CreateScope();
 
         var reflected = AssignmentCommandTypes();
@@ -260,6 +262,7 @@ public sealed class WarehouseAssignmentValidatorRegistrationTests
     public async Task Every_rule_discriminates_on_every_assignment_command()
     {
         await using var factory = CreateHost();
+        await CapTestHost.WaitForCapBootstrapAsync(factory.Services);
         using var scope = factory.Services.CreateScope();
 
         var failures = new List<string>();
@@ -389,6 +392,7 @@ public sealed class WarehouseAssignmentValidatorRegistrationTests
     public async Task Assignment_rules_run_inside_the_mediatr_pipeline()
     {
         await using var factory = CreateHost();
+        await CapTestHost.WaitForCapBootstrapAsync(factory.Services);
         using var scope = factory.Services.CreateScope();
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
@@ -418,6 +422,7 @@ public sealed class WarehouseAssignmentValidatorRegistrationTests
     public async Task Declared_length_bounds_match_the_pinned_table()
     {
         await using var factory = CreateHost();
+        await CapTestHost.WaitForCapBootstrapAsync(factory.Services);
         using var scope = factory.Services.CreateScope();
 
         var expected = PinnedLengthBounds

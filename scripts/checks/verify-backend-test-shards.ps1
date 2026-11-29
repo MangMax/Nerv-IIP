@@ -1741,7 +1741,13 @@ else {
                 if ($routedNeeds.Count -ne 1 -or -not [string]::Equals($routedNeeds[0], 'impact-plan', [StringComparison]::Ordinal)) {
                     $errors.Add("Backend execution job '$routedJobId' must need exactly impact-plan.")
                 }
-                if (-not [string]::Equals((Get-WorkflowStringValue -Object $routedJob -PropertyName 'if'), $backendRoutingPolicy, [StringComparison]::Ordinal)) {
+                $expectedRouting = $backendRoutingPolicy
+                foreach ($shard in $fastShards) {
+                    if ([string]::Equals($routedJobId, "backend-tests-$($shard.id)", [StringComparison]::Ordinal)) {
+                        $expectedRouting = $backendRoutingPolicy.Replace('outputs.backend ', "outputs.$($shard.evidenceLane.Replace('-', '_')) ")
+                    }
+                }
+                if (-not [string]::Equals((Get-WorkflowStringValue -Object $routedJob -PropertyName 'if'), $expectedRouting, [StringComparison]::Ordinal)) {
                     $errors.Add("Backend execution job '$routedJobId' must retain the governed fail-open backend routing policy.")
                 }
             }
@@ -1894,9 +1900,13 @@ if [[ "$backend_selected" = "true" ]]; then
 fi
 
 test "${{ needs.backend-test-shard-governance.result }}" = "$expected_result"
+expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_1 != 'false') && 'success' || 'skipped' }}"
 test "${{ needs.backend-tests-business-gateway.result }}" = "$expected_result"
+expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_2 != 'false') && 'success' || 'skipped' }}"
 test "${{ needs.backend-tests-platform.result }}" = "$expected_result"
+expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_3 != 'false') && 'success' || 'skipped' }}"
 test "${{ needs.backend-tests-business-core-a.result }}" = "$expected_result"
+expected_result="${{ (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.backend_shard_4 != 'false') && 'success' || 'skipped' }}"
 test "${{ needs.backend-tests-business-core-b.result }}" = "$expected_result"
 
 {
