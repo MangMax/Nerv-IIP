@@ -230,6 +230,11 @@ function nextDueLabel(row: PlanRow) {
     // In flight (including a refresh that superseded a prior settled value) never shows the stale value.
     if (entry?.status === 'loading' || (!entry && remainingPending.value))
       return '运行小时（读取中…）'
+    if (entry?.status === 'not-started') {
+      return row.interval && row.nextDueOn
+        ? `${row.nextDueOn}（运行小时尚未起算）`
+        : '运行小时（尚未起算）'
+    }
     if (entry?.status === 'ok') return `剩余 ${formatHours(entry.hours)}`
     // Runtime remaining unknown (read failed / no samples / inconsistent cursor — settled, not loading).
     // A combined plan still has a valid calendar due — keep showing it (with the runtime state noted),

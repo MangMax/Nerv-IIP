@@ -197,7 +197,11 @@ export function useErpCostCandidates(initialFilters: Partial<BusinessErpListFilt
   const list = useErpDocumentList<
     BusinessConsoleErpCostCandidateItem,
     BusinessConsoleErpCostCandidateListEnvelope
-  >((query) => listBusinessConsoleErpCostCandidatesQueryOptions({ query: { ...query, ...sortQuery.value } }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpCostCandidatesQueryOptions({ query: { ...query, ...sortQuery.value } }),
+    initialFilters,
+  )
 
   const createMutation = useMutation({
     ...createBusinessConsoleErpCostCandidateMutationOptions(),

@@ -97,7 +97,7 @@ function rowKey(item: BusinessConsoleMesLineSideInventoryBalanceItem) {
     </p>
     <div
       v-else-if="ready && items.length === 0"
-      class="rounded-md border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground"
+      class="rounded-md border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground md:hidden"
     >
       暂无线边库存余额。
     </div>
@@ -138,10 +138,14 @@ function rowKey(item: BusinessConsoleMesLineSideInventoryBalanceItem) {
       </article>
     </div>
 
-    <div class="line-side-inventory-table hidden md:block">
+    <div
+      v-if="!errorMessage && (ready || items.length)"
+      class="line-side-inventory-table hidden md:block"
+    >
       <NvDataTable
         v-model:sorts="sorts"
         :query-filters="queryFilters"
+        empty-message="暂无线边库存余额。"
         manual
         :columns="columns"
         :rows="items"

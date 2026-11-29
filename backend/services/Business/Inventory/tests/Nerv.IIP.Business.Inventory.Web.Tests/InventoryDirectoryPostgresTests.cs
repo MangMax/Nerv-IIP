@@ -204,6 +204,14 @@ public sealed class InventoryDirectoryPostgresTests
             Assert.Equal(new DateOnly(2026, 8, 1), item.OldestProductionDate);
             Assert.Equal(24, item.AgeDays);
             Assert.Equal(LineSideInventoryAgeCompleteness.Partial, item.AgeCompleteness);
+            var handler = new ListLineSideInventoryBalancesQueryHandler(db, TimeProvider.System);
+            for (var page = 1; page <= 2; page++)
+            {
+                var ordered = await handler.Handle(new("org-line-side-pg", "env-line-side-pg",
+                    Page: page, PageSize: 1, SortBy: "onHandQuantity,locationCode", SortOrder: "desc,asc"), CancellationToken.None);
+                Assert.Equal(2, ordered.TotalCount);
+                Assert.Equal(page == 1 ? "LINE-SITE-OTHER" : "LINE-01", Assert.Single(ordered.Items).LocationCode);
+            }
         }
         finally
         {

@@ -5987,6 +5987,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleM
     operationTaskId?: string | null;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesSortedListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesListRequest & {};
+
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleMesReceiptRequestListResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesReceiptRequestListResponse | null;
 };
@@ -6214,8 +6216,6 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleM
     unfinishedWorkOrderCount?: number;
     openIssueDetailCount?: number;
 };
-
-export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesSortedListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesListRequest & {};
 
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleMesShiftHandoverDetail = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesShiftHandoverDetail | null;
@@ -14450,6 +14450,8 @@ export type ListBusinessConsoleQualityInspectionPlansData = {
         category?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/inspection-plans';
 };
@@ -15192,11 +15194,17 @@ export type ListBusinessConsoleQualitySpcControlChartsData = {
         keyword?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/spc/control-charts';
 };
 
 export type ListBusinessConsoleQualitySpcControlChartsErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -15206,6 +15214,8 @@ export type ListBusinessConsoleQualitySpcControlChartsErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleQualitySpcControlChartsError = ListBusinessConsoleQualitySpcControlChartsErrors[keyof ListBusinessConsoleQualitySpcControlChartsErrors];
 
 export type ListBusinessConsoleQualitySpcControlChartsResponses = {
     /**
@@ -20142,6 +20152,8 @@ export type ListBusinessConsoleMesRelatedQualityItemsData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: 'Open' | 'ReworkPending' | 'ScrapAccepted' | 'ReturnAccepted' | 'DispositionAccepted';
@@ -20660,6 +20672,8 @@ export type ListBusinessConsoleMesCapacityImpactsData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: 'Open' | 'Recovered';
@@ -20751,6 +20765,8 @@ export type ListBusinessConsoleMesLineSideInventoryBalancesData = {
         asOfDate?: string | null;
         page?: number;
         pageSize?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/line-side-inventory-balances';
 };

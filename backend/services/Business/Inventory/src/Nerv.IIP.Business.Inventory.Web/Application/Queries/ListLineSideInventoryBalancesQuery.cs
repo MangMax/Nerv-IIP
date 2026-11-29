@@ -94,8 +94,7 @@ public sealed class ListLineSideInventoryBalancesQueryHandler(
         var totalCount = await grouped.CountAsync(cancellationToken);
         if (!SortColumns.TryApply(grouped, request.SortBy, request.SortOrder, out var ordered))
             throw new KnownException("排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
-        var projections = await (ordered ?? grouped.OrderBy(x => x.SiteCode))
-            .ThenBy(x => x.SiteCode)
+        var projections = await (ordered?.ThenBy(x => x.SiteCode) ?? grouped.OrderBy(x => x.SiteCode))
             .ThenBy(x => x.LocationCode)
             .ThenBy(x => x.SkuCode)
             .ThenBy(x => x.UomCode)

@@ -8896,6 +8896,22 @@
               "default": 100,
               "nullable": false
             }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
           }
         ],
         "responses": {
@@ -10590,6 +10606,22 @@
               "default": 100,
               "nullable": false
             }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
           }
         ],
         "responses": {
@@ -10608,6 +10640,16 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetCorePalExtensionsDtoResponseData"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -22063,6 +22105,22 @@
         "operationId": "listBusinessConsoleMesRelatedQualityItems",
         "parameters": [
           {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
             "name": "organizationId",
             "in": "query",
             "required": true,
@@ -23272,6 +23330,22 @@
         "operationId": "listBusinessConsoleMesCapacityImpacts",
         "parameters": [
           {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
             "name": "organizationId",
             "in": "query",
             "required": true,
@@ -23609,6 +23683,22 @@
               "format": "int32",
               "default": 50,
               "nullable": false
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
             }
           }
         ],
@@ -60617,6 +60707,17 @@
           }
         }
       },
+      "NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesSortedListRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesListRequest"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false
+          }
+        ]
+      },
       "NetCorePalExtensionsDtoResponseDataOfBusinessConsoleMesReceiptRequestListResponse": {
         "allOf": [
           {
@@ -61451,17 +61552,6 @@
             "format": "int32"
           }
         }
-      },
-      "NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesSortedListRequest": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesListRequest"
-          },
-          {
-            "type": "object",
-            "additionalProperties": false
-          }
-        ]
       },
       "NetCorePalExtensionsDtoResponseDataOfBusinessConsoleMesShiftHandoverDetail": {
         "allOf": [
