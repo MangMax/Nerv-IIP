@@ -7,7 +7,7 @@ import {
   listBusinessConsoleErpGlAccountsQueryOptions,
   type BusinessConsoleErpJournalVoucherItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { unwrapData } from '@/composables/erp/erpDocumentList'
 import { useBusinessContextStore } from '@/stores/businessContext'
 import { useErpJournalVouchers } from '@/composables/erp/useBusinessErp'
@@ -29,7 +29,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSpinner,
   NvStatusBadge,
@@ -38,14 +37,7 @@ import {
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
-import {
-  pickerInvalidClass,
-  UNAVAILABLE_TEXT,
-  erpReadState,
-  formatAmount,
-  formatDate,
-  stableRowKey,
-} from '../shared'
+import { pickerInvalidClass, erpReadState, formatAmount, formatDate, stableRowKey } from '../shared'
 
 const { locale } = i18n.global
 
@@ -119,28 +111,6 @@ const creditAmount = computed(() =>
 )
 // 借贷是同一句话的两半：并排一条才能一眼看出是否平衡；不平衡时把差额标红提示。
 const balanced = computed(() => debitAmount.value === creditAmount.value)
-const voucherCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'debit',
-    label: '借方合计',
-    // 取不到凭证时不能报 ¥0.00 合计，更不能据此断言"借贷平衡"。
-    value: readState.value.trustworthy ? formatAmount(debitAmount.value) : UNAVAILABLE_TEXT,
-    meta: readState.value.trustworthy
-      ? `当前列表 ${vouchers.items.value.length} 张凭证合计`
-      : readState.value.emptyMessage,
-  },
-  {
-    key: 'credit',
-    label: '贷方合计',
-    value: readState.value.trustworthy ? formatAmount(creditAmount.value) : UNAVAILABLE_TEXT,
-    valueTone: !readState.value.trustworthy || balanced.value ? undefined : 'danger',
-    meta: !readState.value.trustworthy
-      ? readState.value.emptyMessage
-      : balanced.value
-        ? '与借方平衡'
-        : `与借方相差 ${formatAmount(Math.abs(debitAmount.value - creditAmount.value))}`,
-  },
-])
 
 type VoucherLine = NonNullable<BusinessConsoleErpJournalVoucherItem['lines']>[number] & {
   lineNo: number
@@ -274,8 +244,6 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="voucherCells" />
-
     <NvDataTable
       :query-filters="documentFilterFields(vouchers.filters)"
       manual
@@ -329,6 +297,29 @@ async function submit() {
       </template>
       <template #cell-status="{ row }"><NvStatusBadge :value="row.status ?? '-'" /></template>
     </NvDataTable>
+    <dl
+      v-if="readState.trustworthy && vouchers.items.value.length"
+      class="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm"
+    >
+      <div class="flex items-baseline gap-2">
+        <dt class="text-muted-foreground">本页借方合计</dt>
+        <dd class="font-medium tabular-nums">{{ formatAmount(debitAmount) }}</dd>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <dt class="text-muted-foreground">本页贷方合计</dt>
+        <dd class="font-medium tabular-nums">{{ formatAmount(creditAmount) }}</dd>
+      </div>
+      <div>
+        <dt class="sr-only">借贷核对</dt>
+        <dd :class="balanced ? 'text-muted-foreground' : 'text-destructive'">
+          {{
+            balanced
+              ? '与借方平衡'
+              : `与借方相差 ${formatAmount(Math.abs(debitAmount - creditAmount))}`
+          }}
+        </dd>
+      </div>
+    </dl>
 
     <NvDialog v-model:open="linesOpen">
       <NvDialogContent class="sm:max-w-3xl">

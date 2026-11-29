@@ -38,7 +38,6 @@ import {
   NvDialogDescription,
   NvDialogContent,
   NvDialog,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -49,14 +48,7 @@ import {
   NvToolbar,
   NvDatePicker,
 } from '@nerv-iip/ui'
-import {
-  CalendarClockIcon,
-  CircleSlashIcon,
-  RefreshCwIcon,
-  ShieldCheckIcon,
-  TriangleAlertIcon,
-  XIcon,
-} from '@lucide/vue'
+import { RefreshCwIcon, XIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef } from 'vue'
 
 definePage({
@@ -106,10 +98,10 @@ const recordPaging = usePagedList(recordFilters, {
 
 const calibrationStateOptions = [
   { label: '全部校准状态', value: 'all' },
-  { label: '有效期内', value: 'current' },
-  { label: '临近到期', value: 'warning' },
-  { label: '已过期', value: 'overdue' },
-  { label: '不参与校准', value: 'unavailable' },
+  { label: '有效期内', value: 'current', count: measuringDeviceCurrentCount },
+  { label: '临近到期', value: 'warning', count: measuringDeviceWarningCount },
+  { label: '已过期', value: 'overdue', count: measuringDeviceOverdueCount },
+  { label: '不参与校准', value: 'unavailable', count: measuringDeviceUnavailableCount },
 ]
 const deviceStatusOptions = [
   { label: '全部器具状态', value: 'all' },
@@ -435,89 +427,37 @@ async function submitWrite() {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <NvMetricCard
-        variant="icon"
-        label="有效期内"
-        :value="measuringDeviceCurrentCount"
-        unit="件"
-        tone="success"
-        :icon="ShieldCheckIcon"
-      />
-      <NvMetricCard
-        variant="icon"
-        label="临近到期"
-        :value="measuringDeviceWarningCount"
-        unit="件"
-        tone="warning"
-        :icon="CalendarClockIcon"
-      />
-      <NvMetricCard
-        variant="icon"
-        label="已过期"
-        :value="measuringDeviceOverdueCount"
-        unit="件"
-        tone="danger"
-        :icon="TriangleAlertIcon"
-      />
-      <NvMetricCard
-        variant="icon"
-        label="停用报废"
-        :value="measuringDeviceUnavailableCount"
-        unit="件"
-        tone="neutral"
-        :icon="CircleSlashIcon"
-      />
+    <div role="group" aria-label="校准状态" class="flex flex-wrap items-center gap-1">
+      <NvButton
+        v-for="option in calibrationStateOptions"
+        :key="option.value"
+        size="sm"
+        type="button"
+        :variant="calibrationStateFilter === option.value ? 'secondary' : 'ghost'"
+        :aria-pressed="calibrationStateFilter === option.value"
+        @click="calibrationStateFilter = option.value"
+      >
+        {{ option.label }}
+        <span
+          v-if="
+            hasBusinessContext(deviceFilters) &&
+            !measuringDevicesPending &&
+            !deviceErrorMessage &&
+            option.count
+          "
+          class="tabular-nums text-muted-foreground"
+          >{{ option.count.value }}</span
+        >
+      </NvButton>
     </div>
-
-    <NvToolbar
-      v-model:search="deviceKeyword"
-      search-placeholder="搜索器具编码 / 类别"
-      search-label="搜索计量器具"
-    >
-      <template #filters>
-        <NvSelect v-model="calibrationStateFilter">
-          <NvSelectTrigger class="h-9 w-36" aria-label="校准状态">
-            <NvSelectValue />
-          </NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in calibrationStateOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvSelect v-model="deviceStatusFilter">
-          <NvSelectTrigger class="h-9 w-36" aria-label="器具状态">
-            <NvSelectValue />
-          </NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in deviceStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
-    <p
-      v-if="deviceErrorMessage"
-      class="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
-      role="alert"
-    >
-      {{ deviceErrorMessage }}
-    </p>
 
     <NvDataTable
       v-model:sorts="sorts"
       :query-filters="queryFilters"
       :client-sort="false"
-      v-else
+      :error="measuringDevicesError"
+      :error-message="deviceErrorMessage"
+      @retry="refreshMeasuringDevices"
       manual
       :page="devicePaging.page.value"
       :page-size="devicePaging.pageSize.value"
@@ -534,6 +474,29 @@ async function submitWrite() {
       @update:page-size="(value) => (devicePaging.pageSize.value = String(value))"
       @row-click="selectDevice"
     >
+      <template #toolbar-start>
+        <NvToolbar
+          v-model:search="deviceKeyword"
+          search-placeholder="搜索器具编码 / 类别"
+          search-label="搜索计量器具"
+        >
+          <template #filters>
+            <NvSelect v-model="deviceStatusFilter">
+              <NvSelectTrigger class="h-9 w-36" aria-label="器具状态">
+                <NvSelectValue />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in deviceStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-status="{ row }">
         <NvStatusBadge :value="row.status" :label="measuringDeviceStatusLabel(row.status)" />
       </template>
@@ -558,35 +521,10 @@ async function submitWrite() {
         </p>
       </div>
 
-      <NvToolbar
-        v-model:search="recordKeyword"
-        search-placeholder="搜索证书号 / 校准机构"
-        search-label="搜索校准记录"
-      >
-        <template #filters>
-          <NvButton
-            v-if="selectedDeviceLabel"
-            size="sm"
-            type="button"
-            variant="outline"
-            @click="selectDevice()"
-          >
-            <XIcon aria-hidden="true" />
-            查看全部器具
-          </NvButton>
-        </template>
-      </NvToolbar>
-
-      <p
-        v-if="recordErrorMessage"
-        class="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
-        role="alert"
-      >
-        {{ recordErrorMessage }}
-      </p>
-
       <NvDataTable
-        v-else
+        :error="calibrationRecordsError"
+        :error-message="recordErrorMessage"
+        @retry="refreshCalibrationRecords"
         v-model:sorts="recordSorts"
         :query-filters="recordQueryFilters"
         :client-sort="false"
@@ -603,7 +541,28 @@ async function submitWrite() {
         empty-message="当前范围内没有校准记录。选择已建档器具后，可登记送检回证。"
         @update:page="recordPaging.page.value = $event"
         @update:page-size="(value) => (recordPaging.pageSize.value = String(value))"
-      />
+      >
+        <template #toolbar-start>
+          <NvToolbar
+            v-model:search="recordKeyword"
+            search-placeholder="搜索证书号 / 校准机构"
+            search-label="搜索校准记录"
+          >
+            <template #filters>
+              <NvButton
+                v-if="selectedDeviceLabel"
+                size="sm"
+                type="button"
+                variant="outline"
+                @click="selectDevice()"
+              >
+                <XIcon aria-hidden="true" />
+                查看全部器具
+              </NvButton>
+            </template>
+          </NvToolbar>
+        </template>
+      </NvDataTable>
     </section>
     <NvDialog v-model:open="writeOpen">
       <NvDialogContent>

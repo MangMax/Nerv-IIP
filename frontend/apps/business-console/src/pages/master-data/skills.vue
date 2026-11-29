@@ -30,8 +30,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricCard,
-  NvMetricStrip,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -305,7 +303,11 @@ async function submitSkill() {
     <NvPageHeader
       title="人员技能"
       :breadcrumbs="[{ label: '基础数据' }]"
-      :count="hasRegistrations ? `已登记技能的工人 ${matrix.rows.value.length} 人` : undefined"
+      :count="
+        hasRegistrations
+          ? `${matrix.rows.value.length} 名工人 · ${matrix.skillCodes.value.length} 项技能`
+          : undefined
+      "
     >
       <template #actions>
         <NvButton
@@ -330,50 +332,20 @@ async function submitSkill() {
       </template>
     </NvPageHeader>
 
-    <p class="text-sm text-muted-foreground">
-      技能矩阵：行为工人、列为技能，格内为等级与有效期，用于派工上岗资格校验。点击格子可登记或更新；临期
-      / 过期会高亮提醒。
+    <p v-if="hasRegistrations" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <span>{{
+        can(P.masterDataResourcesManage)
+          ? '选择工人与技能交叉的单元格，可登记或更新资格。'
+          : '矩阵按工人列出技能等级与资格有效期。'
+      }}</span>
+      <span v-if="expiryStats.past" class="text-destructive"
+        >{{ expiryStats.past }} 项已过期，影响派工</span
+      >
+      <span v-if="expiryStats.soon" class="text-warning"
+        >{{ expiryStats.soon }} 项将在 30 天内到期</span
+      >
+      <span v-if="!expiryStats.soon && !expiryStats.past">已登记资格中无临期或过期项。</span>
     </p>
-
-    <div v-if="hasRegistrations" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-      <!-- 工人与技能项是两种不同量纲的计数，不构成同一总量，用并列 Strip。 -->
-      <NvMetricStrip
-        :cells="[
-          {
-            key: 'workers',
-            label: '已登记技能的工人',
-            value: matrix.rows.value.length,
-            unit: '人',
-          },
-          {
-            key: 'skills',
-            label: '技能项',
-            value: matrix.skillCodes.value.length,
-            unit: '项',
-            meta: '矩阵覆盖的技能种类',
-          },
-        ]"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="资格临期与过期"
-        :value="expiryStats.soon + expiryStats.past"
-        unit="项"
-        :tone="expiryStats.past > 0 ? 'danger' : expiryStats.soon > 0 ? 'warning' : 'neutral'"
-        :status="
-          expiryStats.past > 0
-            ? { label: `${expiryStats.past} 项已过期`, tone: 'danger' }
-            : expiryStats.soon > 0
-              ? { label: `${expiryStats.soon} 项临期`, tone: 'warning' }
-              : undefined
-        "
-        :foot-start="
-          expiryStats.past + expiryStats.soon > 0
-            ? '过期资格会挡住派工，临期（30 天内到期）需提前安排复评。'
-            : '已登记资格中无临期或过期项。'
-        "
-      />
-    </div>
 
     <NvToolbar
       v-if="hasRegistrations"
