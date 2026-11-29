@@ -200,6 +200,7 @@ test('报工区分未找到与已识别类型不支持，拒绝结果不写入�
 })
 
 test('报工扫码只采用当前 pair 的服务端预校验，并显示过期、错配与来源失败', async ({ page }) => {
+  let personnelChecks = 0
   let productionReportWrites = 0
   let productionReportBody: Record<string, unknown> | undefined
   await page.route('**/api/business-console/v1/mes/material-issue-requests*', (route) =>
@@ -296,9 +297,10 @@ test('报工扫码只采用当前 pair 的服务端预校验，并显示过期�
       },
     })
   })
-  await page.route('**/api/business-console/v1/mes/context-scan-prevalidation', (route) =>
-    fulfillJson(route, { success: false, message: '人员技能资格已过期，不能执行当前工序。' }, 400),
-  )
+  await page.route('**/api/business-console/v1/mes/context-scan-prevalidation', (route) => {
+    personnelChecks += 1
+    return fulfillJson(route, { success: false, message: '工牌不应参与报工预校验。' }, 400)
+  })
 
   await page.goto('/mes/report?workOrderId=WO-1&operationTaskId=OP-1')
   await expect(page.getByTestId('good-quantity')).toBeVisible()
@@ -316,7 +318,8 @@ test('报工扫码只采用当前 pair 的服务端预校验，并显示过期�
   await expect(page.getByTestId('submit-report')).toBeDisabled()
   expect(productionReportWrites).toBe(0)
   await scan(page, 'QUALIFICATION')
-  await expect(page.getByTestId('mes-scan-status')).toContainText('人员技能资格已过期')
+  await expect(page.getByTestId('mes-scan-status')).toContainText('当前页面不支持使用该对象')
+  expect(personnelChecks).toBe(0)
   await expect(page.getByTestId('submit-report')).toBeDisabled()
   expect(productionReportWrites).toBe(0)
   await scan(page, 'SOURCE')

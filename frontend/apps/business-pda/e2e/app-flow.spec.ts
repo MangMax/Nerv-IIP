@@ -209,7 +209,9 @@ for (const job of ['出库', '收货'] as const) {
     await expect(page).toHaveURL('/')
     const review = page.getByRole('button', { name: '复核发货', exact: true })
     if (job === '收货') {
-      await expect(page.getByRole('button', { name: '收货入库', exact: true })).toBeEnabled()
+      const inbound = page.getByRole('button', { name: /^收货入库/ })
+      await expect(inbound).toBeEnabled()
+      await expect(inbound.getByTestId('home-warehouse-inbound-value')).toHaveText('2')
       await expect(review).toHaveCount(0)
       return
     }
