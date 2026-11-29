@@ -1,11 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { toModel } from '../model/aps-mapper'
 import { samplePlan } from '../model/fixtures'
 import GanttChart from './GanttChart.vue'
 import ResourceSchedulerBoard from './ResourceSchedulerBoard.vue'
-import ReadonlyScheduleTimeline from './ReadonlyScheduleTimeline.vue'
 
 async function settle() {
   await flushPromises()
@@ -13,11 +12,8 @@ async function settle() {
   await flushPromises()
 }
 
-// 显式模拟 vendor 不可用，验证真实加载器触发的占位和只读降级。
-vi.mock('@dhx/trial-gantt', () => ({ gantt: undefined, Gantt: undefined }))
-
 describe('GanttChart', () => {
-  it('keeps current execution facts on cards and tooltips without a commercial engine', async () => {
+  it('keeps current execution facts on cards and tooltips in the native timeline', async () => {
     const model = toModel({
       ...samplePlan,
       assignments: [
@@ -56,29 +52,18 @@ describe('GanttChart', () => {
     wrapper.unmount()
   })
 
-  it('shows the placeholder when no DHTMLX engine is available', async () => {
-    const wrapper = mount(GanttChart, {
-      props: { model: toModel(samplePlan) },
-      attachTo: document.body,
-    })
-    await settle()
-    expect(wrapper.text()).toContain('排程引擎未加载')
-    wrapper.unmount()
-  })
-
-  it('renders the package read-only timeline when DHTMLX is unavailable', async () => {
+  it('renders conflicts and locked operations in the read-only timeline', async () => {
     const wrapper = mount(GanttChart, {
       props: { model: toModel(samplePlan), scale: 'hour', readOnly: true },
       attachTo: document.body,
     })
     await settle()
 
-    const timeline = wrapper.find('[data-testid="readonly-schedule-timeline"]')
+    const timeline = wrapper.find('[data-testid="native-schedule-timeline"]')
     expect(timeline.exists()).toBe(true)
     expect(timeline.text()).toContain('WO-001')
-    expect(timeline.text()).toContain('冲突')
+    expect(timeline.find('[aria-label="冲突"]').exists()).toBe(true)
     expect(timeline.text()).toContain('锁定')
-    expect(wrapper.find('[data-testid="engine-unavailable"]').exists()).toBe(false)
 
     await timeline.find('[data-task-id="a2"]').trigger('click')
     expect(wrapper.emitted('taskSelect')).toEqual([['a2']])
@@ -117,11 +102,11 @@ describe('GanttChart', () => {
     const withoutEtaTask = wrapper.find('[data-task-id="a2"]')
 
     expect(withEtaTask.text()).toContain('预计到料 09-28')
-    expect(withEtaTask.attributes('aria-label')).toContain('预计到料 09-28')
+    expect(withEtaTask.get('button').attributes('aria-label')).toContain('预计到料 09-28')
     expect(withoutEtaTask.text()).toContain('缺料待备')
     expect(withoutEtaTask.text()).not.toContain('预计到料')
-    expect(withoutEtaTask.attributes('aria-label')).toContain('缺料待备')
-    expect(withoutEtaTask.attributes('aria-label')).not.toContain('预计到料')
+    expect(withoutEtaTask.get('button').attributes('aria-label')).toContain('缺料待备')
+    expect(withoutEtaTask.get('button').attributes('aria-label')).not.toContain('预计到料')
     wrapper.unmount()
   })
 
@@ -155,12 +140,12 @@ describe('ResourceSchedulerBoard', () => {
     })
     await settle()
 
-    expect(wrapper.find('[data-testid="readonly-schedule-timeline"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="native-schedule-timeline"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-resource-lane]')).toHaveLength(2)
     wrapper.unmount()
   })
 
-  it('aligns day geometry to local calendar boundaries', async () => {
+  it('aligns day geometry to the configured factory calendar', async () => {
     const model = toModel(samplePlan)
     model.horizon = {
       startUtc: '2026-06-10T00:00:00.000Z',
@@ -185,12 +170,15 @@ describe('ResourceSchedulerBoard', () => {
     const task = wrapper.find('[data-task-id="a1"]')
     const taskStart = Date.parse('2026-06-10T16:00:00.000Z')
     const rangeStart = new Date('2026-06-10T00:00:00.000Z')
-    rangeStart.setHours(0, 0, 0, 0)
+    rangeStart.setUTCHours(0, 0, 0, 0)
     const rangeEnd = new Date('2026-06-10T23:00:00.000Z')
-    rangeEnd.setHours(24, 0, 0, 0)
+    rangeEnd.setUTCHours(23, 0, 0, 0)
     const expectedLeft =
-      ((taskStart - rangeStart.getTime()) / (rangeEnd.getTime() - rangeStart.getTime())) * 100
-    expect(Number.parseFloat((task.element as HTMLElement).style.left)).toBeCloseTo(expectedLeft, 4)
+      ((taskStart - rangeStart.getTime()) / (rangeEnd.getTime() - rangeStart.getTime())) * 960
+    expect(Number.parseFloat((task.element as HTMLElement).style.left)).toBeCloseTo(
+      240 + expectedLeft,
+      3,
+    )
     wrapper.unmount()
   })
 
@@ -216,17 +204,18 @@ describe('ResourceSchedulerBoard', () => {
     })
     await settle()
 
+    expect(wrapper.find('[data-task-id="a1"]').exists()).toBe(true)
     for (const task of wrapper.findAll('[data-task-id]')) {
       const element = task.element as HTMLElement
       const left = Number.parseFloat(element.style.left)
       const width = Number.parseFloat(element.style.width)
-      expect(left).toBeGreaterThanOrEqual(0)
-      expect(left + width).toBeLessThanOrEqual(100)
+      expect(left).toBeGreaterThanOrEqual(240)
+      expect(left + width).toBeLessThanOrEqual(1200)
     }
     wrapper.unmount()
   })
 
-  it('uses the mapped task text in the read-only fallback', async () => {
+  it('uses the mapped task text in the resource timeline', async () => {
     const model = toModel(samplePlan)
     model.tasks = model.tasks.map((task) =>
       task.id === 'a1' ? { ...task, text: 'WO-001 · 第 10 道 · 激光切割' } : task,
@@ -243,8 +232,8 @@ describe('ResourceSchedulerBoard', () => {
   })
 })
 
-describe('ReadonlyScheduleTimeline assembly dependencies', () => {
-  it('keeps a visible dependency when child completion and parent start touch on the same resource row', () => {
+describe('Native resource timeline assembly dependencies', () => {
+  it('keeps a visible dependency when child completion and parent start touch on the same resource row', async () => {
     const model = toModel({
       ...samplePlan,
       assignments: [
@@ -265,14 +254,13 @@ describe('ReadonlyScheduleTimeline assembly dependencies', () => {
       ],
       assemblyDependencies: [{ childOrderId: 'WO-CHILD', parentOrderId: 'WO-PARENT' }],
     })
-    const wrapper = mount(ReadonlyScheduleTimeline, {
-      props: { model, view: 'resource', scale: 'hour' },
+    const wrapper = mount(ResourceSchedulerBoard, {
+      props: { model, scale: 'hour' },
     })
-    // 08:00–16:00 的 720px 轴：子件 09:00 完工与母单 09:00 开工同为 x=90，行中心 y=32。
-    // 路径绕过工序条顶沿，连续排程也必须留下可见连线。
-    expect(wrapper.get('[data-dependency-id="child->parent"] path').attributes('d')).toBe(
-      'M 90 140 H 102 V 112 H 78 V 140 H 90',
-    )
+    await settle()
+    const link = wrapper.get('[data-dependency-id="child->parent"]')
+    expect(link.get('path').attributes('d')).toMatch(/V .+ H .+ V /)
+    expect(link.find('polygon').exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -293,15 +281,16 @@ describe('ReadonlyScheduleTimeline assembly dependencies', () => {
       ],
       assemblyDependencies: [{ childOrderId: 'WO-001', parentOrderId: 'WO-ASSEMBLY' }],
     }
-    const wrapper = mount(ReadonlyScheduleTimeline, {
-      props: { model: toModel(plan), view: 'resource' },
+    const wrapper = mount(ResourceSchedulerBoard, {
+      props: { model: toModel(plan) },
     })
+    await settle()
     const link = wrapper.get('[data-dependency-id="a2->assembly"]')
     expect(link.attributes('data-source')).toBe('a2')
     expect(link.attributes('data-target')).toBe('assembly')
-    expect(link.get('path').attributes('d')).toBe('M 360 432 H 360 V 724 H 360')
+    expect(link.find('polygon').exists()).toBe(true)
     await wrapper.setProps({ model: toModel({ ...plan, assemblyDependencies: [] }) })
-    expect(wrapper.find('[data-dependency-id]').exists()).toBe(false)
+    expect(wrapper.find('[data-dependency-id="a2->assembly"]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

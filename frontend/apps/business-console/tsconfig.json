@@ -11,8 +11,7 @@
       "@nerv-iip/app-shell": ["../../packages/app-shell/src/index.ts"],
       "@nerv-iip/auth": ["../../packages/auth/src/index.ts"],
       "@nerv-iip/ui": ["../../packages/ui/src/index.ts"],
-      "@nerv-iip/scheduling": ["../../packages/scheduling/src/index.ts"],
-      "@dhx/trial-gantt": ["../../packages/scheduling/src/engine/dhtmlx/stub.ts"]
+      "@nerv-iip/scheduling": ["../../packages/scheduling/src/index.ts"]
     }
   },
   "vueCompilerOptions": {

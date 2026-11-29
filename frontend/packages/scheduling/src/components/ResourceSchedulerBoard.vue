@@ -17,7 +17,6 @@ const props = defineProps<{
   scale?: TimeScale
   readOnly?: boolean
   loading?: boolean
-  engineKind?: 'auto' | 'dhtmlx'
   groupBy?: string
   laneOrder?: LaneOrder
 }>()
@@ -88,7 +87,6 @@ defineExpose({ command })
         :loading="loading"
         :group-by="groupBy"
         :lane-order="laneOrder"
-        :engine-kind="engineKind"
         @task-select="$emit('taskSelect', $event)"
         @task-drag-end="$emit('taskDragEnd', $event)"
         @conflict-click="$emit('conflictClick', $event)"

@@ -17,18 +17,3 @@ export function freezeWindow(
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return undefined
   return { startUtc, endUtc, start, end }
 }
-
-export function projectFreezeWindow(
-  window: NonNullable<ReturnType<typeof freezeWindow>>,
-  axisStart: number,
-  axisEnd: number,
-) {
-  const start = Math.max(window.start, axisStart)
-  const end = Math.min(window.end, axisEnd)
-  if (end <= start) return undefined
-  return {
-    ...window,
-    left: ((start - axisStart) / (axisEnd - axisStart)) * 100,
-    width: ((end - start) / (axisEnd - axisStart)) * 100,
-  }
-}

@@ -269,7 +269,7 @@ const view = ref<'order' | 'resource'>(
         <div class="mr-auto">
           <h1 class="text-2xl font-semibold tracking-tight">甘特图组件预览</h1>
           <p class="text-sm text-muted-foreground">
-            @nerv-iip/scheduling · 样例数据 · DHTMLX 试用引擎渲染
+            @nerv-iip/scheduling · 样例数据 · 原生排程引擎
           </p>
         </div>
         <NvButton
@@ -293,13 +293,8 @@ const view = ref<'order' | 'resource'>(
       </header>
 
       <div class="h-[calc(100vh-9rem)] min-h-[520px]">
-        <GanttChart
-          v-if="view === 'order'"
-          :model="model"
-          :read-only="readOnly"
-          engine-kind="auto"
-        />
-        <ResourceSchedulerBoard v-else :model="model" :read-only="readOnly" engine-kind="auto" />
+        <GanttChart v-if="view === 'order'" :model="model" :read-only="readOnly" />
+        <ResourceSchedulerBoard v-else :model="model" :read-only="readOnly" />
       </div>
     </div>
   </div>

@@ -23,12 +23,11 @@ const props = withDefaults(
     model?: ScheduleModel
     loading?: boolean
     readOnly?: boolean
-    engineKind?: 'auto' | 'dhtmlx'
     defaultView?: 'order' | 'resource'
     preview?: (locked: ScheduleAssignmentContract[]) => Promise<ScheduleModel>
     release?: (planId: string) => Promise<void>
   }>(),
-  { loading: false, readOnly: false, engineKind: 'auto', defaultView: 'order' },
+  { loading: false, readOnly: false, defaultView: 'order' },
 )
 
 const emit = defineEmits<{ fix: [orderId: string, operationId: string] }>()
@@ -189,7 +188,6 @@ async function onRelease() {
           :scale="scale"
           :read-only="readOnly"
           :loading="loading"
-          :engine-kind="engineKind"
           @task-select="onTaskSelect"
           @task-drag-end="onDrag"
           @conflict-click="focusTask"
@@ -202,7 +200,6 @@ async function onRelease() {
           :scale="scale"
           :read-only="readOnly"
           :loading="loading"
-          :engine-kind="engineKind"
           @task-select="onTaskSelect"
           @task-drag-end="onDrag"
           @conflict-click="focusTask"

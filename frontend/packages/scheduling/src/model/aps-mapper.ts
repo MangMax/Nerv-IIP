@@ -238,7 +238,7 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
     .sort()
 
   // 资源不可用窗口(维护/停机/换线/换型):做成不可拖拽的「资源时间块」任务,
-  // 引擎不把它们画成工单条,而是按泳道+时段给单元格上斜纹底纹(见 DhtmlxEngine.blockCells)。
+  // 引擎不把它们画成工单条,而是按泳道+时段给单元格上斜纹底纹。
   const blocks: ScheduleTask[] = (plan.blockWindows ?? []).map((w, index) => {
     const kind = toBlockKind(w.kind)
     // 泳道键与工序一致(资源板默认按工作中心铺泳道),否则块会另起一条孤立泳道。

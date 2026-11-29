@@ -16,7 +16,6 @@ defineProps<{
   scale?: TimeScale // 'auto'(默认) | 'hour' | 'day' | 'week' | 'month'
   readOnly?: boolean // 默认 false
   loading?: boolean // true → 骨架占位
-  engineKind?: 'auto' | 'dhtmlx' // 默认 auto(有 DHTMLX 引擎则用之,否则显示占位)
 }>()
 defineEmits<{
   taskSelect: [taskId: string]
@@ -31,7 +30,7 @@ defineEmits<{
 
 - 工序条：`--brand` 实心圆角胶囊；工单分组条：`--muted`。冲突：`--destructive` 描边。选中：`--brand` 描边 + 辉光。
 - 网格发丝线 `--border`；now 线 `--brand` 虚线。
-- 亮/暗 + 运行时动态色由 `useColorMode` / `--brand` 驱动；DHTMLX 皮肤经 `engine/dhtmlx/skin.ts` 绑定 token。
+- 亮/暗 + 运行时动态色由 `useColorMode` / `--brand` 驱动；原生引擎通过 `ThemeBinding` 绑定设计 token。
 
 ## 交互 / 可达性
 
@@ -41,4 +40,4 @@ defineEmits<{
 ## 应当 / 不得
 
 - **应当**按页面任务独立组合工具栏与详情面板，保持甘特组件只负责工单/工序时间线。
-- **不得**直接导入引擎实现（DHTMLX）；**不得**在模板出现 reasonCode/operationId 等工程语言。
+- **不得**直接导入引擎实现；**不得**在模板出现 reasonCode/operationId 等工程语言。

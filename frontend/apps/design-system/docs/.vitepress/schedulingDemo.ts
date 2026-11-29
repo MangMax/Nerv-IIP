@@ -535,11 +535,8 @@ export function makeBlockDemoModel(): ScheduleModel {
 }
 
 // ── 工作日历 / 班次演示 ────────────────────────────────────────────────
-// 引擎按「本地时间」着色:周末(周六/周日)= 周末底纹;每天 08:00 前或 20:00 后 = 非工作/夜班底纹;
-// 资源板小时刻度还会插入三班制刻度(夜 00–08 / 早 08–16 / 中 16–24)。这里造一份跨周末、跨昼夜的
-// horizon(周五午后 → 周一早间),放几条工序,让读者能亲眼指认「哪块是周末 / 夜班 / 非工作」。
-// 2026-06-12 = 周五,06-13 周六,06-14 周日,06-15 周一。基点取周五 12:00(本地)。
-const calBase = new Date(2026, 5, 12, 12, 0, 0) // 月份 0-based:5 = 6 月
+// 周五和周一的工作班次由本示例计划提供，周末没有班次。
+const calBase = new Date('2026-06-12T12:00:00+08:00')
 const calIso = (h: number) => new Date(calBase.getTime() + h * H).toISOString()
 
 const calPlan = {
@@ -631,6 +628,22 @@ const calPlan = {
       utilization: 0.63,
     },
   ],
+  calendars: [
+    {
+      calendarId: 'CAL-PLANT',
+      resourceIds: ['激光切割-01', '焊接-01', '折弯-02', '加工中心-03'],
+      workCenterIds: ['激光切割-01', '焊接-01', '折弯-02', '加工中心-03'],
+      shiftWindows: [
+        [-4, 4],
+        [4, 8],
+        [68, 76],
+      ].map(([start, end]) => ({
+        startUtc: calIso(start),
+        endUtc: calIso(end),
+        shiftCode: start === 4 ? 'MIDDLE' : 'EARLY',
+      })),
+    },
+  ],
   conflicts: [],
   unscheduledOperations: [],
   changeSummary: [],
@@ -641,11 +654,12 @@ const CAL_PRODUCT: Record<string, string> = { 'WO-2026-011': '横梁支架', 'WO
 
 /**
  * 跨周末、跨昼夜的示例排程模型,用于演示引擎自动渲染的日历要素:
- * 周末底纹、非工作/夜班底纹、三班制刻度、「现在」标线。horizon 覆盖周五→周一含夜间。
+ * 非工作底纹与班次起点。计划期覆盖周五至周一。
  * 与 makeModel() 同风格,返回全新 ScheduleModel。
  */
 export function makeCalendarModel(): ScheduleModel {
   const m = toModel(calPlan as never)
+  m.timezones = ['Asia/Shanghai']
   for (const t of m.tasks) {
     if (t.type !== 'operation') continue
     const wc = WC[t.workCenterId ?? ''] ?? WC['激光切割-01']

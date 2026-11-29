@@ -1,6 +1,6 @@
 # ADR 0036：永久保留 DHTMLX Evaluation 试用版
 
-- 状态：已接受 — 落盘既有 owner 裁决
+- 状态：已由 [ADR 0038](2026-11-29-0038-native-scheduling-engine.md) 取代
 - 日期：2026-10-23
 
 ## 背景

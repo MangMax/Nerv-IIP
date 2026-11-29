@@ -30,7 +30,7 @@ export {
   FULL_LEGEND_SEMANTICS,
   type SchedulingLegendSemantics,
 } from './model/legend'
-export { resolveTimeScale, shiftBoundaryRendersAt, type ResolvedTimeScale } from './model/scale'
+export { resolveTimeScale, type ResolvedTimeScale } from './model/scale'
 export {
   conflictReasonLabel,
   changeTypeLabel,
@@ -51,8 +51,6 @@ export type {
   EngineSnapshot,
 } from './engine/engine'
 export { runEngineConformance } from './engine/conformance'
-export { DhtmlxEngine } from './engine/dhtmlx/DhtmlxEngine'
-export { isDhtmlxAvailable, preloadGantt } from './engine/dhtmlx/loader'
 
 export { taskFactRows, withWorkOrderFacts } from './model/task-facts'
 export { default as TaskFacts } from './components/panels/TaskFacts.vue'
@@ -63,3 +61,5 @@ export {
   scheduleTime,
   withFactoryTimeContext,
 } from './model/factory-time'
+
+export { NativeSchedulingEngine } from './engine/native/NativeSchedulingEngine'

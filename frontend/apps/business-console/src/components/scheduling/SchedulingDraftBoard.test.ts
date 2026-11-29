@@ -474,7 +474,7 @@ describe('SchedulingDraftBoard', () => {
     wrapper.unmount()
   })
 
-  it('derives calendar and risk legend entries from the current draft and scale', async () => {
+  it('keeps actual shift boundaries in the legend across scales', async () => {
     const start = new Date(2026, 6, 24, 8).toISOString()
     const end = new Date(2026, 6, 24, 16).toISOString()
     const withCalendar = {
@@ -498,7 +498,7 @@ describe('SchedulingDraftBoard', () => {
     expect(wrapper.findComponent(SchedulingLegend).text()).toContain('班次边界')
     wrapper.findComponent(SchedulingToolbar).vm.$emit('scaleChange', 'day')
     await flushPromises()
-    expect(wrapper.findComponent(SchedulingLegend).text()).not.toContain('班次边界')
+    expect(wrapper.findComponent(SchedulingLegend).text()).toContain('班次边界')
     await wrapper.setProps({ model })
     expect(wrapper.findComponent(SchedulingLegend).text()).not.toContain('班次边界')
     expect(wrapper.findComponent(SchedulingLegend).text()).not.toContain('设备维护')
