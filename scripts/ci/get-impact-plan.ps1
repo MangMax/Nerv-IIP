@@ -73,7 +73,7 @@ if ($canNarrow) {
     if ($covered.SetEquals($changedProjects)) {
         foreach ($shard in $moduleShards) {
             # Gateway integration, acceptance and performance suites include runtime-only calls.
-            $runtimeConsumer = $productionChange -and ($shard.owns_module -or $shard.shard -cin @('business-gateway', 'business-core-a'))
+            $runtimeConsumer = $productionChange -and ($shard.owns_module -or [Array]::IndexOf([string[]]@('business-gateway', 'business-core-a'), [string]$shard.shard) -ge 0)
             $selected[$shard.output] = $runtimeConsumer -or $shard.unresolved_projects.Count -gt 0 -or @($shard.matching_projects | Where-Object { $_.affected_projects.Count -gt 0 }).Count -gt 0
         }
     }
