@@ -58,6 +58,8 @@ const {
   confirmAdjustmentPending,
   countAdjustmentRows,
   countTaskRows,
+  countTasksPage,
+  countTasksPageSize,
   countTasksPending,
   countTasksTotal,
   createCountTask,
@@ -437,12 +439,16 @@ function isNonEmpty(value: string) {
     </NvPageHeader>
 
     <NvDataTable
+      manual
+      v-model:page="countTasksPage"
+      v-model:page-size="countTasksPageSize"
+      :total-items="countTasksTotal"
       :columns="columns"
       :rows="countTaskRows"
       :loading="countTasksPending"
       row-key="countTaskId"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.inventory.counts"
       empty-message="暂无盘点任务。"
     >
       <template #empty>

@@ -240,7 +240,7 @@ function onCreated(item: DirectoryCreatedItem) {
       :loading="skusPending"
       empty-message="未找到物料。可清空筛选或新建物料。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.skus"
     >
       <template #cell-active="{ row }">
         <NvStatusBadge :value="row.active === false ? 'disabled' : 'active'" />

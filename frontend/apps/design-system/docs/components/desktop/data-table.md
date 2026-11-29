@@ -80,6 +80,10 @@ const pageSize = ref(10)
 
 默认文本单元格在列内省略超长内容，悬停可查看完整文本。自定义单元格也受列宽约束，可按内容设置换行或提供完整文本提示。
 
+同一张台账使用稳定的 `preference-key`，可在当前浏览器记住列顺序、可见列和行密度。完整本地数据可按列组合筛选。服务端分页表应将排序绑定到后端支持的字段，按全量匹配结果排序后再分页；服务端筛选控件可放入 `#toolbar-start`。
+
+操作列使用 `actions` 作为键。单个常用动作可使用有可读名称和提示的图标按钮；并列动作较多时，使用 `NvRowActions` 展示有文字的菜单项。按该行状态与用户权限提供入口，没有可用操作的行保持空白。
+
 ## 完整表格
 
 <Demo block>
@@ -87,6 +91,7 @@ const pageSize = ref(10)
     :columns="columns"
     :rows="rows"
     row-key="code"
+    preference-key="design-system.work-orders"
     title="工单列表"
     description="近 30 天投放产线的全部工单"
     :tabs="tabs"

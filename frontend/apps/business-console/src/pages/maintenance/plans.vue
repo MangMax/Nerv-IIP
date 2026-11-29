@@ -326,7 +326,7 @@ async function submitGenerate() {
       :row-key="rowKey"
       :loading="plansPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.maintenance.plans"
       empty-message="暂无保养计划。为关键设备登记周期保养，再用「生成到期工单」批量开单。"
     >
       <template #cell-deviceAssetId="{ row }">

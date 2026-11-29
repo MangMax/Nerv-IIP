@@ -437,7 +437,7 @@ function isNonEmpty(value: string) {
           @update:page="page = $event"
           @update:page-size="(v) => (pageSize = String(v))"
           :searchable="false"
-          :column-settings="false"
+          preference-key="business-console.master-data.reference-data"
           v-model:sort="sort"
           :columns="columns"
           :rows="pagedRows"

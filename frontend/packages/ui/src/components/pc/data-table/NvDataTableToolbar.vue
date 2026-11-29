@@ -101,16 +101,21 @@ onMounted(() => nextTick(measureSeg))
   >
     <!-- Controls row -->
     <div class="flex flex-wrap items-center gap-2">
-      <div v-if="title || description || count != null" class="mr-auto flex min-w-0 flex-col">
+      <div
+        v-if="title || description || count != null"
+        class="flex min-w-0 flex-col"
+        :class="{ 'mr-auto': !slots.start }"
+      >
         <div v-if="title || count != null" class="flex items-center gap-2">
           <h3 v-if="title" class="truncate text-sm font-semibold">{{ title }}</h3>
           <span v-if="count != null" class="nv-tb-count">{{ count }}</span>
         </div>
         <p v-if="description" class="truncate text-xs text-muted-foreground">{{ description }}</p>
       </div>
-      <div v-else class="mr-auto" />
+      <div v-else-if="!slots.start" class="mr-auto" />
 
       <slot name="start" />
+      <div v-if="slots.start" class="mr-auto" />
 
       <NvInput
         v-if="searchable"

@@ -31,7 +31,7 @@ defineProps<{
       :row-key="rowKey"
       :loading="approval.chainsPending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.approval.approval-chains-tab"
       :empty-message="chainsState.emptyMessage"
       :error="chainsState.error"
       :error-message="chainsState.errorMessage"

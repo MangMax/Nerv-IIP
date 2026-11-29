@@ -8082,11 +8082,11 @@ public sealed class BusinessGatewayProxyTests
         var client = lease.CreateClient();
         BusinessGatewayTestHost.Authenticated(client);
 
-        var response = await client.GetAsync("/api/business-console/v1/erp/procurement/purchase-orders?organizationId=org-001&environmentId=env-dev&status=Released&keyword=SUP-001&skip=5&take=20");
+        var response = await client.GetAsync("/api/business-console/v1/erp/procurement/purchase-orders?organizationId=org-001&environmentId=env-dev&status=Released&keyword=SUP-001&skip=5&take=20&sortBy=supplierCode&sortOrder=desc");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("internal-test-token", erp.LastInternalToken);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "Released", "SUP-001", 5, 20), erp.LastPurchaseOrderListRequest);
+        Assert.Equal(new BusinessConsoleErpPurchaseOrderListRequest("org-001", "env-dev", "Released", "SUP-001", 5, 20, "supplierCode", "desc"), erp.LastPurchaseOrderListRequest);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("PO-001", document.RootElement.GetProperty("data").GetProperty("items")[0].GetProperty("purchaseOrderNo").GetString());
         Assert.Equal(1, document.RootElement.GetProperty("data").GetProperty("total").GetInt32());
@@ -8891,6 +8891,42 @@ public sealed class BusinessGatewayProxyTests
         Assert.Equal(0m, lines[0].GetProperty("shippedQuantity").GetDecimal());
         Assert.Equal(8m, lines[1].GetProperty("allocatedQuantity").GetDecimal());
         Assert.Equal(2.5m, lines[1].GetProperty("shippedQuantity").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Erp_purchase_order_list_forwards_sort_and_preserves_each_lines_requisition_sources()
+    {
+        var downstream = new RecordingHandler(_ => JsonResponse(HttpStatusCode.OK, new
+        {
+            success = true,
+            data = new
+            {
+                total = 4,
+                items = new[] { new
+                {
+                    purchaseOrderNo = "PO-3", supplierCode = "SUP", siteCode = "SITE", status = "Released",
+                    totalAmount = 20m,
+                    lines = new[] { new
+                    {
+                        lineNo = "10", skuCode = "SKU", uomCode = "EA", orderedQuantity = 2m,
+                        receivedQuantity = 0m, openQuantity = 2m, finalDelivery = false,
+                        unitPrice = 10m, promisedDate = "2026-11-28",
+                        sources = new[] { new { purchaseRequisitionNo = "REQ-1", purchaseRequisitionLineNo = "20", quantity = 2m } }
+                    } }
+                } }
+            }
+        }));
+        using var downstreamHttp = new HttpClient(downstream) { BaseAddress = new Uri("http://erp.local") };
+        var client = new HttpBusinessErpClient(downstreamHttp);
+        var response = await client.ListPurchaseOrdersAsync("internal-token",
+            new BusinessConsoleErpPurchaseOrderListRequest("org", "env", Skip: 2, Take: 1, SortBy: "supplierCode", SortOrder: "asc"),
+            CancellationToken.None);
+
+        Assert.Equal("/api/business/v1/erp/purchase-orders?organizationId=org&environmentId=env&skip=2&take=1&sortBy=supplierCode&sortOrder=asc",
+            Assert.Single(downstream.Requests).RequestUri!.PathAndQuery);
+        var source = Assert.Single(Assert.Single(Assert.Single(response.Items).Lines!).Sources!);
+        Assert.Equal(new BusinessConsoleErpPurchaseOrderLineSourceItem("REQ-1", "20", 2m), source);
+        Assert.Equal(4, response.Total);
     }
 
     [Fact]
@@ -21276,7 +21312,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public string? LastInternalToken { get; private set; }
 
-    public BusinessConsoleErpListRequest? LastPurchaseOrderListRequest { get; private set; }
+    public BusinessConsoleErpPurchaseOrderListRequest? LastPurchaseOrderListRequest { get; private set; }
 
     public BusinessConsoleErpListRequest? LastPurchaseRequisitionListRequest { get; private set; }
 
@@ -21588,7 +21624,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpPurchaseOrderListResponse> ListPurchaseOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPurchaseOrderListRequest request,
         CancellationToken cancellationToken)
     {
         PurchaseOrderListCallCount++;

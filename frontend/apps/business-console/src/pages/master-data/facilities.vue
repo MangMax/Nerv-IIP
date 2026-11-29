@@ -3,7 +3,7 @@ import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import MasterDataLifecycleDialog from '@/components/masterData/MasterDataLifecycleDialog.vue'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
-import { NvButton, NvMetricStrip, NvPageHeader } from '@nerv-iip/ui'
+import { NvButton, NvPageHeader } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import FacilityDirectory from './components/FacilityDirectory.vue'
 import FacilityEditDialog from './components/FacilityEditDialog.vue'
@@ -50,7 +50,6 @@ const {
   includeDisabled,
   isNonEmpty,
   lifecycle,
-  lines,
   nodeKey,
   openCreateChild,
   openCreateRoot,
@@ -68,7 +67,6 @@ const {
   selectedNode,
   selectedPath,
   sites,
-  stations,
   submitEdit,
   toggleExpand,
   totalNodes,
@@ -77,8 +75,6 @@ const {
   treePending,
   treeSearch,
   treeTruncated,
-  workCenters,
-  workshops,
 } = useFacilitiesPage()
 </script>
 
@@ -111,24 +107,6 @@ const {
         </NvButton>
       </template>
     </NvPageHeader>
-
-    <!-- 工厂▸车间▸产线▸工作中心是逐级包含的层级计数，不是同一总量的构成，
-         所以用一条并列的 Strip，不用环形卡。 -->
-    <NvMetricStrip
-      :cells="[
-        { key: 'site', label: '工厂', value: sites.total.value, unit: '个' },
-        { key: 'workshop', label: '车间', value: workshops.workshopsTotal.value, unit: '个' },
-        { key: 'line', label: '产线', value: lines.total.value, unit: '条' },
-        {
-          key: 'workCenter',
-          label: '工作中心',
-          value: workCenters.total.value,
-          unit: '个',
-          meta: '排产与报工的产能单元',
-        },
-        { key: 'station', label: '工位', value: stations.total.value, unit: '个' },
-      ]"
-    />
 
     <FacilityDirectory
       v-model:tree-search="treeSearch"

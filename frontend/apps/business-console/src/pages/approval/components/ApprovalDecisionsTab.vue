@@ -28,7 +28,7 @@ defineProps<{
       :row-key="rowKey"
       :loading="approval.decisionsPending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.approval.approval-decisions-tab"
       :empty-message="decisionsState.emptyMessage"
       :error="decisionsState.error"
       :error-message="decisionsState.errorMessage"

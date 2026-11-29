@@ -55,7 +55,7 @@ defineProps<{
       :awaiting-scope="!hasScope"
       awaiting-scope-message="请先选择组织与环境。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.planning.planning-mrp-runs-tab.runs"
       empty-message="尚未运行 MRP。"
     >
       <template #cell-horizon="{ row }"
@@ -136,7 +136,7 @@ defineProps<{
         :row-key="(r) => `${r.suggestionId}:${r.componentSkuCode}`"
         :loading="peggingPending"
         :searchable="false"
-        :column-settings="false"
+        preference-key="business-console.planning.planning-mrp-runs-tab.pegging"
         empty-message="选择一条 MRP 运行查看需求与物料来源。"
       >
         <template #cell-peggingType="{ row }">

@@ -133,7 +133,7 @@ function recordIdOf(row: BusinessConsoleQualityItem) {
       :row-key="(row) => recordIdOf(row)"
       :loading="firstArticleRecordsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.quality.first-article-inspection-records"
       empty-message="当前筛选下没有检验记录。"
       @update:page="page = $event"
       @update:page-size="(value) => (pageSize = String(value))"

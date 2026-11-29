@@ -724,7 +724,7 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
       :error="taskReadError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.operation-tasks"
       :empty-message="emptyTaskMessage"
       @retry="refreshOperationTasks"
     >

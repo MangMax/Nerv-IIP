@@ -3400,13 +3400,24 @@ public sealed record BusinessConsoleErpContextRequest(
     string OrganizationId,
     string EnvironmentId);
 
-public sealed record BusinessConsoleErpListRequest(
+public record BusinessConsoleErpListRequest(
     string OrganizationId,
     string EnvironmentId,
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
     int Take = 100);
+
+public sealed record BusinessConsoleErpPurchaseOrderListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
 
 public sealed record BusinessConsoleConfigureErpWorkCenterCostRateRequest(
     string OrganizationId,

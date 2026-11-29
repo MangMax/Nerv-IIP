@@ -179,7 +179,7 @@ const {
       :row-class="rowClass"
       :loading="alarmsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.equipment.alarms"
       :selectable="canManageAlarms"
       manual
       :page="page"

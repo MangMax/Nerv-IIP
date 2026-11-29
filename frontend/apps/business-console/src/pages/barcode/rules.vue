@@ -489,7 +489,7 @@ async function submitRule() {
       :loading="rulesPending"
       empty-message="暂无条码规则。请先维护规则，再在物料档案中选为默认条码规则。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.barcode.rules"
     >
       <template #cell-gs1CompanyPrefixLength="{ row }">
         <span class="text-muted-foreground">{{

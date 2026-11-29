@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { CopyPlusIcon, EyeIcon, RefreshCwIcon } from '@lucide/vue'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import { NvButton, NvDataTable, NvPageHeader, NvStatusBadge, NvToolbar } from '@nerv-iip/ui'
-import { RefreshCwIcon } from '@lucide/vue'
 import CodeRuleDetailDialog from './components/CodeRuleDetailDialog.vue'
 import CodeRuleVersionDialog from './components/CodeRuleVersionDialog.vue'
 import { useCodeRulesPage } from './useCodeRulesPage'
@@ -106,7 +106,7 @@ const {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.code-rules"
       :columns="columns"
       :rows="pagedRules"
       row-key="ruleKey"
@@ -122,9 +122,16 @@ const {
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end gap-1">
-          <NvButton type="button" variant="ghost" size="sm" @click="openView(row)">查看</NvButton>
-          <NvButton type="button" variant="ghost" size="sm" @click="openCreate(row)"
-            >新建版本</NvButton
+          <NvButton type="button" variant="ghost" size="icon-sm" @click="openView(row)" title="查看"
+            ><EyeIcon aria-hidden="true" /><span class="sr-only">查看</span></NvButton
+          >
+          <NvButton
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            @click="openCreate(row)"
+            title="新建版本"
+            ><CopyPlusIcon aria-hidden="true" /><span class="sr-only">新建版本</span></NvButton
           >
         </div>
       </template>

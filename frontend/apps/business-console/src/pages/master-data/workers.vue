@@ -458,7 +458,7 @@ async function confirmRestore() {
       :loading="workersPending"
       empty-message="尚未维护员工。新增员工后即可编入班组、登记技能，并在派工时选人。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.workers"
     >
       <template #cell-jobTitle="{ row }">
         <span>{{ row.jobTitle || '—' }}</span>

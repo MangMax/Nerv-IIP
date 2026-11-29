@@ -291,7 +291,7 @@ async function submit() {
       :row-key="stableRowKey"
       :loading="vouchers.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.finance.vouchers"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

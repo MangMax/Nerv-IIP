@@ -163,8 +163,21 @@ const readinessStatusPill = computed(() => {
 })
 
 const columns: NvDataTableColumn<BusinessConsoleMesReadinessArea>[] = [
-  { key: 'areaCode', header: '检查区域', cellClass: 'font-medium', width: 'w-40' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  {
+    key: 'areaCode',
+    header: '检查区域',
+    cellClass: 'font-medium',
+    width: 'w-40',
+    filter: 'enum',
+    accessor: (row) => areaLabel(row.areaCode),
+  },
+  {
+    key: 'status',
+    header: '状态',
+    width: 'w-24',
+    filter: 'enum',
+    accessor: (row) => statusMeta(row.status).label,
+  },
   { key: 'issues', header: '问题' },
 ]
 </script>
@@ -314,7 +327,7 @@ const columns: NvDataTableColumn<BusinessConsoleMesReadinessArea>[] = [
       :error="readinessError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.foundation"
       empty-message="暂无检查结果。点「重新检查」按当前范围运行就绪检查。"
       @retry="refreshReadiness"
     >

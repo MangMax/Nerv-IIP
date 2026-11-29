@@ -539,7 +539,7 @@ async function submitDefect() {
       :awaiting-scope="qualityItemsState === 'idle'"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.quality"
       empty-message="暂无质量或不良记录。检验记录可从工序执行录入。"
       @retry="refreshQuality"
     >

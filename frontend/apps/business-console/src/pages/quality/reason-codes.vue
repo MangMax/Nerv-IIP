@@ -394,7 +394,7 @@ async function confirmArchive() {
       row-key="reasonCode"
       :loading="reasonsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.quality.reason-codes"
       empty-message="原因码目录为空。新建可复用质量原因（按原因组归类、预设严重度与默认处置），供检验 / 不合格品记录引用。"
     >
       <template #cell-groupName="{ row }">

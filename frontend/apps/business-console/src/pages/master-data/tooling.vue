@@ -433,7 +433,7 @@ const listErrorMessage = computed(() =>
       row-key="code"
       :loading="tooling.toolingPending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.tooling"
       empty-message="当前筛选范围内没有工装档案。"
       @update:page="paging.page.value = $event"
       @update:page-size="(value) => (paging.pageSize.value = String(value))"

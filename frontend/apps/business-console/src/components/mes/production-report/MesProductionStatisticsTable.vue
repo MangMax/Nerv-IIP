@@ -84,7 +84,7 @@ function degradedReasons(row: ProductionStatisticsPresentationRow) {
     :error="error"
     :error-message="errorMessage"
     :searchable="false"
-    :column-settings="false"
+    preference-key="business-console.mes.production-report.mes-production-statistics-table"
     empty-message="当前统计范围内暂无生产报工数据。"
     @update:page="emit('update:page', $event)"
     @update:page-size="emit('update:page-size', String($event))"

@@ -37,7 +37,7 @@ defineProps<{
       :row-key="rowKey"
       :loading="approval.delegationsPending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.approval.approval-delegations-tab"
       :empty-message="delegationsState.emptyMessage"
       :error="delegationsState.error"
       :error-message="delegationsState.errorMessage"

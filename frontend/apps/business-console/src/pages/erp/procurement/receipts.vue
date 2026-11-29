@@ -2,7 +2,7 @@
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { shouldRetainPendingBusinessIntent } from '@nerv-iip/business-core'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpPurchaseReceipts } from '@/composables/erp/useBusinessErp'
 import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPartnerNames'
 import { useSkuNames } from '@/composables/master-data/useSkuNames'
@@ -26,7 +26,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -39,13 +38,7 @@ import {
 } from '@nerv-iip/ui'
 import { PackageCheckIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef } from 'vue'
-import {
-  UNAVAILABLE_TEXT,
-  erpReadState,
-  formatQuantity,
-  pickerInvalidClass,
-  readCount,
-} from '../shared'
+import { erpReadState, formatQuantity, pickerInvalidClass } from '../shared'
 
 const { can } = usePermission()
 
@@ -79,7 +72,7 @@ const rows = computed(() =>
       skuName: resolveSkuName(line.skuCode),
       orderedQuantity: line.orderedQuantity ?? 0,
       receivedQuantity: line.receivedQuantity ?? 0,
-      openQuantity: Math.max((line.orderedQuantity ?? 0) - (line.receivedQuantity ?? 0), 0),
+      openQuantity: line.openQuantity,
     })),
   ),
 )
@@ -108,25 +101,6 @@ const readState = computed(() =>
     emptyHint: '还没有可收货的采购订单。采购订单释放后会在这里跟进入库。',
   }),
 )
-
-const receivableLines = computed(() => rows.value.filter((row) => !receiptBlockReason(row)).length)
-const openQuantity = computed(() => rows.value.reduce((sum, row) => sum + row.openQuantity, 0))
-const receiptCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'lines',
-    label: '可收货行',
-    value: readCount(readState.value, receivableLines.value),
-    unit: readState.value.trustworthy ? '行' : '',
-    meta: readState.value.trustworthy ? undefined : readState.value.emptyMessage,
-  },
-  {
-    key: 'open-quantity',
-    label: '待收数量',
-    // 取不到采购订单时显 `—`：0 会被读成"没有在途待收"。
-    value: readState.value.trustworthy ? formatQuantity(openQuantity.value) : UNAVAILABLE_TEXT,
-    meta: readState.value.trustworthy ? '已下达采购但尚未入库的数量' : readState.value.emptyMessage,
-  },
-])
 
 // 质检状态是收货时的真实业务决策点（#1345）：ERP 命令必填，决定是否触发来料检验与是否计提应付。
 // 合法值与 ERP 域 ErpReceiptQualityStatuses 对齐：unrestricted / quality / blocked。
@@ -181,6 +155,7 @@ function receiptBlockReason(row: (typeof rows.value)[number]) {
   if (row.status === 'Closed') return '采购订单已关闭'
   if (row.status !== 'Released') return '采购订单尚未发布'
   if (row.purchaseOrderNo === '-' || row.lineNo === '-') return '采购订单明细不完整'
+  if (row.openQuantity == null) return '待收数量尚未返回，请刷新后再试'
   if (row.openQuantity <= 0) return '该行已无待收数量'
   return ''
 }
@@ -189,7 +164,7 @@ function openDialog(row: (typeof rows.value)[number]) {
   if (receiptBlockReason(row)) return
   receiptRow.value = row
   // 默认按待收数量整单收货，一线只在部分到货时改小。
-  form.receivedQuantity = String(row.openQuantity > 0 ? row.openQuantity : 1)
+  form.receivedQuantity = String(row.openQuantity ?? '')
   form.locationCode = ''
   // 默认「待检」：来料先入待检库位、由质检裁定放行，是收货环节业务上更稳妥的默认。
   form.qualityStatus = 'quality'
@@ -250,8 +225,6 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="receiptCells" />
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -273,7 +246,7 @@ async function submit() {
       :row-key="(r) => `${r.purchaseOrderNo}-${r.lineNo}`"
       :loading="receipts.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.procurement.receipts"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

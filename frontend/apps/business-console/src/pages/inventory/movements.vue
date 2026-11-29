@@ -56,8 +56,15 @@ definePage({
 
 const route = useRoute()
 const businessContext = useBusinessContextStore()
-const { movementRows, movementsPending, movementsTotal, postMovement, postMovementPending } =
-  useInventoryMovement()
+const {
+  movementRows,
+  movementsPage,
+  movementsPageSize,
+  movementsPending,
+  movementsTotal,
+  postMovement,
+  postMovementPending,
+} = useInventoryMovement()
 // 物料 / 工厂走主数据目录；库位/批次/序列号走库存可搜目录（服务端搜索）。
 const { siteOptions, sitesPending, resolveUomCode } = useInventoryScopeCatalog()
 
@@ -280,12 +287,16 @@ function isNonEmpty(value: string) {
     </NvPageHeader>
 
     <NvDataTable
+      manual
+      v-model:page="movementsPage"
+      v-model:page-size="movementsPageSize"
+      :total-items="movementsTotal"
       :columns="columns"
       :rows="movementRows"
       :loading="movementsPending"
       row-key="movementId"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.inventory.movements"
       empty-message="当前范围内没有库存流水。库存移动一般由收货、完工入库、领料或盘点自动产生；确需补录时点右上角新建移动。"
     >
       <template #cell-sourceDocumentId="{ row }">

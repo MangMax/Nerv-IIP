@@ -5,10 +5,9 @@ import type {
   BusinessConsoleManufacturingBomItem,
   BusinessConsoleReleaseManufacturingBomRequest,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricSegment, StatusTone } from '@nerv-iip/ui'
+import type { NvDataTableColumn, StatusTone } from '@nerv-iip/ui'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 import FormSectionTitle from '@/components/masterData/FormSectionTitle.vue'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import { useBusinessSkus, useBusinessUoms } from '@/composables/master-data'
 import {
   useBomRevisionSuggestions,
@@ -36,7 +35,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSearchSelect,
   NvSelect,
@@ -167,24 +165,6 @@ function engStatus(status?: string | null): { label: string; tone: StatusTone } 
   if (s === 'archived') return { label: '已归档', tone: 'neutral' }
   return { label: status || '未知', tone: 'neutral' }
 }
-
-const publishedCount = computed(
-  () => mboms.value.filter((b) => (b.status ?? '').toLowerCase() === 'published').length,
-)
-const draftCount = computed(
-  () => mboms.value.filter((b) => (b.status ?? '').toLowerCase() === 'draft').length,
-)
-// 一张构成卡表达「制造 BOM 里有多少已发布、多少还是草稿」；未取回的行补齐，分母守恒。
-const mbomSegments = computed(() => {
-  const others = mboms.value.length - publishedCount.value - draftCount.value
-  const segments: NvMetricSegment[] = [
-    { key: 'published', label: '已发布', value: publishedCount.value, tone: 'success' },
-    { key: 'draft', label: '草稿', value: draftCount.value, tone: 'warning' },
-  ]
-  if (others > 0)
-    segments.push({ key: 'others', label: '已归档等', value: others, tone: 'neutral' })
-  return pagedBreakdownSegments(mbomsTotal.value, segments)
-})
 
 const listErrorMessage = computed(() => inlineErrorMessage(mbomsError.value))
 
@@ -976,31 +956,6 @@ function uomLabel(code?: string | null) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <NvMetricCard
-        variant="breakdown"
-        label="制造 BOM 版本"
-        :value="mbomsTotal"
-        unit="个"
-        :segments="mbomSegments"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="草稿待发布"
-        :value="draftCount"
-        unit="个"
-        :tone="draftCount > 0 ? 'warning' : 'neutral'"
-        :status="
-          draftCount > 0
-            ? { label: '待评审', tone: 'warning' }
-            : { label: '无待办', tone: 'success' }
-        "
-        :foot-start="
-          draftCount > 0 ? '确认用料与损耗后发布，供生产版本引用。' : '当前没有待发布的制造 BOM。'
-        "
-      />
-    </div>
-
     <NvToolbar v-model:search="skuSearch" search-placeholder="按产出物料编码筛选">
       <template #filters>
         <NvSelect v-model="statusFilter">
@@ -1030,7 +985,7 @@ function uomLabel(code?: string | null) {
       :columns="columns"
       :rows="mboms"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.mbom"
       :row-key="(r) => `${r.bomCode}:${r.revision}`"
       :loading="mbomsPending"
       empty-message="当前范围没有制造 BOM。可发布新版本，引用已发布的设计 BOM 并登记物料行。"

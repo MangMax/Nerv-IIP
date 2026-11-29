@@ -6,7 +6,7 @@ import type {
   BusinessConsoleErpRequestForQuotationItem,
   BusinessConsoleErpSupplierQuotationItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import {
   useErpRequestsForQuotation,
   useErpSupplierQuotations,
@@ -32,7 +32,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -45,14 +44,12 @@ import {
 import { RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import {
-  UNAVAILABLE_TEXT,
   pickerInvalidClass,
   erpReadState,
   formatAmount,
   formatDate,
   formatDateTime,
   formatQuantity,
-  readCount,
 } from '../shared'
 
 const { locale } = i18n.global
@@ -149,12 +146,6 @@ const columns: NvDataTableColumn<BusinessConsoleErpSupplierQuotationItem>[] = [
   },
 ]
 
-const quotedAmount = computed(() =>
-  quotes.items.value.reduce((sum, r) => sum + (r.totalAmount ?? 0), 0),
-)
-const quotedSupplierCount = computed(
-  () => new Set(quotes.items.value.map((r) => r.supplierCode).filter(Boolean)).size,
-)
 const readState = computed(() =>
   erpReadState({
     noun: '供应商报价',
@@ -169,38 +160,6 @@ const readState = computed(() =>
     emptyHint: '还没有供应商报价。先在询价单页面发起询价，供应商回价后在此汇总比价。',
   }),
 )
-
-/** 询价单是另一条查询，可能单独失败——「尚有 N 张可回价」不能拿失败的 0 去说。 */
-const rfqCountText = computed(() =>
-  rfqs.ready.value && rfqs.error.value == null
-    ? `尚有 ${rfqs.total.value} 张询价单可回价`
-    : '询价单数量取不到，无法判断还有多少可回价',
-)
-
-const quoteCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'quoted',
-    label: '已收报价',
-    value: readCount(readState.value, quotes.total.value),
-    unit: readState.value.trustworthy ? '份' : '',
-    meta: readState.value.trustworthy ? '按收到时间倒序' : readState.value.emptyMessage,
-  },
-  {
-    key: 'amount',
-    label: '报价金额',
-    value: readState.value.trustworthy ? formatAmount(quotedAmount.value) : UNAVAILABLE_TEXT,
-    meta: readState.value.trustworthy
-      ? `当前列表 ${quotes.items.value.length} 份报价合计`
-      : readState.value.emptyMessage,
-  },
-  {
-    key: 'suppliers',
-    label: '回价供应商',
-    value: readCount(readState.value, quotedSupplierCount.value),
-    unit: readState.value.trustworthy ? '家' : '',
-    meta: rfqCountText.value,
-  },
-])
 
 // 「带出式录入」：回价对象只能由所选询价单行带入——RFQ / 物料 / 单位 / 数量只读带出，
 // 用户只补供应商真正给出的新信息（单价、承诺日期、对方报价号）。
@@ -355,8 +314,6 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="quoteCells" />
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -378,7 +335,7 @@ async function submit() {
       :row-key="(r: BusinessConsoleErpSupplierQuotationItem) => r.quotationNo ?? 'SQ'"
       :loading="quotes.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.procurement.supplier-quotations"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

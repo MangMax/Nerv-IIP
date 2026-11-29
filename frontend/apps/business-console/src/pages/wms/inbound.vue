@@ -82,7 +82,14 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { PlusIcon, RefreshCwIcon, Trash2Icon } from '@lucide/vue'
+import {
+  PackageCheckIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  ScanLineIcon,
+  Trash2Icon,
+  UsersIcon,
+} from '@lucide/vue'
 import { computed, reactive, shallowRef, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -527,8 +534,8 @@ const columns: NvDataTableColumn<InboundRow>[] = [
   // `min-width` 不参与列宽计算（#3734）。
   { key: 'quality', header: '质检门禁', width: 'w-[22rem]' },
   { key: 'createdAtUtc', header: '创建时间', accessor: (r) => formatDateTime(r.createdAtUtc) },
-  // 分配作业池与完成动作并排（#3849）：按钮数决定列宽，列宽不够会压到相邻列上。
-  { key: 'actions', header: '操作', align: 'end', width: 'w-[20rem]' },
+  { key: 'assignedPoolCode', header: '作业池', width: 'w-24' },
+  { key: 'actions', header: '操作', align: 'end', width: 'w-44' },
 ]
 
 function rowKey(row: InboundRow) {
@@ -679,7 +686,7 @@ function formatDateTime(value?: string | null) {
       :awaiting-scope="!contextReady"
       :awaiting-scope-message="workScopeUnreadyMessage || '请先在顶部选择业务范围，再查看入库单。'"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.wms.inbound"
       empty-message="当前作业范围暂无入库单。"
       @retry="refreshAll"
     >
@@ -736,17 +743,19 @@ function formatDateTime(value?: string | null) {
         />
       </template>
       <template #cell-actions="{ row }">
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-1">
           <NvButton
             v-if="showReceiptAction(row)"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`${originalReceipt(row) ? '重试原实收提交' : '确认采购实收'} ${row.inboundOrderNo ?? ''}`"
             @click="receiptTarget = row"
+            :title="originalReceipt(row) ? '重试原提交' : '确认实收'"
+            ><PackageCheckIcon aria-hidden="true" /><span class="sr-only">{{
+              originalReceipt(row) ? '重试原提交' : '确认实收'
+            }}</span></NvButton
           >
-            {{ originalReceipt(row) ? '重试原提交' : '确认实收' }}
-          </NvButton>
           <NvButton
             v-if="
               canManageReceipts &&
@@ -754,33 +763,37 @@ function formatDateTime(value?: string | null) {
               row.status === 'InventoryPostingFailed' &&
               row.inboundOrderId
             "
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`重试库存过账 ${row.inboundOrderNo ?? ''}`"
             :disabled="retryPostingPending"
             @click="retryPosting(row.inboundOrderId)"
+            title="重试库存过账"
+            ><RefreshCwIcon aria-hidden="true" /><span class="sr-only">重试库存过账</span></NvButton
           >
-            重试库存过账
-          </NvButton>
-          <NvButton size="sm" type="button" variant="ghost" as-child>
-            <RouterLink :to="scanRecordRoute(row)">扫码记录</RouterLink>
+          <NvButton size="icon-sm" type="button" variant="ghost" as-child>
+            <RouterLink :to="scanRecordRoute(row)" title="扫码记录"
+              ><ScanLineIcon aria-hidden="true" /><span class="sr-only">扫码记录</span></RouterLink
+            >
           </NvButton>
           <NvButton
             v-if="canManagePools"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`分配作业池 ${row.inboundOrderNo ?? ''}`"
             :disabled="!canComplete(row) || !row.inboundOrderId"
             @click="openAssign(row)"
+            :title="row.assignedPoolCode ? `作业池 ${row.assignedPoolCode}` : '分配作业池'"
+            ><UsersIcon aria-hidden="true" /><span class="sr-only">{{
+              row.assignedPoolCode ? `作业池 ${row.assignedPoolCode}` : '分配作业池'
+            }}</span></NvButton
           >
-            {{ row.assignedPoolCode ? `作业池 ${row.assignedPoolCode}` : '分配作业池' }}
-          </NvButton>
           <NvButton
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`完成入库 ${row.inboundOrderNo ?? ''}`"
             :disabled="
               !canComplete(row) ||
@@ -788,9 +801,9 @@ function formatDateTime(value?: string | null) {
               (!!row.purchaseReceipt && row.purchaseReceipt.status !== 'erp-accepted')
             "
             @click="openComplete(row)"
+            title="完成入库"
+            ><PackageCheckIcon aria-hidden="true" /><span class="sr-only">完成入库</span></NvButton
           >
-            完成入库
-          </NvButton>
         </div>
       </template>
     </NvDataTable>

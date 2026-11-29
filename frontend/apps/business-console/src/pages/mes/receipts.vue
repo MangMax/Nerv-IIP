@@ -357,7 +357,7 @@ function isNonEmpty(value: string) {
       :error-message="listErrorMessage"
       empty-message="暂无完工入库登记。末道工序报完工后，可从工单详情发起完工入库。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.receipts"
       @retry="refreshReceiptRequests"
     >
       <template #cell-requestNo="{ row }">

@@ -18,6 +18,24 @@ import { useBusinessContextStore } from '@/stores/businessContext'
 describe('inventory workflow pages', () => {
   beforeEach(resetFixture)
 
+  it.each([
+    ['盘点', CountsPage, 'countTasksTotal', 'countTasksPage', 'countTasksPageSize'],
+    ['流水', MovementsPage, 'movementsTotal', 'movementsPage', 'movementsPageSize'],
+  ] as const)(
+    '%s台账按服务端总数翻页，切换每页条数后回到首页',
+    async (_, Page, total, page, size) => {
+      inventoryState[total] = 106
+      const wrapper = mountInventoryPage(Page)
+      expect(wrapper.get('[data-ui-table]').attributes('data-total-items')).toBe('106')
+      await wrapper.get('[data-next-page]').trigger('click')
+      expect(inventoryState[page]?.value).toBe(2)
+      await wrapper.get('[data-page-size]').trigger('click')
+      expect(inventoryState[size]?.value).toBe(100)
+      expect(inventoryState[page]?.value).toBe(1)
+      wrapper.unmount()
+    },
+  )
+
   it('在来源单据下显示真实来源行，缺失时说明未记录', () => {
     inventoryState.movementRows = [
       { movementId: 'mov-1', sourceDocumentId: 'IN-101', sourceDocumentLineId: '20' },

@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends object = Record<string, unknown>">
 import type { HTMLAttributes } from 'vue'
-import { computed, ref } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -72,6 +72,8 @@ const props = withDefaults(
     selectable?: boolean
     /** Column show/hide + density menu. */
     columnSettings?: boolean
+    /** Stable table identity for saving column order, visibility and density on this browser. */
+    preferenceKey?: string
     /** Pagination footer. Default on. */
     pagination?: boolean
     /** Server-driven pagination: parent owns the page window. Rows render verbatim (no client
@@ -173,14 +175,17 @@ function openHeaderHelpForTouch(event: PointerEvent, key: string) {
   if (event.pointerType === 'touch') setHeaderHelpOpen(key, true)
 }
 
+const slots = useSlots()
 const {
   keyOf,
   valueOf,
-  hiddenKeys,
+  visibleKeys,
   visibleColumns,
   toggleColumn,
   resetColumns,
-  hideableColumns,
+  movableColumns,
+  visibleDataColumns,
+  moveColumn,
   innerDensity,
   rowPad,
   cellText,
@@ -198,6 +203,8 @@ const {
   tabsWithCount,
   activeTab,
   filterChips,
+  sortableKeys,
+  ariaSort,
   cycleSort,
   sortStateOf,
   currentPage,
@@ -214,11 +221,13 @@ const {
   clearSelection,
   resolvedErrorMessage,
   bodyState,
-} = useDataTableState(props, emit)
+} = useDataTableState(props, emit, (key) => !!slots[`cell-${key}`])
 
 const colSpan = computed(() => visibleColumns.value.length + (props.selectable ? 1 : 0))
 const hasToolbar = computed(
   () =>
+    !!slots['toolbar-start'] ||
+    !!slots.actions ||
     props.searchable ||
     filterableColumns.value.length > 0 ||
     props.columnSettings ||
@@ -255,6 +264,8 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
       :loading="loading"
       @refresh="emit('refresh')"
     >
+      <template v-if="$slots['toolbar-start']" #start><slot name="toolbar-start" /></template>
+
       <!-- Field filters -->
       <template v-if="filterableColumns.length" #filters>
         <Popover>
@@ -285,29 +296,23 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                   v-if="col.filter === 'text'"
                   :model-value="(filters[col.key] as string) ?? ''"
                   :placeholder="`按${col.header}筛选…`"
+                  :aria-label="`按${col.header}筛选`"
                   class="h-8"
                   @update:model-value="(v) => setText(col.key, String(v))"
                 />
                 <div v-else class="grid grid-cols-1 gap-0.5">
-                  <button
+                  <label
                     v-for="opt in distinctOptions(col)"
                     :key="opt.value"
-                    type="button"
-                    role="checkbox"
-                    :aria-checked="enumSelected(col.key).includes(opt.value)"
                     class="nv-dt-opt flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm"
-                    @click="
-                      toggleEnum(col.key, opt.value, !enumSelected(col.key).includes(opt.value))
-                    "
                   >
                     <Checkbox
                       :model-value="enumSelected(col.key).includes(opt.value)"
-                      tabindex="-1"
-                      aria-hidden="true"
-                      class="pointer-events-none"
+                      :aria-label="opt.label"
+                      @update:model-value="toggleEnum(col.key, opt.value, $event === true)"
                     />
                     <span class="truncate">{{ opt.label }}</span>
-                  </button>
+                  </label>
                 </div>
               </div>
             </div>
@@ -316,14 +321,14 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
       </template>
 
       <!-- Column settings -->
-      <template v-if="columnSettings && hideableColumns.length" #columns>
+      <template v-if="columnSettings && movableColumns.length" #columns>
         <Popover>
           <PopoverTrigger as-child>
             <NvButton variant="outline" size="icon-sm" aria-label="列设置">
               <Settings2Icon aria-hidden="true" />
             </NvButton>
           </PopoverTrigger>
-          <PopoverContent align="end" class="w-56 gap-0 p-0">
+          <PopoverContent align="end" class="w-64 gap-0 p-0">
             <div class="flex items-center justify-between px-3 py-2.5">
               <span class="text-sm font-medium">列设置</span>
               <button
@@ -337,23 +342,44 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
             </div>
             <Separator />
             <div class="max-h-80 space-y-0.5 overflow-y-auto p-1.5">
-              <button
-                v-for="col in hideableColumns"
+              <div
+                v-for="(col, index) in movableColumns"
                 :key="col.key"
-                type="button"
-                role="checkbox"
-                :aria-checked="!hiddenKeys.has(col.key)"
-                class="nv-dt-opt flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm"
-                @click="toggleColumn(col.key, hiddenKeys.has(col.key))"
+                class="flex items-center rounded-md px-1 hover:bg-muted"
               >
-                <Checkbox
-                  :model-value="!hiddenKeys.has(col.key)"
-                  tabindex="-1"
-                  aria-hidden="true"
-                  class="pointer-events-none"
-                />
-                <span class="truncate">{{ col.header }}</span>
-              </button>
+                <label class="flex min-w-0 flex-1 items-center gap-2 px-1 py-2 text-sm">
+                  <Checkbox
+                    :model-value="visibleKeys.has(col.key)"
+                    :aria-label="col.header"
+                    :disabled="
+                      col.hideable === false ||
+                      (visibleDataColumns.length <= 1 && visibleKeys.has(col.key))
+                    "
+                    @update:model-value="toggleColumn(col.key, $event === true)"
+                  />
+                  <span class="truncate">{{ col.header }}</span>
+                </label>
+                <NvButton
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  :aria-label="`前移${col.header}`"
+                  :disabled="index === 0"
+                  @click="moveColumn(index, -1)"
+                >
+                  <ArrowUpIcon aria-hidden="true" />
+                </NvButton>
+                <NvButton
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  :aria-label="`后移${col.header}`"
+                  :disabled="index === movableColumns.length - 1"
+                  @click="moveColumn(index, 1)"
+                >
+                  <ArrowDownIcon aria-hidden="true" />
+                </NvButton>
+              </div>
             </div>
           </PopoverContent>
         </Popover>
@@ -425,6 +451,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                 )
               "
               :style="widthStyle(col.width)"
+              :aria-sort="ariaSort(col.key)"
             >
               <NvTooltipProvider v-if="col.headerTitle">
                 <NvTooltip
@@ -434,7 +461,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                 >
                   <NvTooltipTrigger as-child>
                     <button
-                      v-if="col.sortable"
+                      v-if="sortableKeys.has(col.key)"
                       type="button"
                       class="nv-dt-sort group/sort"
                       :class="col.align === 'end' ? 'flex-row-reverse' : ''"
@@ -443,7 +470,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                       @click="cycleSort(col)"
                       @pointerup="openHeaderHelpForTouch($event, col.key)"
                     >
-                      <span>{{ col.header }}</span>
+                      <span class="truncate">{{ col.header }}</span>
                       <ArrowUpIcon
                         v-if="sortStateOf(col.key) === 'asc'"
                         class="size-3.5"
@@ -463,7 +490,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                       :aria-label="`${col.header}：${col.headerTitle}`"
                       @pointerup="openHeaderHelpForTouch($event, col.key)"
                     >
-                      <span>{{ col.header }}</span>
+                      <span class="truncate">{{ col.header }}</span>
                       <CircleHelpIcon class="size-3.5" aria-hidden="true" />
                     </button>
                   </NvTooltipTrigger>
@@ -471,14 +498,14 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                 </NvTooltip>
               </NvTooltipProvider>
               <button
-                v-else-if="col.sortable"
+                v-else-if="sortableKeys.has(col.key)"
                 type="button"
                 class="nv-dt-sort group/sort"
                 :class="col.align === 'end' ? 'flex-row-reverse' : ''"
                 :data-active="sortStateOf(col.key) || undefined"
                 @click="cycleSort(col)"
               >
-                <span>{{ col.header }}</span>
+                <span class="truncate">{{ col.header }}</span>
                 <ArrowUpIcon
                   v-if="sortStateOf(col.key) === 'asc'"
                   class="size-3.5"
@@ -489,11 +516,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                   class="size-3.5"
                   aria-hidden="true"
                 />
-                <ChevronsUpDownIcon
-                  v-else
-                  class="size-3.5 opacity-0 transition-opacity group-hover/sort:opacity-60"
-                  aria-hidden="true"
-                />
+                <ChevronsUpDownIcon v-else class="size-3.5 opacity-60" aria-hidden="true" />
               </button>
               <span v-else>{{ col.header }}</span>
             </TableHead>
@@ -650,6 +673,8 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
   .nv-dt-sort {
     display: inline-flex;
     align-items: center;
+    min-height: 1.5rem;
+    max-width: 100%;
     gap: 0.25rem;
     border-radius: 5px;
     padding: 0.125rem 0.25rem;

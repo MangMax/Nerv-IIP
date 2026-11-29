@@ -2,7 +2,7 @@ import { wms, routeGuardState, layoutStub, setInput, resetFixture } from './wms-
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { BusinessOperationPendingError } from '@nerv-iip/api-client'
-import { NvDialog, NvMetricCard, toast } from '@nerv-iip/ui'
+import { NvDialog, NvMetricStrip, toast } from '@nerv-iip/ui'
 import CountsPage from './counts.vue'
 
 describe('WMS operate actions', () => {
@@ -33,9 +33,12 @@ describe('WMS operate actions', () => {
     const wrapper = mount(CountsPage, { global: { stubs: layoutStub } })
     await flushPromises()
 
-    const card = wrapper.getComponent(NvMetricCard)
-    expect(card.props('status')).toEqual({ label, tone })
-    expect(card.props('value')).toBe(value)
+    expect(wrapper.text()).toContain(label)
+    const summary = wrapper
+      .getComponent(NvMetricStrip)
+      .props('cells')
+      .find((cell) => cell.label === '本页账实不符')
+    expect(summary).toMatchObject({ value, valueTone: tone })
     wrapper.unmount()
   })
 

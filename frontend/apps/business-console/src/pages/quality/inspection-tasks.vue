@@ -477,7 +477,7 @@ async function goToInspectionForm(task: BusinessConsoleQualityInspectionTaskItem
       row-key="inspectionTaskId"
       :loading="pending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.quality.inspection-tasks"
       :empty-message="emptyMessage"
       @update:page="page = $event"
       @update:page-size="(value) => (pageSize = String(value))"

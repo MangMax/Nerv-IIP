@@ -186,7 +186,8 @@ async function confirmRevoke(sessionId: string) {
       <NvDataTable
         :pagination="false"
         :searchable="false"
-        :column-settings="false"
+        :client-sort="false"
+        preference-key="console.iam.sessions"
         :columns="columns"
         :rows="sessions.sessions.value"
         row-key="sessionId"

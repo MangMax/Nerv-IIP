@@ -224,7 +224,7 @@ function normalizeSourceQuery(value: unknown): string {
       :error="productionPlansError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.plans"
       :empty-message="emptyMessage"
       @retry="refreshProductionPlans"
     >

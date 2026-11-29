@@ -221,6 +221,7 @@ const tableStub = {
     props: ['rows', 'totalItems'],
     template: `
       <section class="data-table" :data-total="totalItems">
+        <slot name="toolbar-start" />
         <slot v-if="rows.length === 0" name="empty" />
 
         <article v-for="row in rows" :key="(row.purchaseOrderNo || row.requisitionNo) + '-' + (row.lineNo || row.purchaseRequisitionId)">
@@ -324,13 +325,16 @@ beforeEach(() => {
           skuCode: 'SKU-RM-001',
           orderedQuantity: 5,
           receivedQuantity: 2,
+          openQuantity: 3,
           unitPrice: 10,
         },
         {
           lineNo: '20',
           skuCode: 'SKU-RM-002',
           orderedQuantity: 2,
-          receivedQuantity: 5,
+          receivedQuantity: 1,
+          openQuantity: 0,
+          finalDelivery: true,
           unitPrice: 6,
         },
       ],
@@ -344,8 +348,21 @@ beforeEach(() => {
       status: 'Released',
       receiptReadiness: 'Open',
       lines: [
-        { lineNo: '10', skuCode: 'SKU-RM-003', orderedQuantity: 8, receivedQuantity: 3 },
-        { lineNo: '20', skuCode: 'SKU-RM-004', orderedQuantity: 1, receivedQuantity: 4 },
+        {
+          lineNo: '10',
+          skuCode: 'SKU-RM-003',
+          orderedQuantity: 8,
+          receivedQuantity: 3,
+          openQuantity: 5,
+        },
+        {
+          lineNo: '20',
+          skuCode: 'SKU-RM-004',
+          orderedQuantity: 4,
+          receivedQuantity: 1,
+          openQuantity: 0,
+          finalDelivery: true,
+        },
       ],
     },
   ]
@@ -427,8 +444,11 @@ describe('ERP procurement purchase order page', () => {
 
     const select = wrapper.get('select')
     expect(new Set(select.findAll('option').map((o) => o.attributes('value')))).toEqual(
-      new Set(['all', 'Released', 'Closed', 'Cancelled']),
+      new Set(['all', 'PendingApproval', 'Released', 'Closed', 'Cancelled']),
     )
+
+    await select.setValue('PendingApproval')
+    expect(purchaseOrderFilters.status).toBe('PendingApproval')
 
     await select.setValue('Released')
     expect(purchaseOrderFilters.status).toBe('Released')
@@ -437,7 +457,7 @@ describe('ERP procurement purchase order page', () => {
     expect(purchaseOrderFilters.status).toBeUndefined()
   })
 
-  it('keeps order-level total while rendering line rows and clamps open quantity at zero', async () => {
+  it('keeps order-level total and shows zero outstanding on a short-closed line', async () => {
     const wrapper = mount(PurchaseOrdersPage, { global: { stubs: globalStubs } })
     await flushPromises()
 
@@ -445,12 +465,12 @@ describe('ERP procurement purchase order page', () => {
     expect(wrapper.text()).toContain('PO-001')
     expect(wrapper.text()).toContain('SKU-RM-001')
     expect(wrapper.text()).toContain('3')
-    expect(wrapper.text()).not.toContain('-3')
+    expect(wrapper.findAll('article')[1]!.findAll('span').at(-1)?.text()).toBe('0')
   })
 })
 
 describe('ERP procurement receipt page', () => {
-  it('keeps purchase-order-source total while rendering receivable lines and clamps open quantity at zero', async () => {
+  it('keeps the order total and blocks receiving on a short-closed line', async () => {
     const wrapper = mount(ReceiptsPage, { global: { stubs: globalStubs } })
     await flushPromises()
 
@@ -458,7 +478,7 @@ describe('ERP procurement receipt page', () => {
     expect(wrapper.text()).toContain('PO-002')
     expect(wrapper.text()).toContain('SKU-RM-003')
     expect(wrapper.text()).toContain('5')
-    expect(wrapper.text()).not.toContain('-3')
+    expect(wrapper.findAll('article')[1]!.text()).toContain('该行已无待收数量')
   })
 
   // #1345：qualityStatus 是 ERP 收货命令必填字段，表单必须带出质检状态并随行提交。

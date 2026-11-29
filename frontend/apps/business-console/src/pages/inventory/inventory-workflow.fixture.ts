@@ -25,6 +25,8 @@ const inventoryState = vi.hoisted(() => ({
   countTaskRows: [] as Array<Record<string, unknown>>,
   countAdjustmentRows: [] as Array<Record<string, unknown>>,
   movementRows: [] as Array<Record<string, unknown>>,
+  countTasksTotal: undefined as number | undefined,
+  movementsTotal: undefined as number | undefined,
   countTasksPage: undefined as { value: number } | undefined,
   countTasksPageSize: undefined as { value: number } | undefined,
   movementsPage: undefined as { value: number } | undefined,
@@ -188,14 +190,16 @@ vi.mock('@/composables/inventory/useBusinessInventory', () => ({
     // 盘点表格来自服务端读面：页面不再持有会话内本地队列。
     countTasks: computed(() => ({
       items: inventoryState.countTaskRows,
-      totalCount: inventoryState.countTaskRows.length,
+      totalCount: inventoryState.countTasksTotal ?? inventoryState.countTaskRows.length,
     })),
     countTaskRows: computed(() => inventoryState.countTaskRows),
     countTasksError: ref(undefined),
     countTasksPending: ref(false),
     countTasksPage: (inventoryState.countTasksPage = ref(1)),
     countTasksPageSize: (inventoryState.countTasksPageSize = ref(50)),
-    countTasksTotal: computed(() => inventoryState.countTaskRows.length),
+    countTasksTotal: computed(
+      () => inventoryState.countTasksTotal ?? inventoryState.countTaskRows.length,
+    ),
     countAdjustments: computed(() => ({
       items: inventoryState.countAdjustmentRows,
       totalCount: inventoryState.countAdjustmentRows.length,
@@ -214,14 +218,16 @@ vi.mock('@/composables/inventory/useBusinessInventory', () => ({
     // 流水表格来自服务端读面：页面不再持有会话内本地队列。
     movements: computed(() => ({
       items: inventoryState.movementRows,
-      totalCount: inventoryState.movementRows.length,
+      totalCount: inventoryState.movementsTotal ?? inventoryState.movementRows.length,
     })),
     movementRows: computed(() => inventoryState.movementRows),
     movementsError: ref(undefined),
     movementsPending: ref(false),
     movementsPage: (inventoryState.movementsPage = ref(1)),
     movementsPageSize: (inventoryState.movementsPageSize = ref(50)),
-    movementsTotal: computed(() => inventoryState.movementRows.length),
+    movementsTotal: computed(
+      () => inventoryState.movementsTotal ?? inventoryState.movementRows.length,
+    ),
     refreshMovements: vi.fn(),
     filters: {
       environmentId: 'env-dev',
@@ -553,6 +559,8 @@ const resetFixture = () => {
   inventoryState.notifyError.mockReset()
   inventoryState.notifySuccess.mockReset()
   inventoryState.availabilityRows = undefined
+  inventoryState.countTasksTotal = undefined
+  inventoryState.movementsTotal = undefined
   inventoryState.initialSkuCode = 'SKU-001'
   inventoryState.countTaskRows = []
   inventoryState.countAdjustmentRows = []

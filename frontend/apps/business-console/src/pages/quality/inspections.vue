@@ -212,7 +212,7 @@ const {
           :row-key="(r) => r.id ?? r.code ?? '无'"
           :loading="inspectionPlansPending"
           :searchable="false"
-          :column-settings="false"
+          preference-key="business-console.quality.inspections"
           empty-message="当前筛选下没有检验方案。可配置首件检验方案，或从工单、收货、检验任务进入创建检验记录。"
           @update:page="page = $event"
           @update:page-size="(v) => (pageSize = String(v))"

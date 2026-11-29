@@ -3,7 +3,7 @@ import { useRoute } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpQuotationItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpQuotations } from '@/composables/erp/useBusinessErp'
 import { useErpItemCatalog, useErpPartnerCatalog } from '@/composables/erp/useErpPickerCatalog'
 import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPartnerNames'
@@ -31,7 +31,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvRowActions,
   NvSelect,
@@ -46,14 +45,7 @@ import {
 import { CheckCircle2Icon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
-import {
-  UNAVAILABLE_TEXT,
-  erpReadState,
-  formatAmount,
-  formatDate,
-  pickerInvalidClass,
-  readCount,
-} from '../shared'
+import { erpReadState, formatAmount, formatDate, pickerInvalidClass } from '../shared'
 
 const { locale } = i18n.global
 
@@ -115,12 +107,6 @@ const columns: NvDataTableColumn<BusinessConsoleErpQuotationItem>[] = [
   { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
-const pendingApproval = computed(
-  () => quotations.items.value.filter((q) => (q.status ?? '').toLowerCase() === 'draft').length,
-)
-const amount = computed(() =>
-  quotations.items.value.reduce((sum, q) => sum + (q.totalAmount ?? 0), 0),
-)
 const readState = computed(() =>
   erpReadState({
     noun: '报价单',
@@ -133,26 +119,6 @@ const readState = computed(() =>
     emptyHint: '还没有报价单。可从销售机会或客户需求创建报价。',
   }),
 )
-
-const quotationCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'pending',
-    label: '待审报价',
-    value: readCount(readState.value, pendingApproval.value),
-    unit: readState.value.trustworthy ? '单' : '',
-    meta: readState.value.trustworthy
-      ? '草稿报价，审批后可转销售订单'
-      : readState.value.emptyMessage,
-  },
-  {
-    key: 'amount',
-    label: '报价金额',
-    value: readState.value.trustworthy ? formatAmount(amount.value) : UNAVAILABLE_TEXT,
-    meta: readState.value.trustworthy
-      ? `当前列表 ${quotations.items.value.length} 张报价合计`
-      : readState.value.emptyMessage,
-  },
-])
 
 const selectedQuotation = shallowRef<BusinessConsoleErpQuotationItem>()
 const quotationDetailOpen = shallowRef(false)
@@ -298,8 +264,6 @@ async function approve(row: BusinessConsoleErpQuotationItem) {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="quotationCells" />
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -333,7 +297,7 @@ async function approve(row: BusinessConsoleErpQuotationItem) {
       :row-key="(r: BusinessConsoleErpQuotationItem) => r.quotationNo ?? '销售报价'"
       :loading="quotations.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.sales.quotations"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

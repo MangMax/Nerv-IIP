@@ -435,7 +435,7 @@ function fromDateInput(value: string, dayOffset: number) {
           :row-key="rowKey"
           :loading="historyPending"
           :searchable="false"
-          :column-settings="false"
+          preference-key="business-console.equipment.telemetry.history"
           empty-message="当前设备、采集标签和时间范围内没有历史记录。"
         >
           <template #cell-occurredAtUtc="{ row }">

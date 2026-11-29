@@ -199,7 +199,8 @@ async function savePermissions() {
       <NvDataTable
         :pagination="false"
         :searchable="false"
-        :column-settings="false"
+        :client-sort="false"
+        preference-key="console.iam.roles"
         :columns="columns"
         :rows="roles.roles.value"
         row-key="roleId"

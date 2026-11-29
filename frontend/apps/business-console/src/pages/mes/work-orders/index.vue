@@ -236,7 +236,7 @@ const canOpenPlans = computed(() => can(P.mesPlansRead))
       :error-message="listErrorMessage"
       empty-message="当前筛选下没有工单。正常生产请先进入生产计划转工单，急单只处理临时插单。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.work-orders"
       selectable
       v-model:selected="selectedWorkOrderIds"
       @retry="refreshWorkOrders"

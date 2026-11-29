@@ -398,7 +398,7 @@ function formatDateTime(value?: string | null) {
         :row-key="(r) => r.deviceAssetId ?? '无'"
         :loading="overviewPending"
         :searchable="false"
-        :column-settings="false"
+        preference-key="business-console.equipment"
         :empty-message="
           scopeEmpty
             ? '当前范围内暂无设备主数据。请调整上方范围，或先在基础数据登记设备资产。'

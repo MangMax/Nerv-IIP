@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { DOMWrapper, mount } from '@vue/test-utils'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import NvDataTable from './NvDataTable.vue'
@@ -322,6 +322,125 @@ describe('NvDataTable 列宽声明落地到表头（#3734 回归）', () => {
     expect(head.classes()).toContain('w-[22rem]')
     expect(head.attributes('style')).toBeUndefined()
     // 声明了宽度就不该再进均分池（否则 `width: 100%` 会盖掉声明值）。
+    wrapper.unmount()
+  })
+})
+
+describe('NvDataTable 台账操作', () => {
+  const ledgerColumns: NvDataTableColumn<object>[] = [
+    { key: 'name', header: '物料' },
+    { key: 'stage', header: '状态', filter: 'enum' },
+    { key: 'quantity', header: '数量' },
+    { key: 'actions', header: '操作' },
+  ]
+  const rows = [
+    { id: 'A', name: '轴 A', stage: '在途', quantity: 20 },
+    { id: 'B', name: '轴 B', stage: '入库', quantity: 3 },
+    { id: 'C', name: '齿轮', stage: '在途', quantity: 14 },
+  ]
+  async function popover() {
+    const body = new DOMWrapper(document.body)
+    await vi.waitFor(() => expect(body.find('[role="dialog"]').exists()).toBe(true))
+    return body.get('[role="dialog"]')
+  }
+  function ledger(preferenceKey: string) {
+    return mount(NvDataTable, {
+      props: { columns: ledgerColumns, rows, rowKey: 'id', preferenceKey, searchable: false },
+      attachTo: document.body,
+    })
+  }
+
+  it('按数值排序全部本地行并在排序列上宣告方向，操作列不提供排序', async () => {
+    const wrapper = ledger('sort')
+    const headers = wrapper.findAll('thead th')
+    const sort = headers[2].get('button')
+    const values = () => wrapper.findAll('tbody tr').map((row) => row.findAll('td')[2].text())
+    await sort.trigger('click')
+    expect(values()).toEqual(['3', '14', '20'])
+    expect(headers[2].attributes('aria-sort')).toBe('ascending')
+    await sort.trigger('click')
+    expect(values()).toEqual(['20', '14', '3'])
+    expect(headers[2].attributes('aria-sort')).toBe('descending')
+    await sort.trigger('click')
+    expect(values()).toEqual(['20', '3', '14'])
+    expect(wrapper.find('[aria-sort]').exists()).toBe(false)
+    expect(headers[3].find('button').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('字段筛选组合文本和枚举条件，移除一项保留另一项', async () => {
+    const wrapper = ledger('filters')
+    const names = () => wrapper.findAll('tbody tr').map((row) => row.get('td').text())
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '筛选')!
+      .trigger('click')
+    const filterPanel = await popover()
+    expect(filterPanel.find('input[aria-label="按数量筛选"]').exists()).toBe(false)
+    await filterPanel.get('input[aria-label="按物料筛选"]').setValue('轴')
+    await filterPanel.get('[role="checkbox"][aria-label="在途"]').trigger('click')
+    expect(names()).toEqual(['轴 A'])
+    await filterPanel.get('[role="checkbox"][aria-label="入库"]').trigger('click')
+    expect(names()).toEqual(['轴 A', '轴 B'])
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '物料轴')!
+      .trigger('click')
+    expect(names()).toEqual(['轴 A', '轴 B', '齿轮'])
+    wrapper.unmount()
+  })
+
+  it('列顺序、显隐和密度跨挂载恢复，切换台账恢复独立配置', async () => {
+    const saved = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+    })
+    const wrapper = ledger('preferences')
+    const headers = () => wrapper.findAll('thead th').map((header) => header.text())
+    await wrapper.get('button[aria-label="切换为紧凑密度"]').trigger('click')
+    await wrapper.get('button[aria-label="列设置"]').trigger('click')
+    const settingsPanel = await popover()
+    await settingsPanel.get('button[aria-label="前移数量"]').trigger('click')
+    await settingsPanel.get('[role="checkbox"][aria-label="物料"]').trigger('click')
+    expect(headers()).toEqual(['数量', '状态', '操作'])
+    wrapper.unmount()
+    const restored = ledger('preferences')
+    await nextTick()
+    expect(restored.findAll('thead th').map((header) => header.text())).toEqual([
+      '数量',
+      '状态',
+      '操作',
+    ])
+    expect(restored.find('button[aria-label="切换为舒适密度"]').exists()).toBe(true)
+    await restored.setProps({ preferenceKey: 'other' })
+    expect(restored.findAll('thead th').map((header) => header.text())).toEqual([
+      '物料',
+      '状态',
+      '数量',
+      '操作',
+    ])
+    expect(restored.find('button[aria-label="切换为紧凑密度"]').exists()).toBe(true)
+    restored.unmount()
+  })
+
+  it('服务端分页或受控排序仅提供显式声明的筛选和排序', async () => {
+    const wrapper = ledger('server')
+    await wrapper.setProps({ columns: [{ key: 'name', header: '物料' }], manual: true })
+    expect(wrapper.find('thead button').exists()).toBe(false)
+    expect(wrapper.findAll('button').some((button) => button.text() === '筛选')).toBe(false)
+    await wrapper.setProps({ manual: false, clientSort: false })
+    expect(wrapper.find('thead button').exists()).toBe(false)
+    expect(wrapper.findAll('button').some((button) => button.text() === '筛选')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('仅有业务工具插槽时仍显示工具栏', () => {
+    const wrapper = mount(NvDataTable, {
+      props: { ...base, rows },
+      slots: { 'toolbar-start': '<button>查询订单</button>' },
+    })
+    expect(wrapper.get('button').text()).toBe('查询订单')
     wrapper.unmount()
   })
 })

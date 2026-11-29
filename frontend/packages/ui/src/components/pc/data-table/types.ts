@@ -15,14 +15,15 @@ export interface NvDataTableColumn<T = Record<string, unknown>> {
   /** Optional accessible tooltip for business guidance that belongs on the column header. */
   headerTitle?: string
   align?: NvDataTableAlign
-  /** Enable click-to-sort on this column. */
+  /** Override click-to-sort. Local ledgers with a preferenceKey sort scalar data columns by default. */
   sortable?: boolean
   /**
    * Enable column filtering:
    *  - `'text'`  → substring match against the cell's string value.
    *  - `'enum'`  → multi-select among distinct values (or `filterOptions`).
+   *  - `false` disables the automatic text filter for plain string fields in local ledgers.
    */
-  filter?: 'text' | 'enum'
+  filter?: 'text' | 'enum' | false
   /** Explicit enum options; defaults to the distinct values found in `rows`. */
   filterOptions?: NvDataTableFilterOption[]
   /**

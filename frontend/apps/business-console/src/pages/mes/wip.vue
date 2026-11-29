@@ -156,7 +156,7 @@ function formatQuantity(value?: number | null) {
       :error="wipError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.wip"
       :empty-message="
         filters.keyword || filters.status ? '当前筛选无匹配的在制数据。' : '暂无开工后的在制数据。'
       "

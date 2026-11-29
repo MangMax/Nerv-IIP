@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BanIcon, CalendarPlusIcon, ExternalLinkIcon } from '@lucide/vue'
 import { demandTypeLabel, formatDate, formatQuantity } from './planningFormatters'
 import OrderUrgencyBadge from '@/components/urgency/OrderUrgencyBadge.vue'
 import UrgencyDisplayModeSelect from '@/components/urgency/UrgencyDisplayModeSelect.vue'
@@ -15,7 +16,6 @@ import {
   NvTabsContent,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { ExternalLinkIcon } from '@lucide/vue'
 import { hasBusinessContext } from '@/composables/shared/businessContextBinding'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { ShallowUnwrapRef } from 'vue'
@@ -103,7 +103,7 @@ const demandCancelTarget = defineModel<View['demandCancelTarget']>('demandCancel
       :error="demandsError"
       :error-message="inlineErrorMessage(demandsError, '读取需求失败。')"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.planning.planning-demands-tab"
       :empty-message="
         sourceOrder
           ? '当前搜索范围内未找到符合条件的销售需求。'
@@ -141,12 +141,12 @@ const demandCancelTarget = defineModel<View['demandCancelTarget']>('demandCancel
         <NvButton
           v-if="hasPermission(P.planningMpsManage) && row.sourceStatus === 'active'"
           type="button"
-          size="sm"
-          variant="outline"
+          size="icon-sm"
+          variant="ghost"
           @click="carryDemandIntoMps(row)"
+          title="带入 MPS"
+          ><CalendarPlusIcon aria-hidden="true" /><span class="sr-only">带入 MPS</span></NvButton
         >
-          带入 MPS
-        </NvButton>
         <NvButton
           v-if="
             hasPermission(P.planningDemandsManage) &&
@@ -154,10 +154,11 @@ const demandCancelTarget = defineModel<View['demandCancelTarget']>('demandCancel
             row.sourceStatus === 'active'
           "
           type="button"
-          size="sm"
+          size="icon-sm"
           variant="ghost"
           @click="demandCancelTarget = row"
-          >作废</NvButton
+          title="作废"
+          ><BanIcon aria-hidden="true" /><span class="sr-only">作废</span></NvButton
         >
       </template>
       <template #cell-skuCode="{ row }">

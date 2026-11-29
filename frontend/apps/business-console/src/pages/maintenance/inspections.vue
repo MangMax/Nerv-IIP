@@ -349,7 +349,7 @@ function formatDateTime(value?: string | null) {
       :row-key="rowKey"
       :loading="inspectionsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.maintenance.inspections"
       empty-message="暂无点检记录。可从保养计划或维修工单补录点检结果。"
     >
       <template #cell-workOrderId="{ row }">

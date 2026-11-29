@@ -283,7 +283,7 @@ const columns: NvDataTableColumn<DisplayLine>[] = [
   { key: 'reservedQuantity', header: '预留量', align: 'end', width: 'w-24' },
   { key: 'availableQuantity', header: '可用量', align: 'end', width: 'w-24' },
   { key: 'blockedQuantity', header: '冻结/其他', align: 'end', width: 'w-24' },
-  { key: 'actions', header: '关联', align: 'end', width: 'w-56' },
+  { key: 'actions', header: '关联', align: 'end', width: 'w-40' },
 ]
 
 function lineKey(line: DisplayLine) {
@@ -523,7 +523,7 @@ async function refreshCurrentView() {
       :row-key="lineKey"
       :loading="tablePending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.inventory.lots"
       :manual="nearExpiryOnly"
       :page="expiryAlertsPage"
       :page-size="expiryAlertsPageSize"
@@ -601,7 +601,7 @@ async function refreshCurrentView() {
         ><span class="tabular-nums">{{ formatQuantity(lineBlockedQuantity(row)) }}</span></template
       >
       <template #cell-actions="{ row }">
-        <div class="flex min-w-56 flex-col items-end gap-1">
+        <div class="flex flex-col items-end gap-1">
           <p
             v-if="movementBlockReason(row)"
             data-operation-block-reason
@@ -609,39 +609,51 @@ async function refreshCurrentView() {
           >
             {{ movementBlockReason(row) }}
           </p>
-          <div class="flex flex-wrap justify-end gap-2">
-            <NvButton size="sm" variant="ghost" as-child>
-              <RouterLink :to="{ path: '/mes/traceability', query: traceabilityQuery(row) }">
+          <div class="flex flex-wrap justify-end gap-1">
+            <NvButton size="icon-sm" variant="ghost" as-child>
+              <RouterLink
+                :to="{ path: '/mes/traceability', query: traceabilityQuery(row) }"
+                title="制造追溯"
+              >
                 <RouteIcon aria-hidden="true" />
-                MES追溯
+                <span class="sr-only">MES追溯</span>
               </RouterLink>
             </NvButton>
-            <NvButton size="sm" variant="ghost" as-child>
-              <RouterLink :to="{ path: '/barcode/scans', query: barcodeQuery(row) }">
+            <NvButton size="icon-sm" variant="ghost" as-child>
+              <RouterLink
+                :to="{ path: '/barcode/scans', query: barcodeQuery(row) }"
+                title="扫码记录"
+              >
                 <BarcodeIcon aria-hidden="true" />
-                扫码
+                <span class="sr-only">扫码</span>
               </RouterLink>
             </NvButton>
-            <NvButton v-if="row.movementAllowed === true" size="sm" variant="ghost" as-child>
-              <RouterLink :to="{ path: '/wms/picking', query: lineContextQuery(row) }">
+            <NvButton v-if="row.movementAllowed === true" size="icon-sm" variant="ghost" as-child>
+              <RouterLink
+                :to="{ path: '/wms/picking', query: lineContextQuery(row) }"
+                title="仓储拣货"
+              >
                 <WarehouseIcon aria-hidden="true" />
-                WMS
+                <span class="sr-only">WMS</span>
               </RouterLink>
             </NvButton>
             <NvButton
               v-else
-              size="sm"
+              size="icon-sm"
               variant="ghost"
               disabled
               :title="row.movementBlockReason ?? undefined"
             >
               <WarehouseIcon aria-hidden="true" />
-              WMS
+              <span class="sr-only">WMS</span>
             </NvButton>
-            <NvButton size="sm" variant="ghost" as-child>
-              <RouterLink :to="{ path: '/quality/inspections', query: lineContextQuery(row) }">
+            <NvButton size="icon-sm" variant="ghost" as-child>
+              <RouterLink
+                :to="{ path: '/quality/inspections', query: lineContextQuery(row) }"
+                title="质量检验"
+              >
                 <ClipboardCheckIcon aria-hidden="true" />
-                质量
+                <span class="sr-only">质量</span>
               </RouterLink>
             </NvButton>
           </div>

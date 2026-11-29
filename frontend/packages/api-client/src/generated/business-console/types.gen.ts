@@ -8406,6 +8406,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     quantity?: number;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpPurchaseOrderListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
+
 export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest = {
     [key: string]: never;
 };
@@ -24428,6 +24430,8 @@ export type ListBusinessConsoleErpPurchaseOrdersData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;

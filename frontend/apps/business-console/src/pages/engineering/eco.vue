@@ -13,7 +13,7 @@ import type {
   BusinessConsoleEngineeringChangeItem,
   BusinessConsoleReleaseEngineeringChangeRequest,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell, StatusTone } from '@nerv-iip/ui'
+import type { NvDataTableColumn, StatusTone } from '@nerv-iip/ui'
 import BusinessDocumentApprovalPanel from '@/components/business/BusinessDocumentApprovalPanel.vue'
 import EngineeringWorkOrderImpacts from '@/components/mes/EngineeringWorkOrderImpacts.vue'
 import FormSectionTitle from '@/components/masterData/FormSectionTitle.vue'
@@ -47,7 +47,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -270,28 +269,6 @@ function ecoStatus(status?: string | null): { label: string; tone: StatusTone } 
   if (import.meta.env.DEV) console.warn(`[工程变更] 词表缺失: ${raw}，请补 ECO_STATUS_DISPLAY`)
   return { label: raw, tone: 'neutral' }
 }
-
-const releasedCount = computed(() => changes.value.length)
-const affectedTotal = computed(() =>
-  changes.value.reduce((sum, c) => sum + (c.affectedVersions?.length ?? 0), 0),
-)
-
-const ecoCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'released',
-    label: '已发布变更',
-    value: releasedCount.value,
-    unit: '个',
-    meta: '当前筛选范围内已生效',
-  },
-  {
-    key: 'affected',
-    label: '受影响版本',
-    value: affectedTotal.value,
-    unit: '个',
-    meta: '这些变更累计触及的 BOM / 路线版本',
-  },
-])
 
 const listErrorMessage = computed(() => inlineErrorMessage(changesError.value))
 
@@ -881,8 +858,6 @@ function riskTone(severity?: string | null): StatusTone {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="ecoCells" />
-
     <NvToolbar>
       <template #filters>
         <NvSelect v-model="statusFilter">
@@ -914,7 +889,7 @@ function riskTone(severity?: string | null): StatusTone {
       :row-key="(r) => r.changeNumber ?? ''"
       :loading="changesPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.eco"
       empty-message="当前范围没有工程变更。可发布变更，登记变更原因、审批参考与受影响版本。"
     >
       <template #cell-reason="{ row }">

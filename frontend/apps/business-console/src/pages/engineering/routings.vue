@@ -5,10 +5,9 @@ import type {
   BusinessConsoleRoutingItem,
   BusinessConsoleStandardOperationItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricSegment, StatusTone } from '@nerv-iip/ui'
+import type { NvDataTableColumn, StatusTone } from '@nerv-iip/ui'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 import FormSectionTitle from '@/components/masterData/FormSectionTitle.vue'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import { useBusinessMasterDataResources, useBusinessSkus } from '@/composables/master-data'
 import { useEngineeringRoutings, useStandardOperations } from '@/composables/engineering'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
@@ -30,7 +29,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -202,24 +200,6 @@ function engStatus(status?: string | null): { label: string; tone: StatusTone } 
   if (s === 'archived') return { label: '已归档', tone: 'neutral' }
   return { label: status || '未知', tone: 'neutral' }
 }
-
-const publishedCount = computed(
-  () => routings.value.filter((r) => (r.status ?? '').toLowerCase() === 'published').length,
-)
-const draftCount = computed(
-  () => routings.value.filter((r) => (r.status ?? '').toLowerCase() === 'draft').length,
-)
-// 一张构成卡表达「工艺路线里有多少已发布、多少还是草稿」；未取回的行补齐，分母守恒。
-const routingSegments = computed(() => {
-  const others = routings.value.length - publishedCount.value - draftCount.value
-  const segments: NvMetricSegment[] = [
-    { key: 'published', label: '已发布', value: publishedCount.value, tone: 'success' },
-    { key: 'draft', label: '草稿', value: draftCount.value, tone: 'warning' },
-  ]
-  if (others > 0)
-    segments.push({ key: 'others', label: '已归档等', value: others, tone: 'neutral' })
-  return pagedBreakdownSegments(routingsTotal.value, segments)
-})
 
 const listErrorMessage = computed(() => inlineErrorMessage(routingsError.value))
 
@@ -643,29 +623,6 @@ async function openView(row: BusinessConsoleRoutingItem) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <NvMetricCard
-        variant="breakdown"
-        label="工艺路线版本"
-        :value="routingsTotal"
-        unit="个"
-        :segments="routingSegments"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="草稿待发布"
-        :value="draftCount"
-        unit="个"
-        :tone="draftCount > 0 ? 'warning' : 'neutral'"
-        :status="
-          draftCount > 0
-            ? { label: '待评审', tone: 'warning' }
-            : { label: '无待办', tone: 'success' }
-        "
-        :foot-start="draftCount > 0 ? '确认工序顺序与工时后发布。' : '当前没有待发布的工艺路线。'"
-      />
-    </div>
-
     <NvToolbar v-model:search="skuSearch" search-placeholder="按产出物料编码筛选">
       <template #filters>
         <NvSelect v-model="statusFilter">
@@ -697,7 +654,7 @@ async function openView(row: BusinessConsoleRoutingItem) {
       :row-key="(r) => `${r.routingCode}:${r.revision}`"
       :loading="routingsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.routings"
       empty-message="当前范围没有工艺路线。可发布新版本，按顺序编排工序并指派工作中心。"
     >
       <template #cell-skuCode="{ row }">

@@ -812,6 +812,7 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
 
     <NvDataTable
       v-else-if="form.view === 'diff'"
+      preference-key="business-console.engineering.bom-analysis.comparison"
       :columns="diffColumns"
       :rows="diffRows"
       :row-key="(row) => `${row.changeType}:${row.oldItemCode ?? ''}:${row.newItemCode ?? ''}`"
@@ -850,6 +851,7 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
 
     <NvDataTable
       v-else
+      preference-key="business-console.engineering.bom-analysis.where-used"
       :columns="whereUsedColumns"
       :rows="whereUsedRows"
       :row-key="(row) => `${row.bomKind}:${row.bomCode}:${row.revision}:${row.parentItemCode}`"

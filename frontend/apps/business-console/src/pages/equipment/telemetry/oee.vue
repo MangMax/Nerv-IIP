@@ -555,7 +555,7 @@ function refreshReport() {
         :total-items="reportPresentation.tableTotal"
         :page-size-options="[10, 20, 50, 100]"
         :searchable="false"
-        :column-settings="false"
+        preference-key="business-console.equipment.telemetry.oee"
         empty-message="所选时段和筛选范围内没有 OEE 数据。"
       >
         <template #cell-isDegraded="{ row }">

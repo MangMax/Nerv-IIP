@@ -725,7 +725,7 @@ async function registerNcr() {
       :row-key="(r) => r.id ?? r.code ?? '无'"
       :loading="ncrsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.quality.ncrs"
       empty-message="当前范围内没有不合格品报告。检验判不合格或质量冻结时会在这里生成。"
     >
       <template #cell-code="{ row }">

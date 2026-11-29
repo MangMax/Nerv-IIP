@@ -324,7 +324,7 @@ async function submit() {
       :error="Boolean(rates.error.value)"
       error-message="费率读取失败，请重试。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.finance.machine-overhead-rates"
       :awaiting-scope="
         !rates.ready.value || !rates.workCenterId.value || !rates.accountingPeriodCode.value
       "

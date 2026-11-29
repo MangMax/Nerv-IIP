@@ -510,7 +510,7 @@ function firstQuery(value: unknown) {
       :loading="scansPending"
       empty-message="暂无扫码记录。从 MES、WMS、库存或质量上下文进入时会自动带入业务对象筛选。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.barcode.scans"
     >
       <template #cell-parsed="{ row }">
         <span class="text-sm">{{ parsedBarcodeSummary(row.scannedValue) }}</span>

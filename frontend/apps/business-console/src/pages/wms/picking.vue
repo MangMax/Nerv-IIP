@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CheckIcon, PlayIcon, PlusIcon, RefreshCwIcon, UsersIcon } from '@lucide/vue'
 import type {
   BusinessConsoleCreateWmsPickingTaskRequest,
   BusinessConsoleWmsWarehouseTaskItem,
@@ -56,7 +57,6 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
@@ -614,7 +614,7 @@ function firstQuery(value: unknown) {
         workScopeUnreadyMessage || '请先在顶部选择业务范围，再查看拣货任务。'
       "
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.wms.picking"
       empty-message="当前范围暂无拣货任务。"
       @retry="refreshPickingTasks"
     >
@@ -653,32 +653,35 @@ function firstQuery(value: unknown) {
         >
           <NvButton
             v-if="canAssign(row)"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`分配作业池 ${row.taskNo ?? ''}`"
             @click="openAssign(row)"
+            title="分配作业池"
+            ><UsersIcon aria-hidden="true" /><span class="sr-only">分配作业池</span></NvButton
           >
-            分配作业池
-          </NvButton>
           <NvButton
             v-if="taskActions(row).includes('start')"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :disabled="pickingActionPending"
             :aria-label="`开始拣货 ${row.taskNo ?? ''}`"
             @click="onStart(row)"
-            >开始拣货</NvButton
+            title="开始拣货"
+            ><PlayIcon aria-hidden="true" /><span class="sr-only">开始拣货</span></NvButton
           >
           <NvButton
             v-if="taskActions(row).includes('complete')"
-            size="sm"
+            size="icon-sm"
             type="button"
             :disabled="pickingActionPending"
             :aria-label="`完成拣货 ${row.taskNo ?? ''}`"
             @click="openComplete(row)"
-            >完成拣货</NvButton
+            variant="ghost"
+            title="完成拣货"
+            ><CheckIcon aria-hidden="true" /><span class="sr-only">完成拣货</span></NvButton
           >
         </div>
         <!-- 没有按钮时必须指路：只留空白就是台账 #82 里「页面也不指路」的那个坑。 -->

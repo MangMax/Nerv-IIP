@@ -120,7 +120,8 @@ function rowKey(item: BusinessConsoleMesLineSideInventoryBalanceItem) {
         :row-key="rowKey"
         :loading="pending"
         :searchable="false"
-        :column-settings="false"
+        :client-sort="false"
+        preference-key="business-console.mes.line-side-inventory-balances-panel"
         :pagination="false"
       >
         <template #cell-locationCode="{ row }">

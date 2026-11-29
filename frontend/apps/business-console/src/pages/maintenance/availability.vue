@@ -292,7 +292,7 @@ function formatDateTime(value?: string | null) {
         :row-key="rowKey"
         :loading="availabilityPending"
         :searchable="false"
-        :column-settings="false"
+        preference-key="business-console.maintenance.availability"
         empty-message="当前范围没有维护可用性窗口。"
       >
         <template #cell-deviceAssetId="{ row }">

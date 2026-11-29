@@ -275,10 +275,23 @@ describe('Console index page', () => {
     const restartButton = wrapper.findAll('button').find((button) => button.text() === '重启')
     expect(restartButton).toBeDefined()
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
     await restartButton!.trigger('click')
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('env-page-test'))
-    confirm.mockRestore()
+    await flushPromises()
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('env-page-test')
+    const cancel = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === '取消',
+    )!
+    cancel.click()
+    await flushPromises()
+    expect(routerState.push).not.toHaveBeenCalled()
+
+    await restartButton!.trigger('click')
+    await flushPromises()
+    const confirm = [
+      ...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+    ].find((button) => button.textContent?.trim() === '确认重启')!
+    confirm.click()
     await flushPromises()
 
     const operationLink = wrapper.find('.console-page__operation-link')

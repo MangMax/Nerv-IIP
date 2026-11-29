@@ -14,16 +14,16 @@ public sealed class ListBusinessConsoleErpPurchaseOrdersEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpPurchaseOrderListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpPurchaseOrderListRequest, BusinessConsoleErpPurchaseOrderListResponse>(
         auth,
         BusinessGatewayPermissions.ErpProcurementRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpPurchaseOrderListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpPurchaseOrderListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpPurchaseOrderListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPurchaseOrderListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListPurchaseOrdersAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -48,5 +48,15 @@ public sealed class BusinessConsoleErpListRequestValidator : Validator<BusinessC
         RuleFor(x => x.Keyword).MaximumLength(200);
         RuleFor(x => x.Skip).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Take).GreaterThanOrEqualTo(0).LessThanOrEqualTo(500);
+    }
+}
+
+public sealed class BusinessConsoleErpPurchaseOrderListRequestValidator : Validator<BusinessConsoleErpPurchaseOrderListRequest>
+{
+    public BusinessConsoleErpPurchaseOrderListRequestValidator()
+    {
+        Include(new BusinessConsoleErpListRequestValidator());
+        RuleFor(x => x.SortBy).Must(key => key is null or "purchaseOrderNo" or "supplierCode" or "status");
+        RuleFor(x => x.SortOrder).Must(order => order is null or "asc" or "desc");
     }
 }

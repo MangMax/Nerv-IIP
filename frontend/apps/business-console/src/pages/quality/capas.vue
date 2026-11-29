@@ -419,7 +419,7 @@ function actionRowKey(row: QualityCapaActionItem) {
       :row-key="capaRowKey"
       :loading="capasPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.quality.capas"
       row-class="cursor-pointer"
       empty-message="当前范围内没有纠正措施单。不合格品关单时开出的 8D 会出现在这里。"
       @update:page="paging.page.value = $event"

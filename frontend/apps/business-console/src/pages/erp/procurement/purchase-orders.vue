@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePermission } from '@/composables/usePermission'
 import type { BusinessConsoleErpPurchaseOrderItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpPurchaseOrders } from '@/composables/erp/useBusinessErp'
 import {
   useErpItemCatalog,
@@ -35,7 +35,8 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
+  NvDropdownMenuItem,
+  NvRowActions,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -44,18 +45,11 @@ import {
   NvSelectValue,
   NvSpinner,
   NvStatusBadge,
-  NvToolbar,
 } from '@nerv-iip/ui'
-import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { ClipboardListIcon, PencilIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
+import { computed, reactive, ref, shallowRef, unref, watch } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
-import {
-  UNAVAILABLE_TEXT,
-  erpReadState,
-  formatAmount,
-  formatQuantity,
-  pickerInvalidClass,
-} from '../shared'
+import { erpReadState, formatAmount, formatQuantity, pickerInvalidClass } from '../shared'
 
 const { locale } = i18n.global
 
@@ -70,6 +64,7 @@ definePage({
 })
 
 const orders = useErpPurchaseOrders()
+const { sort } = orders
 const auth = useAuthStore()
 const permissions = computed(() => auth.principal?.permissionCodes ?? [])
 const canManage = computed(() => can(P.erpProcurementManage))
@@ -82,7 +77,7 @@ const { uomOptions, uomsPending, baseUomBySku } = useErpItemCatalog()
 const { resolvePartner } = useBusinessPartnerNames()
 const { resolveSkuName } = useSkuNames()
 const { page, pageSize } = usePagedList(orders.filters, {
-  resetOn: [() => orders.filters.status, () => orders.filters.keyword],
+  resetOn: [() => orders.filters.status, () => orders.filters.keyword, () => unref(sort)],
 })
 
 const statusFilter = computed({
@@ -112,7 +107,7 @@ const rows = computed(() =>
           .join(', ') || '-',
       orderedQuantity: line.orderedQuantity ?? 0,
       receivedQuantity: line.receivedQuantity ?? 0,
-      openQuantity: Math.max((line.orderedQuantity ?? 0) - (line.receivedQuantity ?? 0), 0),
+      openQuantity: line.openQuantity,
       amount: (line.orderedQuantity ?? 0) * (line.unitPrice ?? 0),
     })),
   ),
@@ -121,34 +116,38 @@ const rows = computed(() =>
 const columns: NvDataTableColumn<(typeof rows.value)[number]>[] = [
   {
     key: 'purchaseOrderNo',
+    sortable: true,
+    hideable: false,
     header: '采购单',
-    width: 'w-56',
+    width: 'w-40',
     cellClass: 'font-medium whitespace-normal break-all',
   },
-  { key: 'status', header: '订单状态', width: 'w-24' },
+  { key: 'status', header: '订单状态', sortable: true, width: 'w-24' },
   { key: 'receiptReadiness', header: '收货状态', width: 'w-24' },
   {
     key: 'supplierCode',
+    sortable: true,
     header: '供应商',
-    width: 'w-40',
+    width: 'w-32',
     cellClass: 'whitespace-normal break-all',
   },
-  { key: 'skuCode', header: '物料', width: 'w-40', cellClass: 'whitespace-normal break-all' },
+  { key: 'skuCode', header: '物料', width: 'w-32', cellClass: 'whitespace-normal break-all' },
   {
     key: 'sourceRequisitions',
     header: '来源申请',
-    width: 'w-28',
+    defaultHidden: true,
+    width: 'w-40',
     cellClass: 'whitespace-normal break-all',
   },
-  { key: 'orderedQuantity', header: '订单数量', align: 'end', width: 'w-28' },
-  { key: 'receivedQuantity', header: '已收数量', align: 'end', width: 'w-28' },
-  { key: 'openQuantity', header: '未到数量', align: 'end', width: 'w-28' },
-  { key: 'amount', header: '金额', align: 'end', width: 'w-32' },
+  { key: 'orderedQuantity', header: '订单数量', align: 'end', width: 'w-20' },
+  { key: 'receivedQuantity', header: '已收数量', defaultHidden: true, align: 'end', width: 'w-20' },
+  { key: 'openQuantity', header: '未到数量', align: 'end', width: 'w-20' },
+  { key: 'amount', header: '金额', align: 'end', width: 'w-24' },
   {
     key: 'actions',
     header: '审批',
     align: 'end',
-    width: 'w-44',
+    width: 'w-16',
     headerClass: 'sticky right-0 z-20 bg-card shadow-[-1px_0_0_0_var(--border)]',
     cellClass: 'sticky right-0 z-10 bg-card shadow-[-1px_0_0_0_var(--border)]',
   },
@@ -166,26 +165,6 @@ const readState = computed(() =>
     emptyHint: '还没有采购订单。已批准的供应商报价或采购申请转单后会在这里出现。',
   }),
 )
-
-const openQuantity = computed(() => rows.value.reduce((sum, row) => sum + row.openQuantity, 0))
-const orderAmount = computed(() => rows.value.reduce((sum, row) => sum + row.amount, 0))
-const orderCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'open-quantity',
-    label: '未到数量',
-    // 取不到订单时显 `—`：0 会被读成"供应商都交齐了"。
-    value: readState.value.trustworthy ? formatQuantity(openQuantity.value) : UNAVAILABLE_TEXT,
-    meta: readState.value.trustworthy ? '已下达但供应商尚未交付' : readState.value.emptyMessage,
-  },
-  {
-    key: 'amount',
-    label: '订单金额',
-    value: readState.value.trustworthy ? formatAmount(orderAmount.value) : UNAVAILABLE_TEXT,
-    meta: readState.value.trustworthy
-      ? `当前列表 ${rows.value.length} 行采购明细合计`
-      : readState.value.emptyMessage,
-  },
-])
 
 const open = shallowRef(false)
 const form = reactive({ supplierCode: '', siteCode: '' })
@@ -295,6 +274,13 @@ const revisionLines = reactive<
   }[]
 >([])
 
+function approvalRoute(documentId: string) {
+  return {
+    path: '/approval',
+    query: { documentType: 'purchase-order', documentId, sourceService: 'business-erp' },
+  }
+}
+
 function openRevision(order: BusinessConsoleErpPurchaseOrderItem) {
   if (!canManage.value || !order.canReviseBeforeApproval || !order.purchaseOrderNo) return
   revisionOrderNo.value = order.purchaseOrderNo
@@ -384,31 +370,9 @@ async function submitRevision() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="orderCells" />
-
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="orders.filters.keyword"
-          class="h-9 w-64"
-          placeholder="采购单 / 供应商 / 物料 / 工厂"
-          aria-label="采购订单关键字"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="订单状态"
-            ><NvSelectValue placeholder="订单状态"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部订单</NvSelectItem>
-            <NvSelectItem value="Released">已下达</NvSelectItem>
-            <NvSelectItem value="Closed">已关闭</NvSelectItem>
-            <NvSelectItem value="Cancelled">已取消</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      v-model:sort="sort"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -418,7 +382,7 @@ async function submitRevision() {
       :row-key="(r) => `${r.purchaseOrderNo}-${r.lineNo}`"
       :loading="orders.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="erp.procurement.purchase-orders"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"
@@ -428,6 +392,28 @@ async function submitRevision() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <NvInput
+            v-model="orders.filters.keyword"
+            class="h-8 w-full sm:w-64"
+            placeholder="采购单 / 供应商 / 物料 / 工厂"
+            aria-label="采购订单关键字"
+          />
+          <NvSelect v-model="statusFilter">
+            <NvSelectTrigger class="h-8 w-32" aria-label="订单状态"
+              ><NvSelectValue placeholder="订单状态"
+            /></NvSelectTrigger>
+            <NvSelectContent>
+              <NvSelectItem value="all">全部订单</NvSelectItem>
+              <NvSelectItem value="PendingApproval">待审批</NvSelectItem>
+              <NvSelectItem value="Released">已下达</NvSelectItem>
+              <NvSelectItem value="Closed">已关闭</NvSelectItem>
+              <NvSelectItem value="Cancelled">已取消</NvSelectItem>
+            </NvSelectContent>
+          </NvSelect>
+        </div>
+      </template>
       <template #cell-supplierCode="{ row }">
         <CodeWithNameCell :code="row.supplierCode" :name="row.supplierName" />
       </template>
@@ -456,34 +442,35 @@ async function submitRevision() {
         ><span class="tabular-nums">{{ formatAmount(row.amount) }}</span></template
       >
       <template #cell-actions="{ row }">
-        <div
-          v-if="row.lineNo === row.order.lines?.[0]?.lineNo"
-          class="flex items-center justify-end gap-2"
-        >
+        <template v-if="row.lineNo === row.order.lines?.[0]?.lineNo">
+          <NvRowActions
+            v-if="canReadApprovals && canManage && row.order.canReviseBeforeApproval"
+            :label="`采购单 ${row.purchaseOrderNo} 的更多操作`"
+          >
+            <NvDropdownMenuItem as-child>
+              <RouterLink :to="approvalRoute(row.purchaseOrderNo)">审批记录</RouterLink>
+            </NvDropdownMenuItem>
+            <NvDropdownMenuItem @select="openRevision(row.order)">修订并重提</NvDropdownMenuItem>
+          </NvRowActions>
           <RouterLink
-            v-if="
+            v-else-if="
               canReadApprovals && (row.order.approvalChainId || row.order.canReviseBeforeApproval)
             "
-            class="text-sm text-primary underline"
-            :to="{
-              path: '/approval',
-              query: {
-                documentType: 'purchase-order',
-                documentId: row.purchaseOrderNo,
-                sourceService: 'business-erp',
-              },
-            }"
-            >审批记录</RouterLink
-          >
+            :to="approvalRoute(row.purchaseOrderNo)"
+            class="inline-flex size-8 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            title="审批记录"
+            :aria-label="`查看采购单 ${row.purchaseOrderNo} 的审批记录`"
+            ><ClipboardListIcon class="size-4" aria-hidden="true"
+          /></RouterLink>
           <NvButton
-            v-if="canManage && row.order.canReviseBeforeApproval"
-            size="sm"
-            variant="outline"
+            v-else-if="canManage && row.order.canReviseBeforeApproval"
+            size="icon-sm"
+            variant="ghost"
+            title="修订并重提"
             @click="openRevision(row.order)"
+            ><PencilIcon aria-hidden="true" /><span class="sr-only">修订并重提</span></NvButton
           >
-            修订并重提
-          </NvButton>
-        </div>
+        </template>
       </template>
     </NvDataTable>
 

@@ -349,7 +349,7 @@ function firstQuery(value: unknown) {
       :error="traceabilityError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.traceability"
       :awaiting-scope="traceabilityState === 'idle'"
       awaiting-scope-message="请选择查询类型，再选择工单或输入批次、序列号或物料批。"
       empty-message="未找到符合当前条件的追溯记录。"

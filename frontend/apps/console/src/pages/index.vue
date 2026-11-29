@@ -52,13 +52,6 @@ async function handleRestart(instanceKey: string) {
 
   const instance = instances.value.find((row) => row.instanceKey === instanceKey)
   if (!instance) return
-  if (
-    !window.confirm(
-      `重启实例 ${instance.instanceName ?? instanceKey}（${instanceKey}）？\n组织：${principal.organizationId}\n环境：${principal.environmentId}`,
-    )
-  )
-    return
-
   const task = await restartInstance(instanceKey)
   const operationTaskId = task?.operationTaskId
   if (operationTaskId && canReadTasks.value) {
@@ -113,6 +106,8 @@ async function handleRefreshDetail() {
             :instances="instances"
             :pending="listPending"
             :can-restart="canRestart"
+            :organization-id="auth.principal?.organizationId"
+            :environment-id="auth.principal?.environmentId"
             :restart-pending="restartPending"
             :selected-instance-key="effectiveInstanceKey"
             @restart-instance="handleRestart"

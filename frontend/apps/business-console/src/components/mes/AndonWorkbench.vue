@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BellOffIcon, HandIcon, RefreshCwIcon } from '@lucide/vue'
 import type {
   BusinessConsoleMesAndonCallResponse,
   ListBusinessConsoleMesAndonCallsData,
@@ -16,7 +17,6 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { RefreshCwIcon } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMesAndon, type AndonAction } from '@/composables/mes/useMesAndon'
@@ -185,6 +185,7 @@ async function submit(row: BusinessConsoleMesAndonCallResponse, action: AndonAct
     </template>
   </NvToolbar>
   <NvDataTable
+    preference-key="business-console.mes.andon-workbench"
     :columns="columns"
     :rows="items"
     row-key="id"
@@ -249,18 +250,21 @@ async function submit(row: BusinessConsoleMesAndonCallResponse, action: AndonAct
     <template #cell-actions="{ row }">
       <NvButton
         v-if="canAct(row, 'claim')"
-        size="sm"
+        size="icon-sm"
         :disabled="pendingAction !== null"
         @click="submit(row, 'claim')"
-        >认领</NvButton
+        variant="ghost"
+        title="认领"
+        ><HandIcon aria-hidden="true" /><span class="sr-only">认领</span></NvButton
       >
       <NvButton
         v-else-if="canAct(row, 'close')"
-        size="sm"
-        variant="outline"
+        size="icon-sm"
+        variant="ghost"
         :disabled="pendingAction !== null"
         @click="submit(row, 'close')"
-        >关闭呼叫</NvButton
+        title="关闭呼叫"
+        ><BellOffIcon aria-hidden="true" /><span class="sr-only">关闭呼叫</span></NvButton
       >
       <span v-else class="text-muted-foreground">—</span>
     </template>
