@@ -22,11 +22,9 @@ import {
   NvSelectTrigger,
   NvSelectValue,
   NvPageHeader,
-  NvSectionCard,
-  NvSectionCards,
   toast,
 } from '@nerv-iip/ui'
-import { BanIcon, PlayIcon, RefreshCwIcon, RotateCwIcon } from '@lucide/vue'
+import { BanIcon, EyeIcon, PlayIcon, RefreshCwIcon, RotateCwIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 definePage({
@@ -39,7 +37,6 @@ definePage({
 
 const {
   allError,
-  actionableCount,
   consumerNameFilter,
   consoleContext,
   deadLetters,
@@ -49,6 +46,7 @@ const {
   ignore,
   ignorePending,
   listPending,
+  listError,
   metricsPending,
   pendingCount,
   refreshDeadLetters,
@@ -207,7 +205,9 @@ function formatEventJson(value: string | null | undefined) {
       <NvPageHeader
         title="死信队列"
         :breadcrumbs="[{ label: '通知' }]"
-        :count="`${deadLetters.length} 条`"
+        :count="
+          listPending || listError || !consoleContext ? undefined : `${deadLetters.length} 条`
+        "
       >
         <template #actions>
           <Button
@@ -260,21 +260,28 @@ function formatEventJson(value: string | null | undefined) {
         </template>
       </NvPageHeader>
 
-      <NvSectionCards :columns="3">
-        <NvSectionCard
-          description="可处理积压"
-          :value="actionableCount"
-          hint="待重放与重放失败合计"
-        />
-        <NvSectionCard description="待重放" :value="pendingCount" hint="全部范围内待重放" />
-        <NvSectionCard description="重放失败" :value="failedCount" hint="全部范围内重放失败" />
-      </NvSectionCards>
-
       <p v-if="errorMessage" class="text-sm text-destructive" role="alert">
         无法更新死信队列：{{ errorMessage }}
       </p>
 
       <section class="grid gap-3 rounded-lg border bg-card p-4">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-muted-foreground">队列总览</span>
+          <Button
+            v-for="item in [
+              { status: 'Pending' as const, label: '待重放', count: pendingCount },
+              { status: 'Failed' as const, label: '重放失败', count: failedCount },
+            ]"
+            :key="item.status"
+            type="button"
+            size="sm"
+            :variant="statusFilter === item.status ? 'secondary' : 'ghost'"
+            :aria-pressed="statusFilter === item.status"
+            @click="statusFilter = item.status"
+          >
+            {{ item.label }} {{ item.count ?? '—' }}
+          </Button>
+        </div>
         <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem]">
           <label class="grid gap-1 text-sm font-medium">
             <span>事件类型</span>
@@ -330,6 +337,11 @@ function formatEventJson(value: string | null | undefined) {
                 <tr v-if="listPending">
                   <td class="px-3 py-6 text-center text-muted-foreground" colspan="6">正在加载</td>
                 </tr>
+                <tr v-else-if="deadLetters.length === 0 && (listError || !consoleContext)">
+                  <td class="px-3 py-6 text-center text-muted-foreground" colspan="6">
+                    {{ listError ? '未能读取队列，请刷新重试。' : '请先选择组织和环境。' }}
+                  </td>
+                </tr>
                 <tr v-else-if="deadLetters.length === 0">
                   <td class="px-3 py-6 text-center text-muted-foreground" colspan="6">
                     暂无匹配死信消息
@@ -368,19 +380,22 @@ function formatEventJson(value: string | null | undefined) {
                       {{ formatDate(item.deadLetteredAtUtc) }}
                     </td>
                     <td class="px-3 py-3 align-top">
-                      <div class="flex justify-end gap-2">
+                      <div class="flex justify-end gap-1">
                         <Button
-                          size="sm"
+                          size="icon-sm"
                           type="button"
-                          variant="outline"
+                          variant="ghost"
+                          title="查看死信"
                           :aria-label="`查看死信：${item.eventId ?? item.id}`"
                           @click="selectDeadLetter(item)"
                         >
-                          查看
+                          <EyeIcon class="size-4" aria-hidden="true" />
                         </Button>
                         <Button
-                          size="sm"
+                          size="icon-sm"
                           type="button"
+                          variant="ghost"
+                          title="重放死信"
                           v-if="canManage && canReplay(item.status)"
                           :disabled="actionPending"
                           :aria-label="`重放死信：${item.eventId ?? item.id}`"

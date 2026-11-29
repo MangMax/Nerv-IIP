@@ -212,25 +212,18 @@ test.describe('NERV-1571 / #1912 WMS lifecycle facts', () => {
 
     expect(guarded.firstList.status()).toBe(200)
     expect(guarded.firstList.request().method()).toBe('GET')
-    expect(requests).toEqual(
-      expect.arrayContaining([
-        { method: 'GET', path: inboundPath },
-        { method: 'GET', path: outboundPath },
-        { method: 'GET', path: '/api/business-console/v1/wms/work-scopes/receipts' },
-        { method: 'GET', path: '/api/business-console/v1/wms/operational-candidates/receipts' },
-        { method: 'GET', path: '/api/business-console/v1/wms/putaway-tasks' },
-        { method: 'GET', path: '/api/business-console/v1/wms/picking-tasks' },
-        { method: 'GET', path: '/api/business-console/v1/wms/count-executions' },
-        { method: 'GET', path: '/api/business-console/v1/wms/receiving-quality-gates' },
-        { method: 'GET', path: '/api/business-console/v1/wms/supplier-return-requests' },
-      ]),
+    const observedWmsPaths = new Set(
+      requests
+        .filter((request) => request.path.startsWith('/api/business-console/v1/wms/'))
+        .map((request) => `${request.method} ${request.path}`),
     )
-    expect(
-      requests.filter((request) => request.path.startsWith('/api/business-console/v1/wms/')),
-    ).toEqual(
-      expect.not.arrayContaining([
-        { method: 'GET', path: '/api/business-console/v1/wms/inbound-orders/extra' },
-        { method: 'GET', path: '/api/business-console/v1/wms/unknown' },
+    expect(observedWmsPaths).toEqual(
+      new Set([
+        `GET ${inboundPath}`,
+        'GET /api/business-console/v1/wms/work-scopes/receipts',
+        'GET /api/business-console/v1/wms/operational-candidates/receipts',
+        'GET /api/business-console/v1/wms/receiving-quality-gates',
+        'GET /api/business-console/v1/wms/supplier-return-requests',
       ]),
     )
   })

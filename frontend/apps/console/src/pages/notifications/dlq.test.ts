@@ -11,6 +11,7 @@ const deadLetterState = vi.hoisted(() => ({
   eventTypeFilter: { __v_isRef: true, value: '' },
   ignore: vi.fn(),
   ignorePending: { __v_isRef: true, value: false },
+  listError: { __v_isRef: true, value: undefined as Error | undefined },
   listPending: { __v_isRef: true, value: false },
   metricsPending: { __v_isRef: true, value: false },
   refreshDeadLetters: vi.fn(),
@@ -61,10 +62,10 @@ const rows = [
 vi.mock('@/composables/useNotificationDeadLetters', () => ({
   useNotificationDeadLetters: () => ({
     consoleContext: computed(() => ({ organizationId: 'org-test', environmentId: 'env-test' })),
-    actionableCount: computed(() => 1),
     allError: deadLetterState.allError,
     consumerNameFilter: deadLetterState.consumerNameFilter,
-    deadLetters: computed(() => rows),
+    deadLetters: computed(() => (deadLetterState.listError.value ? [] : rows)),
+    listError: deadLetterState.listError,
     detailPending: deadLetterState.detailPending,
     eventTypeFilter: deadLetterState.eventTypeFilter,
     failedCount: computed(() => 0),
@@ -95,6 +96,7 @@ describe('Notification DLQ page', () => {
     deadLetterState.consumerNameFilter.value = ''
     deadLetterState.eventTypeFilter.value = ''
     deadLetterState.ignorePending.value = false
+    deadLetterState.listError.value = undefined
     deadLetterState.listPending.value = false
     deadLetterState.metricsPending.value = false
     deadLetterState.replayBatchPending.value = false
@@ -119,6 +121,15 @@ describe('Notification DLQ page', () => {
       },
     })
   }
+
+  it('distinguishes a failed list from a successful empty result', () => {
+    deadLetterState.listError.value = new Error('network unavailable')
+    const wrapper = mountPage()
+    expect(wrapper.text()).toContain('未能读取队列')
+    expect(wrapper.text()).not.toContain('暂无匹配死信消息')
+    expect(wrapper.text()).not.toContain('0 条')
+    wrapper.unmount()
+  })
 
   it('renders filters, dead-letter rows and selected payload', async () => {
     const wrapper = mountPage()

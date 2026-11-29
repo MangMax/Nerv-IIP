@@ -23,7 +23,6 @@ export {
 export {
   type WmsPageSelection,
   type WmsScopeSelection,
-  type WmsSiteSelection,
   type WmsInboundPageSelection,
   type WmsOutboundPageSelection,
   assertWmsPageSelection,

@@ -73,6 +73,17 @@ describe('NvCombobox', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['自定义特性'])
   })
 
+  it('commits the selected suggestion when confirmed with Enter', async () => {
+    const wrapper = mount(NvCombobox, { props: { suggestions, ariaLabel: '测量指标' } })
+    const input = wrapper.get('input[aria-label="测量指标"]')
+    await input.trigger('focus')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await input.trigger('keydown', { key: 'Enter' })
+
+    expect(wrapper.emitted('change')).toEqual([['轴承温度']])
+    expect(input.attributes('aria-expanded')).toBe('false')
+  })
+
   it('is a combobox-role input with listbox-autocomplete a11y wiring', () => {
     const wrapper = mount(NvCombobox, { props: { suggestions } })
     const input = wrapper.get('input')

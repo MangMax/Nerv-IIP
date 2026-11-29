@@ -155,6 +155,60 @@ export async function runFinishedProduction(options: {
             query(`${mes}/work-orders/${workOrderId}/material-readiness`, workScope),
           )
         facts.beforeReleaseReadiness = await readiness()
+        const routedCenters = [
+          ...new Set(
+            frozen.operationTasks?.flatMap((task) =>
+              task.workCenterId ? [task.workCenterId] : [],
+            ),
+          ),
+        ]
+        const observed = new Map<string, Api.BusinessConsoleMesDowntimeEventRow>()
+        const windowHistory: Api.BusinessConsoleMesDowntimeEventRow[] = []
+        facts.releaseDowntimeHistory = windowHistory
+        await expect
+          .poll(
+            async () => {
+              const windows: Api.BusinessConsoleMesDowntimeEventRow[] = []
+              for (const workCenterId of routedCenters) {
+                for (let skip = 0; ;) {
+                  const page = await call<Api.BusinessConsoleMesDowntimeEventListResponse>(
+                    'GET',
+                    query(`${mes}/downtime-events`, { workCenterId, skip, take: 100 }),
+                  )
+                  const rows = page.items ?? []
+                  windows.push(...rows)
+                  skip += rows.length
+                  if (skip >= (page.total ?? 0)) break
+                  expect(rows.length, 'remaining downtime page must make progress').toBeGreaterThan(
+                    0,
+                  )
+                }
+              }
+              const now = Date.now()
+              const active = windows.filter(
+                (window) =>
+                  Date.parse(window.startedAtUtc!) <= now &&
+                  (!window.recoveredAtUtc || Date.parse(window.recoveredAtUtc) > now),
+              )
+              for (const window of windows) {
+                const id = window.downtimeEventId!
+                if (
+                  (!observed.has(id) && active.includes(window)) ||
+                  (observed.has(id) && observed.get(id)?.recoveredAtUtc !== window.recoveredAtUtc)
+                ) {
+                  windowHistory.push(window)
+                  observed.set(id, window)
+                }
+              }
+              return active.map((window) => window.downtimeEventId)
+            },
+            {
+              timeout: 120000,
+              intervals: [2000, 5000],
+              message: 'MES release requires no active downtime on the routed work centers',
+            },
+          )
+          .toEqual([])
         facts.release = await call(
           'POST',
           query(`${mes}/work-orders/${workOrderId}/release`, workScope),

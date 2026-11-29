@@ -6,6 +6,7 @@ import type {
 import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
 import {
   NvButton,
+  NvCombobox,
   NvDataTable,
   NvEntityPicker,
   NvField,
@@ -86,6 +87,10 @@ const previousMonth = (() => {
   date.setMonth(date.getMonth() - 1)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 })()
+const periodSuggestions = [
+  { value: today().slice(0, 7), hint: '本月' },
+  { value: previousMonth, hint: '上月' },
+]
 const periodError = shallowRef('')
 function commitPeriod() {
   const period = periodDraft.value.trim()
@@ -285,9 +290,9 @@ async function submit() {
           aria-label="工作中心"
         />
         <div>
-          <NvInput
+          <NvCombobox
             v-model="periodDraft"
-            list="machine-rate-periods"
+            :suggestions="periodSuggestions"
             class="w-40"
             aria-label="会计期间"
             :aria-invalid="Boolean(periodError)"
@@ -295,10 +300,6 @@ async function submit() {
             placeholder="会计期间，如 2026-09"
             @change="commitPeriod"
           />
-          <datalist id="machine-rate-periods">
-            <option :value="today().slice(0, 7)" label="本月" />
-            <option :value="previousMonth" label="上月" />
-          </datalist>
           <p
             v-if="periodError"
             id="machine-rate-period-error"

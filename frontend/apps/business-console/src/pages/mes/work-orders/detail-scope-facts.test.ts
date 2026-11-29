@@ -44,6 +44,7 @@ vi.mock('@/composables/mes/useMesDisplayNames', () => ({
 const detailState = vi.hoisted(() => ({
   detail: undefined as Record<string, unknown> | undefined,
   materialReadiness: undefined as Record<string, unknown> | undefined,
+  detailError: undefined as { status: number } | undefined,
   scopeMessage: '',
 }))
 
@@ -71,7 +72,7 @@ vi.mock('@/composables/mes', () => ({
     cancelWorkOrder: vi.fn(),
     cancelWorkOrderPending: ref(false),
     detail: ref(detailState.detail),
-    detailError: ref(undefined),
+    detailError: ref(detailState.detailError),
     detailPending: ref(false),
     filters: reactive({ organizationId: 'org', environmentId: 'dev', workOrderId: 'WO-1' }),
     finishedGoodsReceiptRequests: ref([]),
@@ -142,6 +143,7 @@ describe('work-order detail — 拒载时不反显安全假文案 (#1288)', () =
   beforeEach(() => {
     routeState.push.mockClear()
     routeState.query = {}
+    detailState.detailError = undefined
     detailState.detail = undefined
     detailState.materialReadiness = undefined
     detailState.scopeMessage = ''
@@ -381,6 +383,20 @@ describe('work-order detail — 拒载时不反显安全假文案 (#1288)', () =
     )
     expect(wrapper.text()).not.toContain('WO-1-OP-10')
     expect(wrapper.text()).toContain('返回追溯')
+    wrapper.unmount()
+  })
+
+  it('工单不存在时提供返回和重新加载，不展示工单操作或零数量', () => {
+    detailState.detailError = { status: 404 }
+    const wrapper = mountDetail([
+      'business.mes.work-orders.read',
+      'business.mes.work-orders.manage',
+    ])
+    expect(wrapper.get('[role="alert"]').text()).toContain('无法打开工单')
+    expect(wrapper.text()).toContain('返回工单列表')
+    expect(wrapper.text()).toContain('重新加载')
+    expect(wrapper.text()).not.toContain('计划数量')
+    expect(wrapper.text()).not.toContain('取消工单')
     wrapper.unmount()
   })
 

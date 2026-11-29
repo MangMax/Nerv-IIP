@@ -18,6 +18,21 @@ namespace Nerv.IIP.Business.Mes.Web.Tests;
 
 public sealed class MesMaterialReadinessLiveCoverageTests
 {
+    [Fact]
+    public async Task Missing_work_order_reports_not_found_for_material_readiness()
+    {
+        await using var provider = MesTestProvider.CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var handler = new GetMaterialReadinessQueryHandler(dbContext, FrozenMaterialReadinessLiveCoverageProvider.Instance);
+
+        var error = await Assert.ThrowsAsync<KnownException>(() => handler.Handle(
+            new GetMaterialReadinessQuery("org-001", "env-dev", "WO-MISSING"),
+            CancellationToken.None));
+
+        Assert.Equal((int)HttpStatusCode.NotFound, error.ErrorCode);
+    }
+
     // Contract: DomainInvariant + Regression. Authority: Issue #3906: an absent complete
     // capture blocks both the read surface and the release gate; a proven empty capture is ready.
     [Theory]

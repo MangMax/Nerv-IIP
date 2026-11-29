@@ -132,14 +132,12 @@ const unavailableText = computed(
       <!-- 不可用态：来源未接入 / 无权限，重试也不会有数，只说明原因 -->
       <div
         v-else-if="unavailableState"
-        class="flex flex-1 flex-col items-center justify-center gap-2 border-t px-6 py-6 text-center"
+        class="grid grid-cols-[1rem_1fr] items-start gap-x-2.5 gap-y-1 border-t px-4 py-2.5"
         role="alert"
       >
-        <span class="grid size-10 place-items-center rounded-full bg-muted">
-          <PlugZapIcon class="size-5 text-muted-foreground" aria-hidden="true" />
-        </span>
+        <PlugZapIcon class="row-span-2 mt-0.5 size-4 text-muted-foreground" aria-hidden="true" />
         <p class="text-sm font-medium text-foreground">{{ title }}暂时无法统计</p>
-        <p class="text-sm leading-6 text-muted-foreground">{{ unavailableText }}</p>
+        <p class="col-start-2 text-sm leading-5 text-muted-foreground">{{ unavailableText }}</p>
       </div>
 
       <ul v-else-if="visibleItems.length > 0" class="flex flex-col divide-y border-t">

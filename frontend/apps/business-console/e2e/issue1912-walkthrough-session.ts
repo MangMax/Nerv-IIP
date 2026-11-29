@@ -30,6 +30,7 @@ import {
   type JsonRecord,
   type WalkthroughActor,
 } from './issue1912-walkthrough-evidence'
+import { setTimeout as delay } from 'node:timers/promises'
 import { queryPath as canonicalQueryPath } from './issue1912-walkthrough-query'
 
 type SessionCredentialTracker = ReturnType<typeof createSessionCredentialTracker>
@@ -194,6 +195,8 @@ export async function createWalkthroughSession({
     options: CallOptions = {},
   ) => {
     const url = new URL(path, baseURL!)
+    // Leave room under the shared 300 requests/minute quota for both actors' page loads.
+    await delay(500)
     const response = await callWithSessionCredential(runtime.tracker, (headers) =>
       runWithActorContext(
         {
@@ -335,11 +338,24 @@ export async function createWalkthroughSession({
       principalType = '',
       workerPrincipalId = '',
       workerPrincipalType = ''
-    await page.goto('/login', { waitUntil: 'domcontentloaded', timeout: 120_000 })
+    await page.goto('/login?redirect=/master-data/skus', {
+      waitUntil: 'domcontentloaded',
+      timeout: 120_000,
+    })
     const loginName = page.getByLabel('登录名')
     await expect(loginName).toBeVisible({ timeout: 120_000 })
     const loginResponse = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/api/console/v1/auth/login',
+      { timeout: 120_000 },
+    )
+    const businessRequest = page.waitForRequest(
+      (request) => {
+        const path = new URL(request.url()).pathname
+        return (
+          path === '/api/business-console/v1/master-data/skus' &&
+          Boolean(request.headers().authorization)
+        )
+      },
       { timeout: 120_000 },
     )
     await loginName.fill('admin')
@@ -364,17 +380,6 @@ export async function createWalkthroughSession({
     expect(principalId).toBe(adminRuntime.expectedPrincipalId)
     expect(adminRuntime.permissionCodes).toContain('business.approvals.manage')
 
-    const businessRequest = page.waitForRequest(
-      (request) => {
-        const path = new URL(request.url()).pathname
-        return (
-          path === '/api/business-console/v1/master-data/skus' &&
-          Boolean(request.headers().authorization)
-        )
-      },
-      { timeout: 120_000 },
-    )
-    await page.goto('/master-data/skus', { waitUntil: 'domcontentloaded', timeout: 120_000 })
     sessionCredentialTracker.observeRequest({ page, request: await businessRequest })
     const adminHeaders = await sessionCredentialTracker.headers()
     expect(adminHeaders).toBeDefined()

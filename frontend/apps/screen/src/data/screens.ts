@@ -70,5 +70,5 @@ const entryPermissions: Partial<Record<ScreenKey | 'andon', string[]>> = {
 }
 
 export function canReadRealScreen(key: ScreenKey | 'andon', codes: string[] | undefined) {
-  return entryPermissions[key]?.some((permission) => !codes || codes.includes(permission))
+  return entryPermissions[key]?.some((permission) => codes?.includes(permission) === true)
 }

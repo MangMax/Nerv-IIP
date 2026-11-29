@@ -365,8 +365,8 @@ function keepCurrentOption(options: BomVersionPickerOption[], current: string) {
  * 先选 BOM 编码，修订选项只列该 BOM 已发布的修订。BOM 分析页的对比 / 指定版本三处复用同一份目录。
  */
 export function useBomVersionPickerCatalog() {
-  const { eboms, ebomsPending } = usePublishedEboms()
-  const { mboms, mbomsPending } = usePublishedMboms()
+  const { eboms, ebomsPending, ebomsError, refreshEboms } = usePublishedEboms()
+  const { mboms, mbomsPending, mbomsError, refreshMboms } = usePublishedMboms()
 
   const engineeringEntries = computed<BomVersionPickerEntry[]>(() =>
     eboms.value
@@ -430,6 +430,10 @@ export function useBomVersionPickerCatalog() {
   return {
     engineeringEntries,
     manufacturingEntries,
+    ebomsError,
+    mbomsError,
+    refreshEboms,
+    refreshMboms,
     bomVersionsPending: pending,
     bomCodeOptions,
     revisionOptions,

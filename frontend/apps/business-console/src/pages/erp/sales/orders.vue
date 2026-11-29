@@ -159,7 +159,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpSalesOrderItem>[] = [
     width: 'w-24',
     accessor: (r) => r.totalAmount ?? 0,
   },
-  { key: 'lineQuantities', header: '分配与发运', width: 'w-52', cellClass: 'align-top' },
+  { key: 'lineQuantities', header: '分配与发运', width: 'w-52' },
   {
     key: 'fulfillment',
     header: '操作',
@@ -472,7 +472,15 @@ async function submit() {
         ><span class="tabular-nums">{{ formatAmount(row.totalAmount) }}</span></template
       >
       <template #cell-lineQuantities="{ row }">
-        <SalesOrderLineQuantities :lines="row.lines" />
+        <details v-if="row.lines && row.lines.length > 1">
+          <summary class="cursor-pointer rounded-sm font-medium focus-visible:outline-ring">
+            {{ row.lines.length }} 行发运明细
+          </summary>
+          <div class="mt-2">
+            <SalesOrderLineQuantities :lines="row.lines" />
+          </div>
+        </details>
+        <SalesOrderLineQuantities v-else :lines="row.lines" />
       </template>
       <template #cell-fulfillment="{ row }">
         <div class="flex items-center justify-end gap-1">

@@ -54,6 +54,7 @@ export function createWalkthroughPageProofs({
     // The expected list scope is an independent walkthrough fact, not copied from the response.
     // Server-filter proofs fail closed when this query is omitted.
     expectedListQuery?: JsonRecord
+    selectedTab?: string | RegExp
     tabText?: string | RegExp
     // Reuse a settled route when a tab proof only needs refreshed data; a full reload can supersede API work.
     reuseCurrentRoute?: boolean
@@ -245,6 +246,12 @@ export function createWalkthroughPageProofs({
       finalList = filtered.response ?? firstList
     }
 
+    if (options.selectedTab) {
+      await expect(targetPage.getByRole('tab', { name: options.selectedTab })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+    }
     if (options.tabText) {
       await clickTabAndConfirmUnmount(targetPage, options.tabText, runtime.requestFailureEvidence)
     }
@@ -253,21 +260,23 @@ export function createWalkthroughPageProofs({
       const expectedQuery = listQueryFingerprint(
         queryPath(options.listPath, selectOption.expectedQuery),
       )
-      const listResponse = targetPage.waitForResponse(
-        (response) => {
-          const url = new URL(response.url())
-          return (
-            response.request().method() === 'GET' &&
-            url.pathname === options.listPath &&
-            listQueryFingerprint(response.url()) === expectedQuery &&
-            response.status() === 200
-          )
-        },
-        { timeout: 120_000 },
-      )
-      await targetPage.getByLabel(selectOption.label).click()
-      await targetPage.getByRole('option', { name: selectOption.option, exact: true }).click()
-      finalList = await listResponse
+      await targetPage.getByRole('combobox', { name: selectOption.label, exact: true }).click()
+      const [listResponse] = await Promise.all([
+        targetPage.waitForResponse(
+          (response) => {
+            const url = new URL(response.url())
+            return (
+              response.request().method() === 'GET' &&
+              url.pathname === options.listPath &&
+              listQueryFingerprint(response.url()) === expectedQuery &&
+              response.status() === 200
+            )
+          },
+          { timeout: 120_000 },
+        ),
+        targetPage.getByRole('option', { name: selectOption.option, exact: true }).click(),
+      ])
+      finalList = listResponse
     }
 
     const row = targetPage.locator('tbody tr').filter({ hasText: options.stableText }).first()

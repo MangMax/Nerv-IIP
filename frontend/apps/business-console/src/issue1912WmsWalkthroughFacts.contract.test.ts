@@ -267,7 +267,7 @@ describe('NERV-1571 / #1912 WMS walkthrough fact contract', () => {
           scopeId: 'pool-receiving-001',
         },
       } as never),
-    ).toThrow('exactly one scope and one site')
+    ).toThrow('a scope and its site code')
     expect(() =>
       assertWmsInboundPageSelection({
         scope: {
@@ -277,7 +277,7 @@ describe('NERV-1571 / #1912 WMS walkthrough fact contract', () => {
           scopeId: 'pool-receiving-001',
           optionCode: 'POOL-001',
         },
-        site: { label: '工厂', optionCode: 'SITE-001' },
+        scopeSiteCode: 'SITE-001',
       } as never),
     ).toThrow('exactly one')
     expect(() => assertWmsOutboundPageSelection({} as never)).toThrow('scope selection')
@@ -301,7 +301,7 @@ describe('NERV-1571 / #1912 WMS walkthrough fact contract', () => {
             scopeKind: 'work-pool',
             scopeId: 'pool-receiving-001',
           },
-          site: { label: '工厂', optionCode: 'SITE-002' },
+          scopeSiteCode: 'SITE-002',
         },
         NERV_1571_WMS_INBOUND_QUERY_FACTS,
       ),
@@ -315,7 +315,7 @@ describe('NERV-1571 / #1912 WMS walkthrough fact contract', () => {
             scopeKind: 'work-pool',
             scopeId: 'pool-other-001',
           },
-          site: { label: '工厂', optionCode: 'SITE-001' },
+          scopeSiteCode: 'SITE-001',
         },
         NERV_1571_WMS_INBOUND_QUERY_FACTS,
       ),

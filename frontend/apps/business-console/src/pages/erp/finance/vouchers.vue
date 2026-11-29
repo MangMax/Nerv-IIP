@@ -16,6 +16,7 @@ import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import { i18n } from '@/i18n'
 import {
   NvButton,
+  NvCombobox,
   NvDataTable,
   NvDatePicker,
   NvDialog,
@@ -158,7 +159,11 @@ const accounts = useQuery(() => ({
   }),
   enabled: open.value && Boolean(businessContext.organizationId && businessContext.environmentId),
 }))
-const accountOptions = computed(() => unwrapData(accounts.data.value)?.items ?? [])
+const accountOptions = computed(() =>
+  (unwrapData(accounts.data.value)?.items ?? []).flatMap((account) =>
+    account.code ? [{ value: account.code, label: account.code, hint: account.name ?? '' }] : [],
+  ),
+)
 const form = reactive({
   postingDate: '',
   lines: [newEntry('debit'), newEntry('credit')],
@@ -347,14 +352,6 @@ async function submit() {
           ><NvDialogDescription class="sr-only">登记借贷分录。</NvDialogDescription></NvDialogHeader
         >
         <form class="grid gap-4" @submit.prevent="submit">
-          <datalist id="voucher-account-catalog">
-            <option
-              v-for="account in accountOptions"
-              :key="account.code"
-              :value="account.code"
-              :label="account.name"
-            />
-          </datalist>
           <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
             <NvField>
               <NvFieldLabel for="erp-jv-date">
@@ -383,10 +380,10 @@ async function submit() {
             </div>
             <NvField>
               <NvFieldLabel :for="'erp-jv-account-' + line.id">科目</NvFieldLabel>
-              <NvInput
+              <NvCombobox
                 :id="'erp-jv-account-' + line.id"
                 v-model="line.accountCode"
-                list="voucher-account-catalog"
+                :suggestions="accountOptions"
               />
             </NvField>
             <NvField>

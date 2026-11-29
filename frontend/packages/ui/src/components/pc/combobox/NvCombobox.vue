@@ -23,6 +23,7 @@ const props = withDefaults(
     placeholder?: string
     emptyText?: string
     disabled?: boolean
+    ariaLabel?: string
     ariaInvalid?: boolean
     ariaDescribedby?: string
     id?: string
@@ -31,7 +32,10 @@ const props = withDefaults(
   { placeholder: '', emptyText: '无匹配建议', disabled: false },
 )
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  change: [value: string]
+}>()
 
 const open = ref(false)
 const activeIndex = ref(-1)
@@ -75,6 +79,7 @@ function onFocus() {
 function pick(suggestion: ComboboxSuggestion) {
   query.value = suggestion.value
   emit('update:modelValue', suggestion.value)
+  emit('change', suggestion.value)
   open.value = false
 }
 function onKeydown(e: KeyboardEvent) {
@@ -118,6 +123,7 @@ function onPointerDownOutside(e: Event) {
         :value="query"
         :placeholder="placeholder"
         :disabled="disabled"
+        :aria-label="ariaLabel"
         :aria-invalid="ariaInvalid || undefined"
         :aria-describedby="ariaDescribedby"
         autocomplete="off"
@@ -136,6 +142,7 @@ function onPointerDownOutside(e: Event) {
           )
         "
         @input="onInput"
+        @change="emit('change', query)"
         @focus="onFocus"
         @keydown="onKeydown"
       />

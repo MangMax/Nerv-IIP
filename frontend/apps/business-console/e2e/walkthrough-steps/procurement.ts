@@ -248,7 +248,7 @@ export async function runProcurement(context: WalkthroughContext) {
     route: `/approval?sourceService=business-erp&documentType=purchase-order&documentId=${encodeURIComponent(PURCHASE_ORDER_NO)}`,
     listPath: '/api/business-console/v1/approval/chains',
     stableText: PURCHASE_ORDER_NO,
-    tabText: /审批中的单据/,
+    selectedTab: /全部审批单据/,
     emptyText: '还没有审批链。审批模板匹配后，业务单据会在这里留下流程实例。',
     screenshotName: '04-purchase-order-approval.png',
   })

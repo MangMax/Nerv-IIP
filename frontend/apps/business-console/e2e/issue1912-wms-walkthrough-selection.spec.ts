@@ -36,7 +36,7 @@ test.describe('NERV-1571 / #1912 WMS selection facts (production page fixture)',
     )
   })
 
-  test('生产入库页面必须显式选择范围、工厂和页窗口，公开请求带有所选事实', async ({ page }) => {
+  test('生产入库页选定作业池和页窗口后，列表请求携带作业池所属工厂', async ({ page }) => {
     const expectedQuery = NERV_1571_WMS_INBOUND_QUERY_FACTS
     const { targetRequests } = await mountWmsProductionFixture(page, {
       kind: 'inbound',
@@ -52,7 +52,7 @@ test.describe('NERV-1571 / #1912 WMS selection facts (production page fixture)',
           scopeKind: expectedQuery.scopeKind,
           scopeId: expectedQuery.scopeId,
         },
-        site: { label: '工厂', optionCode: expectedQuery.siteCode },
+        scopeSiteCode: expectedQuery.siteCode,
       },
       pageWindow: NERV_1571_WMS_PAGE_WINDOW_INPUT,
       query: inboundProof(expectedQuery),
@@ -89,7 +89,7 @@ test.describe('NERV-1571 / #1912 WMS selection facts (production page fixture)',
           scopeKind: expectedQuery.scopeKind,
           scopeId: expectedQuery.scopeId,
         },
-        site: { label: '工厂', optionCode: expectedQuery.siteCode },
+        scopeSiteCode: expectedQuery.siteCode,
       },
       pageWindow: NERV_1571_WMS_DEFAULT_PAGE_WINDOW_INPUT,
       query: inboundProof(expectedQuery),

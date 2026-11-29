@@ -132,6 +132,8 @@ const kindOptions = [
 
 const {
   engineeringEntries,
+  engineeringError,
+  skuError,
   skuEntries,
   itemEntries,
   pending: catalogPending,
@@ -142,11 +144,14 @@ const codeLabel = computed(() => (form.kind === 'engineering' ? '父项物料' :
 const catalogEntries = computed(() =>
   form.kind === 'engineering' ? itemEntries.value : skuEntries.value,
 )
-const catalogEmptyText = computed(() =>
-  form.kind === 'engineering'
+const catalogEmptyText = computed(() => {
+  if (skuError.value || (form.kind === 'engineering' && engineeringError.value)) {
+    return '物料目录读取失败，请重试目录。'
+  }
+  return form.kind === 'engineering'
     ? '暂无物料，请在基础数据或工程物料中维护'
-    : '暂无物料主数据，请先在基础数据维护物料',
-)
+    : '暂无物料主数据，请先在基础数据维护物料'
+})
 
 function pickerOptions(current: string) {
   const options = catalogEntries.value.map((entry) => ({
@@ -166,13 +171,49 @@ const componentPickerOptions = computed(() => pickerOptions(form.componentCode))
 
 // ── BOM 版本选择（编码 ▸ 修订 联动）────────────────────────────
 // 修订从属于 BOM 编码：先选编码，修订只列该编码下已发布的修订；换了编码就清空下游修订。
-const { bomCodeOptions, revisionOptions, bomVersionsPending } = useBomVersionPickerCatalog()
+const {
+  bomCodeOptions,
+  revisionOptions,
+  bomVersionsPending,
+  ebomsError,
+  mbomsError,
+  refreshEboms,
+  refreshMboms,
+} = useBomVersionPickerCatalog()
 
-const bomVersionEmptyText = computed(() =>
-  form.kind === 'engineering'
+const failedCatalogs = computed(() => {
+  const failures: string[] = []
+  if (form.view !== 'diff') {
+    if (form.kind === 'engineering' && engineeringError.value) failures.push('工程物料')
+    if (skuError.value) failures.push('物料主数据')
+  }
+  if (form.view !== 'where-used') {
+    if (form.kind === 'engineering' && ebomsError.value) failures.push('已发布 EBOM')
+    if (form.kind === 'manufacturing' && mbomsError.value) failures.push('已发布 MBOM')
+  }
+  return failures
+})
+
+function retryCatalogs() {
+  if (
+    form.view !== 'diff' &&
+    (skuError.value || (form.kind === 'engineering' && engineeringError.value))
+  )
+    void loadCatalog()
+  if (form.view !== 'where-used') {
+    if (form.kind === 'engineering' && ebomsError.value) void refreshEboms()
+    if (form.kind === 'manufacturing' && mbomsError.value) void refreshMboms()
+  }
+}
+
+const bomVersionEmptyText = computed(() => {
+  if (form.kind === 'engineering' ? ebomsError.value : mbomsError.value) {
+    return 'BOM 版本目录读取失败，请重试目录。'
+  }
+  return form.kind === 'engineering'
     ? '暂无已发布 EBOM，请先在设计 BOM 发布版本'
-    : '暂无已发布 MBOM，请先在制造 BOM 发布版本',
-)
+    : '暂无已发布 MBOM，请先在制造 BOM 发布版本'
+})
 
 const specifiedBomOptions = computed(() => bomCodeOptions(form.kind, form.bomCode))
 const specifiedRevisionOptions = computed(() =>
@@ -625,6 +666,21 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
         </NvButton>
       </div>
 
+      <div
+        v-if="failedCatalogs.length"
+        role="alert"
+        class="flex flex-wrap items-center gap-3 text-sm text-destructive"
+      >
+        <span>{{ failedCatalogs.join('、') }}目录读取失败。</span>
+        <NvButton
+          type="button"
+          size="sm"
+          variant="outline"
+          :disabled="catalogPending || bomVersionsPending"
+          @click="retryCatalogs"
+          >重试目录</NvButton
+        >
+      </div>
       <p v-if="submitted && !canSubmit" class="text-sm text-destructive" role="alert">
         请填写当前视图需要的 BOM 版本或物料与有效日期。
       </p>
