@@ -92,6 +92,19 @@ DevSimulator__ModbusPort=25020 DevSimulator__MqttPort=21883 dotnet run --project
 
 界面创建的连接用匿名身份、安全模式和安全策略均为 `None`；表单没有证书或账号输入项。对要求签名、加密或账户认证的现场服务器，请由管理员核对受管连接器配置。内置开发模拟器提供 Modbus 和 MQTT；练习 OPC UA 时需另行准备提供相应端点的实验服务器，并用其实际公布的 NodeId。点击「测试连接」只检查端口能否建立 TCP 连接；保存之后，应在点位清单中看见激活，并在历史明细中读到值。与 OPC UA 客户端同步读取同一变量，可核实映射。
 
+
+#### 用本机模拟 PLC 练习加密订阅
+
+在运行采集主机的实验机上启动 Docker，确认本机 50000 端口空闲，然后运行下列命令。该模拟器只向本机开放端口，自动接受实验客户端证书。
+
+```sh
+docker run -d --rm --name nerv-handbook-opc -p 127.0.0.1:50000:50000 mcr.microsoft.com/iotedge/opc-plc@sha256:fa926a6fc4a58d77abe034c8483d91e91aa768c5a50ea3f5d86e45b66d955486 --pn=50000 --autoaccept --sph --sn=2 --sr=1 --st=uint --fn=2 --fr=1 --ft=uint --gn=1
+```
+
+1. 在受管 OPC UA 连接器中填写端点 `opc.tcp://localhost:50000`、安全策略 `Basic256Sha256`、消息安全模式 `SignAndEncrypt`。本例使用匿名会话。浏览根节点为 `ns=3;s=OpcPlc`。
+2. 选当前实验设备的公开标识，给点位取名 `fast-uint-1`，绑定变量 `ns=3;s=FastUInt1`，采样间隔 500 毫秒，分桶 1 秒。按采集主机的证书信任配置建立会话；一次性回环测试使用 `AutoAcceptUntrustedServerCertificates=true`，现场接入请先核对并信任指定服务器证书。
+3. 保存并激活后，核对首个采样的设备、标签、采样时间和值，再查下一桶。端口可达但收不到值时，分别核对会话证书和完整 NodeId。练习完运行 `docker stop nerv-handbook-opc`，容器会自动移除。
+
 ## 现场由管理员维护的主机参数
 
 当设备使用输入寄存器、不同字序或带凭证的会话时，由采集主机管理员维护 Connector Host 的部署配置。以下以 JSON 配置键名描述；用环境变量部署时，把各层之间的冒号替换为双下划线，数组下标从 0 开始。更改主机配置后重启该实例，并按“测试端点 → 查主机上报 → 查历史明细”重新核对。页面保存时会把已知台账编码解析为设备公开标识；在主机文件中应直接填当前租户台账的设备公开标识（DeviceAssetId），并与已建立的点位一致。不要给同一组点同时启用页面连接和主机配置。
