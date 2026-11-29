@@ -117,9 +117,12 @@ export async function runProcurement(options: ProcurementOptions) {
     })
     calls.push({ method, path: endpoint, status: response.status(), body })
     if (!response.ok()) {
-      const error = (await response.json()) as { code?: number | string; message?: string }
+      const error = (await response.json().catch(() => ({}))) as {
+        code?: number | string
+        message?: string
+      }
       throw new Error(
-        `Public ${method} ${endpoint} HTTP ${response.status()} code=${error.code} message=${error.message}`,
+        `Public ${method} ${endpoint} HTTP ${response.status()}${error.code ? ` code=${error.code}` : ''}${error.message ? ` message=${error.message}` : ''}`,
       )
     }
     return ((await response.json()) as { data: T }).data

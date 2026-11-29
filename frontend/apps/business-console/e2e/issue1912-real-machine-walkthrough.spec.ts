@@ -241,7 +241,12 @@ test('NERV-1127 / GitHub #1912 verifies the isolated walkthrough in real browser
     const firstUnverified = REQUIRED_NODES.find(
       (node) => evidence.get(node)?.conclusion === 'not-verified',
     )
-    if (firstUnverified) markFailure(firstUnverified, error, 'mixed')
+    if (
+      firstUnverified &&
+      !Array.from(evidence.values()).some((entry) => entry.conclusion === 'gap')
+    ) {
+      markFailure(firstUnverified, error, 'mixed')
+    }
     throw error
   } finally {
     try {

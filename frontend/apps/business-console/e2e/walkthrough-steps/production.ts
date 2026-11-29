@@ -141,14 +141,10 @@ export async function runProduction(
         await other.close()
       }
       await operatorPage.getByRole('link', { name: '制造执行' }).first().click()
-      await expect(
-        operatorPage
-          .getByRole('link')
-          .filter({ has: operatorPage.getByText(workOrderNo, { exact: true }) }),
-      ).toBeVisible()
-      await operatorPage.getByRole('link', { name: '工序执行' }).first().click()
+      await expect(operatorPage).toHaveURL(new URL('/mes/operation-tasks', baseURL).toString())
       const row = operatorPage.getByRole('row').filter({ hasText: workOrderNo })
       await expect(row).toHaveCount(1)
+      await expect(row.getByRole('button', { name: workOrderNo, exact: true })).toBeVisible()
       await expect(row.getByTitle(taskId, { exact: true })).toBeVisible()
       await operatorPage.screenshot({
         path: join(screenshotDirectory, 'operator-final-task.png'),
