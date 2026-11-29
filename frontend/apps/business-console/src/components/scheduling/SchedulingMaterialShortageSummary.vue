@@ -7,7 +7,16 @@ defineProps<{
 </script>
 
 <template>
+  <p
+    v-if="!shortages.length"
+    data-testid="scheduling-material-shortage-summary"
+    class="text-xs text-muted-foreground"
+    role="status"
+  >
+    方案快照未记录缺料
+  </p>
   <section
+    v-else
     class="grid gap-3 rounded-lg border bg-card p-4"
     data-testid="scheduling-material-shortage-summary"
   >
@@ -17,8 +26,7 @@ defineProps<{
         方案生成时冻结的整批物料缺口；不代表当前 MES 齐套状态。
       </p>
     </header>
-    <p v-if="!shortages.length" class="text-sm" role="status">方案快照未记录缺料</p>
-    <details v-else class="overflow-x-auto">
+    <details class="overflow-x-auto">
       <summary class="cursor-pointer text-sm font-medium">
         {{ shortages.length }} 项物料 / 批次缺口（展开汇总）
       </summary>

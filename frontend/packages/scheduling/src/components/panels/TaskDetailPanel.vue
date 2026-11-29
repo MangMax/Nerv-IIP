@@ -70,15 +70,20 @@ function fmtDate(iso?: string) {
     ? iso
     : d.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
 }
-const durationH = computed(() => {
+const durationLabel = computed(() => {
   const t = props.task
   if (!t?.startUtc || !t?.endUtc) return '—'
-  const h =
-    (t.segments?.length ? t.segments : [t]).reduce(
-      (sum, segment) => sum + Date.parse(segment.endUtc) - Date.parse(segment.startUtc),
-      0,
-    ) / 3_600_000
-  return h >= 1 ? `${Math.round(h)} 小时` : '<1 小时'
+  const elapsed = (t.segments?.length ? t.segments : [t]).reduce(
+    (sum, segment) => sum + (Date.parse(segment.endUtc) - Date.parse(segment.startUtc)),
+    0,
+  )
+  if (!Number.isFinite(elapsed) || elapsed < 0) return '—'
+  if (elapsed > 0 && elapsed < 60_000) return '不足 1 分钟'
+  const totalMinutes = Math.round(elapsed / 60_000)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  if (!hours) return `${minutes} 分钟`
+  return minutes ? `${hours} 小时 ${minutes} 分钟` : `${hours} 小时`
 })
 const pct = (v?: number) => (v == null ? '—' : `${Math.round(v * 100)}%`)
 </script>
@@ -119,7 +124,7 @@ const pct = (v?: number) => (v == null ? '—' : `${Math.round(v * 100)}%`)
         </div>
         <div class="col-span-2 flex justify-between">
           <dt class="text-muted-foreground">时长</dt>
-          <dd class="font-medium text-foreground">{{ durationH }}</dd>
+          <dd class="font-medium text-foreground">{{ durationLabel }}</dd>
         </div>
       </dl>
     </div>
@@ -252,7 +257,7 @@ const pct = (v?: number) => (v == null ? '—' : `${Math.round(v * 100)}%`)
         </div>
         <div class="flex justify-between">
           <dt class="text-muted-foreground">工时</dt>
-          <dd class="font-medium text-foreground">{{ durationH }}</dd>
+          <dd class="font-medium text-foreground">{{ durationLabel }}</dd>
         </div>
         <div v-if="task.quantity != null" class="flex justify-between">
           <dt class="text-muted-foreground">数量</dt>

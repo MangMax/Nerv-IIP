@@ -62,7 +62,9 @@ describe('GanttChart', () => {
     const timeline = wrapper.find('[data-testid="native-schedule-timeline"]')
     expect(timeline.exists()).toBe(true)
     expect(timeline.text()).toContain('WO-001')
-    expect(timeline.find('[aria-label="冲突"]').exists()).toBe(true)
+    expect(timeline.get('[data-conflict-task="a2"]').attributes('aria-label')).toContain(
+      '查看冲突 · WO-001',
+    )
     expect(timeline.text()).toContain('锁定')
 
     await timeline.find('[data-task-id="a2"]').trigger('click')

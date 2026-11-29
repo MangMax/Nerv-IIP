@@ -63,3 +63,5 @@ export {
 } from './model/factory-time'
 
 export { NativeSchedulingEngine } from './engine/native/NativeSchedulingEngine'
+
+export { assignedResource } from './model/assigned-resource'

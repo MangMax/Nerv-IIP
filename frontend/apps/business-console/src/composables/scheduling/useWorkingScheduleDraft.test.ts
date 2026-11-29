@@ -191,6 +191,7 @@ describe('useWorkingScheduleDraft', () => {
       startUtc: '2026-07-24T10:00:00Z',
       endUtc: '2026-07-24T11:00:00Z',
       kind: 'reassign',
+      destinationLane: { key: 'workCenter', id: 'WC-2', label: '冲压中心' },
     })
     draft.updateTask('assignment-001', { startUtc: '2026-07-24T10:30:00Z' })
     draft.setLocked('assignment-001', true)
@@ -198,6 +199,8 @@ describe('useWorkingScheduleDraft', () => {
     expect(draft.model.value?.tasks.find((task) => task.id === 'assignment-001')).toMatchObject({
       resourceId: 'RES-2',
       startUtc: '2026-07-24T10:30:00Z',
+      workCenterId: 'WC-2',
+      dimensions: { workCenter: { id: 'WC-2', label: '冲压中心' } },
       locked: true,
     })
     expect(draft.lockedAssignments.value).toHaveLength(1)
@@ -355,6 +358,10 @@ it('restores persisted edits against the original plan and keeps selected orders
   reopened.restoreSaved(plan, state)
   reopened.setOrders([{ workOrderId: 'WO-003' }])
   expect(reopened.includedOrders.value.map((order) => order.workOrderId)).toEqual(['WO-001'])
+  expect(
+    reopened.model.value?.tasks.find((task) => task.id === 'assignment-001')?.dimensions?.workCenter
+      ?.id,
+  ).toBe('WC-2')
   expect(reopened.lockedAssignments.value[0]).toMatchObject({
     resourceId: 'RES-2',
     startUtc: '2026-07-24T11:00:00Z',
@@ -383,4 +390,19 @@ it('keeps newly available candidates selectable when the candidate query finishe
     'WO-001',
     'WO-NEW',
   ])
+})
+
+it('reopens a reassigned pending operation in its saved equipment and center', () => {
+  const draft = useWorkingScheduleDraft()
+  draft.loadPlan(plan)
+  draft.updateTask('assignment-001', { resourceId: 'RES-2' })
+  draft.moveTaskToPending('assignment-001')
+  const reopened = useWorkingScheduleDraft()
+  reopened.restoreSaved(plan, draft.exportState())
+  reopened.restorePendingTask('assignment-001')
+  expect(reopened.model.value?.tasks.find((task) => task.id === 'assignment-001')).toMatchObject({
+    resourceId: 'RES-2',
+    workCenterId: 'WC-2',
+    dimensions: { workCenter: { id: 'WC-2', label: 'WC-2' } },
+  })
 })

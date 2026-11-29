@@ -424,6 +424,29 @@ it('销售单侧栏工序选择同步甘特选中和定位，不离开页面', a
   expect(wrapper.get('[data-testid="scheduling-task-detail"]').text()).toContain('OP-20')
 })
 
+it('点击只读资源图的冲突标记定位对应工序和冲突说明', async () => {
+  const wrapper = mountGantt({
+    plan: plan({
+      conflicts: [
+        {
+          conflictId: 'c-20',
+          severity: 'error',
+          reasonCode: 'capacity',
+          orderId: BASE_ASSIGNMENTS[1]!.orderId,
+          operationId: 'OP-20',
+          message: '当前设备时间段已占用',
+        },
+      ],
+    }),
+  })
+  await settle()
+  await wrapper.get('[data-conflict-task="a2"]').trigger('click')
+  const detail = wrapper.get('[data-testid="scheduling-task-detail"]')
+  expect(detail.text()).toContain('OP-20')
+  expect(detail.text()).toContain('当前设备时间段已占用')
+  wrapper.unmount()
+})
+
 // #4124 / ADR 0032 §3: server windows are presentation facts, not downtime or a browser freeze set.
 describe('SchedulingPlanGantt 服务端稳定窗口', () => {
   it('各中心使用覆盖或默认窗口，精确裁剪到时间轴；零窗口不画，工序仍可选', async () => {

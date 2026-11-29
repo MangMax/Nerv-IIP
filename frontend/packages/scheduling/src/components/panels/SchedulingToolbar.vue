@@ -154,7 +154,7 @@ const searchStatus = computed(() => {
         ><NvSelectValue
       /></NvSelectTrigger>
       <NvSelectContent>
-        <NvSelectItem value="busiest">利用率降序</NvSelectItem>
+        <NvSelectItem value="busiest">已排工序数降序</NvSelectItem>
         <NvSelectItem value="name">名称升序</NvSelectItem>
         <NvSelectItem value="onlyScheduled">仅有排程</NvSelectItem>
       </NvSelectContent>
@@ -163,13 +163,20 @@ const searchStatus = computed(() => {
     <span class="mx-1 h-5 w-px bg-border/60" aria-hidden="true" />
 
     <div class="flex items-center gap-0.5">
-      <NvButton size="icon" variant="ghost" class="size-8" aria-label="放大" @click="emit('zoomIn')"
+      <NvButton
+        size="icon"
+        variant="ghost"
+        class="size-8"
+        title="放大"
+        aria-label="放大"
+        @click="emit('zoomIn')"
         ><ZoomInIcon aria-hidden="true"
       /></NvButton>
       <NvButton
         size="icon"
         variant="ghost"
         class="size-8"
+        title="缩小"
         aria-label="缩小"
         @click="emit('zoomOut')"
         ><ZoomOutIcon aria-hidden="true"
@@ -178,6 +185,7 @@ const searchStatus = computed(() => {
         size="icon"
         variant="ghost"
         class="size-8"
+        title="定位到当前"
         aria-label="定位到当前"
         @click="emit('today')"
         ><CalendarClockIcon aria-hidden="true"
@@ -186,6 +194,7 @@ const searchStatus = computed(() => {
         size="icon"
         variant="ghost"
         class="size-8"
+        title="适配窗口"
         aria-label="适配窗口"
         @click="emit('fit')"
         ><MaximizeIcon aria-hidden="true"
@@ -200,6 +209,7 @@ const searchStatus = computed(() => {
           size="icon"
           variant="ghost"
           class="size-8"
+          title="撤销"
           aria-label="撤销"
           :disabled="!canUndo"
           @click="emit('undo')"
@@ -209,6 +219,7 @@ const searchStatus = computed(() => {
           size="icon"
           variant="ghost"
           class="size-8"
+          title="重做"
           aria-label="重做"
           :disabled="!canRedo"
           @click="emit('redo')"
@@ -254,6 +265,7 @@ const searchStatus = computed(() => {
             size="icon"
             variant="ghost"
             class="absolute top-1/2 right-0.5 size-7 -translate-y-1/2 text-muted-foreground"
+            title="清空搜索"
             aria-label="清空搜索"
             @click="emit('update:search', '')"
           >
@@ -271,6 +283,7 @@ const searchStatus = computed(() => {
           size="icon"
           variant="ghost"
           class="size-8"
+          title="上一个匹配"
           aria-label="上一个匹配"
           :disabled="!matchCount"
           @click="emit('searchPrev')"
@@ -281,6 +294,7 @@ const searchStatus = computed(() => {
           size="icon"
           variant="ghost"
           class="size-8"
+          title="下一个匹配"
           aria-label="下一个匹配"
           :disabled="!matchCount"
           @click="emit('searchNext')"

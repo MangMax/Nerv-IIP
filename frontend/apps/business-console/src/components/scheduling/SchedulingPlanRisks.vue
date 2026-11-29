@@ -45,7 +45,10 @@ const equipmentGroups = computed(() =>
           class="mt-2 rounded-md bg-warning/10 p-3"
           data-testid="plan-material-risk"
         >
-          <p class="font-medium break-all">{{ risk.orderId }} · {{ risk.operationId }}</p>
+          <p class="font-medium break-all">
+            {{ risk.orderId }} · {{ risk.operationId }}
+            <slot name="operation-action" :risk="risk" />
+          </p>
           <ul class="mt-1 grid gap-1 text-xs">
             <li
               v-for="(shortage, shortageIndex) in risk.shortages"
@@ -85,6 +88,7 @@ const equipmentGroups = computed(() =>
           data-testid="plan-equipment-risk"
         >
           {{ risk.orderId }} · {{ risk.operationId }} · {{ risk.resourceId }} — {{ risk.message }}
+          <slot name="operation-action" :risk="risk" />
         </p>
       </details>
     </details>

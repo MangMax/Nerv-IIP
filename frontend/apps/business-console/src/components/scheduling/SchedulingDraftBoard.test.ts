@@ -308,6 +308,9 @@ describe('SchedulingDraftBoard', () => {
     expect(banner.exists()).toBe(true)
     expect(banner.text()).toContain('需在开工前完成备料')
     expect(banner.text()).toContain('RM-OIL-01')
+    await banner.get('button[aria-label^="定位 "]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="scheduling-draft-task-detail"]').text()).toContain('WO-001')
 
     const tableTab = wrapper.findAll('[role="tab"]').find((tab) => tab.text().includes('表格编辑'))!
     await tableTab.trigger('focus')

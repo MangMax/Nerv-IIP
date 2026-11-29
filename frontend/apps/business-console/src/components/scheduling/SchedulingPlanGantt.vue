@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useScheduleDetailFocus } from './useScheduleDetailFocus'
 import type { SchedulingWorkOrderFacts } from '@/composables/mes'
 import SchedulingPlanOrders from './SchedulingPlanOrders.vue'
 import SchedulingWorkOrderLink from './SchedulingWorkOrderLink.vue'
@@ -384,6 +385,14 @@ const selectedConflicts = computed(() =>
 // ── 时间线控件与搜索(#1399 M4 / M5)────────────────────────────────────────────
 // 引擎侧 4 档刻度、放大缩小、定位到当前、适配窗口早就实现了,只是这个页面从没挂过工具栏,
 // 自己手搓了「自动适配/班次级/日级」三个按钮。改为直接用包内 SchedulingToolbar。
+const { canvasRegion, detailRegion, onCanvasClick, returnToCanvas } = useScheduleDetailFocus()
+function closeDetail() {
+  const taskId = selectedTaskId.value
+  selectedTaskId.value = ''
+  sendCommand({ kind: 'selectTask', taskId: '' })
+  void returnToCanvas(taskId)
+}
+
 const boardRef = shallowRef<InstanceType<typeof ResourceSchedulerBoard>>()
 function sendCommand(cmd: Parameters<NonNullable<typeof boardRef.value>['command']>[0]) {
   boardRef.value?.command(cmd)
@@ -694,7 +703,14 @@ function setLaneOrder(value: LaneOrder) {
             @search-prev="revealMatch(matchCursor - 2)"
             @search-next="revealMatch(matchCursor)"
           />
-          <div class="min-h-0 flex-1 p-2">
+          <div
+            ref="canvasRegion"
+            tabindex="-1"
+            role="region"
+            aria-label="排程视图"
+            class="min-h-0 flex-1 p-2"
+            @click="onCanvasClick"
+          >
             <ResourceSchedulerBoard
               ref="boardRef"
               :model="model"
@@ -703,11 +719,14 @@ function setLaneOrder(value: LaneOrder) {
               :group-by="groupBy"
               :lane-order="laneOrder"
               @task-select="selectedTaskId = $event"
+              @conflict-click="selectPlanOperation"
             />
           </div>
         </div>
 
         <aside
+          ref="detailRegion"
+          tabindex="-1"
           v-if="detailPanelOpen && selectedTask"
           class="flex max-h-[34rem] min-w-0 flex-col overflow-y-auto rounded-lg border bg-card xl:w-[21rem] xl:flex-none"
           :aria-label="detailPanelTitle"
@@ -722,7 +741,7 @@ function setLaneOrder(value: LaneOrder) {
               type="button"
               class="size-7 text-muted-foreground"
               :aria-label="`关闭${detailPanelTitle}`"
-              @click="selectedTaskId = ''"
+              @click="closeDetail"
             >
               <XIcon class="size-4" aria-hidden="true" />
             </NvButton>

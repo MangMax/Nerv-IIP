@@ -48,6 +48,7 @@ export type EngineCommand =
 export interface TaskDragPayload {
   taskId: string
   operationId: string
+  destinationLane?: { key: string; id: string; label: string }
   resourceId?: string
   startUtc: string
   endUtc: string

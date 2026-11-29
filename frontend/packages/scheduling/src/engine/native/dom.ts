@@ -37,12 +37,13 @@ export function band(
   span: Span,
   y: number,
   height: number,
+  tag: 'div' | 'button' = 'div',
 ) {
   const start = Math.max(clip.start, span.start)
   const end = Math.min(clip.end, span.end)
   if (end <= start) return undefined
   const element = box(
-    node('div', name),
+    node(tag, name),
     LABEL + axis.x(start),
     y,
     axis.x(end) - axis.x(start),
@@ -72,11 +73,16 @@ export function renderBands(
     band(parent, 'nonworking', axis, clip, { start: cursor, end: clip.end }, y, height)
   }
   for (const item of row.blocks.within(clip.start, clip.end)) {
-    const block = band(parent, 'block', axis, clip, item, y, height)
+    const block = band(parent, 'block', axis, clip, item, y, height, 'button')
     block?.style.setProperty('--block', `var(${BLOCK_TOKENS[item.task.blockKind!]})`)
     if (block) {
       block.dataset.blockKind = item.task.blockKind
-      block.title = BLOCK_LABELS[item.task.blockKind!]
+      block.setAttribute('type', 'button')
+      block.dataset.taskId = item.task.id
+      block.title = [BLOCK_LABELS[item.task.blockKind!], item.task.text, row.label]
+        .filter(Boolean)
+        .join(' · ')
+      block.setAttribute('aria-label', block.title)
     }
   }
   if (row.freeze) {
@@ -183,7 +189,8 @@ export function renderTask(
   }
   if (task.hasConflict) {
     const conflict = button('conflict', '!')
-    conflict.setAttribute('aria-label', '冲突')
+    conflict.title = `查看冲突 · ${task.orderId} · ${task.text}`
+    conflict.setAttribute('aria-label', conflict.title)
     conflict.dataset.conflictTask = task.id
     bar.append(conflict)
   }
