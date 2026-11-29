@@ -49,7 +49,7 @@ public sealed class SchedulingTimeContextFacadeTests
         Assert.Equal(allowed ? 1 : 0, planOwner.Calls);
         Assert.Equal(allowed ? 1 : 0, timeOwner.Calls);
         if (!allowed) return;
-        Assert.Equal(["WC-2"], timeOwner.Request!.WorkCenterCodes);
+        Assert.Equal(["WC-2", "WC-IDLE"], timeOwner.Request!.WorkCenterCodes);
         Assert.Equal("plan-001", timeOwner.Request.PlanId);
         Assert.Equal("user-admin", timeOwner.Request.PrincipalId);
         Assert.True(SchedulingTimeContextAuthorization.Verify("test-key", timeOwner.Request, timeOwner.Proof!, DateTimeOffset.UtcNow));
@@ -77,6 +77,6 @@ public sealed class SchedulingTimeContextFacadeTests
         }
     }
     private const string PlanJson = """
-    {"success":true,"data":{"contractVersion":1,"planId":"plan-001","problemId":"problem-1","problemFingerprint":"fp","algorithmVersion":"v1","status":"generated","generatedAtUtc":"2026-10-16T08:00:00Z","metrics":{},"assignments":[{"assignmentId":"a-1","orderId":"WO-1","operationId":"OP-1","operationSequence":1,"resourceId":"arbitrary-device","workCenterId":"WC-2","startUtc":"2026-10-16T08:00:00Z","endUtc":"2026-10-16T09:00:00Z","isLocked":false,"explanationCode":"normal"}],"resourceLoads":[],"conflicts":[],"unscheduledOperations":[],"changeSummary":[],"ganttItems":[]}}
+    {"success":true,"data":{"contractVersion":1,"planId":"plan-001","problemId":"problem-1","problemFingerprint":"fp","algorithmVersion":"v1","status":"generated","generatedAtUtc":"2026-10-16T08:00:00Z","metrics":{},"assignments":[{"assignmentId":"a-1","orderId":"WO-1","operationId":"OP-1","operationSequence":1,"resourceId":"arbitrary-device","workCenterId":"WC-2","startUtc":"2026-10-16T08:00:00Z","endUtc":"2026-10-16T09:00:00Z","isLocked":false,"explanationCode":"normal"}],"validationContext":{"resources":[{"resourceId":"idle-device","workCenterId":"WC-IDLE"}],"operations":[],"fixedReservations":[]},"resourceLoads":[],"conflicts":[],"unscheduledOperations":[],"changeSummary":[],"ganttItems":[]}}
     """;
 }

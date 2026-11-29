@@ -212,6 +212,25 @@ describe('draft feedback (#4043)', () => {
     ]
     expect(kinds(plan)).toContain('capacity')
   })
+  it('limits equipment downtime to the named device and applies a center-only window to both devices', () => {
+    const plan = structuredClone(feedbackPlan)
+    plan.assignments = [assignment('WO-01', 8, 10), assignment('WO-02', 8, 10, 'RES-2')]
+    const window = {
+      workCenterId: 'WC-1',
+      startUtc: utc(9),
+      endUtc: utc(10),
+      kind: 'downtime' as const,
+    }
+    plan.blockWindows = [{ ...window, resourceId: 'RES-2' }]
+    expect(kinds(plan, 'WO-01')).not.toContain('capacity')
+    expect(kinds(plan, 'WO-02')).toContain('capacity')
+    plan.blockWindows = [window]
+    expect(kinds(plan, 'WO-01')).toContain('capacity')
+    expect(kinds(plan, 'WO-02')).toContain('capacity')
+    plan.blockWindows = [{ ...window, workCenterId: 'WC-2' }]
+    expect(kinds(plan, 'WO-01')).not.toContain('capacity')
+    expect(kinds(plan, 'WO-02')).not.toContain('capacity')
+  })
   it('checks true predecessor identities including unscheduled operations, not visible sequence links', () => {
     const plan = structuredClone(feedbackPlan)
     plan.assignments![1]!.orderId = 'WO-01'

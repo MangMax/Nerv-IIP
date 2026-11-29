@@ -29,6 +29,7 @@ import {
   type SchedulingDimension,
   type TimeScale,
 } from '@nerv-iip/scheduling'
+import { withSchedulingResourceGroups } from '@/composables/scheduling/withSchedulingResourceGroups'
 import { useMesDisplayNames } from '@/composables/mes/useMesDisplayNames'
 import { useSkuNames } from '@/composables/master-data/useSkuNames'
 import { resolveWorkCenterFamily, WORK_CENTER_FAMILY_LIST } from '@/data/workCenterFamilies'
@@ -72,7 +73,8 @@ const emit = defineEmits<{
   release: []
 }>()
 
-type SchedulingGroupKey = 'workCenter' | 'workshop' | 'productionLine'
+type CatalogGroupKey = 'workCenter' | 'workshop' | 'productionLine'
+type SchedulingGroupKey = CatalogGroupKey | 'resource'
 
 const SCHEDULING_GROUP_DIMENSIONS: SchedulingDimension[] = [
   { key: 'workCenter', label: '工作中心' },
@@ -169,7 +171,7 @@ function buildGroupedTasks(
       .filter((task) => task.type === 'operation' && !task.blockKind)
       .flatMap((task) => (task.dimensions?.workCenter ? [task.dimensions.workCenter] : [])),
   )
-  const groupValues: Record<SchedulingGroupKey, DimensionValue[]> = {
+  const groupValues: Record<CatalogGroupKey, DimensionValue[]> = {
     workCenter: workCenterValues,
     workshop: uniqueDimensionValues([
       ...workshopValues,
@@ -200,12 +202,13 @@ const laneOrder = shallowRef<LaneOrder>('busiest')
 
 // 工作中心显示名 + 分类（主数据名录，与派工看板同一份缓存）。
 const {
+  resolveDevice,
   resolveWorkCenter,
   resolveWorkCenterCategory,
   workCenterResources,
   workshopResources,
   lineResources,
-} = useMesDisplayNames({ schedulingGroups: true })
+} = useMesDisplayNames({ schedulingGroups: true, devices: true })
 
 // 工序分色按工作中心「工序族」归类，族解析以主数据 category 为准、编码前缀仅作兜底，
 // 映射与色槽语义集中在 data/workCenterFamilies.ts（不在页面里写死客户编码）。
@@ -298,12 +301,16 @@ const model = computed<ScheduleModel | undefined>(() => {
     resolveWorkCenter,
   )
   return withFactoryTimeContext(
-    {
-      ...mapped,
-      tasks: grouped.tasks,
-      groupDimensions: SCHEDULING_GROUP_DIMENSIONS,
-      groupValues: grouped.groupValues,
-    },
+    withSchedulingResourceGroups(
+      {
+        ...mapped,
+        tasks: grouped.tasks,
+        groupDimensions: SCHEDULING_GROUP_DIMENSIONS,
+        groupValues: grouped.groupValues,
+      },
+      resolveDevice,
+      resolveWorkCenter,
+    ),
     props.timeContext,
   )
 })
@@ -424,6 +431,7 @@ const searchMatches = computed<ScheduleTask[]>(() => {
       task.resourceId,
       task.workCenterId,
       task.dimensions?.workCenter?.label,
+      task.dimensions?.resource?.label,
       task.product,
     ].some((field) => field && String(field).toLowerCase().includes(q))
   })
@@ -536,7 +544,7 @@ function isForbidden(error: unknown, visited = new Set<object>()): boolean {
 }
 
 function setGroupBy(value: string) {
-  if (SCHEDULING_GROUP_DIMENSIONS.some((dimension) => dimension.key === value)) {
+  if (model.value?.groupDimensions?.some((dimension) => dimension.key === value)) {
     groupBy.value = value as SchedulingGroupKey
     if (selectedTaskId.value) sendCommand({ kind: 'revealTask', taskId: selectedTaskId.value })
   }
@@ -673,7 +681,7 @@ function setLaneOrder(value: LaneOrder) {
             :can-edit="false"
             :can-repreview="false"
             :can-release="false"
-            :group-dimensions="SCHEDULING_GROUP_DIMENSIONS"
+            :group-dimensions="model.groupDimensions"
             :group-by="groupBy"
             :lane-order="laneOrder"
             searchable
@@ -818,7 +826,9 @@ function setLaneOrder(value: LaneOrder) {
         >
           <span class="nv-scheduling-freeze-swatch" aria-hidden="true" />
           <span>稳定窗口：保留已有工序位置，仍可安排新工序；不是停机时段。</span>
-          <span v-if="groupBy !== 'workCenter'">切换到工作中心查看各中心窗口。</span>
+          <span v-if="groupBy !== 'workCenter' && groupBy !== 'resource'"
+            >切换到工作中心查看各中心窗口。</span
+          >
         </div>
         <SchedulingLegend
           :categories="legendCategories"

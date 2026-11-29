@@ -70,25 +70,36 @@ export function withFactoryTimeContext(
   context?: SchedulingTimeContextItem[],
 ): ScheduleModel {
   const byWorkCenter = new Map(context?.map((item) => [item.workCenterCode, item]))
+  const validZones = new Map<string, string>()
+  for (const item of context ?? []) {
+    if (
+      item.workCenterCode &&
+      item.timezone &&
+      !item.unresolvedReason &&
+      factoryTimeInput(model.horizon.startUtc, item.timezone)
+    )
+      validZones.set(item.workCenterCode, item.timezone)
+  }
+  const centerForResource = new Map(
+    model.validationContext?.resources.map((entry) => [entry.resourceId, entry.workCenterId]),
+  )
   const tasks = model.tasks.map((task) => {
-    const item = byWorkCenter.get(task.workCenterId)
-    const timezone =
-      item?.timezone && !item.unresolvedReason && factoryTimeInput(task.startUtc, item.timezone)
-        ? item.timezone
-        : ''
+    const center = task.workCenterId || centerForResource.get(task.resourceId ?? '')
+    const item = byWorkCenter.get(center)
+    const timezone = validZones.get(center ?? '') ?? ''
     return {
       ...task,
       timezone,
       factoryTimeLabel: timezone
-        ? `${item!.plantName ?? item!.plantCode} · ${timezone}`
+        ? [item?.plantName ?? item?.plantCode, timezone].filter(Boolean).join(' · ')
         : item?.unresolvedReason || '工厂时区尚未读取，保留当前草案',
     }
   })
   // 工单汇总以所属工序的时区表达；跨时区汇总不伪造单一工厂时间。
+  const operations = tasks.filter((task) => task.type === 'operation' && !task.blockKind)
+  const operationsByOrder = Map.groupBy(operations, (task) => task.orderId)
   for (const task of tasks.filter((task) => task.type === 'order')) {
-    const children = tasks.filter(
-      (child) => child.type === 'operation' && child.orderId === task.orderId && !child.blockKind,
-    )
+    const children = operationsByOrder.get(task.orderId) ?? []
     const zones = new Set(children.map((child) => child.timezone))
     if (zones.size === 1 && children.length) {
       task.timezone = children[0].timezone
@@ -100,10 +111,10 @@ export function withFactoryTimeContext(
     tasks,
     timezones: [
       ...new Set(
-        tasks
-          .filter((task) => task.type === 'operation' && !task.blockKind)
-          .map((task) => task.timezone)
-          .filter((zone): zone is string => !!zone),
+        [
+          ...operations.map((task) => task.timezone),
+          ...[...centerForResource.values()].map((center) => validZones.get(center)),
+        ].filter((zone): zone is string => !!zone),
       ),
     ].sort(),
   }

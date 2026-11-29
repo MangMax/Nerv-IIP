@@ -25,7 +25,7 @@ export function assignedResource(
       ?.workCenterId ??
     destination?.workCenterId
   const dimensions = { ...task.dimensions }
-  for (const key of ['workCenter', 'workshop', 'productionLine', 'device']) {
+  for (const key of ['workCenter', 'workshop', 'productionLine', 'device', 'resource']) {
     delete dimensions[key]
     if (destination?.dimensions?.[key]) dimensions[key] = destination.dimensions[key]
   }
@@ -36,11 +36,16 @@ export function assignedResource(
       dimensions.device?.id === resourceId
         ? dimensions.device
         : { id: resourceId, label: resourceId }
+  if (task.dimensions?.resource || destination?.dimensions?.resource)
+    dimensions.resource =
+      dimensions.resource?.id === resourceId
+        ? dimensions.resource
+        : { id: resourceId, label: resourceId }
   if (lane) dimensions[lane.key] = { id: lane.id, label: lane.label }
   for (const [key, value] of Object.entries(dimensions)) {
     const directory = model.groupValues?.[key]?.find((entry) => entry.id === value.id)
     const resource =
-      key === 'device' || key === 'workCenter'
+      key === 'device' || key === 'resource' || key === 'workCenter'
         ? model.resources.find((entry) => entry.id === value.id)
         : undefined
     const label =

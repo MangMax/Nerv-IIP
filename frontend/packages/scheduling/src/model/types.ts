@@ -251,6 +251,9 @@ export interface ScheduleValidationContext {
   operations: {
     orderId: string
     operationId: string
+    operationSequence?: number
+    eligibleResourceIds?: string[]
+    splitPolicy?: 'interruptible' | 'nonSplittable'
     predecessorOperationIds: string[]
     dueUtc?: string
     durationMinutes?: number
@@ -298,6 +301,8 @@ export interface ScheduleModel {
   links: ScheduleLink[]
   resources: ScheduleResource[]
   loads: ResourceLoadBucket[]
+  /** 已保存方案的生产分钟，不含工序间隔或准备时间。用于草案与基线按资源比对。 */
+  baselineProductionMinutes?: Record<string, number>
   conflicts: ScheduleConflict[]
   unscheduled: UnscheduledItem[]
   /** 物料风险清单（软约束下已排但缺料的工序）。 */

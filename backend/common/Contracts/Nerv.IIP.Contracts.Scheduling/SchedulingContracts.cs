@@ -303,7 +303,10 @@ public sealed record SchedulePlanOperationContextContract(
     DateTimeOffset DueUtc,
     int DurationMinutes,
     int SetupMinutes,
-    bool IsFixed);
+    bool IsFixed,
+    int? OperationSequence = null,
+    IReadOnlyCollection<string>? EligibleResourceIds = null,
+    ScheduleSplitPolicyContract? SplitPolicy = null);
 
 /// <summary>
 /// 包含本方案固定工序及未列入本方案工序的外部占用；ResourceId 缺失时仍占工作中心容量。

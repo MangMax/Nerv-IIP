@@ -179,3 +179,37 @@ it('keeps the active release busy and history intact after an old release reject
   expect(await newRelease).toBe(true)
   expect(edits.busy.value).toBe(false)
 })
+
+it('shifts both production segments across a break with undo, redo and locked repreview', async () => {
+  const segments = [
+    { startUtc: '2026-06-10T08:00:00.000Z', endUtc: '2026-06-10T09:00:00.000Z' },
+    { startUtc: '2026-06-10T09:30:00.000Z', endUtc: '2026-06-10T10:00:00.000Z' },
+  ]
+  const model = ref(
+    toModel({ ...samplePlan, assignments: [{ ...samplePlan.assignments![0], segments }] }),
+  )
+  let issued: ScheduleAssignmentContract[] = []
+  const edits = useSchedulingEdits(model, {
+    preview: async (locked) => {
+      issued = locked
+      return model.value
+    },
+    release: async () => {},
+  })
+  edits.onTaskDragEnd({
+    taskId: 'a1',
+    operationId: 'op-10',
+    startUtc: '2026-06-10T09:00:00.000Z',
+    endUtc: '2026-06-10T11:00:00.000Z',
+    kind: 'move',
+  })
+  edits.undo()
+  expect(model.value.tasks.find((t) => t.id === 'a1')?.segments).toEqual(segments)
+  edits.redo()
+  edits.setLocked('a1', true)
+  await edits.repreview()
+  expect(issued[0].segments).toEqual([
+    { startUtc: '2026-06-10T09:00:00.000Z', endUtc: '2026-06-10T10:00:00.000Z' },
+    { startUtc: '2026-06-10T10:30:00.000Z', endUtc: '2026-06-10T11:00:00.000Z' },
+  ])
+})

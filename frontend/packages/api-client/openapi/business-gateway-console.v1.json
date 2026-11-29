@@ -46033,8 +46033,36 @@
           },
           "isFixed": {
             "type": "boolean"
+          },
+          "operationSequence": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "eligibleResourceIds": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "splitPolicy": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NervIIPContractsSchedulingScheduleSplitPolicyContract"
+              }
+            ]
           }
         }
+      },
+      "NervIIPContractsSchedulingScheduleSplitPolicyContract": {
+        "type": "string",
+        "description": "",
+        "enum": [
+          "nonSplittable",
+          "interruptible"
+        ]
       },
       "NervIIPContractsSchedulingSchedulePlanFixedReservationContract": {
         "type": "object",
@@ -47161,14 +47189,6 @@
             }
           }
         }
-      },
-      "NervIIPContractsSchedulingScheduleSplitPolicyContract": {
-        "type": "string",
-        "description": "",
-        "enum": [
-          "nonSplittable",
-          "interruptible"
-        ]
       },
       "NervIIPContractsSchedulingSchedulingChangeoverContract": {
         "type": "object",

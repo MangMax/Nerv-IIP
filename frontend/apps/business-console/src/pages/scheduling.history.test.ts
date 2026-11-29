@@ -718,7 +718,7 @@ describe('APS scheduling workbench page', () => {
     await flushPromises()
 
     // 引导入口要真的把人送回可编辑的地方，不是一句说明。
-    expect(wrapper.text()).toContain('批量待排 → 编辑锁定 → 重预览 → 对比发布')
+    expect(wrapper.find('[data-testid="scheduling-draft-board"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('待排工单池')
   })
 

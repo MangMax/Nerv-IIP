@@ -43,9 +43,8 @@ it('同一工序四处显示相同权威数值，并在页内展开真实商业�
   for (const [label, value] of taskFactRows(task)) {
     expect(table.text()).toContain(value)
     expect(detail.text()).toContain(value)
-    expect(card.text()).toContain(value)
+    expect(card.get('button').attributes('aria-description')).toContain(`${label} ${value}`)
     expect(card.attributes('title')).toContain(value)
-    expect(card.text()).toContain(label)
   }
   await table.get('summary').trigger('click')
   expect(table.find('a').exists()).toBe(false)
@@ -70,7 +69,7 @@ it('图面把商业关联渲染为文本', async () => {
   const chart = mount(ResourceSchedulerBoard, { props: { model } })
   await flushPromises()
   const card = chart.get('[data-task-id="a1"]')
-  expect(card.text()).toContain('<img src=x>')
+  expect(card.get('button').attributes('aria-description')).toContain('<img src=x>')
   expect(card.attributes('title')).toContain('A&B')
   expect(card.find('img').exists()).toBe(false)
   chart.unmount()

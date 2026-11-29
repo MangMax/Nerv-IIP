@@ -5,6 +5,24 @@ const key = (orderId: string, operationId: string) => JSON.stringify([orderId, o
 type Interval = { start: number; end: number }
 type Occupancy = Interval & { resourceId?: string; workCenterId: string; taskId?: string }
 
+/** 同一时轴上的资源占用，包含本工序首段的准备时间及各段的有效产能保留。 */
+export function reservedProductionInterval(
+  production: Interval,
+  utilizationRate: number,
+  setupMinutes: number,
+  isFixed: boolean,
+  needsSetup: boolean,
+): Interval {
+  return {
+    start: production.start - (!isFixed && needsSetup ? setupMinutes * minute : 0),
+    end:
+      isFixed || utilizationRate === 1
+        ? production.end
+        : production.start +
+          Math.ceil((production.end - production.start) / minute / utilizationRate) * minute,
+  }
+}
+
 /** 浏览器建议，不改后端冲突，也不替代重预览/发布校验。 */
 export function evaluateDraft(model: ScheduleModel): DraftFeedback {
   const tasks = model.tasks.filter((task) => task.type === 'operation' && !task.blockKind)
@@ -137,24 +155,18 @@ export function evaluateDraft(model: ScheduleModel): DraftFeedback {
         taskId: task.id,
         resourceId: resource.resourceId,
         workCenterId: resource.workCenterId,
-        start:
-          production.start -
-          (index === 0 &&
-          !operation.isFixed &&
-          previousEnd !== undefined &&
-          previousEnd <= production.start
-            ? operation.setupMinutes! * minute
-            : 0),
-        end:
-          operation.isFixed || resource.utilizationRate === 1
-            ? production.end
-            : production.start +
-              Math.ceil((production.end - production.start) / minute / resource.utilizationRate) *
-                minute,
+        ...reservedProductionInterval(
+          production,
+          resource.utilizationRate,
+          operation.setupMinutes!,
+          operation.isFixed,
+          index === 0 && previousEnd !== undefined && previousEnd <= production.start,
+        ),
       })
       rememberEnd(earliestEnd, resource.resourceId, production.end)
     })
   }
+  const blocks = model.tasks.filter((task) => task.blockKind)
   const horizon = interval(context.horizon)
   for (const occupancy of occupancies) {
     if (!occupancy.taskId) continue
@@ -176,12 +188,11 @@ export function evaluateDraft(model: ScheduleModel): DraftFeedback {
         message: '日历外：生产及准备、利用率保留占用跨越停产空隙或排程窗口。',
       })
     }
-    for (const block of model.tasks.filter((task) => task.blockKind)) {
-      if (
-        ((block.resourceId && block.resourceId === occupancy.resourceId) ||
-          (block.workCenterId && block.workCenterId === occupancy.workCenterId)) &&
-        overlaps(occupancy, interval(block))
-      ) {
+    for (const block of blocks) {
+      const applies = block.resourceId
+        ? block.resourceId === occupancy.resourceId
+        : block.workCenterId && block.workCenterId === occupancy.workCenterId
+      if (applies && overlaps(occupancy, interval(block))) {
         result.issues.push({
           kind: 'capacity',
           message: `占用冲突：与${block.text}时段重叠。`,

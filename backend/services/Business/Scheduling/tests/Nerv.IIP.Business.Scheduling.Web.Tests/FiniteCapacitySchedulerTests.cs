@@ -168,6 +168,27 @@ public class FiniteCapacitySchedulerTests
     }
 
     [Fact]
+    public void Device_downtime_leaves_its_sibling_available_but_center_downtime_blocks_both()
+    {
+        var template = CreateSingleOperationProblemWithAlternateResource();
+        var resource = template.Resources.First();
+        var window = new SchedulingUnavailabilityWindowContract(resource.ResourceId, resource.WorkCenterId,
+            template.HorizonStartUtc, template.HorizonEndUtc, "maintenance");
+        var scheduler = new FiniteCapacityScheduler();
+        var devicePlan = scheduler.Schedule(template with { UnavailabilityWindows = [window] }, "device-scope", GeneratedAtUtc);
+
+        Assert.Equal("DEV-SNAPSHOT-02", Assert.Single(devicePlan.Assignments).ResourceId);
+        Assert.Empty(devicePlan.UnscheduledOperations);
+        Assert.Equal(0, devicePlan.ResourceLoads.Where(load => load.ResourceId == resource.ResourceId).Sum(load => load.AvailableMinutes));
+        Assert.True(devicePlan.ResourceLoads.Where(load => load.ResourceId == "DEV-SNAPSHOT-02").Sum(load => load.AvailableMinutes) > 0);
+
+        var centerPlan = scheduler.Schedule(template with { UnavailabilityWindows = [window with { ResourceId = null }] }, "center-scope", GeneratedAtUtc);
+        Assert.Empty(centerPlan.Assignments);
+        Assert.Single(centerPlan.UnscheduledOperations);
+        Assert.All(centerPlan.ResourceLoads, load => Assert.Equal(0, load.AvailableMinutes));
+    }
+
+    [Fact]
     public void Interruptible_operation_avoids_unavailability_and_locked_segment_occupancy()
     {
         var template = CreateSingleOperationProblem();

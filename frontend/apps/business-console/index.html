@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Register the host cascade before Vite's extracted dependency stylesheets. -->
+    <style>
+      @layer theme, nv-tokens, base, components, nv-components, utilities, nv-overrides, app;
+    </style>
     <title>Nerv-IIP Business Console</title>
   </head>
   <body>

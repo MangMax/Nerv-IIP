@@ -27,6 +27,7 @@ public sealed class GetBusinessConsoleSchedulingTimeContextEndpoint(IBusinessGat
         if (!string.Equals(plan.PlanId, req.PlanId, StringComparison.Ordinal))
             throw new InvalidOperationException("Scheduling returned a different plan.");
         var centers = plan.Assignments.Select(x => x.WorkCenterId)
+            .Concat(plan.ValidationContext?.Resources?.Select(x => x.WorkCenterId) ?? [])
             .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         return await masterData.ResolveAsync(tokenProvider.BearerToken, new SchedulingTimeContextRequest(
             req.OrganizationId, req.EnvironmentId, req.PlanId, RequireAuthorizedPrincipalId(), centers), ct);

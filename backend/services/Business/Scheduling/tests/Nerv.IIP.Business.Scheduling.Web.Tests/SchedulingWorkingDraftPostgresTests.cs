@@ -48,10 +48,13 @@ public sealed class SchedulingWorkingDraftPostgresTests
         }
 
         var assignment = baseline.Assignments.First();
+        var start = assignment.StartUtc.AddHours(2);
+        var split = start + (assignment.EndUtc - assignment.StartUtc) / 2;
+        var pause = TimeSpan.FromMinutes(15);
+        var end = assignment.EndUtc.AddHours(2) + pause;
         var editedTask = new SchedulingWorkingDraftTaskContract(assignment.AssignmentId, assignment.OrderId,
-            assignment.OperationId, "edited-resource", "edited-center", assignment.StartUtc.AddHours(2),
-            assignment.EndUtc.AddHours(2), true,
-            [new ScheduleAssignmentSegmentContract(assignment.StartUtc.AddHours(2), assignment.EndUtc.AddHours(2))]);
+            assignment.OperationId, "edited-resource", "edited-center", start, end, true,
+            [new ScheduleAssignmentSegmentContract(start, split), new ScheduleAssignmentSegmentContract(split + pause, end)]);
         var state = new SchedulingWorkingDraftStateContract(1,
             [new SchedulingWorkingDraftOrderContract(assignment.OrderId, 2, true, true)],
             [editedTask],

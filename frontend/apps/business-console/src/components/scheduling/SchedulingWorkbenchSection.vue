@@ -18,7 +18,7 @@ import {
   NvSpinner,
   NvTabsContent,
 } from '@nerv-iip/ui'
-import { SendIcon } from '@lucide/vue'
+import { LayersIcon, SendIcon } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import type { ShallowUnwrapRef } from 'vue'
 import type { useSchedulingPageController } from './useSchedulingPageController'
@@ -72,6 +72,7 @@ const clearDraftConfirmOpen = defineModel<View['clearDraftConfirmOpen']>('clearD
 })
 
 const horizonInput = defineModel<View['horizonInput']>('horizonInput', { required: true })
+const draftBoard = ref<InstanceType<typeof SchedulingDraftBoard>>()
 const emptyWorkbench = computed(() => {
   const { workbench, draft, persistence, localCandidates, insertion } = props
   return (
@@ -108,7 +109,20 @@ const emptyWorkbench = computed(() => {
       </div>
       <div v-else class="col-span-full flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p class="font-semibold">批量待排 → 编辑锁定 → 重预览 → 对比发布</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="font-semibold">排程草案</h2>
+            <NvButton
+              v-if="draft.model.value"
+              size="sm"
+              variant="outline"
+              type="button"
+              @click="draftBoard?.openResourceView()"
+              ><LayersIcon aria-hidden="true" />打开资源排产板</NvButton
+            >
+            <span v-else class="text-xs text-muted-foreground"
+              >生成首版或恢复草稿后可按资源排程</span
+            >
+          </div>
           <p class="text-sm text-muted-foreground">
             已选择 {{ draft.includedOrders.value.length }} 个工单，锁定
             {{ draft.lockedAssignments.value.length }} 道工序。
@@ -338,6 +352,7 @@ const emptyWorkbench = computed(() => {
       </section>
       <ScheduleRevisionReview :revision="revisionResult" :base-plan="revisionBasePlan" />
       <SchedulingDraftBoard
+        ref="draftBoard"
         :time-context="factoryTimeContext.items.value"
         :model="downtimeDisplayModel"
         :feedback="draft.feedback.value"
@@ -348,6 +363,7 @@ const emptyWorkbench = computed(() => {
         :persist-pending="upsertOperationOverridePending"
         @persist-override="persistOperationOverride"
         @move="draft.moveTask"
+        @timeline-edit="draft.applyTimelineEdit"
         @update="draft.updateTask"
         @lock="draft.setLocked"
         @locked-attempt="onLockedDragAttempt"

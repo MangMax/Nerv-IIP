@@ -285,3 +285,107 @@ it('can start a new drag after the previous pointer was released outside the cha
   )
   engine.destroy()
 })
+
+it('places pending work on an empty equipment lane at the snapped time and rejects an aggregate or header drop', () => {
+  const { host, engine } = mount({ view: 'resource', groupBy: 'resource' })
+  const model = toModel({
+    ...samplePlan,
+    assignments: [],
+    resourceLoads: [],
+    validationContext: {
+      horizonStartUtc: '2026-06-10T08:00:00Z',
+      horizonEndUtc: '2026-06-10T12:00:00Z',
+      resources: [
+        { resourceId: 'CNC-01', workCenterId: 'WC' },
+        { resourceId: 'CNC-02', workCenterId: 'WC' },
+      ],
+    },
+  })
+  engine.setData(model)
+  expect(host.querySelector('[data-resource-lane="CNC-02"]')?.textContent).toContain('0 道工序')
+  expect(engine.dropTargetAt(258, 103)).toEqual({
+    resourceId: 'CNC-02',
+    startUtc: '2026-06-10T08:15:00.000Z',
+    clientX: 256,
+    clientY: 108,
+  })
+  expect(engine.dropTargetAt(258, 20)).toBeUndefined()
+  expect(engine.dropTargetAt(220, 104)).toBeUndefined()
+  engine.applyCommand({ kind: 'setGroupBy', groupBy: 'workCenter' })
+  expect(engine.dropTargetAt(258, 75)).toBeUndefined()
+  engine.applyCommand({ kind: 'setGroupBy', groupBy: 'resource' })
+  engine.applyCommand({ kind: 'setReadOnly', readOnly: true })
+  expect(engine.dropTargetAt(258, 103)).toBeUndefined()
+  engine.destroy()
+})
+
+it('limits device maintenance to its own equipment while showing center downtime and aggregate utilization', () => {
+  const { host, engine, task } = mount({ view: 'resource', groupBy: 'resource' })
+  const model = toModel({
+    ...samplePlan,
+    assignments: samplePlan.assignments?.map((op, i) => ({
+      ...op,
+      workCenterId: 'WC',
+      resourceId: i === 0 ? 'WC' : 'CNC-1',
+    })),
+    resourceLoads: [
+      { resourceId: 'WC', assignedMinutes: 120, availableMinutes: 100 },
+      { resourceId: 'CNC-1', assignedMinutes: 30, availableMinutes: 200 },
+    ],
+    blockWindows: [
+      {
+        kind: 'maintenance',
+        resourceId: 'WC',
+        workCenterId: 'WC',
+        startUtc: '2026-06-10T08:00:00Z',
+        endUtc: '2026-06-10T09:00:00Z',
+      },
+      {
+        kind: 'downtime',
+        workCenterId: 'WC',
+        startUtc: '2026-06-10T09:00:00Z',
+        endUtc: '2026-06-10T10:00:00Z',
+      },
+    ],
+  })
+  engine.setData(model)
+  const first = host.querySelector('[data-resource-lane="WC"]')!
+  const second = host.querySelector('[data-resource-lane="CNC-1"]')!
+  expect(first.textContent).toContain('设备维护')
+  expect(first.textContent).toContain('120%')
+  expect(second.textContent).not.toContain('设备维护')
+  expect(second.textContent).toContain('计划停机')
+  expect(task('a2')?.querySelector('[data-mark="locked"]')).toBeTruthy()
+  engine.applyCommand({ kind: 'setGroupBy', groupBy: 'workCenter' })
+  expect(host.querySelector('[data-resource-lane="WC"]')?.textContent).toContain('50%')
+  engine.destroy()
+})
+
+it('keeps the server load ratio and shows actual draft production minutes after adding and returning split work', () => {
+  const { host, engine } = mount({ view: 'resource', groupBy: 'resource' })
+  const model = toModel({
+    ...samplePlan,
+    resourceLoads: [{ resourceId: 'WC-001', availableMinutes: 420, assignedMinutes: 120 }],
+  })
+  const base = model.tasks.find((task) => task.id === 'a1')!
+  const extra = {
+    ...base,
+    id: 'drill',
+    startUtc: '2026-06-10T10:00:00Z',
+    endUtc: '2026-06-10T12:00:00Z',
+    segments: [
+      { startUtc: '2026-06-10T10:00:00Z', endUtc: '2026-06-10T10:30:00Z' },
+      { startUtc: '2026-06-10T11:30:00Z', endUtc: '2026-06-10T12:00:00Z' },
+    ],
+  }
+  engine.setData({ ...model, tasks: [...model.tasks, extra] })
+  const lane = () => host.querySelector('[data-resource-lane="WC-001"]')!
+  expect(host.querySelector('.nv-native-heading')?.textContent).toContain('方案利用率')
+  expect(
+    lane().querySelector('[aria-label="方案利用率 29% · 已排 120 / 可用 420 分钟"]'),
+  ).toBeTruthy()
+  expect(lane().textContent).toContain('草案生产 180 分（+60）')
+  engine.setData(model)
+  expect(lane().textContent).not.toContain('草案生产')
+  engine.destroy()
+})

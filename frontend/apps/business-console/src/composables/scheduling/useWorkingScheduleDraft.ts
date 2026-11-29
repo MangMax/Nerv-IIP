@@ -15,6 +15,10 @@ import {
 } from '@nerv-iip/scheduling'
 import { computed, shallowRef, type MaybeRefOrGetter, toValue } from 'vue'
 
+import { previewTimelineEdit, type TimelineEdit } from './scheduleTimelineEdit'
+
+import { placePendingTask, savedManualTask, type PendingPlacement } from './pendingPlacement'
+
 export interface WorkingScheduleOrder {
   workOrderId: string
   priority: number
@@ -42,6 +46,8 @@ interface DraftSnapshot {
 
 export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = false) {
   const orders = shallowRef<WorkingScheduleOrder[]>([])
+  let baselineUnscheduled: ScheduleModel['unscheduled'] = []
+  let baselinePlan: BusinessConsoleSchedulePlan | undefined
   let candidateOrders: WorkingScheduleOrder[] = []
   const model = shallowRef<ScheduleModel>()
   const baselineTasks = shallowRef(new Map<string, ScheduleTask>())
@@ -119,7 +125,9 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
   ) {
     history.value = []
     future.value = []
+    baselinePlan = plan
     const nextModel = toModel(plan)
+    baselineUnscheduled = nextModel.unscheduled
     model.value = nextModel
     baselineTasks.value = new Map(nextModel.tasks.map((task) => [task.id, structuredClone(task)]))
     baselineLinks.value = structuredClone(nextModel.links)
@@ -134,31 +142,46 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
   ) {
     const task = model.value?.tasks.find((candidate) => candidate.id === taskId)
     if (!task || task.type !== 'operation' || task.locked) return
+    const startUtc = patch.startUtc ?? task.startUtc
+    const endUtc = patch.endUtc ?? task.endUtc
+    let segments = task.segments
+    if (segments?.length && (patch.startUtc || patch.endUtc)) {
+      if (segments.length === 1) {
+        segments = [{ startUtc, endUtc }]
+      } else {
+        const delta = Date.parse(startUtc) - Date.parse(task.startUtc)
+        if (!Number.isFinite(delta) || delta !== Date.parse(endUtc) - Date.parse(task.endUtc))
+          return
+        segments = segments.map((segment) => ({
+          startUtc: new Date(Date.parse(segment.startUtc) + delta).toISOString(),
+          endUtc: new Date(Date.parse(segment.endUtc) + delta).toISOString(),
+        }))
+      }
+    }
     mutate(() => {
-      if (!model.value) return
+      const current = model.value!
       const assignment =
         patch.resourceId && (patch.resourceId !== task.resourceId || lane)
-          ? assignedResource(model.value, task, patch.resourceId, lane)
+          ? assignedResource(current, task, patch.resourceId, lane)
           : {}
-      const tasks = model.value.tasks.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              ...patch,
-              ...assignment,
-              segments:
-                task.segments?.length === 1
-                  ? [
-                      {
-                        startUtc: patch.startUtc ?? task.startUtc,
-                        endUtc: patch.endUtc ?? task.endUtc,
-                      },
-                    ]
-                  : task.segments,
-            }
-          : task,
+      const updated = { ...task, ...patch, ...assignment, segments }
+      const tasks = current.tasks.map((candidate) =>
+        candidate.id === taskId ? updated : candidate,
       )
-      model.value = { ...model.value, tasks: recomputeOrderNodes(tasks) }
+      model.value = { ...current, tasks: recomputeOrderNodes(tasks) }
+    })
+  }
+
+  function applyTimelineEdit(edit: TimelineEdit) {
+    if (!model.value) return
+    const { changes } = previewTimelineEdit(model.value, edit)
+    if (!changes) return
+    mutate(() => {
+      const current = model.value!
+      model.value = {
+        ...current,
+        tasks: recomputeOrderNodes(current.tasks.map((task) => changes.get(task.id) ?? task)),
+      }
     })
   }
 
@@ -206,12 +229,14 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
     mutate(() => {
       if (!model.value) return
       const related = pendingOperations.value.filter(
-        (item) => item.orderId === task.orderId && item.operationId === task.operationId,
+        (item) =>
+          item.orderId === task.orderId &&
+          item.operationId === task.operationId &&
+          (!item.taskId || item.taskId === task.id),
       )
+      const replaced = new Set(related.map((item) => item.id))
       pendingOperations.value = [
-        ...pendingOperations.value.filter(
-          (item) => item.orderId !== task.orderId || item.operationId !== task.operationId,
-        ),
+        ...pendingOperations.value.filter((item) => !replaced.has(item.id)),
         {
           id: `removed:${task.id}`,
           taskId: task.id,
@@ -229,38 +254,80 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
         },
       ]
       const tasks = model.value.tasks.filter((candidate) => candidate.id !== taskId)
-      model.value = {
-        ...model.value,
-        tasks: recomputeOrderNodes(tasks),
-        links: visibleBaselineLinks(tasks, baselineLinks.value),
-      }
+      rebuildGraph(tasks)
     })
   }
 
-  function restorePendingTask(taskId: string) {
-    const pending = pendingOperations.value.find(
-      (item) => item.taskId === taskId && item.source === 'removed' && item.task,
-    )
-    if (!pending?.task || !model.value) return
+  function rebuildGraph(tasks: ScheduleTask[]) {
+    const source = model.value
+    if (!source || !baselinePlan) return
+    const active = tasks.filter((task) => task.type === 'operation' && !task.blockKind)
+    const manual = active.filter((task) => !baselineTasks.value.has(task.id))
+    if (!manual.length) {
+      model.value = {
+        ...source,
+        unscheduled: baselineUnscheduled,
+        tasks: recomputeOrderNodes(tasks),
+        links: visibleBaselineLinks(tasks, baselineLinks.value),
+      }
+      return
+    }
+    // 复用方案映射规则，首度排入的工序也参与工单层级、工艺前序与跨单装配关系。
+    const graph = toModel({
+      assignments: active.map((task) => ({
+        assignmentId: task.id,
+        orderId: task.orderId,
+        operationId: task.operationId,
+        operationSequence: task.operationSequence,
+        startUtc: task.startUtc,
+        endUtc: task.endUtc,
+      })),
+      validationContext: baselinePlan.validationContext,
+      assemblyDependencies: baselinePlan.assemblyDependencies,
+    })
+    const byId = new Map(tasks.map((task) => [task.id, task]))
+    model.value = {
+      ...source,
+      links: graph.links,
+      unscheduled: baselineUnscheduled.filter(
+        (op) =>
+          !manual.some(
+            (task) => task.orderId === op.orderId && task.operationId === op.operationId,
+          ),
+      ),
+      tasks: [
+        ...graph.tasks.map((graphTask) =>
+          graphTask.type === 'order'
+            ? graphTask
+            : {
+                ...byId.get(graphTask.id)!,
+                predecessors: graphTask.predecessors,
+                successors: graphTask.successors,
+              },
+        ),
+        ...tasks.filter((task) => task.blockKind),
+      ],
+    }
+  }
+
+  function restorePendingTask(id: string, placement?: PendingPlacement) {
+    const pending = pendingOperations.value.find((item) => item.id === id || item.taskId === id)
+    if (!pending || !model.value) return
+    const restored = placePendingTask(model.value, pending, placement)
+    if (!restored || model.value.tasks.some((task) => task.id === restored.id)) return
     mutate(() => {
-      if (!model.value || !pending.task) return
-      const parent = pending.task.parentId
-        ? baselineTasks.value.get(pending.task.parentId)
-        : undefined
-      const tasks = [
+      if (!model.value) return
+      const parent = restored.parentId ? baselineTasks.value.get(restored.parentId) : undefined
+      rebuildGraph([
         ...model.value.tasks,
         ...(parent && !model.value.tasks.some((task) => task.id === parent.id)
           ? [structuredClone(parent)]
           : []),
-        structuredClone(pending.task),
-      ]
-      model.value = {
-        ...model.value,
-        tasks: recomputeOrderNodes(tasks),
-        links: visibleBaselineLinks(tasks, baselineLinks.value),
-      }
+        restored,
+      ])
       pendingOperations.value = pendingOperations.value.filter((item) => item.id !== pending.id)
     })
+    return restored.id
   }
 
   function restore(target: DraftSnapshot) {
@@ -331,11 +398,16 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
       .map((task) =>
         savedTasks.has(task.id) ? applySavedTask(source, task, savedTasks.get(task.id)!) : task,
       )
-    model.value = {
-      ...model.value!,
-      tasks: recomputeOrderNodes(tasks),
-      links: visibleBaselineLinks(tasks, baselineLinks.value),
+    function hydrate(saved: SchedulingWorkingDraftTask) {
+      const original = baselineTasks.value.get(saved.taskId!) ?? savedManualTask(source, saved)
+      return original ? applySavedTask(source, original, saved) : undefined
     }
+    for (const saved of savedTasks.values()) {
+      if (baselineTasks.value.has(saved.taskId!)) continue
+      const task = hydrate(saved)
+      if (task) tasks.push(task)
+    }
+    rebuildGraph(tasks)
     pendingOperations.value = state.pendingOperations!.map((item) => ({
       id: item.id!,
       orderId: item.orderId!,
@@ -345,9 +417,7 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
       canRestore: item.canRestore!,
       taskId: item.taskId ?? undefined,
       reasonCode: item.reasonCode ?? undefined,
-      task: item.task
-        ? applySavedTask(source, baselineTasks.value.get(item.task.taskId!)!, item.task)
-        : undefined,
+      task: item.task ? hydrate(item.task) : undefined,
     }))
     history.value = []
     future.value = []
@@ -356,6 +426,8 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
   function clear() {
     orders.value = orders.value.map((order) => ({ ...order, included: false }))
     model.value = undefined
+    baselinePlan = undefined
+    baselineUnscheduled = []
     baselineTasks.value = new Map()
     baselineLinks.value = []
     pendingOperations.value = []
@@ -370,10 +442,11 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
         if (task.type !== 'operation' || task.locked) return false
         const baseline = baselineTasks.value.get(task.id)
         return (
-          baseline !== undefined &&
-          (baseline.resourceId !== task.resourceId ||
-            baseline.startUtc !== task.startUtc ||
-            baseline.endUtc !== task.endUtc)
+          baseline === undefined ||
+          baseline.resourceId !== task.resourceId ||
+          baseline.startUtc !== task.startUtc ||
+          baseline.endUtc !== task.endUtc ||
+          JSON.stringify(baseline.segments) !== JSON.stringify(task.segments)
         )
       })
       .map((task) => task.id),
@@ -404,6 +477,7 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
     changeVersion,
     clear,
     exportState,
+    applyTimelineEdit,
     restoreSaved,
     loadPlan,
     lockModifiedTasks,
@@ -483,25 +557,22 @@ function visibleBaselineLinks(tasks: ScheduleTask[], baselineLinks: ScheduleMode
 }
 
 function recomputeOrderNodes(tasks: ScheduleTask[]) {
-  const operations = tasks.filter((task) => task.type === 'operation')
-  return tasks
-    .filter(
-      (task) =>
-        task.type !== 'order' || operations.some((operation) => operation.orderId === task.orderId),
-    )
-    .map((task) => {
-      if (task.type !== 'order') return task
-      const children = operations.filter((child) => child.orderId === task.orderId)
-      return {
-        ...task,
-        startUtc: children.map((child) => child.startUtc).sort()[0] ?? task.startUtc,
-        endUtc:
-          children
-            .map((child) => child.endUtc)
-            .sort()
-            .at(-1) ?? task.endUtc,
-      }
-    })
+  const bounds = new Map<string, { startUtc: string; endUtc: string }>()
+  for (const task of tasks) {
+    if (task.type !== 'operation' || task.blockKind) continue
+    const span = bounds.get(task.orderId)
+    if (!span) {
+      bounds.set(task.orderId, { startUtc: task.startUtc, endUtc: task.endUtc })
+    } else {
+      if (Date.parse(task.startUtc) < Date.parse(span.startUtc)) span.startUtc = task.startUtc
+      if (Date.parse(task.endUtc) > Date.parse(span.endUtc)) span.endUtc = task.endUtc
+    }
+  }
+  return tasks.flatMap((task) => {
+    if (task.type !== 'order') return [task]
+    const span = bounds.get(task.orderId)
+    return span ? [{ ...task, ...span }] : []
+  })
 }
 
 function toSavedTask(task: ScheduleTask): SchedulingWorkingDraftTask {
