@@ -37,7 +37,14 @@ export class Axis {
   readonly pixelsPerMs: number
   private format: Intl.DateTimeFormat
 
-  constructor(range: Span, scale: ResolvedTimeScale, viewport: number, fit: boolean, zone: string) {
+  constructor(
+    range: Span,
+    scale: ResolvedTimeScale,
+    viewport: number,
+    fit: boolean,
+    zone: string,
+    readonly gutter = 240,
+  ) {
     this.format = new Intl.DateTimeFormat('sv-SE', {
       timeZone: zone,
       year: 'numeric',

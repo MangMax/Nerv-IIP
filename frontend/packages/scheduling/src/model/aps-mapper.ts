@@ -14,6 +14,7 @@ import type {
   MaterialRisk,
   EquipmentRisk,
 } from './types'
+import { productionMinutes } from './production-minutes'
 import { BLOCK_LABELS, toBlockKind } from './blocks'
 
 const taskId = (a: ScheduleAssignmentContract): string =>
@@ -302,6 +303,9 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
           operations: (context.operations ?? []).map((operation) => ({
             orderId: operation.orderId ?? '',
             operationId: operation.operationId ?? '',
+            operationSequence: operation.operationSequence ?? undefined,
+            eligibleResourceIds: operation.eligibleResourceIds ?? undefined,
+            splitPolicy: operation.splitPolicy ?? undefined,
             predecessorOperationIds: [...(operation.predecessorOperationIds ?? [])],
             dueUtc: operation.dueUtc,
             durationMinutes: operation.durationMinutes,
@@ -324,6 +328,12 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
     resources: [...new Set(operations.map((o) => o.resourceId).filter(Boolean) as string[])].map(
       (id) => ({ id, text: id }),
     ),
+    baselineProductionMinutes: Object.fromEntries(
+      [...Map.groupBy(operations, (task) => task.resourceId ?? '')].map(([id, tasks]) => [
+        id,
+        tasks.reduce((minutes, task) => minutes + productionMinutes(task), 0),
+      ]),
+    ),
     loads: (plan.resourceLoads ?? []).map((l) => ({
       resourceId: l.resourceId ?? '',
       windowStartUtc: l.windowStartUtc ?? '',
@@ -340,7 +350,10 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
     groupDimensions: operations.some((o) => o.dimensions?.workCenter)
       ? [{ key: 'workCenter', label: '工作中心' }]
       : [],
-    horizon: { startUtc: allStarts[0] ?? '', endUtc: allEnds[allEnds.length - 1] ?? '' },
+    horizon: {
+      startUtc: context?.horizonStartUtc || allStarts[0] || '',
+      endUtc: context?.horizonEndUtc || allEnds[allEnds.length - 1] || '',
+    },
     meta: {
       planId: plan.planId ?? '',
       status: (plan.status ?? 'preview') as PlanStatus,

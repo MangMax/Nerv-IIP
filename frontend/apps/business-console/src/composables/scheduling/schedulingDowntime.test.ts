@@ -123,6 +123,22 @@ describe('persisted-baseline downtime display', () => {
       at(9).toISOString(),
     )
   })
+  it('keeps the device outage when a center-wide outage has the same onset', () => {
+    const original = model()
+    const deviceBlock = {
+      ...original.tasks.find((task) => task.id === 'a1')!,
+      id: 'device-block',
+      blockKind: 'downtime' as const,
+    }
+    original.tasks.push(deviceBlock, { ...deviceBlock, id: 'center-block', resourceId: undefined })
+    const centerImpact = { ...impact, items: [{ fact: { ...fact, deviceAssetId: undefined } }] }
+    const displayed = withDowntimeImpact(original, centerImpact, at(8))!
+    expect(displayed.tasks).toContainEqual(deviceBlock)
+    expect(displayed.tasks.some((task) => task.id === 'center-block')).toBe(false)
+    expect(displayed.tasks.filter((task) => task.blockKind && !task.resourceId)).toContainEqual(
+      expect.objectContaining({ workCenterId: 'WC-01', endUtc: at(8).toISOString() }),
+    )
+  })
   it('updates and clears ETR on refreshed facts while retaining manual draft edits', () => {
     const edited = model()
     edited.tasks.find((t) => t.id === 'a1')!.startUtc = at(7).toISOString()

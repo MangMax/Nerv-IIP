@@ -112,7 +112,18 @@ public sealed class SchedulePlanCalendarProjectionTests
         Assert.Equal("CAL-DAY", Assert.Single(detail.Calendars!).CalendarId);
         Assert.NotNull(detail.ValidationContext);
         Assert.Empty(detail.ValidationContext.FixedReservations);
-        Assert.All(detail.ValidationContext.Operations, x => Assert.False(x.IsFixed));
+        foreach (var order in problem.Orders)
+        {
+            foreach (var source in order.Operations)
+            {
+                var projected = Assert.Single(detail.ValidationContext.Operations,
+                    x => x.OrderId == order.OrderId && x.OperationId == source.OperationId);
+                Assert.False(projected.IsFixed);
+                Assert.Equal(source.OperationSequence, projected.OperationSequence);
+                Assert.Equal(source.EligibleResourceIds, projected.EligibleResourceIds);
+                Assert.Equal(source.SplitPolicy, projected.SplitPolicy);
+            }
+        }
         Assert.Equal(ScheduleBlockKindContract.Maintenance, Assert.Single(detail.BlockWindows!).Kind);
     }
 

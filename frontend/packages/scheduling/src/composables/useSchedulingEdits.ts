@@ -40,21 +40,29 @@ export function useSchedulingEdits(model: Ref<ScheduleModel>, deps: SchedulingEd
    *  锁定是用户显式动作(详情面板);拖拽不应自动上锁,否则"拖一次即锁死、无法再拖"。
    *  如需让该落点在重排中保留,由用户手动锁定后再重预览。 */
   function onTaskDragEnd(p: TaskDragPayload) {
-    const tasks = model.value.tasks.map((t) =>
-      t.id === p.taskId
-        ? {
-            ...t,
-            ...(p.kind === 'reassign' && p.resourceId
-              ? assignedResource(model.value, t, p.resourceId, p.destinationLane)
-              : {}),
-            startUtc: p.startUtc,
-            endUtc: p.endUtc,
-            resourceId: p.resourceId ?? t.resourceId,
-            segments:
-              t.segments?.length === 1 ? [{ startUtc: p.startUtc, endUtc: p.endUtc }] : t.segments,
-          }
-        : t,
-    )
+    const task = model.value.tasks.find((entry) => entry.id === p.taskId)
+    if (!task || task.locked || task.blockKind || task.type !== 'operation') return
+    const shift = Date.parse(p.startUtc) - Date.parse(task.startUtc)
+    let segments = task.segments
+    if (segments?.length === 1) segments = [{ startUtc: p.startUtc, endUtc: p.endUtc }]
+    if (segments && segments.length > 1) {
+      if (p.kind === 'resize' || Date.parse(p.endUtc) - Date.parse(task.endUtc) !== shift) return
+      segments = segments.map((segment) => ({
+        startUtc: new Date(Date.parse(segment.startUtc) + shift).toISOString(),
+        endUtc: new Date(Date.parse(segment.endUtc) + shift).toISOString(),
+      }))
+    }
+    const updated = {
+      ...task,
+      ...(p.kind === 'reassign' && p.resourceId
+        ? assignedResource(model.value, task, p.resourceId, p.destinationLane)
+        : {}),
+      resourceId: p.resourceId ?? task.resourceId,
+      startUtc: p.startUtc,
+      endUtc: p.endUtc,
+      segments,
+    }
+    const tasks = model.value.tasks.map((entry) => (entry === task ? updated : entry))
     model.value = { ...model.value, tasks }
     commitSnapshot()
   }

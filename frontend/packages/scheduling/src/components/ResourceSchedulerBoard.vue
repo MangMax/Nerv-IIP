@@ -55,7 +55,10 @@ const canvas = ref<InstanceType<typeof SchedulingCanvas>>()
 function command(cmd: EngineCommand) {
   canvas.value?.command(cmd)
 }
-defineExpose({ command })
+function dropTargetAt(clientX: number, clientY: number) {
+  return canvas.value?.dropTargetAt(clientX, clientY)
+}
+defineExpose({ command, dropTargetAt })
 </script>
 
 <template>

@@ -30,9 +30,17 @@ const emit = defineEmits<{
 
 const container = ref<HTMLElement>()
 const unresolvedFactoryTime = computed(() => props.model?.timezones?.length === 0)
-const isEmpty = computed(() => props.model != null && props.model.tasks.length === 0)
+const isEmpty = computed(() => {
+  const model = props.model
+  if (!model || model.tasks.length) return false
+  const hasLanes =
+    model.groupValues?.[props.groupBy ?? 'workCenter']?.length ||
+    model.resources.length ||
+    model.validationContext?.resources.length
+  return props.view !== 'resource' || !hasLanes || !model.horizon.startUtc || !model.horizon.endUtc
+})
 
-const { command } = useEngine({
+const { command, dropTargetAt } = useEngine({
   container,
   model: toRef(props, 'model'),
   view: props.view,
@@ -49,7 +57,7 @@ const { command } = useEngine({
 })
 
 /** 供父组件(工作台)下发命令,如缩放/定位/选中。 */
-defineExpose({ command })
+defineExpose({ command, dropTargetAt })
 </script>
 
 <template>

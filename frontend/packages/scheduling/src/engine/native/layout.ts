@@ -1,3 +1,4 @@
+import { productionMinutes } from '../../model/production-minutes'
 import { freezeWindow } from '../../model/freeze-window'
 import type { ScheduleModel, ScheduleTask } from '../../model/types'
 import type { SchedulingEngineOptions } from '../engine'
@@ -64,7 +65,12 @@ export interface Row {
   task?: ScheduleTask
   lane?: boolean
   dropResourceId?: string
-  kpis?: string[]
+  group?: string
+  count?: number
+  utilization?: number
+  load?: { assigned: number; available: number }
+  draftLoad?: { current: number; delta: number }
+  metrics?: string[]
   tracks: TimeIndex<TaskSpan>[]
   shifts?: TimeIndex<Span>
   blocks: TimeIndex<TaskSpan>
@@ -96,33 +102,42 @@ export function project(
   let height = 0
 
   const shifts = new Map<string, Span[]>()
+  const centerShifts = new Map<string, Span[]>()
   for (const calendar of model.calendars ?? []) {
     const windows = calendar.shiftWindows.map((window) => ({
       start: Date.parse(window.startUtc),
       end: Date.parse(window.endUtc),
     }))
-    for (const id of new Set([...calendar.resourceIds, ...calendar.workCenterIds]))
-      shifts.set(id, [...(shifts.get(id) ?? []), ...windows])
+    for (const id of calendar.resourceIds.length ? [] : calendar.workCenterIds)
+      centerShifts.set(id, [...(centerShifts.get(id) ?? []), ...windows])
+    for (const id of calendar.resourceIds) shifts.set(id, [...(shifts.get(id) ?? []), ...windows])
   }
 
   const blockGroups = new Map<string, TaskSpan[]>()
   const laneId = (task: ScheduleTask) =>
     task.dimensions?.[group]?.id ??
+    (group === 'resource' || group === 'device' ? task.resourceId : undefined) ??
     (group === 'workCenter' ? (task.workCenterId ?? task.resourceId) : undefined) ??
     ''
   for (const item of tasks.filter(({ task }) => task.blockKind)) {
-    for (const id of new Set([laneId(item.task), item.task.resourceId, item.task.workCenterId])) {
-      if (!id) continue
-      const blocks = blockGroups.get(id) ?? []
-      blocks.push(item)
-      blockGroups.set(id, blocks)
-    }
+    const { resourceId, workCenterId } = item.task
+    const id = resourceId
+      ? `resource:${resourceId}`
+      : workCenterId
+        ? `center:${workCenterId}`
+        : `group:${laneId(item.task)}`
+    if (!resourceId && !workCenterId && !laneId(item.task)) continue
+    const blocks = blockGroups.get(id) ?? []
+    blocks.push(item)
+    blockGroups.set(id, blocks)
   }
 
   function add(
     row: Omit<Row, 'y' | 'height' | 'tracks' | 'blocks' | 'shifts'>,
     items: TaskSpan[],
     keys: string[],
+    calendarKeys: string[] = keys,
+    calendarCenters: string[] = [],
   ) {
     const tracks: Track[] = []
     for (const item of [...items].sort((a, b) => a.start - b.start)) {
@@ -135,7 +150,10 @@ export function project(
       tracks[track].end = Math.max(item.end, item.start + 1)
       item.track = track
     }
-    const windows = new Set(keys.flatMap((key) => shifts.get(key) ?? []))
+    const direct = calendarKeys.flatMap((key) => shifts.get(key) ?? [])
+    const windows = new Set(
+      direct.length ? direct : calendarCenters.flatMap((key) => centerShifts.get(key) ?? []),
+    )
     const entry: Row = {
       ...row,
       y: height,
@@ -161,7 +179,9 @@ export function project(
       add(
         { id: task.id, label: task.text, child, task },
         [item],
-        [task.resourceId ?? '', task.workCenterId ?? ''],
+        [`resource:${task.resourceId ?? ''}`, `center:${task.workCenterId ?? ''}`],
+        [task.resourceId ?? ''],
+        [task.workCenterId ?? ''],
       )
     }
     for (const [id, { item, children }] of orders) {
@@ -173,7 +193,11 @@ export function project(
   } else {
     const groups = new Map<string, { label: string; items: TaskSpan[] }>()
     const resourcesByCenter = new Map<string, Set<string>>()
+    const blockedResources = new Map<string, Set<string>>()
+    const blockedCenters = new Map<string, Set<string>>()
+    const centerByResource = new Map<string, string>()
     for (const { resourceId, workCenterId } of model.validationContext?.resources ?? []) {
+      centerByResource.set(resourceId, workCenterId)
       const members = resourcesByCenter.get(workCenterId) ?? new Set<string>()
       members.add(resourceId)
       resourcesByCenter.set(workCenterId, members)
@@ -181,24 +205,43 @@ export function project(
     for (const value of model.groupValues?.[group] ?? [])
       groups.set(value.id, { label: value.label, items: [] })
     if (group === 'workCenter') {
-      const deviceIds = new Set(
-        operations
+      for (const id of resourcesByCenter.keys())
+        if (!groups.has(id)) groups.set(id, { label: resources.get(id)?.text ?? id, items: [] })
+      const deviceIds = new Set([
+        ...centerByResource.keys(),
+        ...operations
           .filter(({ task }) => task.resourceId !== laneId(task))
           .map(({ task }) => task.resourceId),
-      )
+      ])
       const centers = new Set(operations.map(({ task }) => laneId(task)))
       for (const resource of model.resources)
         if (!groups.has(resource.id) && (!deviceIds.has(resource.id) || centers.has(resource.id)))
           groups.set(resource.id, { label: resource.text, items: [] })
     }
+    const directResource = group === 'device' || group === 'resource'
+    if (directResource) {
+      for (const id of new Set([...resources.keys(), ...centerByResource.keys()]))
+        if (!groups.has(id)) groups.set(id, { label: resources.get(id)?.text ?? id, items: [] })
+    }
     for (const item of [...operations, ...tasks.filter(({ task }) => task.blockKind)]) {
       const { task } = item
       const id = laneId(task)
+      if (!id && task.blockKind) continue
       const lane = groups.get(id) ?? {
         label: task.dimensions?.[group]?.label ?? resources.get(id)?.text ?? (id || '未分配资源'),
         items: [],
       }
       if (!task.blockKind) lane.items.push(item)
+      else if (task.resourceId) {
+        const members = blockedResources.get(id) ?? new Set<string>()
+        members.add(task.resourceId)
+        blockedResources.set(id, members)
+      }
+      if (task.blockKind && task.workCenterId) {
+        const members = blockedCenters.get(id) ?? new Set<string>()
+        members.add(task.workCenterId)
+        blockedCenters.set(id, members)
+      }
       groups.set(id, lane)
     }
     const loads = new Map<string, { assigned: number; available: number }>()
@@ -219,10 +262,26 @@ export function project(
       const resourceIds = new Set(
         items.map(({ task }) => task.resourceId).filter(Boolean) as string[],
       )
+      if (group === 'workCenter')
+        for (const member of resourcesByCenter.get(id) ?? []) resourceIds.add(member)
+      for (const member of blockedResources.get(id) ?? []) resourceIds.add(member)
+      if (directResource || (group === 'workCenter' && resources.has(id) && !resourceIds.size))
+        resourceIds.add(id)
+      const centers = new Set(
+        items.flatMap(({ task }) => (task.workCenterId ? [task.workCenterId] : [])),
+      )
+      if (group === 'workCenter') centers.add(id)
+      for (const member of resourceIds) {
+        const center = centerByResource.get(member)
+        if (center) centers.add(center)
+      }
+      for (const center of blockedCenters.get(id) ?? []) centers.add(center)
       const keys = [
-        ...new Set([id, ...resourceIds, ...items.map(({ task }) => task.workCenterId ?? '')]),
+        `group:${id}`,
+        ...[...resourceIds].map((resource) => `resource:${resource}`),
+        ...[...centers].map((center) => `center:${center}`),
       ]
-      const members = loads.has(id) ? [id] : [...resourceIds]
+      const members = resourceIds.size ? [...resourceIds] : [id]
       let assigned = 0
       let available = 0
       for (const member of members) {
@@ -230,38 +289,51 @@ export function project(
         available += loads.get(member)?.available ?? 0
       }
       const dropMembers =
-        group === 'workCenter' ? (resourcesByCenter.get(id) ?? resourceIds) : resourceIds
-      const dropResourceId =
-        group === 'device' && resources.has(id)
-          ? id
-          : dropMembers.size === 1
-            ? [...dropMembers][0]
-            : dropMembers.size === 0 && resources.has(id)
-              ? id
-              : undefined
+        group === 'workCenter' ? (resourcesByCenter.get(id) ?? resourceIds) : undefined
+      let dropResourceId: string | undefined
+      if (directResource && id) dropResourceId = id
+      else if (dropMembers?.size === 1) dropResourceId = [...dropMembers][0]
+      else if (dropMembers?.size === 0 && resources.has(id)) dropResourceId = id
       const resource = resources.get(id)
       const utilization =
         resource?.utilization ?? (available > 0 ? assigned / available : undefined)
-      const kpis = [
-        [options.locale === 'zh' ? '利用率' : 'Utilization', utilization],
-        ['OEE', resource?.oee],
-      ].flatMap(([label, value]) =>
-        typeof value === 'number' && Number.isFinite(value)
-          ? [`${label} ${Math.round(value * 100)}%`]
-          : [],
-      )
+      const baseline = model.baselineProductionMinutes
+      let draftLoad: Row['draftLoad']
+      if (baseline && (directResource || group === 'workCenter')) {
+        const current = items.reduce((sum, item) => sum + productionMinutes(item.task), 0)
+        const previous = [...resourceIds].reduce(
+          (sum, key) => sum + (Object.hasOwn(baseline, key) ? baseline[key] : 0),
+          0,
+        )
+        draftLoad = { current, delta: current - previous }
+      }
+      const metrics = [
+        resource?.oee != null && `OEE ${Math.round(resource.oee * 100)}%`,
+        resource?.changeoverCount != null && `换型 ${resource.changeoverCount} 次`,
+        resource?.materialRisk != null && `待料 ${resource.materialRisk} 项`,
+      ].filter((value): value is string => typeof value === 'string')
 
       add(
         {
           id,
           label,
-          kpis,
+          group,
+          count: items.length,
+          utilization,
+          draftLoad,
+          load: available > 0 ? { assigned, available } : undefined,
+          metrics,
           lane: true,
           dropResourceId,
-          freeze: group === 'workCenter' ? freezeWindow(model.freezeContext, id) : undefined,
+          freeze:
+            (group === 'workCenter' || directResource) && centers.size === 1
+              ? freezeWindow(model.freezeContext, [...centers][0])
+              : undefined,
         },
         items,
         keys,
+        [...resourceIds],
+        [...centers],
       )
     }
   }

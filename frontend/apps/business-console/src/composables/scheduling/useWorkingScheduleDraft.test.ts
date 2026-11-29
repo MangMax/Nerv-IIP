@@ -406,3 +406,88 @@ it('reopens a reassigned pending operation in its saved equipment and center', (
     dimensions: { workCenter: { id: 'WC-2', label: 'WC-2' } },
   })
 })
+
+it('places a solver-unscheduled operation on an eligible machine and restores the assignment, graph and lock after reload', () => {
+  const draft = useWorkingScheduleDraft()
+  const original = plan.assignments[0]!
+  const pending = plan.unscheduledOperations[0]!
+  const source = {
+    ...plan,
+    validationContext: {
+      horizonStartUtc: '2026-07-24T00:00:00Z',
+      horizonEndUtc: '2026-07-25T00:00:00Z',
+      resources: [
+        { resourceId: 'RES-2', workCenterId: 'WC-2', capacityUnits: 1, utilizationRate: 1 },
+      ],
+      operations: [
+        {
+          ...pending,
+          operationSequence: 20,
+          durationMinutes: 45,
+          eligibleResourceIds: ['RES-2'],
+          predecessorOperationIds: [],
+          isFixed: false,
+        },
+      ],
+      fixedReservations: [],
+    },
+    assemblyDependencies: [{ childOrderId: original.orderId, parentOrderId: pending.orderId }],
+  }
+  draft.loadPlan(source)
+  const id = draft.pendingOperations.value[0]!.id
+  const startUtc = '2026-07-24T13:00:00Z'
+  expect(draft.restorePendingTask(id, { resourceId: 'RES-1', startUtc })).toBeUndefined()
+  expect(draft.canUndo.value).toBe(false)
+  const newId = draft.restorePendingTask(id, { resourceId: 'RES-2', startUtc })!
+  expect(draft.model.value!.tasks.find((t) => t.id === newId)).toMatchObject({
+    resourceId: 'RES-2',
+    workCenterId: 'WC-2',
+    operationSequence: 20,
+    endUtc: '2026-07-24T13:45:00.000Z',
+  })
+  expect(draft.model.value!.links.some((l) => l.target === newId)).toBe(true)
+  expect(draft.modifiedUnlockedTaskIds.value).toContain(newId)
+  expect(draft.model.value!.unscheduled).toEqual([])
+  draft.undo()
+  expect(draft.model.value!.unscheduled).toHaveLength(1)
+  expect(draft.pendingOperations.value.map((i) => i.id)).toContain(id)
+  draft.redo()
+  draft.lockModifiedTasks()
+  const reopened = useWorkingScheduleDraft()
+  reopened.restoreSaved(source, draft.exportState())
+  expect(reopened.lockedAssignments.value).toEqual(draft.lockedAssignments.value)
+  expect(reopened.model.value!.links).toEqual(draft.model.value!.links)
+  reopened.setLocked(newId, false)
+  reopened.moveTaskToPending(newId)
+  reopened.restoreSaved(source, reopened.exportState())
+  reopened.restorePendingTask(newId)
+  expect(reopened.model.value!.tasks.find((t) => t.id === newId)?.operationSequence).toBe(20)
+})
+
+it('shifts every production segment together when returning a removed operation to a lane', () => {
+  const draft = useWorkingScheduleDraft()
+  const first = plan.assignments[0]!
+  const segments = [
+    { startUtc: '2026-07-24T08:00:00Z', endUtc: '2026-07-24T09:00:00Z' },
+    { startUtc: '2026-07-25T08:00:00Z', endUtc: '2026-07-25T09:00:00Z' },
+  ]
+  draft.loadPlan({
+    ...plan,
+    assignments: [
+      { ...first, segments, startUtc: segments[0]!.startUtc, endUtc: segments[1]!.endUtc },
+    ],
+  })
+  draft.moveTaskToPending(first.assignmentId)
+  draft.restorePendingTask(first.assignmentId, {
+    resourceId: first.resourceId,
+    startUtc: '2026-07-24T10:00:00Z',
+  })
+  expect(draft.model.value!.tasks.find((t) => t.id === first.assignmentId)?.segments).toEqual([
+    { startUtc: '2026-07-24T10:00:00.000Z', endUtc: '2026-07-24T11:00:00.000Z' },
+    { startUtc: '2026-07-25T10:00:00.000Z', endUtc: '2026-07-25T11:00:00.000Z' },
+  ])
+  draft.undo()
+  expect(
+    draft.pendingOperations.value.find((i) => i.taskId === first.assignmentId)?.task?.segments,
+  ).toEqual(segments)
+})

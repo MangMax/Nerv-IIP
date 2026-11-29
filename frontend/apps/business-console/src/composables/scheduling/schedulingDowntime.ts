@@ -49,7 +49,9 @@ export function withDowntimeImpact(
             (fact) =>
               (fact.deviceAssetId
                 ? task.resourceId === fact.deviceAssetId
-                : task.workCenterId === fact.workCenterId) &&
+                : !task.resourceId &&
+                  !!fact.workCenterId &&
+                  task.workCenterId === fact.workCenterId) &&
               Date.parse(task.startUtc) ===
                 Math.max(Date.parse(fact.startedAtUtc!), Date.parse(model.horizon.startUtc)),
           )

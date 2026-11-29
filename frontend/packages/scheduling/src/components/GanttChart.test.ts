@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
+import { withFactoryTimeContext } from '../model/factory-time'
 import { toModel } from '../model/aps-mapper'
 import { samplePlan } from '../model/fixtures'
 import GanttChart from './GanttChart.vue'
@@ -295,4 +296,26 @@ describe('Native resource timeline assembly dependencies', () => {
     expect(wrapper.find('[data-dependency-id="a2->assembly"]').exists()).toBe(false)
     wrapper.unmount()
   })
+})
+
+it('opens an empty resource timeline using the authorized idle work center factory time', async () => {
+  const empty = toModel({
+    ...samplePlan,
+    assignments: [],
+    resourceLoads: [],
+    validationContext: {
+      horizonStartUtc: '2026-06-10T08:00:00Z',
+      horizonEndUtc: '2026-06-11T08:00:00Z',
+      resources: [{ resourceId: 'MC-1', workCenterId: 'WC-1' }],
+    },
+  })
+  const model = withFactoryTimeContext(empty, [
+    { workCenterCode: 'WC-1', timezone: 'Asia/Shanghai' },
+  ])
+  expect(model.timezones).toEqual(['Asia/Shanghai'])
+  const wrapper = mount(ResourceSchedulerBoard, { props: { model, groupBy: 'resource' } })
+  await settle()
+  expect(wrapper.get('[data-resource-lane="MC-1"]').text()).toContain('0 道工序')
+  expect(wrapper.find('[data-testid="gantt-empty"]').exists()).toBe(false)
+  wrapper.unmount()
 })

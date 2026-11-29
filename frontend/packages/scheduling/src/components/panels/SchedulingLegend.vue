@@ -4,7 +4,23 @@
 // 图上没有的语义(没带日历就没有班次边界、方案里没有换型窗口)绝不列进图例。
 // 视图感知:资源排产板隐藏甘特专属(计划基线/依赖/里程碑),改讲齐套/换型/瓶颈。
 // 结构:按分类分组、每类一行(分类标题 + 该类图例项)。每类可折叠(本地 ref)、可显隐(emit + 自身淡化)。
-import { ChevronRightIcon, EyeIcon, EyeOffIcon } from '@lucide/vue'
+import {
+  ChevronRightIcon,
+  EyeIcon,
+  EyeOffIcon,
+  WrenchIcon,
+  CirclePauseIcon,
+  ArrowLeftRightIcon,
+  Settings2Icon,
+  MoonIcon,
+  LockKeyholeIcon,
+  PackageOpenIcon,
+  CogIcon,
+  TriangleAlertIcon,
+  ClockAlertIcon,
+  FlagIcon,
+  ZapIcon,
+} from '@lucide/vue'
 import { computed, reactive } from 'vue'
 import { BLOCK_LABELS, BLOCK_TOKENS } from '../../model/blocks'
 import { deriveLegendSemantics, FULL_LEGEND_SEMANTICS } from '../../model/legend'
@@ -12,6 +28,7 @@ import type { ScheduleModel, TimeScale } from '../../model/types'
 
 const props = withDefaults(
   defineProps<{
+    onToggleCategory?: (payload: { key: string; visible: boolean }) => void
     categories?: { key: string; label: string }[]
     view?: 'order' | 'resource'
     /** 当前图上的模型。给出时图例只列模型里真实存在的语义;不给时按"全部可能"展示(文档/演示)。 */
@@ -25,8 +42,20 @@ const props = withDefaults(
   { view: 'order' },
 )
 
-// 对消费方的联动钩子:图例内只 emit + 维护自身视觉态(淡化该行),不直接操作引擎。
-const emit = defineEmits<{ 'toggle-category': [payload: { key: string; visible: boolean }] }>()
+const symbols: Record<string, typeof CogIcon> = {
+  locked: LockKeyholeIcon,
+  conflict: TriangleAlertIcon,
+  overdue: ClockAlertIcon,
+  materialRisk: PackageOpenIcon,
+  equipmentRisk: CogIcon,
+  maintenance: WrenchIcon,
+  downtime: CirclePauseIcon,
+  lineChange: ArrowLeftRightIcon,
+  changeover: Settings2Icon,
+  nonWorking: MoonIcon,
+  priority: FlagIcon,
+  rush: ZapIcon,
+}
 
 // 分组主键(稳定 key,与视图无关);工序分色一行的项由 props.categories 动态填充。
 type GroupKey = 'category' | 'gantt' | 'card' | 'status' | 'block' | 'calendar'
@@ -82,7 +111,7 @@ const groups = computed<{ key: GroupKey; label: string; items: LegendItem[] }[]>
     },
     {
       key: 'gantt',
-      label: '甘特语义',
+      label: '时间轴',
       // TODO(MAN-675 / #1242,关键路径):模型无 critical-path 字段、引擎不渲染,故图例不列该项;
       // 后端补 APS 关键路径标记 + 引擎着色后,在这里加一项并同步 deriveLegendSemantics。
       items: isOrder
@@ -95,13 +124,13 @@ const groups = computed<{ key: GroupKey; label: string; items: LegendItem[] }[]>
     },
     {
       key: 'card',
-      label: '卡片',
+      label: '工序',
       items: isOrder
         ? []
         : ([
             s.card.priority && { key: 'priority', label: '优先级', kind: 'priority' },
             s.card.rush && { key: 'rush', label: '插单', kind: 'rush' },
-            s.card.kitting && { key: 'kitting', label: '齐套 足 / 缺 / 危', kind: 'kitting' },
+            s.card.kitting && { key: 'kitting', label: '齐套率', kind: 'kitting' },
             s.card.changeover && { key: 'changeover', label: '换型耗时', kind: 'changeover' },
             s.card.bottleneck && { key: 'bottleneck', label: '资源过载', kind: 'bottleneck' },
           ].filter(Boolean) as LegendItem[]),
@@ -130,7 +159,7 @@ const groups = computed<{ key: GroupKey; label: string; items: LegendItem[] }[]>
     },
     {
       key: 'block',
-      label: '阻塞',
+      label: '资源占用',
       items: s.blocks.map((kind) => ({
         key: kind,
         label: BLOCK_LABELS[kind],
@@ -142,7 +171,11 @@ const groups = computed<{ key: GroupKey; label: string; items: LegendItem[] }[]>
       key: 'calendar',
       label: '日历',
       items: [
-        s.calendar.nonWorking && { key: 'nonWorking', label: '非工作时段', kind: 'nonWorking' },
+        s.calendar.nonWorking && {
+          key: 'nonWorking',
+          label: '休息（非工作时段）',
+          kind: 'nonWorking',
+        },
         s.calendar.shift && { key: 'shift', label: '班次边界', kind: 'shift' },
         s.calendar.now && { key: 'now', label: '现在', kind: 'now' },
       ].filter(Boolean) as LegendItem[],
@@ -161,12 +194,16 @@ function toggleCollapse(key: GroupKey) {
 function toggleVisible(key: GroupKey) {
   const next = !(hidden[key] ?? false)
   hidden[key] = next
-  emit('toggle-category', { key, visible: !next })
+  props.onToggleCategory?.({ key, visible: !next })
 }
 </script>
 
 <template>
-  <div class="border-t border-border/50 bg-card/60 text-xs text-muted-foreground">
+  <div
+    v-if="groups.length"
+    class="nerv-leg-grid border-t border-border bg-card text-xs text-muted-foreground"
+    aria-label="排程图例"
+  >
     <!-- 每个分类一行:左标题(折叠指示 + 名称 + 显隐开关),右图例项。行间发丝分隔。 -->
     <div
       v-for="group in groups"
@@ -189,6 +226,7 @@ function toggleVisible(key: GroupKey) {
       </button>
       <button
         type="button"
+        v-if="props.onToggleCategory"
         class="nerv-leg-eye"
         :aria-pressed="!!hidden[group.key]"
         :aria-label="hidden[group.key] ? `显示 ${group.label}` : `隐藏 ${group.label}`"
@@ -208,9 +246,17 @@ function toggleVisible(key: GroupKey) {
           :class="{ 'gap-1': item.kind === 'rush' || item.kind === 'kitting' }"
           :style="item.kind === 'rush' ? { color: 'var(--nv-scheduling-rush)' } : undefined"
         >
+          <span
+            v-if="symbols[item.key] && item.kind !== 'category'"
+            class="nerv-leg-symbol"
+            :class="{ 'nerv-leg-hatch': item.kind === 'block' }"
+            :style="item.token ? { '--h': `var(${item.token})` } : undefined"
+          >
+            <component :is="symbols[item.key]" aria-hidden="true" />
+          </span>
           <!-- ① 工序分色:与条形同色 -->
           <span
-            v-if="item.kind === 'category'"
+            v-else-if="item.kind === 'category'"
             class="h-2.5 w-6 rounded-[3px]"
             :style="{ background: `var(${item.token})` }"
           ></span>
@@ -241,87 +287,12 @@ function toggleVisible(key: GroupKey) {
             class="size-2.5 rotate-45 rounded-[2px] bg-brand"
           ></span>
           <!-- ③ 卡片 -->
-          <span
-            v-else-if="item.kind === 'priority'"
-            class="rounded bg-destructive/15 px-1 py-px text-[0.58rem] font-bold text-destructive"
-            >高</span
-          >
-          <svg
-            v-else-if="item.kind === 'rush'"
-            viewBox="0 0 24 24"
-            width="12"
-            height="12"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.1"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path
-              d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
-            />
-          </svg>
-          <template v-else-if="item.kind === 'kitting'">
-            <span
-              class="size-1.5 rounded-full"
-              style="background: var(--nv-scheduling-kit-ok)"
-            ></span>
-            <span
-              class="size-1.5 rounded-full"
-              style="background: var(--nv-scheduling-kit-warn)"
-            ></span>
-            <span
-              class="size-1.5 rounded-full"
-              style="background: var(--nv-scheduling-kit-bad)"
-            ></span>
-          </template>
-          <span
-            v-else-if="item.kind === 'changeover'"
-            class="rounded bg-foreground/10 px-1.5 py-px text-[0.58rem] font-semibold"
-            >换型</span
-          >
+          <span v-else-if="item.kind === 'kitting'" class="text-[0.625rem] tabular-nums">%</span>
           <span
             v-else-if="item.kind === 'bottleneck'"
             class="rounded-[3px] bg-destructive/15 px-1.5 py-px text-[0.58rem] font-bold text-destructive"
             >瓶颈</span
           >
-          <!-- ④ 状态 -->
-          <span
-            v-else-if="item.kind === 'overdue'"
-            class="h-2.5 w-6 rounded-[3px] border border-warning bg-warning/20"
-          ></span>
-          <span
-            v-else-if="item.kind === 'conflict'"
-            class="h-2.5 w-6 rounded-[3px] border-2 border-destructive bg-destructive/20"
-          ></span>
-          <span
-            v-else-if="item.kind === 'locked'"
-            class="h-2.5 w-6 rounded-[3px] border border-dashed border-brand/70"
-          ></span>
-          <!-- 物料风险:与卡片/tooltip 上的「缺料待备」chip 共用 kit-warn 预警语义色,
-               外形沿用本图例的 swatch 画法(浅底 + 同色描边),与阻断态的 destructive 明确区分 -->
-          <span
-            v-else-if="item.kind === 'materialRisk'"
-            class="nerv-leg-matrisk h-2.5 w-6 rounded-[3px]"
-          ></span>
-          <!-- 设备数据风险:中性 muted 语义(数据盲区,不是预警更不是阻断),
-               与卡片/tooltip 的「设备状态未知」chip 同色 -->
-          <span
-            v-else-if="item.kind === 'equipmentRisk'"
-            class="nerv-leg-equiprisk h-2.5 w-6 rounded-[3px]"
-          ></span>
-          <!-- ⑤ 阻塞:斜纹按块类型着色 -->
-          <span
-            v-else-if="item.kind === 'block'"
-            class="nerv-leg-hatch h-2.5 w-6 rounded-[3px]"
-            :style="{ '--h': `var(${item.token})` }"
-          ></span>
-          <!-- ⑥ 日历 -->
-          <span
-            v-else-if="item.kind === 'nonWorking'"
-            class="h-2.5 w-6 rounded-[3px] bg-foreground/[0.06]"
-          ></span>
           <span
             v-else-if="item.kind === 'shift'"
             class="h-3.5 w-0 border-l border-dashed border-foreground/40"
@@ -337,16 +308,18 @@ function toggleVisible(key: GroupKey) {
 <style scoped>
 @layer nv-components {
   /* 每类一行:标题 | 显隐开关 | 图例项。行与行之间清晰发丝分隔(比 border/50 更实,应用户"分割线不明显")。 */
-  .nerv-leg-row {
-    display: grid;
-    grid-template-columns: auto auto 1fr;
-    align-items: start;
-    gap: 0.5rem 0.75rem;
-    padding: 0.4rem 1rem;
-    transition: opacity var(--nv-duration-base) var(--nv-ease-out-expo);
+  .nerv-leg-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.2rem;
+    padding: 0.45rem 0.75rem;
   }
-  .nerv-leg-row + .nerv-leg-row {
-    border-top: 1px solid color-mix(in oklch, var(--border), transparent 40%);
+  .nerv-leg-row {
+    display: flex;
+    max-width: 100%;
+    align-items: baseline;
+    gap: 0.4rem;
+    transition: opacity var(--nv-duration-base) var(--nv-ease-out-expo);
   }
   /* 已隐藏该类:整行淡化(视觉态钩子,消费方在图上真正隐藏) */
   .nerv-leg-row-hidden {
@@ -358,7 +331,7 @@ function toggleVisible(key: GroupKey) {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    min-width: 5.5rem;
+    flex: none;
     padding: 0.1rem 0;
     color: var(--foreground);
     font-weight: 600;
@@ -412,21 +385,22 @@ function toggleVisible(key: GroupKey) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.375rem 1.25rem;
+    gap: 0.25rem 0.7rem;
     min-width: 0;
     padding-top: 0.05rem;
   }
 
-  /* 物料风险 swatch:kit-warn 预警语义(浅底 + 同色描边),与卡片/tooltip 的「缺料待备」chip 同色 */
-  .nerv-leg-matrisk {
-    background: color-mix(in oklch, var(--nv-scheduling-kit-warn), transparent 85%);
-    border: 1px solid color-mix(in oklch, var(--nv-scheduling-kit-warn), transparent 45%);
+  .nerv-leg-symbol {
+    display: inline-grid;
+    place-items: center;
+    width: 1.1rem;
+    height: 1rem;
+    border-radius: 2px;
+    color: var(--foreground);
   }
-
-  /* 设备数据风险 swatch:中性语义(浅底 + 同色描边),与卡片/tooltip 的「设备状态未知」chip 同色 */
-  .nerv-leg-equiprisk {
-    background: color-mix(in oklch, var(--nv-scheduling-equip-unknown), transparent 85%);
-    border: 1px solid color-mix(in oklch, var(--nv-scheduling-equip-unknown), transparent 45%);
+  .nerv-leg-symbol svg {
+    width: 12px;
+    height: 12px;
   }
 
   /* 资源时间块斜纹 swatch(复用原画法) */

@@ -1869,7 +1869,12 @@ export type NervIipContractsSchedulingSchedulePlanOperationContextContract = {
     durationMinutes?: number;
     setupMinutes?: number;
     isFixed?: boolean;
+    operationSequence?: number | null;
+    eligibleResourceIds?: Array<string> | null;
+    splitPolicy?: NervIipContractsSchedulingScheduleSplitPolicyContract | null;
 };
+
+export type NervIipContractsSchedulingScheduleSplitPolicyContract = 'nonSplittable' | 'interruptible';
 
 export type NervIipContractsSchedulingSchedulePlanFixedReservationContract = {
     orderId?: string;
@@ -2188,8 +2193,6 @@ export type NervIipContractsSchedulingSchedulingOperationContract = {
     toolingAvailable?: boolean;
     changeovers?: Array<NervIipContractsSchedulingSchedulingChangeoverContract> | null;
 };
-
-export type NervIipContractsSchedulingScheduleSplitPolicyContract = 'nonSplittable' | 'interruptible';
 
 export type NervIipContractsSchedulingSchedulingChangeoverContract = {
     fromSkuCode?: string;

@@ -34,7 +34,7 @@
     left: 0;
     display: flex;
     align-items: center;
-    width: 240px;
+    width: var(--nv-native-gutter, 240px);
     height: 100%;
     gap: 0.5rem;
     padding-inline: 0.75rem;
@@ -43,8 +43,37 @@
   }
 
   .nv-native-heading {
-    color: var(--muted-foreground);
+    justify-content: space-between;
+    background: var(--muted);
+    color: var(--foreground);
     font-weight: 600;
+  }
+
+  .nv-native-column-title {
+    flex: 1;
+  }
+
+  .nv-native-order-progress {
+    display: none;
+  }
+  [data-wide-order] .nv-native-order-progress {
+    display: block;
+    width: 3.75rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-wide-order] .nv-native-measure,
+  [data-wide-order] .nv-native-column-measure {
+    width: 2.75rem;
+  }
+
+  .nv-native-column-measure {
+    color: var(--muted-foreground);
+    font-weight: 500;
+    text-align: end;
   }
 
   .nv-native-row {
@@ -71,7 +100,7 @@
   }
 
   .nv-native-label[data-child] {
-    padding-inline-start: 1.8rem;
+    padding-inline-start: 1.4rem;
   }
 
   .nv-native-name {
@@ -94,19 +123,75 @@
     content: '▾ ';
   }
 
-  .nv-native-kpi,
+  .nv-native-identity {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .nv-native-identity > svg {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+
+  .nv-native-label-text {
+    display: grid;
+    min-width: 0;
+    text-align: start;
+    line-height: 1.15;
+    gap: 2px;
+  }
+  .nv-native-label-text button {
+    text-align: start;
+  }
+
+  .nv-native-load-change,
+  .nv-native-sub {
+    color: var(--muted-foreground);
+    font-size: 0.65rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nv-native-load-change {
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .nv-native-measure {
+    display: grid;
+    flex: none;
+    gap: 2px;
+    justify-items: end;
+    color: var(--foreground);
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+  }
+  .nv-native-gauge {
+    width: 34px;
+    height: 3px;
+    background: var(--muted);
+    overflow: hidden;
+    border-radius: 1px;
+  }
+  .nv-native-gauge::after {
+    content: '';
+    display: block;
+    width: var(--level);
+    height: 100%;
+    background: var(--nv-brand);
+  }
+  .nv-native-measure[data-overload] {
+    color: var(--destructive);
+  }
+  .nv-native-measure[data-overload] .nv-native-gauge::after {
+    background: var(--destructive);
+  }
+
   .nv-native-tick {
     color: var(--muted-foreground);
     white-space: nowrap;
-  }
-
-  .nv-native-badge {
-    flex: none;
-    padding-inline: 0.25rem;
-    border-radius: 0.25rem;
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -121,11 +206,14 @@
 
   .nv-native-major-tick {
     overflow: clip;
+    background: var(--muted);
+    color: var(--foreground);
+    font-weight: 600;
   }
 
   .nv-native-major-title {
     position: sticky;
-    left: calc(240px + 0.4rem);
+    left: calc(var(--nv-native-gutter, 240px) + 0.4rem);
   }
 
   .nv-native-tick,
@@ -153,11 +241,15 @@
   }
 
   .nv-native-nonworking {
-    background: color-mix(in oklch, var(--muted), transparent 25%);
+    background: color-mix(in oklch, var(--muted-foreground) 9%, var(--card));
+    color: var(--muted-foreground);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
   }
 
   .nv-native-shift {
-    background: var(--muted-foreground);
+    border-inline-start: 1px dashed var(--muted-foreground);
     z-index: 2;
   }
 
@@ -172,7 +264,38 @@
   }
 
   .nv-native-block {
+    --ink: color-mix(in oklch, var(--block) 65%, var(--foreground));
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    border-inline-start: 2px solid var(--block);
+    background-color: color-mix(in oklch, var(--block) 10%, var(--card));
+    color: var(--ink);
     cursor: pointer;
+  }
+
+  .nv-native-block[data-block-kind='downtime'] {
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 5px,
+      color-mix(in oklch, var(--block) 22%, transparent) 5px 6px
+    );
+  }
+
+  .nv-native-band-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-inline: 4px;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+    font-weight: 550;
+  }
+
+  .nv-native-band-label svg {
+    flex: none;
+    width: 12px;
+    height: 12px;
   }
 
   .nv-native-freeze {
@@ -186,7 +309,7 @@
   }
 
   .nv-native-now {
-    background: var(--destructive);
+    background: var(--nv-brand);
     pointer-events: none;
     z-index: 3;
   }
@@ -196,9 +319,10 @@
     display: flex;
     z-index: 4;
     min-width: 0;
-    border: 1px solid var(--bar);
-    border-radius: 4px;
-    background: color-mix(in oklch, var(--bar), var(--card) 80%);
+    border: 1px solid color-mix(in oklch, var(--bar) 44%, var(--border));
+    border-inline-start: 3px solid var(--bar);
+    border-radius: 3px;
+    background: color-mix(in oklch, var(--bar) 12%, var(--card));
   }
 
   .nv-native-bar[data-summary] {
@@ -224,6 +348,7 @@
   }
 
   .nv-native-bar[data-milestone] .nv-native-task {
+    opacity: 0;
     color: transparent;
   }
 
@@ -238,14 +363,25 @@
   }
 
   .nv-native-bar[data-segmented] {
+    pointer-events: none;
     border-color: transparent;
     background: transparent;
   }
 
   .nv-native-segment {
+    pointer-events: auto;
     background: color-mix(in oklch, var(--bar), var(--card) 80%);
     border: 1px solid var(--bar);
     border-radius: 4px;
+  }
+
+  .nv-native-segment[data-drag] {
+    cursor: grab;
+    touch-action: none;
+  }
+  .nv-native-bar[data-segmented] .nv-native-conflict {
+    margin-inline-start: auto;
+    pointer-events: auto;
   }
 
   .nv-native-progress {
@@ -277,9 +413,29 @@
     cursor: pointer;
   }
 
+  .nv-native-bar-order,
   .nv-native-fact {
     margin-inline-start: 0.5rem;
     color: var(--muted-foreground);
+  }
+
+  .nv-native-event {
+    display: inline-flex;
+    vertical-align: text-bottom;
+    align-items: center;
+    margin-inline-end: 4px;
+    color: var(--foreground);
+  }
+
+  .nv-native-bar:hover {
+    border-color: var(--bar);
+  }
+  .nv-native-task:focus-visible,
+  .nv-native-block:focus-visible,
+  .nv-native-conflict:focus-visible,
+  .nv-native-name:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
   }
 
   .nv-native-task[data-drag] {
@@ -308,8 +464,12 @@
     position: relative;
     align-self: center;
     margin-inline: 2px 6px;
-    width: 16px;
-    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
     background: var(--destructive);
     color: var(--destructive-foreground);
     font-weight: 700;

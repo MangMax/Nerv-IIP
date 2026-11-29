@@ -151,7 +151,7 @@ const searchStatus = computed(() => {
 
     <!-- 泳道排序只在有分组维度时才有意义（单一维度下泳道就是资源本身）。 -->
     <NvSelect v-if="groupDimensions.length" v-model="laneOrderModel">
-      <NvSelectTrigger class="h-8 w-32 border-border/70" aria-label="泳道排序"
+      <NvSelectTrigger class="h-8 w-40 shrink-0 border-border/70" aria-label="泳道排序"
         ><NvSelectValue
       /></NvSelectTrigger>
       <NvSelectContent>

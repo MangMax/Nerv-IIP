@@ -1,6 +1,6 @@
 import { useColorMode } from '@nerv-iip/ui'
 import { watch, type Ref } from 'vue'
-import type { EngineCommand, EngineEvents, SchedulingEngine, TimeScale } from '../engine/engine'
+import type { EngineCommand, EngineEvents, TimeScale } from '../engine/engine'
 import { NativeSchedulingEngine } from '../engine/native/NativeSchedulingEngine'
 import type { LaneOrder, ScheduleModel } from '../model/types'
 
@@ -16,7 +16,7 @@ export interface UseEngineOptions {
 }
 
 export function useEngine(opts: UseEngineOptions) {
-  let engine: SchedulingEngine | undefined
+  let engine: NativeSchedulingEngine | undefined
   const { isDark } = useColorMode()
   const pending: EngineCommand[] = []
 
@@ -69,5 +69,6 @@ export function useEngine(opts: UseEngineOptions) {
   watch(isDark, (dark) =>
     engine?.applyCommand({ kind: 'setTheme', theme: { isDark: dark, tokens: {} } }),
   )
-  return { command }
+  const dropTargetAt = (clientX: number, clientY: number) => engine?.dropTargetAt(clientX, clientY)
+  return { command, dropTargetAt }
 }

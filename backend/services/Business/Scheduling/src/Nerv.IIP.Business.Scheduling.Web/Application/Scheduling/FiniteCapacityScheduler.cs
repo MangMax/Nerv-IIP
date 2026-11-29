@@ -2613,8 +2613,9 @@ file sealed class SchedulerState
 
     private static bool AppliesTo(SchedulingUnavailabilityWindowContract window, SchedulingResourceContract resource)
     {
-        return string.Equals(window.ResourceId, resource.ResourceId, StringComparison.Ordinal)
-            || string.Equals(window.WorkCenterId, resource.WorkCenterId, StringComparison.Ordinal);
+        return !string.IsNullOrWhiteSpace(window.ResourceId)
+            ? string.Equals(window.ResourceId, resource.ResourceId, StringComparison.Ordinal)
+            : string.Equals(window.WorkCenterId, resource.WorkCenterId, StringComparison.Ordinal);
     }
 
     private static bool AppliesTo(string scopeType, string scopeId, OperationWorkItem item)

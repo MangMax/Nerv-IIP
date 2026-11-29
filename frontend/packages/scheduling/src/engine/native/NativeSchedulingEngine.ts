@@ -13,7 +13,7 @@ import {
   type ThemeBinding,
 } from '../engine'
 import { Axis, DAY, SNAP, STEPS, indexShifts } from './axis'
-import { box, HEADER, LABEL, node, renderLinks, renderRow } from './dom'
+import { box, HEADER, node, renderLinks, renderRow } from './dom'
 import { lowerBound, project, ROW, type TaskPosition } from './layout'
 import './native.css'
 
@@ -158,6 +158,34 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     }
   }
 
+  dropTargetAt(clientX: number, clientY: number) {
+    if (this.options.readOnly || this.options.view !== 'resource' || !this.axis || !this.layout)
+      return
+    const bounds = this.root.getBoundingClientRect()
+    const x = clientX - bounds.left - this.axis.gutter
+    const y = clientY - bounds.top - HEADER
+    if (x < 0 || y < 0 || x >= this.width() || y >= this.height()) return
+    const rows = this.layout.rows
+    const offset = y + this.root.scrollTop
+    const row = rows[lowerBound(rows, (row) => row.y + row.height <= offset)]
+    if (!row?.dropResourceId) return
+    const step = SNAP[this.scale()]
+    const start =
+      this.axis.start +
+      Math.round((this.axis.time(x + this.root.scrollLeft) - this.axis.start) / step) * step
+    const horizon = this.model?.validationContext?.horizon ?? this.model?.horizon
+    if (!horizon || start < Date.parse(horizon.startUtc) || start >= Date.parse(horizon.endUtc))
+      return
+    const visibleTop = Math.max(row.y, this.root.scrollTop)
+    const visibleBottom = Math.min(row.y + row.height, this.root.scrollTop + this.height())
+    return {
+      resourceId: row.dropResourceId,
+      startUtc: new Date(start).toISOString(),
+      clientX: bounds.left + this.axis.gutter + this.axis.x(start) - this.root.scrollLeft,
+      clientY: bounds.top + HEADER + (visibleTop + visibleBottom) / 2 - this.root.scrollTop,
+    }
+  }
+
   getState(): EngineSnapshot {
     return { scale: this.options.scale, selectedTaskId: this.selected }
   }
@@ -265,8 +293,14 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     return resolveTimeScale(this.options.scale, this.model?.horizon)
   }
 
+  private gutter() {
+    const width = this.root.clientWidth
+    if (width > 860) return this.options.view === 'order' ? 340 : 288
+    return width && width < 460 ? Math.round(width * 0.42) : 240
+  }
+
   private width() {
-    return this.root.clientWidth ? Math.max(1, this.root.clientWidth - LABEL) : 960
+    return this.root.clientWidth ? Math.max(1, this.root.clientWidth - this.gutter()) : 960
   }
 
   private height() {
@@ -291,20 +325,34 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     if (!this.range) return
     this.rendered = undefined
     this.viewportWidth = this.width()
-    this.axis = new Axis(this.range, this.scale(), this.viewportWidth, this.fit, this.zone())
-    this.content.style.width = `${LABEL + this.axis.width}px`
+    const gutter = this.gutter()
+    this.axis = new Axis(
+      this.range,
+      this.scale(),
+      this.viewportWidth,
+      this.fit,
+      this.zone(),
+      gutter,
+    )
+    this.root.style.setProperty('--nv-native-gutter', `${gutter}px`)
+    this.root.toggleAttribute('data-wide-order', this.options.view === 'order' && gutter >= 340)
+    this.content.style.width = `${gutter + this.axis.width}px`
   }
 
   private rebuild() {
     if (!this.model) return
     this.layout = project(this.model, this.options, this.collapsed)
     this.body.style.height = `${this.layout.height}px`
-    this.header.lastElementChild!.textContent =
-      this.options.view === 'order'
-        ? '工单 / 工序'
-        : (this.model.groupDimensions?.find(
-            ({ key }) => key === (this.options.groupBy ?? 'workCenter'),
-          )?.label ?? '资源')
+    const order = this.options.view === 'order'
+    const group = this.options.groupBy ?? 'workCenter'
+    const heading = order
+      ? '工单 / 工序'
+      : (this.model.groupDimensions?.find(({ key }) => key === group)?.label ?? '资源')
+    this.header.lastElementChild!.replaceChildren(
+      node('span', 'column-title', heading),
+      ...(order ? [node('span', 'order-progress', '工单进度')] : []),
+      node('span', 'column-measure', order ? '工时' : '方案利用率'),
+    )
     this.sizeAxis()
     this.render()
   }
@@ -457,7 +505,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       return
     }
     this.nowLine ??= node('div', 'now')
-    box(this.nowLine, LABEL + x, rendered.top, 1, rendered.bottom - rendered.top)
+    box(this.nowLine, axis.gutter + x, rendered.top, 1, rendered.bottom - rendered.top)
     if (this.nowLine.parentElement !== this.body) this.body.append(this.nowLine)
   }
 
@@ -517,7 +565,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
           .join(' / ')
         const element = box(
           node('div', 'tick', major ? undefined : text),
-          LABEL + axis.x(tick.start),
+          axis.gutter + axis.x(tick.start),
           major ? 0 : HEADER / 2,
           axis.x(tick.end) - axis.x(tick.start),
           HEADER / 2,
@@ -529,7 +577,9 @@ export class NativeSchedulingEngine implements SchedulingEngine {
         }
         ruler.append(element)
         if (!major)
-          body.append(box(node('div', 'gridline'), LABEL + axis.x(tick.start), top, 1, height))
+          body.append(
+            box(node('div', 'gridline'), axis.gutter + axis.x(tick.start), top, 1, height),
+          )
       }
     }
     add(true)
@@ -544,7 +594,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       })
       for (const shift of shifts) {
         const left = axis.x(Math.max(start, shift.start))
-        const x = LABEL + left
+        const x = axis.gutter + left
         const width = axis.x(Math.min(end, shift.end)) - left
         const label = `${time.format(shift.start)} · ${[...shift.codes].join(' / ')}`
         const tick = box(node('div', 'tick', label), x, HEADER / 2, width, HEADER / 2)
@@ -629,7 +679,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       start,
       end,
       destination:
-        event.clientX < drag.bounds.left + LABEL ||
+        event.clientX < drag.bounds.left + axis.gutter ||
         event.clientX >= drag.bounds.right ||
         y < this.root.scrollTop ||
         event.clientY >= drag.bounds.bottom
@@ -660,7 +710,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     const track = destination === row ? drag.item.item.track : 0
     box(
       drag.preview,
-      LABEL + axis.x(start),
+      axis.gutter + axis.x(start),
       HEADER + destination.y + track * ROW + 5,
       Math.max(3, axis.x(end) - axis.x(start)),
       ROW - 10,

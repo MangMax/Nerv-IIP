@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import type { DraftTaskFeedback } from '@nerv-iip/scheduling'
-import { formatDateTime } from '@/utils/format'
+import { scheduleTime, type DraftTaskFeedback } from '@nerv-iip/scheduling'
 
-defineProps<{ feedback?: DraftTaskFeedback }>()
+const props = defineProps<{ feedback?: DraftTaskFeedback; timezone: string }>()
+function displayTime(instant: string) {
+  return scheduleTime(instant, props.timezone, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 </script>
 
 <template>
@@ -17,7 +25,7 @@ defineProps<{ feedback?: DraftTaskFeedback }>()
       >
         {{ issue.message }}
         <span v-if="issue.startUtc && issue.endUtc" class="block tabular-nums">
-          {{ formatDateTime(issue.startUtc) }} 至 {{ formatDateTime(issue.endUtc) }}
+          {{ displayTime(issue.startUtc) }} 至 {{ displayTime(issue.endUtc) }}
         </span>
       </li>
     </ul>
@@ -31,7 +39,7 @@ defineProps<{ feedback?: DraftTaskFeedback }>()
           ? '按期'
           : `${feedback.due.status === 'early' ? '提前' : '延期'} ${Math.round(Math.abs(feedback.due.deltaMinutes))} 分钟`
       }}
-      <span class="block">方案交期 · {{ formatDateTime(feedback.due.dueUtc) }}</span>
+      <span class="block">方案交期 · {{ displayTime(feedback.due.dueUtc) }}</span>
     </p>
     <p v-else class="text-muted-foreground">未记录可核对的工序交期</p>
   </div>

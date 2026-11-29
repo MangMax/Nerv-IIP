@@ -373,7 +373,7 @@ describe('APS scheduling workbench page', () => {
     await workbenchTab.trigger('mousedown')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('批量待排 → 编辑锁定 → 重预览 → 对比发布')
+    expect(wrapper.find('[data-testid="scheduling-draft-board"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('待排工单池')
     expect(wrapper.text()).toContain('排程草案工作区')
     expect(wrapper.text()).toContain('工序待排池')

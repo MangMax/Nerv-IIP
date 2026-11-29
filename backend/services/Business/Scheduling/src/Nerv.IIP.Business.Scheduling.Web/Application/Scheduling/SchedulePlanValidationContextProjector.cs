@@ -26,7 +26,8 @@ internal static class SchedulePlanValidationContextProjector
                     new SchedulePlanOperationContextContract(
                         order.OrderId, operation.OperationId, operation.PredecessorOperationIds,
                         operation.DueUtc, operation.DurationMinutes, operation.SetupMinutes,
-                        fixedKeys.Contains((order.OrderId, operation.OperationId))))).ToArray(),
+                        fixedKeys.Contains((order.OrderId, operation.OperationId)),
+                        operation.OperationSequence, operation.EligibleResourceIds, operation.SplitPolicy))).ToArray(),
                 fixedReservations.OrderBy(x => x.OrderId, StringComparer.Ordinal)
                     .ThenBy(x => x.OperationId, StringComparer.Ordinal)
                     .Select(x => new SchedulePlanFixedReservationContract(

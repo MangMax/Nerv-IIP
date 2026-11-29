@@ -60,7 +60,11 @@ import { useSchedulingHistoryFilters } from './useSchedulingHistoryFilters'
 import { useSchedulingPlanPublication } from './useSchedulingPlanPublication'
 import { useSchedulingPlanDetails } from './useSchedulingPlanDetails'
 
+import { withSchedulingResourceGroups } from '@/composables/scheduling/withSchedulingResourceGroups'
+import { useMesDisplayNames } from '@/composables/mes/useMesDisplayNames'
+
 export function useSchedulingPageController() {
+  const { resolveDevice, resolveWorkCenter } = useMesDisplayNames({ devices: true })
   const {
     sorts: historySorts,
     detailSelection,
@@ -133,10 +137,14 @@ export function useSchedulingPageController() {
   })
   const draftDisplayModel = computed(() =>
     draft.model.value
-      ? withWorkOrderFacts(
-          draft.model.value,
-          displayWorkOrders.value,
-          Boolean(associatedWorkOrders.error.value),
+      ? withSchedulingResourceGroups(
+          withWorkOrderFacts(
+            draft.model.value,
+            displayWorkOrders.value,
+            Boolean(associatedWorkOrders.error.value),
+          ),
+          resolveDevice,
+          resolveWorkCenter,
         )
       : undefined,
   )

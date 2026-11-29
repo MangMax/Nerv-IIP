@@ -18,6 +18,7 @@ vi.mock('@/composables/mes/useMesDisplayNames', () => ({
         'WC-CNC-02': '缸筒加工中心二线',
         'WC-UNASSIGNED': '未配置归属的工作中心',
       })[id] ?? id,
+    resolveDevice: (id: string) => (id === 'DEV-LATHE' ? '数控车床' : undefined),
     resolveWorkCenterCategory: () => undefined,
     workCenterResources: computed(() => [
       {
@@ -312,6 +313,23 @@ describe('SchedulingPlanGantt 分组维度', () => {
       ),
     )
     expect(taskCount(wrapper)).toBe(workCenterTaskCount)
+  })
+
+  it('设备维度区分同中心的机台，并保留方案内仅有负荷窗口的空闲设备', async () => {
+    const wrapper = mountGantt({
+      plan: plan({
+        assignments: GROUP_ASSIGNMENTS.slice(0, 2).map((task, index) => ({
+          ...task,
+          resourceId: index ? 'DEV-02' : 'DEV-LATHE',
+          workCenterId: 'WC-ROD-01',
+        })),
+        resourceLoads: [{ resourceId: 'DEV-IDLE', assignedMinutes: 0, availableMinutes: 480 }],
+      }),
+    })
+    await settle()
+    await switchGroup(wrapper, 'resource')
+    expect(laneNames(wrapper)).toEqual(expect.arrayContaining(['数控车床', 'DEV-02', 'DEV-IDLE']))
+    expect(taskCount(wrapper)).toBe(2)
   })
 
   it('切换维度后保留搜索关键词、选中工序和视口定位上下文', async () => {

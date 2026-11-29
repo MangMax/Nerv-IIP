@@ -1,10 +1,11 @@
 import { BLOCK_LABELS, BLOCK_TOKENS } from '../../model/blocks'
 import { materialReadyLabel } from '../../model/material-risk'
 import type { ScheduleTask } from '../../model/types'
-import { HOUR, type Axis } from './axis'
+import { mark, groupMark, type Mark } from './marks'
+import { productionMinutes } from '../../model/production-minutes'
+import { type Axis } from './axis'
 import { ROW, type Row, type Span, type TaskSpan, type project } from './layout'
 
-export const LABEL = 240
 export const HEADER = 54
 export const svgNS = 'http://www.w3.org/2000/svg'
 
@@ -44,7 +45,7 @@ export function band(
   if (end <= start) return undefined
   const element = box(
     node(tag, name),
-    LABEL + axis.x(start),
+    axis.gutter + axis.x(start),
     y,
     axis.x(end) - axis.x(start),
     height,
@@ -61,16 +62,27 @@ export function renderBands(
   y: number,
   height: number,
 ) {
+  const rest = (span: Span) => {
+    const area = band(parent, 'nonworking', axis, clip, span, y, height)
+    if (area) {
+      area.title = '休息 · 非工作时段'
+      if (parseFloat(area.style.width) >= 34) {
+        const caption = node('span', 'band-label', '休息')
+        caption.prepend(mark('rest'))
+        area.append(caption)
+      }
+    }
+  }
   if (row.shifts) {
     let cursor = clip.start
     for (const window of row.shifts.within(clip.start, clip.end)) {
-      band(parent, 'nonworking', axis, clip, { start: cursor, end: window.start }, y, height)
+      rest({ start: cursor, end: window.start })
       cursor = Math.max(cursor, window.end)
       if (window.start >= clip.start) {
-        parent.append(box(node('div', 'shift'), LABEL + axis.x(window.start), y, 1, height))
+        parent.append(box(node('div', 'shift'), axis.gutter + axis.x(window.start), y, 1, height))
       }
     }
-    band(parent, 'nonworking', axis, clip, { start: cursor, end: clip.end }, y, height)
+    rest({ start: cursor, end: clip.end })
   }
   for (const item of row.blocks.within(clip.start, clip.end)) {
     const block = band(parent, 'block', axis, clip, item, y, height, 'button')
@@ -83,6 +95,9 @@ export function renderBands(
       const description = item.task.text === kindLabel ? '' : item.task.text
       block.title = [kindLabel, description, row.label].filter(Boolean).join(' · ')
       block.setAttribute('aria-label', block.title)
+      const caption = node('span', 'band-label', kindLabel)
+      caption.prepend(mark(item.task.blockKind!))
+      block.append(caption)
     }
   }
   if (row.freeze) {
@@ -105,7 +120,7 @@ export function renderTask(
   facts: (task: ScheduleTask) => [string, string][],
 ) {
   const { task, start, end } = item
-  const x = LABEL + axis.x(start)
+  const x = axis.gutter + axis.x(start)
   const width = Math.max(task.isMilestone ? 14 : 3, axis.x(end) - axis.x(start))
   const bar = box(
     node('div', 'bar'),
@@ -132,6 +147,17 @@ export function renderTask(
 
   const rows = facts(task)
   const risk = task.materialRisk ? (materialReadyLabel(task.materialRisk) ?? '缺料待备') : ''
+  const priority = task.priority && { high: '高', medium: '中', low: '低' }[task.priority]
+  const production = [
+    task.product,
+    task.quantity != null && `数量 ${task.quantity}`,
+    task.owner && `负责人 ${task.owner}`,
+    priority && `${priority}优先`,
+    task.isRush && '插单',
+    task.kitting != null && `齐套 ${Math.round(task.kitting * 100)}%`,
+    task.changeoverMin != null && `换型 ${task.changeoverMin} 分钟`,
+    task.status?.label,
+  ].filter(Boolean)
   const meta = [
     overdue && '预计延期',
     task.locked && '锁定',
@@ -143,12 +169,34 @@ export function renderTask(
   bar.title = [
     task.text,
     task.factoryTimeLabel,
+    ...production,
     ...rows.map(([label, value]) => `${label} ${value}`),
     ...meta,
   ]
     .filter(Boolean)
     .join('\n')
-  const body = button('task', task.text)
+  const body = button('task')
+  const marked = (kind: Mark, title: string) => {
+    const badge = node('span', 'event')
+    badge.title = title
+    badge.append(mark(kind))
+    body.append(badge)
+  }
+  if (task.locked) marked('locked', '锁定')
+  if (task.isRush) marked('rush', '插单')
+  if (overdue) marked('late', '预计延期')
+  if (task.downtimeRisk) marked('downtime', '停机风险')
+  if (task.equipmentRisk) marked('equipment', '设备状态未知')
+  if (risk) marked('material', risk)
+  if (priority) marked('priority', `${priority}优先`)
+  const name = node('span', 'bar-name', task.text)
+  body.append(name)
+  if (task.type === 'operation' && task.orderId && !task.text.includes(task.orderId)) {
+    const code = task.orderId.length > 16 ? `…${task.orderId.slice(-12)}` : task.orderId
+    const order = node('span', 'bar-order', code)
+    order.title = task.orderId
+    body.append(order)
+  }
   if (task.milestoneLabel && !task.isMilestone) {
     const milestone = node('span', 'milestone')
     milestone.title = task.milestoneLabel
@@ -157,17 +205,39 @@ export function renderTask(
   }
   body.setAttribute(
     'aria-label',
-    [task.text, ...meta, task.hasConflict && '冲突'].filter(Boolean).join('，'),
+    [
+      task.text,
+      task.type === 'operation' && task.orderId,
+      ...production,
+      ...meta,
+      task.hasConflict && '冲突',
+    ]
+      .filter(Boolean)
+      .join('，'),
   )
+  if (rows.length)
+    body.setAttribute(
+      'aria-description',
+      rows.map(([label, value]) => `${label} ${value}`).join('；'),
+    )
   body.setAttribute('aria-pressed', String(selected))
   const canDrag =
-    !readOnly &&
-    task.type === 'operation' &&
-    !task.isMilestone &&
-    task.timezone !== '' &&
-    (task.segments?.length ?? 0) < 2
+    !readOnly && task.type === 'operation' && !task.isMilestone && task.timezone !== ''
   if (canDrag) body.dataset.drag = 'move'
-  const inline = [...rows.map(([label, value]) => `${label}${value}`), ...meta].join(' · ')
+  const inline = [
+    ...meta,
+    task.hasConflict && '冲突',
+    ...production,
+    ...rows
+      .filter(
+        ([label]) =>
+          label === '工单进度' ||
+          (label === '当前到料' && task.currentExecution?.isMaterialReady === false),
+      )
+      .map(([label, value]) => `${label}${value}`),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   if (inline) body.append(node('span', 'fact', inline))
   bar.append(body)
   if (task.progress != null) {
@@ -175,15 +245,18 @@ export function renderTask(
     progress.style.width = `${Math.max(0, Math.min(1, task.progress)) * 100}%`
     bar.prepend(progress)
   }
-  if (task.segments?.length) {
+  if (task.segments && task.segments.length > 1) {
     bar.dataset.segmented = ''
-    for (const segment of task.segments) {
+    for (const [index, segment] of task.segments.entries()) {
       const left = axis.x(Date.parse(segment.startUtc)) - axis.x(start)
       const width = axis.x(Date.parse(segment.endUtc)) - axis.x(Date.parse(segment.startUtc))
-      bar.prepend(box(node('span', 'segment'), left, 0, width, ROW - 10))
+      const portion = box(node('span', 'segment'), left, 0, width, ROW - 10)
+      if (canDrag) portion.dataset.drag = 'move'
+      if (index === 0) body.style.maxWidth = `${width}px`
+      bar.prepend(portion)
     }
   }
-  if (canDrag && !task.locked) {
+  if (canDrag && !task.locked && (task.segments?.length ?? 0) < 2) {
     for (const edge of ['start', 'end']) {
       const handle = node('span', 'handle')
       handle.dataset.drag = edge
@@ -191,7 +264,8 @@ export function renderTask(
     }
   }
   if (task.hasConflict) {
-    const conflict = button('conflict', '!')
+    const conflict = button('conflict')
+    conflict.append(mark('conflict'))
     conflict.title = `查看冲突 · ${task.orderId} · ${task.text}`
     conflict.setAttribute('aria-label', conflict.title)
     conflict.dataset.conflictTask = task.id
@@ -238,19 +312,69 @@ export function renderRow(
     title.setAttribute('aria-label', row.label)
     title.setAttribute('aria-expanded', String(!collapsed.has(row.id)))
   }
-  label.append(title)
-  for (const kpi of row.kpis ?? []) label.append(node('span', 'badge', kpi))
-  if (row.task) {
-    const planned =
-      (Date.parse(row.task.plannedEndUtc ?? row.task.endUtc) -
-        Date.parse(row.task.plannedStartUtc ?? row.task.startUtc)) /
-      HOUR
+  const identity = node('div', 'identity')
+  const detail = node('div', 'label-text')
+  detail.append(title)
+  const subtitle = row.lane
+    ? [row.id !== row.label && row.id, `${row.count} 道工序`, ...(row.metrics ?? [])]
+        .filter(Boolean)
+        .join(' · ')
+    : [
+        row.task?.owner,
+        row.task?.status?.label,
+        row.task?.type === 'operation' &&
+          (row.task.dimensions?.device?.label ??
+            row.task.dimensions?.resource?.label ??
+            row.task.resourceId),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+  if (row.draftLoad && Math.abs(row.draftLoad.delta) >= 0.01) {
+    const { current, delta } = row.draftLoad
+    const change = (delta > 0 ? '+' : '−') + Number(Math.abs(delta).toFixed(1))
+    const deltaLabel = `草案生产 ${Number(current.toFixed(1))} 分（${change}）`
+    const changeText = node('span', 'load-change', deltaLabel)
+    changeText.title = `${deltaLabel} · 相对已保存方案，按实际生产段求和，不含准备时间`
+    detail.append(changeText)
+    detail.title = [subtitle, changeText.title].filter(Boolean).join(' · ')
+  } else if (subtitle) {
+    const sub = node('span', 'sub', subtitle)
+    sub.title = subtitle
+    detail.append(sub)
+  }
+  identity.append(mark(row.lane ? groupMark(row.group) : row.task!.type), detail)
+  label.append(identity)
+  if (row.lane) {
+    const meter = node('span', 'measure')
+    if (typeof row.utilization === 'number' && Number.isFinite(row.utilization)) {
+      const percent = Math.round(row.utilization * 100)
+      meter.textContent = `${percent}%`
+      meter.title = [
+        `方案利用率 ${percent}%`,
+        row.load && `已排 ${row.load.assigned} / 可用 ${row.load.available} 分钟`,
+        row.utilization > 1 && '资源过载',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      meter.setAttribute('aria-label', meter.title)
+      if (row.utilization > 1) meter.dataset.overload = ''
+      const gauge = node('i', 'gauge')
+      gauge.style.setProperty('--level', `${Math.max(0, Math.min(100, percent))}%`)
+      meter.append(gauge)
+    } else {
+      meter.textContent = '—'
+      meter.title = '暂无方案利用率数据'
+    }
+    label.append(meter)
+  } else if (row.task?.type === 'operation') {
+    const hours = productionMinutes(row.task) / 60
+    const progress = row.task.currentExecution?.workOrderProgress
+    const completed = progress?.completedQuantity
+    const planned = progress?.plannedQuantity
+    const progressLabel = completed != null && planned != null ? `${completed} / ${planned}` : '—'
     label.append(
-      node(
-        'span',
-        'kpi',
-        [`${Number(planned.toFixed(1))} h`, row.task.status?.label].filter(Boolean).join(' · '),
-      ),
+      node('span', 'order-progress', progressLabel),
+      node('span', 'measure', `${Number(hours.toFixed(2))} h`),
     )
   }
   labelWrap.append(label)
@@ -260,7 +384,7 @@ export function renderRow(
   rowElement.append(
     box(
       node('div', 'row-line'),
-      LABEL + axis.x(clip.start),
+      axis.gutter + axis.x(clip.start),
       row.y + row.height - 1,
       axis.x(clip.end) - axis.x(clip.start),
       1,
@@ -304,7 +428,7 @@ export function renderLinks(
   const width = axis.x(end) - x
   const svg = document.createElementNS(svgNS, 'svg')
   svg.classList.add('nv-native-links')
-  svg.style.left = `${LABEL + x}px`
+  svg.style.left = `${axis.gutter + x}px`
   svg.style.top = `${top}px`
   svg.setAttribute('width', String(width))
   svg.setAttribute('height', String(bottom - top))

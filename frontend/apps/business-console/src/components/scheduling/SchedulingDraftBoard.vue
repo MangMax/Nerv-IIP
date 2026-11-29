@@ -23,14 +23,23 @@ import type {
 import SchedulingMaterialShortageSummary from './SchedulingMaterialShortageSummary.vue'
 import SchedulingPlanRisks from './SchedulingPlanRisks.vue'
 import { useScheduleDetailFocus } from './useScheduleDetailFocus'
+import SchedulingTimelineEditor from './SchedulingTimelineEditor.vue'
+import type { TimelineEdit } from '@/composables/scheduling/scheduleTimelineEdit'
 import SchedulingDraftFeedback from './SchedulingDraftFeedback.vue'
 import SchedulingWorkOrderLink from './SchedulingWorkOrderLink.vue'
 import type { WorkingSchedulePendingOperation } from '@/composables/scheduling/useWorkingScheduleDraft'
-import { describeScheduleInvalidationReason } from '@/composables/scheduling/useScheduleInvalidation'
+import SchedulingPendingTray from './SchedulingPendingTray.vue'
+import {
+  acceptsResource,
+  pendingDragType,
+  type PendingPlacement,
+} from '@/composables/scheduling/pendingPlacement'
+import { LayersIcon, GanttChartIcon, Table2Icon } from '@lucide/vue'
 import type { EntityPickerOption } from '@nerv-iip/ui'
 import {
   NvButton,
   NvEntityPicker,
+  NvCheckbox,
   NvStatusBadge,
   NvTabs,
   NvTabsContent,
@@ -39,6 +48,7 @@ import {
   NvDatePicker,
 } from '@nerv-iip/ui'
 import { computed, nextTick, shallowRef, watch } from 'vue'
+import { notifySuccess } from '@/utils/notify'
 import { factoryTimeInput, factoryTimeInstant } from '@/utils/schedulingFactoryTime'
 import { WORK_CENTER_FAMILY_LIST } from '@/data/workCenterFamilies'
 
@@ -59,12 +69,13 @@ const props = defineProps<{
   persistPending?: boolean
 }>()
 const emit = defineEmits<{
+  timelineEdit: [edit: TimelineEdit]
   move: [payload: TaskDragPayload]
   update: [taskId: string, patch: { resourceId?: string; startUtc?: string; endUtc?: string }]
   lock: [taskId: string, locked: boolean]
   lockedAttempt: [taskId: string]
   moveToPending: [taskId: string]
-  restorePending: [taskId: string]
+  restorePending: [id: string, placement?: PendingPlacement]
   persistOverride: [taskId: string]
 }>()
 const timeErrors = shallowRef<Record<string, string>>({})
@@ -99,7 +110,108 @@ const view = shallowRef('gantt')
 const scale = shallowRef<TimeScale>('auto')
 const ganttRef = shallowRef<InstanceType<typeof GanttChart>>()
 const resourceRef = shallowRef<InstanceType<typeof ResourceSchedulerBoard>>()
+const resourceGroup = shallowRef('resource')
+const draggingId = shallowRef('')
+const dropHint = shallowRef('')
+const dropMarker = shallowRef<{ x: number; y: number; alignEnd: boolean }>()
+function startPendingDrag(id: string) {
+  draggingId.value = id
+  dropHint.value = ''
+  dropMarker.value = undefined
+  if (id) {
+    view.value = 'resource'
+    resourceGroup.value = 'resource'
+  }
+}
+async function place(id: string, placement?: PendingPlacement) {
+  if (props.readOnly) return
+  const pending = props.pendingOperations?.find((item) => item.id === id || item.taskId === id)
+  if (!pending) return
+  if (placement) emit('restorePending', id, placement)
+  else emit('restorePending', id)
+  await nextTick()
+  if (props.pendingOperations?.some((item) => item.id === pending.id)) return
+  const task = props.model?.tasks.find(
+    (task) =>
+      task.type === 'operation' &&
+      (pending.taskId
+        ? task.id === pending.taskId
+        : task.orderId === pending.orderId && task.operationId === pending.operationId),
+  )
+  if (!task) return
+  view.value = 'resource'
+  await nextTick()
+  sendCommand({ kind: 'revealTask', taskId: task.id })
+  sendCommand({ kind: 'selectTask', taskId: task.id })
+  selectedTaskId.value = task.id
+  notifySuccess(`${pending.orderId} · ${pending.operationId} 已排入 ${task.resourceId}`)
+  canvasRegion.value?.focus({ preventScroll: true })
+}
+function dropTarget(event: DragEvent) {
+  const data = event.dataTransfer
+  if (
+    !draggingId.value ||
+    props.readOnly ||
+    !timedModel.value ||
+    !data?.types.includes(pendingDragType)
+  )
+    return
+  const item = props.pendingOperations?.find((item) => item.id === draggingId.value)
+  const target = resourceRef.value?.dropTargetAt(event.clientX, event.clientY)
+  if (!item || !target || !acceptsResource(timedModel.value, item, target.resourceId)) {
+    dropMarker.value = undefined
+    dropHint.value = '请移到该工序可使用的资源泳道内'
+    return
+  }
+  const zone = props.timeContext?.find(
+    (context) =>
+      context.workCenterCode ===
+      (props.model?.validationContext?.resources.find((r) => r.resourceId === target.resourceId)
+        ?.workCenterId ?? item.task?.workCenterId),
+  )?.timezone
+  const localTime = zone && factoryTimeInput(target.startUtc, zone)
+  if (!localTime) {
+    dropMarker.value = undefined
+    dropHint.value = '目标资源的工厂时区未就绪，请检查工作中心配置'
+    return
+  }
+  dropHint.value = `${target.resourceId} · ${localTime.replace('T', ' ')} ${zone}`
+  const region = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  dropMarker.value = {
+    x: target.clientX - region.left,
+    y: target.clientY - region.top,
+    alignEnd: region.right - target.clientX < 220,
+  }
+  event.preventDefault()
+  data.dropEffect = 'move'
+  return target
+}
+function leaveResourceBoard(event: DragEvent) {
+  const region = event.currentTarget as HTMLElement
+  if (event.relatedTarget instanceof Node && region.contains(event.relatedTarget)) return
+  dropMarker.value = undefined
+}
+function dropPending(event: DragEvent) {
+  const target = dropTarget(event)
+  const id = event.dataTransfer?.getData(pendingDragType)
+  if (target && id && id === draggingId.value) void place(id, target)
+  startPendingDrag('')
+}
 const activeBoard = computed(() => (view.value === 'gantt' ? ganttRef.value : resourceRef.value))
+const editSelection = shallowRef<string[]>([])
+const selectedForEdit = computed(() => new Set(editSelection.value))
+const editableIds = computed(() =>
+  (props.model?.tasks ?? [])
+    .filter((task) => task.type === 'operation' && !task.blockKind && !task.locked)
+    .map((task) => task.id),
+)
+function toggleSelected(id: string, checked: boolean) {
+  const next = new Set(editSelection.value)
+  if (checked) next.add(id)
+  else next.delete(id)
+  editSelection.value = [...next]
+}
+const timelineEditor = shallowRef<InstanceType<typeof SchedulingTimelineEditor>>()
 const selectedTaskId = shallowRef('')
 const selectedTask = computed(() =>
   timedModel.value?.tasks.find((task) => task.id === selectedTaskId.value),
@@ -177,6 +289,17 @@ const assignmentsByOperation = computed(() => {
 })
 const { canvasRegion, detailRegion, onCanvasClick, focusDetailOnNarrowScreen, returnToCanvas } =
   useScheduleDetailFocus()
+async function openResourceView() {
+  if (!props.model) return
+  view.value = 'resource'
+  await nextTick()
+  const tab = resourceTab.value?.$el as HTMLElement | undefined
+  tab?.focus({ preventScroll: true })
+  tab?.scrollIntoView?.({ block: 'center' })
+}
+const resourceTab = shallowRef<InstanceType<typeof NvTabsTrigger>>()
+defineExpose({ openResourceView })
+
 function closeDetail() {
   const taskId = selectedTaskId.value
   selectedTaskId.value = ''
@@ -257,57 +380,12 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
     <header>
       <h2 class="font-semibold">排程草案工作区</h2>
     </header>
-    <details
-      v-if="pendingOperations?.length"
-      class="rounded-md border p-2"
-      data-testid="operation-pending-pool"
-    >
-      <summary class="cursor-pointer text-sm font-medium">
-        工序待排池 · {{ pendingOperations.length }} 道工序
-      </summary>
-      <ul class="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        <li
-          v-for="item in pendingOperations"
-          :key="item.id"
-          class="flex items-center justify-between gap-2 rounded-md border bg-card p-2 text-sm"
-        >
-          <div class="min-w-0">
-            <p class="truncate font-medium">{{ item.orderId }} · {{ item.operationId }}</p>
-            <p class="truncate text-xs text-muted-foreground">
-              {{
-                item.source === 'removed'
-                  ? '规划员移回'
-                  : item.source === 'invalidated'
-                    ? '失效影响'
-                    : '求解未排'
-              }}
-              ·
-              {{
-                item.message ||
-                (item.reasonCode
-                  ? describeScheduleInvalidationReason(item.reasonCode)
-                  : '待重新排程')
-              }}
-            </p>
-          </div>
-          <NvButton
-            v-if="item.canRestore && item.taskId"
-            size="sm"
-            variant="outline"
-            type="button"
-            :disabled="readOnly"
-            @click="emit('restorePending', item.taskId)"
-            >恢复</NvButton
-          >
-        </li>
-      </ul>
-    </details>
     <p v-if="feedback && !model?.validationContext" class="text-sm text-muted-foreground">
       方案未记录校验依据，日历、占用、前序和交期暂无法核对。
     </p>
     <details
       v-if="attentionTasks.length"
-      class="grid gap-2 rounded-md border p-3"
+      class="rounded-md border px-3 py-1.5"
       data-testid="draft-feedback-attention"
     >
       <summary class="cursor-pointer text-sm font-semibold">
@@ -335,11 +413,24 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
       选择待排工单并生成首版方案后开始编辑。
     </div>
     <NvTabs v-else v-model="view">
-      <NvTabsList>
-        <NvTabsTrigger value="gantt">工单甘特</NvTabsTrigger>
-        <NvTabsTrigger value="resource">资源排产板</NvTabsTrigger>
-        <NvTabsTrigger value="table">表格编辑</NvTabsTrigger>
-      </NvTabsList>
+      <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
+        <NvTabsList aria-label="排程视图">
+          <NvTabsTrigger value="gantt"><GanttChartIcon aria-hidden="true" />工单甘特</NvTabsTrigger>
+          <NvTabsTrigger ref="resourceTab" value="resource"
+            ><LayersIcon aria-hidden="true" />资源排产板</NvTabsTrigger
+          >
+          <NvTabsTrigger value="table"><Table2Icon aria-hidden="true" />表格编辑</NvTabsTrigger>
+        </NvTabsList>
+        <SchedulingTimelineEditor
+          v-if="!readOnly && timedModel"
+          ref="timelineEditor"
+          class="min-w-0"
+          v-model:selection="editSelection"
+          :model="timedModel"
+          :focused-id="selectedTaskId"
+          @apply="emit('timelineEdit', $event)"
+        />
+      </div>
       <SchedulingToolbar
         v-if="view !== 'table'"
         :scale="scale"
@@ -351,6 +442,9 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
         :can-edit="false"
         :can-repreview="false"
         :can-release="false"
+        :group-dimensions="view === 'resource' ? timedModel?.groupDimensions : undefined"
+        :group-by="resourceGroup"
+        @group-change="resourceGroup = $event"
         searchable
         :search="search"
         :match-count="searchMatches.length"
@@ -385,9 +479,16 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
               @locked-drag-attempt="emit('lockedAttempt', $event)"
             />
           </NvTabsContent>
-          <NvTabsContent value="resource" class="h-[34rem] overflow-hidden rounded-md border">
+          <NvTabsContent
+            value="resource"
+            @dragover="dropTarget"
+            @dragleave="leaveResourceBoard"
+            @drop="dropPending"
+            class="relative h-[34rem] overflow-hidden rounded-md border"
+          >
             <ResourceSchedulerBoard
               ref="resourceRef"
+              :group-by="resourceGroup"
               :scale="scale"
               :model="timedModel"
               @task-select="selectedTaskId = $event"
@@ -396,12 +497,45 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
               @task-drag-end="handleMove"
               @locked-drag-attempt="emit('lockedAttempt', $event)"
             />
+            <div
+              v-if="draggingId && dropMarker"
+              data-testid="pending-placement-marker"
+              aria-hidden="true"
+              class="pointer-events-none absolute z-10 h-7 -translate-y-1/2 border-s-2 border-primary"
+              :style="{ left: dropMarker.x + 'px', top: dropMarker.y + 'px' }"
+            >
+              <span
+                class="absolute bottom-full rounded bg-primary px-2 py-1 text-xs whitespace-nowrap text-primary-foreground"
+                :class="dropMarker.alignEnd ? 'right-0' : 'left-0'"
+                >{{ dropHint }}</span
+              >
+            </div>
+            <p
+              v-if="draggingId && !dropMarker"
+              class="pointer-events-none absolute right-2 bottom-2 rounded border bg-popover px-2 py-1 text-xs text-popover-foreground"
+            >
+              {{ dropHint || '拖到可用资源泳道，松开后排入草稿' }}
+            </p>
           </NvTabsContent>
           <NvTabsContent value="table" class="max-h-[34rem] overflow-auto rounded-md border">
             <table class="w-full table-fixed text-sm">
               <thead class="sticky top-0 z-10 bg-muted text-left">
                 <tr>
-                  <th class="w-[22%] p-2">工单 / 工序</th>
+                  <th class="w-[22%] p-2">
+                    <span class="inline-flex items-center gap-2"
+                      ><NvCheckbox
+                        v-if="!readOnly"
+                        aria-label="选择全部可编辑工序"
+                        :disabled="!editableIds.length"
+                        :model-value="
+                          editableIds.length > 0 &&
+                          editableIds.every((id) => selectedForEdit.has(id))
+                        "
+                        @update:model-value="editSelection = $event ? [...editableIds] : []"
+                      />
+                      工单 / 工序</span
+                    >
+                  </th>
                   <th class="w-[30%] p-2">资源与时间</th>
                   <th class="w-[22%] p-2">锁定 / 待排</th>
                   <th class="w-[26%] p-2">即时反馈 / 风险</th>
@@ -416,7 +550,15 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
                   class="border-t align-top"
                 >
                   <td class="break-words p-2">
-                    <p class="font-medium">{{ task.orderId }} · {{ task.operationId }}</p>
+                    <p class="flex items-center gap-2 font-medium">
+                      <NvCheckbox
+                        v-if="!readOnly"
+                        :aria-label="'选入调整 ' + task.orderId + ' ' + task.operationId"
+                        :disabled="task.locked"
+                        :model-value="selectedForEdit.has(task.id)"
+                        @update:model-value="toggleSelected(task.id, Boolean($event))"
+                      />{{ task.orderId }} · {{ task.operationId }}
+                    </p>
                     <TaskFacts
                       :task="task"
                       class="mt-2 [&_dl>div]:flex-col [&_dl>div]:gap-0.5 [&_dd]:min-w-0 [&_dd]:text-left [&_dd]:[overflow-wrap:anywhere]"
@@ -484,7 +626,7 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
                       v-if="(task.segments?.length ?? 0) > 1"
                       class="text-xs text-muted-foreground"
                     >
-                      分段时间由重新排程确定；可使用草案锁定保留各段。
+                      可在“调整工序”中拆分或合并生产段，草案锁定将保留各段。
                     </p>
                     <span v-else class="text-xs text-muted-foreground">连续排程</span>
                   </td>
@@ -537,7 +679,10 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
                     >
                   </td>
                   <td class="space-y-2 break-words p-2">
-                    <SchedulingDraftFeedback :feedback="feedback?.tasks[task.id]" />
+                    <SchedulingDraftFeedback
+                      :timezone="timeZone(task)"
+                      :feedback="feedback?.tasks[task.id]"
+                    />
                     <p class="text-xs text-muted-foreground">方案物料风险</p>
                     <span
                       v-if="task.materialRisk"
@@ -584,6 +729,22 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
             :read-only="readOnly"
             @toggle-lock="(taskId, locked) => emit('lock', taskId, locked)"
           />
+          <div
+            v-if="
+              !readOnly &&
+              selectedTask.type === 'operation' &&
+              !selectedTask.blockKind &&
+              !selectedTask.locked
+            "
+            class="flex flex-wrap gap-1 px-4"
+          >
+            <NvButton size="sm" variant="outline" @click="timelineEditor?.open(selectedTask.id)"
+              >选入调整</NvButton
+            >
+            <NvButton size="sm" variant="ghost" @click="emit('moveToPending', selectedTask.id)"
+              >移回待排</NvButton
+            >
+          </div>
           <p v-if="!selectedTask.blockKind" class="px-4 py-3 text-sm">
             工单
             <SchedulingWorkOrderLink
@@ -605,10 +766,21 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
           <SchedulingDraftFeedback
             v-if="selectedTask.type === 'operation' && !selectedTask.blockKind"
             class="px-4 py-3"
+            :timezone="timeZone(selectedTask)"
             :feedback="feedback?.tasks[selectedTask.id]"
           />
         </aside>
       </div>
+      <SchedulingPendingTray
+        v-if="timedModel && pendingOperations?.length"
+        :model="timedModel"
+        :items="pendingOperations"
+        :time-context="timeContext"
+        :read-only="readOnly"
+        @drag="startPendingDrag"
+        @place="place"
+      />
+
       <SchedulingLegend
         v-if="view !== 'table'"
         :model="timedModel"
