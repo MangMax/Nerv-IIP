@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { maintenanceWorkOrderTitle } from './work-orders/maintenanceWorkOrderPresentation'
 import TaskListShell from '@/components/task-list/TaskListShell.vue'
 import DeviceAssetPicker from '@/components/equipment/DeviceAssetPicker.vue'
 import DowntimeReasonPicker from '@/components/equipment/DowntimeReasonPicker.vue'
@@ -391,11 +392,19 @@ async function recheckCreatedWorkOrderAssignment() {
   await refreshCreatedWorkOrder()
 }
 
-function workOrderSubtitle(item: { priority?: string; status?: string; openedAtUtc?: string }) {
+function workOrderSubtitle(item: {
+  deviceAssetId?: string | null
+  priority?: string
+  status?: string
+  openedAtUtc?: string
+}) {
   const parts = [
     `优先级 ${maintenancePriorityLabel(item.priority)}`,
     maintenanceWorkOrderStatusLabel(item.status),
   ]
+  const device = item.deviceAssetId?.trim()
+  if (device && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(device))
+    parts.unshift(device)
   if (item.openedAtUtc) {
     parts.push(new Date(item.openedAtUtc).toLocaleString('zh-CN'))
   }
@@ -607,7 +616,7 @@ function workOrderSubtitle(item: { priority?: string; status?: string; openedAtU
             <NvListRow
               v-for="item in workOrders"
               :key="item.workOrderId"
-              :title="item.deviceAssetId ?? '未知设备'"
+              :title="maintenanceWorkOrderTitle(item.workOrderNo)"
               :subtitle="workOrderSubtitle(item)"
               :interactive="false"
             />

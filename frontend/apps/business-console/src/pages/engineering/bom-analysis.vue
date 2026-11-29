@@ -16,7 +16,6 @@ import {
   NvField,
   NvFieldLabel,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSearchSelect,
   NvSelect,
@@ -26,7 +25,6 @@ import {
   NvSelectValue,
   NvSpinner,
   NvStatusBadge,
-  NvToolbar,
 } from '@nerv-iip/ui'
 import { NetworkIcon, SearchIcon } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -291,69 +289,6 @@ const idlePrompt = computed(() => {
   return '请先选择物料并执行分析。'
 })
 
-// 展开结果的可信度由诊断决定：有循环引用等阻断错误时整棵树都不能照单全收，
-// 所以命中行数与诊断结论放同一张告警卡，而不是三张互不相干的计数卡。
-const analysisTone = computed<'danger' | 'warning' | 'neutral'>(() => {
-  if (!isReady.value) return 'neutral'
-  if (requestView.value !== 'explosion') return 'neutral'
-  if (errorCount.value > 0) return 'danger'
-  if (warningCount.value > 0) return 'warning'
-  return 'neutral'
-})
-const diagnosticStatus = computed(() => {
-  if (analysisState.value === 'idle') return { label: '尚未分析', tone: 'neutral' as const }
-  if (analysisState.value === 'loading') return { label: '分析中', tone: 'neutral' as const }
-  if (analysisState.value === 'error') return { label: '分析失败', tone: 'danger' as const }
-  if (requestView.value !== 'explosion') return { label: '已完成', tone: 'neutral' as const }
-  if (errorCount.value > 0)
-    return { label: `${errorCount.value} 项阻断错误`, tone: 'danger' as const }
-  if (warningCount.value > 0)
-    return { label: `${warningCount.value} 项警告`, tone: 'warning' as const }
-  return { label: '本次分析未发现问题', tone: 'success' as const }
-})
-const diagnosticNote = computed(() => {
-  if (analysisState.value === 'idle') return idlePrompt.value
-  if (analysisState.value === 'loading') return '正在执行分析…'
-  if (analysisState.value === 'error') return '分析失败，请重试。'
-  if (requestView.value === 'diff') return '本次对比发现的差异行数。'
-  if (requestView.value === 'where-used') return '本次反查命中的父项行数。'
-  if (errorCount.value > 0) {
-    return `存在循环引用等阻断问题，展开结果不完整，请先修正 BOM 结构${warningCount.value > 0 ? `；另有 ${warningCount.value} 项警告` : ''}。`
-  }
-  if (warningCount.value > 0) return '存在缺失下级版本等警告，部分分支可能展不开。'
-  return '本次分析命中的行数。'
-})
-const blockerStatus = computed(() => {
-  if (analysisState.value === 'idle') return { label: '尚未分析', tone: 'neutral' as const }
-  if (analysisState.value === 'loading') return { label: '分析中', tone: 'neutral' as const }
-  if (analysisState.value === 'error') return { label: '无法判断', tone: 'neutral' as const }
-  return errorCount.value > 0
-    ? { label: '需先修正', tone: 'danger' as const }
-    : { label: '本次未发现阻断', tone: 'success' as const }
-})
-const blockerNote = computed(() => {
-  if (analysisState.value === 'idle') return '执行分析后给出循环引用等阻断结论。'
-  if (analysisState.value === 'loading') return '正在执行分析…'
-  if (analysisState.value === 'error') return '分析失败，未能判断结构是否可继续分析。'
-  return errorCount.value > 0 ? '循环引用等问题会使展开结果不完整。' : '本次分析的结构可继续使用。'
-})
-const warningStatus = computed(() => {
-  if (analysisState.value === 'idle') return { label: '尚未分析', tone: 'neutral' as const }
-  if (analysisState.value === 'loading') return { label: '分析中', tone: 'neutral' as const }
-  if (analysisState.value === 'error') return { label: '无法判断', tone: 'neutral' as const }
-  return warningCount.value > 0
-    ? { label: '建议核对', tone: 'warning' as const }
-    : { label: '本次未发现警告', tone: 'success' as const }
-})
-const warningNote = computed(() => {
-  if (analysisState.value === 'idle') return '执行分析后给出需人工核对的分支。'
-  if (analysisState.value === 'loading') return '正在执行分析…'
-  if (analysisState.value === 'error') return '分析失败，未能判断是否存在需核对的分支。'
-  return warningCount.value > 0
-    ? '缺失下级版本等警告可能影响部分分支。'
-    : '本次分析未发现需人工核对的分支。'
-})
-
 // 表格空态同样分档：未查询给引导、失败说失败，只有查完才敢说「未发现」。
 const tableEmptyMessage = computed(() => {
   if (analysisState.value === 'error') return '分析失败，未能取到结果，请重试。'
@@ -501,38 +436,6 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
 <template>
   <BusinessLayout>
     <NvPageHeader title="BOM 分析" description="多级 BOM 树、滚算爆炸、反查与版本对比" />
-
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <NvMetricCard
-        variant="alert"
-        label="分析结果"
-        :value="isReady ? resultCount : '—'"
-        :unit="isReady ? '行' : undefined"
-        :tone="analysisTone"
-        :status="diagnosticStatus"
-        :foot-start="diagnosticNote"
-      />
-      <NvMetricCard
-        variant="alert"
-        v-if="requestView === 'explosion'"
-        label="阻断问题"
-        :value="isReady ? errorCount : '—'"
-        :unit="isReady ? '项' : undefined"
-        :tone="isReady && errorCount > 0 ? 'danger' : 'neutral'"
-        :status="blockerStatus"
-        :foot-start="blockerNote"
-      />
-      <NvMetricCard
-        variant="alert"
-        v-if="requestView === 'explosion'"
-        label="分析警告"
-        :value="isReady ? warningCount : '—'"
-        :unit="isReady ? '项' : undefined"
-        :tone="isReady && warningCount > 0 ? 'warning' : 'neutral'"
-        :status="warningStatus"
-        :foot-start="warningNote"
-      />
-    </div>
 
     <form class="grid gap-4 rounded-md border bg-background p-4" @submit.prevent="submit">
       <div class="flex flex-wrap items-center gap-2" role="group" aria-label="分析视图">
@@ -737,13 +640,29 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
       </div>
     </form>
 
-    <NvToolbar
-      v-if="form.view !== 'where-used' && form.view !== 'diff'"
-      search-placeholder="按物料、BOM 或路径筛选"
-    />
+    <p v-if="isReady" role="status" class="flex flex-wrap items-center gap-3 text-sm">
+      分析结果 {{ resultCount }} 行
+      <template v-if="requestView === 'explosion'">
+        <NvStatusBadge
+          :label="`阻断问题 ${errorCount} 项`"
+          :tone="errorCount ? 'danger' : 'neutral'"
+        />
+        <NvStatusBadge
+          :label="`分析警告 ${warningCount} 项`"
+          :tone="warningCount ? 'warning' : 'neutral'"
+        />
+        <a
+          v-if="diagnostics.length"
+          href="#bom-diagnostics"
+          class="text-brand-strong hover:underline"
+          >查看诊断</a
+        >
+      </template>
+    </p>
 
     <NvDataTable
       v-if="form.view === 'tree'"
+      search-placeholder="按物料、BOM 或路径筛选"
       :columns="treeColumns"
       :rows="flattenedNodes"
       :row-key="(row) => row.key"
@@ -779,6 +698,7 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
 
     <NvDataTable
       v-else-if="form.view === 'explosion'"
+      search-placeholder="按物料、BOM 或路径筛选"
       :columns="explosionColumns"
       :rows="flattenedNodes"
       :row-key="(row) => row.key"
@@ -870,7 +790,7 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
       </template>
     </NvDataTable>
 
-    <section v-if="diagnostics.length" class="grid gap-3">
+    <section id="bom-diagnostics" v-if="diagnostics.length" class="grid gap-3">
       <h2 class="text-base font-semibold">诊断</h2>
       <NvDataTable
         :columns="diagnosticColumns"

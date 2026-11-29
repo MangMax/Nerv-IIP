@@ -5,6 +5,11 @@ import { RequestTimeoutError } from '@/api/request-timeout'
 import { BusinessOperationUnconfirmedError } from '@nerv-iip/api-client'
 
 // ---- vue-router mock（捕获 push）---------------------------------------------
+vi.mock('@/composables/equipment/useBusinessDeviceDirectory', () => ({
+  useDeviceAssetNames: () => ({
+    resolveDeviceName: (id: string) => (id === 'DEV-1001' ? '焊接机（DEV-1001）' : undefined),
+  }),
+}))
 const push = vi.fn()
 const permissions = vi.hoisted(() => ({ manageWorkOrders: true }))
 vi.mock('@/composables/workbench/useWorkbenchHome', () => ({
