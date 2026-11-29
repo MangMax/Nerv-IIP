@@ -115,7 +115,7 @@ async function handleReplay(deadLetterId: string | undefined) {
   }
 }
 
-async function handleReplayFiltered() {
+async function handleReplayFiltered(close: () => void) {
   if (
     !canManage.value ||
     !canReplay(batchStatus.value) ||
@@ -126,6 +126,7 @@ async function handleReplayFiltered() {
 
   try {
     const result = await replayFiltered()
+    close()
     const items = result.items ?? []
     const succeeded = items.filter((item) => item.succeeded).length
     const failed = items.filter((item) => !item.succeeded && item.status === 'Failed').length
@@ -232,6 +233,8 @@ function formatEventJson(value: string | null | undefined) {
               !canReplay(batchStatus) ||
               !deadLetters.some((item) => item.status === batchStatus)
             "
+            :pending="actionPending"
+            :error="errorMessage"
             @confirm="handleReplayFiltered"
           >
             <Button

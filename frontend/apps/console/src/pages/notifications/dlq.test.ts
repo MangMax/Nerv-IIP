@@ -177,10 +177,16 @@ describe('Notification DLQ page', () => {
     const confirm = [
       ...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
     ].find((button) => button.textContent?.trim() === '确认重放')!
+    deadLetterState.replayFiltered.mockRejectedValueOnce(new Error('Replay unavailable'))
     confirm.click()
     await flushPromises()
+    expect(deadLetterState.replayFiltered).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[role="alertdialog"]')?.contains(confirm)).toBe(true)
 
-    expect(deadLetterState.replayFiltered).toHaveBeenCalled()
+    confirm.click()
+    await flushPromises()
+    expect(deadLetterState.replayFiltered).toHaveBeenCalledTimes(2)
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     expect(toastState.info).toHaveBeenCalledWith('成功 1 条，失败 0 条，跳过 0 条')
   })
 

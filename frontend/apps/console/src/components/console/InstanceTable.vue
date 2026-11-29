@@ -11,12 +11,13 @@ const props = defineProps<{
   organizationId?: string | null
   environmentId?: string | null
   canRestart?: boolean
+  restartError?: string
   restartPending?: boolean
   selectedInstanceKey?: string
 }>()
 
 const emit = defineEmits<{
-  restartInstance: [instanceKey: string]
+  restartInstance: [instanceKey: string, close: () => void]
   selectInstance: [instanceKey: string]
 }>()
 
@@ -111,7 +112,9 @@ function rowKey(instance: InstanceListItem) {
           title="重启实例"
           action="确认重启"
           :disabled="props.restartPending || !row.instanceKey"
-          @confirm="row.instanceKey && emit('restartInstance', row.instanceKey)"
+          :pending="props.restartPending"
+          :error="props.restartError"
+          @confirm="(close) => row.instanceKey && emit('restartInstance', row.instanceKey, close)"
         >
           <Button
             size="sm"

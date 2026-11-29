@@ -132,6 +132,8 @@ async function save(confirmedClear = false) {
             title="清空角色数据范围"
             action="确认清空"
             :disabled="isLoading"
+            :error="error"
+            :pending="isLoading"
             @confirm="save(true)"
           >
             <Button type="button" :disabled="isLoading">保存范围</Button>
