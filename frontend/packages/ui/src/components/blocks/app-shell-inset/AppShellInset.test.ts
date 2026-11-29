@@ -25,6 +25,7 @@ describe('NvAppShellInset', () => {
       },
     })
 
+    expect(wrapper.findAll('main')).toHaveLength(1)
     expect(wrapper.get('[data-test="sidebar-inset"]').classes()).toContain('min-w-0')
   })
 })

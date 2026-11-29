@@ -44,7 +44,7 @@ Usage:
   .\nerv.ps1 fullstack start -EnableWmsDemoWorker
   .\nerv.ps1 fullstack run -Scenario man-440
   .\nerv.ps1 fullstack run -Scenario man-528
-  .\nerv.ps1 fullstack run -Scenario issue-1912-real-machine-walkthrough [-NoBuild]
+  .\nerv.ps1 fullstack run -Scenario issue-1912-real-machine-walkthrough -EnableWmsDemoWorker [-NoBuild]
   .\nerv.ps1 fullstack start [-SessionId nerv-abcd-123456] [-NoBuild]
   .\nerv.ps1 fullstack url <gateway|business-gateway|console|business-console|screen> [-SessionId ...]
   .\nerv.ps1 fullstack status [-SessionId ...]
@@ -713,6 +713,9 @@ elseif ([string]::Equals([string]($Action), [string]('run'), [StringComparison]:
             }
             else {
                 $env:NERV_IIP_FULLSTACK_WMS_WORKER_PASSWORD
+            }
+            if ($Scenario -eq 'issue-1912-real-machine-walkthrough' -and [string]::IsNullOrWhiteSpace($sessionWorkerPassword)) {
+                throw 'Issue #1912 walkthrough requires the managed WMS worker password; rerun with -EnableWmsDemoWorker.'
             }
             try {
                 $runResult = Invoke-NervFullStackSessionEnvironment -SessionId $SessionId -ScriptBlock {
