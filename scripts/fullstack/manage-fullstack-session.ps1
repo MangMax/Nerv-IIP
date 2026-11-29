@@ -714,7 +714,7 @@ elseif ([string]::Equals([string]($Action), [string]('run'), [StringComparison]:
             else {
                 $env:NERV_IIP_FULLSTACK_WMS_WORKER_PASSWORD
             }
-            if ($Scenario -eq 'issue-1912-real-machine-walkthrough' -and [string]::IsNullOrWhiteSpace($sessionWorkerPassword)) {
+            if ([string]::Equals($Scenario, 'issue-1912-real-machine-walkthrough', [StringComparison]::OrdinalIgnoreCase) -and [string]::IsNullOrWhiteSpace($sessionWorkerPassword)) {
                 throw 'Issue #1912 walkthrough requires the managed WMS worker password; rerun with -EnableWmsDemoWorker.'
             }
             try {
