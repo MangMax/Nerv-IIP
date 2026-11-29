@@ -1,7 +1,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
-import type { NvDataTableColumn, NvDataTableDensity } from './types'
+import type { NvDataTableColumn, NvDataTableDensity, NvDataTableFilters } from './types'
+
+interface FilterPreset {
+  name: string
+  filters: NvDataTableFilters
+  query?: Record<string, string>
+}
 
 interface Preferences {
+  presets?: FilterPreset[]
   order?: string[]
   visibility?: Record<string, boolean>
   density?: NvDataTableDensity
@@ -13,6 +20,24 @@ function readPreferences(key: string | undefined): Preferences {
     const saved = JSON.parse(window.localStorage.getItem(key) ?? 'null')
     if (!saved || typeof saved !== 'object') return {}
     return {
+      presets: Array.isArray(saved.presets)
+        ? saved.presets.filter(
+            (preset: FilterPreset) =>
+              preset &&
+              (!preset.query ||
+                (typeof preset.query === 'object' &&
+                  Object.values(preset.query).every((value) => typeof value === 'string'))) &&
+              typeof preset.name === 'string' &&
+              preset.filters &&
+              typeof preset.filters === 'object' &&
+              !Array.isArray(preset.filters) &&
+              Object.values(preset.filters).every(
+                (value) =>
+                  typeof value === 'string' ||
+                  (Array.isArray(value) && value.every((item) => typeof item === 'string')),
+              ),
+          )
+        : [],
       order: Array.isArray(saved.order)
         ? [...new Set<string>(saved.order.filter((item: unknown) => typeof item === 'string'))]
         : undefined,
@@ -112,13 +137,31 @@ export function useTablePreferences<T extends object>(props: {
     update({ ...preferences.value, order })
   }
   function resetColumns() {
-    update({ density: preferences.value.density })
+    update({ density: preferences.value.density, presets: preferences.value.presets })
+  }
+  const presets = computed(() => preferences.value.presets ?? [])
+  function savePreset(name: string, filters: NvDataTableFilters, query: Record<string, string>) {
+    const trimmed = name.trim()
+    if (!trimmed || presets.value.some((preset) => preset.name === trimmed)) return
+    update({
+      ...preferences.value,
+      presets: [...presets.value, { name: trimmed, filters: { ...filters }, query }],
+    })
+  }
+  function removePreset(name: string) {
+    update({
+      ...preferences.value,
+      presets: presets.value.filter((preset) => preset.name !== name),
+    })
   }
   const innerDensity = computed({
     get: () => preferences.value.density ?? props.density,
     set: (density: NvDataTableDensity) => update({ ...preferences.value, density }),
   })
   return {
+    presets,
+    savePreset,
+    removePreset,
     movableColumns,
     visibleDataColumns,
     visibleColumns,

@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.PurchaseOrderAggregate;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.PurchaseRequisitionAggregate;
@@ -313,8 +314,7 @@ public sealed class ListPurchaseOrdersQueryValidator : AbstractValidator<ListPur
 {
     public ListPurchaseOrdersQueryValidator()
     {
-        RuleFor(x => x.SortBy).Must(key => key is null or "purchaseOrderNo" or "supplierCode" or "status");
-        RuleFor(x => x.SortOrder).Must(order => order is null or "asc" or "desc");
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, PurchaseOrderSort.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -380,17 +380,12 @@ public sealed class ListPurchaseOrdersQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var ordered = (request.SortBy, request.SortOrder == "desc") switch
-        {
-            ("purchaseOrderNo", true) => query.OrderByDescending(x => x.PurchaseOrderNo),
-            ("purchaseOrderNo", false) => query.OrderBy(x => x.PurchaseOrderNo),
-            ("supplierCode", true) => query.OrderByDescending(x => x.SupplierCode),
-            ("supplierCode", false) => query.OrderBy(x => x.SupplierCode),
-            ("status", true) => query.OrderByDescending(x => x.Status),
-            ("status", false) => query.OrderBy(x => x.Status),
-            _ => query.OrderByDescending(x => x.CreatedAtUtc)
-        };
-        var orders = await ordered
+        var sortColumns = new ListSortColumns<PurchaseOrder>()
+            .Add("supplierCode", x => x.SupplierCode)
+            .Add("purchaseOrderNo", x => x.PurchaseOrderNo)
+            .Add("status", x => x.Status);
+        var ordered = sortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var orders = await (ordered ?? query.OrderByDescending(x => x.CreatedAtUtc))
             .ThenBy(x => x.PurchaseOrderNo)
             .Skip(page.Skip)
             .Take(page.Take)

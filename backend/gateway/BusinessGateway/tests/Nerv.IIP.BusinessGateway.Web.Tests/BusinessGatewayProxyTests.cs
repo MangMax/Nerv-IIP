@@ -21678,7 +21678,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpSalesOrderListResponse> ListSalesOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSalesOrderListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21796,7 +21796,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpJournalVoucherListResponse> ListJournalVouchersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpJournalVoucherListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;

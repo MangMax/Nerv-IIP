@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleCreateEngineeringItemRevisionRequest,
@@ -62,6 +63,7 @@ definePage({
 })
 
 const {
+  sorts,
   items,
   itemsError,
   itemsPending,
@@ -117,11 +119,11 @@ function engStatus(status?: string | null): { label: string; tone: StatusTone } 
 const listErrorMessage = computed(() => inlineErrorMessage(itemsError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleEngineeringItemRevisionItem>[] = [
-  { key: 'itemCode', header: '物料编码', cellClass: 'font-medium' },
-  { key: 'revision', header: '修订', width: 'w-20' },
-  { key: 'name', header: '名称' },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'updatedAtUtc', header: '更新时间', width: 'w-44' },
+  { key: 'itemCode', sortable: true, header: '物料编码', cellClass: 'font-medium' },
+  { key: 'revision', sortable: true, header: '修订', width: 'w-20' },
+  { key: 'name', sortable: true, header: '名称' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'updatedAtUtc', sortable: true, header: '更新时间', width: 'w-44' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
@@ -244,6 +246,10 @@ async function openView(row: BusinessConsoleEngineeringItemRevisionItem) {
     detailPending.value = false
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('sku', '物料', itemSearch),
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_FILTER_OPTIONS),
+])
 </script>
 
 <template>
@@ -397,21 +403,6 @@ async function openView(row: BusinessConsoleEngineeringItemRevisionItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="itemSearch" search-placeholder="按物料编码筛选">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -423,6 +414,10 @@ async function openView(row: BusinessConsoleEngineeringItemRevisionItem) {
       :total-items="itemsTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="items"
       :row-key="(r) => `${r.itemCode}:${r.revision}`"
@@ -431,6 +426,22 @@ async function openView(row: BusinessConsoleEngineeringItemRevisionItem) {
       preference-key="business-console.engineering.items"
       empty-message="当前范围没有工程物料。可新建一个物料，或在已有物料上派生新修订。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="itemSearch" search-placeholder="按物料编码筛选">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-status="{ row }">
         <NvStatusBadge :label="engStatus(row.status).label" :tone="engStatus(row.status).tone" />
       </template>

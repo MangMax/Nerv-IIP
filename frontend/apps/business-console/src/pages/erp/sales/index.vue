@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpOpportunityItem } from '@nerv-iip/api-client'
@@ -148,18 +149,8 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="opportunities.filters.keyword"
-          class="h-9 w-64"
-          placeholder="商机编号 / 客户 / 主题"
-          aria-label="销售机会关键字"
-        />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(opportunities.filters)"
       manual
       :page="page"
       :page-size="pageSize"
@@ -179,6 +170,18 @@ async function submit() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="opportunities.filters.keyword"
+              class="h-9 w-64"
+              placeholder="商机编号 / 客户 / 主题"
+              aria-label="销售机会关键字"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-actions="{ row }">
         <NvButton
           v-if="can(P.erpSalesManage) && row.opportunityId && row.customerCode"

@@ -23,6 +23,7 @@ export interface SchedulingLegendSemantics {
    */
   status: {
     conflict: boolean
+    overdue: boolean
     locked: boolean
     materialRisk: boolean
     /** 设备数据风险:排在状态未知设备上的工序(数据盲区,非阻断)。 */
@@ -41,7 +42,13 @@ export interface SchedulingLegendSemantics {
 const EMPTY: SchedulingLegendSemantics = {
   gantt: { baseline: false, link: false, milestone: false },
   card: { priority: false, rush: false, kitting: false, changeover: false, bottleneck: false },
-  status: { conflict: false, locked: false, materialRisk: false, equipmentRisk: false },
+  status: {
+    conflict: false,
+    overdue: false,
+    locked: false,
+    materialRisk: false,
+    equipmentRisk: false,
+  },
   blocks: [],
   calendar: { nonWorking: false, shift: false, now: false },
 }
@@ -53,7 +60,7 @@ const EMPTY: SchedulingLegendSemantics = {
 export const FULL_LEGEND_SEMANTICS: SchedulingLegendSemantics = {
   gantt: { baseline: true, link: true, milestone: true },
   card: { priority: true, rush: true, kitting: true, changeover: true, bottleneck: true },
-  status: { conflict: true, locked: true, materialRisk: true, equipmentRisk: true },
+  status: { conflict: true, overdue: true, locked: true, materialRisk: true, equipmentRisk: true },
   blocks: [...BLOCK_KINDS],
   calendar: { nonWorking: true, shift: true, now: true },
 }
@@ -91,6 +98,7 @@ export function deriveLegendSemantics(
     },
     status: {
       conflict: tasks.some((t) => t.hasConflict),
+      overdue: tasks.some((t) => t.dueUtc && Date.parse(t.endUtc) > Date.parse(t.dueUtc)),
       locked: operations.some((t) => t.locked),
       // 有工序真的带物料风险才列;方案全齐套时图例里不出现「缺料待备」。
       materialRisk: operations.some((t) => !!t.materialRisk),

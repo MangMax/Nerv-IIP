@@ -40,7 +40,9 @@ public sealed record ListSalesOrdersRequest(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 public sealed record ListSalesDocumentsRequest(
     string OrganizationId,
     string EnvironmentId,
@@ -102,6 +104,16 @@ public sealed record ReopenAccountingPeriodRequest(string OrganizationId, string
 public sealed record GetFinanceSummaryRequest(string OrganizationId, string EnvironmentId);
 public sealed record ListGLAccountsRequest(string OrganizationId, string EnvironmentId);
 public sealed record GetFinancePeriodRequest(string OrganizationId, string EnvironmentId, DateOnly PeriodStartDate, DateOnly PeriodEndDate);
+public sealed record ListJournalVouchersRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    DateOnly? AsOfDate = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 public sealed record ListFinanceDocumentsRequest(
     string OrganizationId,
     string EnvironmentId,
@@ -313,7 +325,7 @@ public sealed class ListSalesOrdersEndpoint(ISender sender) : ErpEndpoint<ListSa
 
     public override async Task HandleAsync(ListSalesOrdersRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListSalesOrdersQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListSalesOrdersQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -362,13 +374,13 @@ public sealed class PostJournalVoucherEndpoint(ISender sender) : ErpEndpoint<Pos
     }
 }
 
-public sealed class ListJournalVouchersEndpoint(ISender sender) : ErpEndpoint<ListFinanceDocumentsRequest, ResponseData<ListJournalVouchersResponse>>
+public sealed class ListJournalVouchersEndpoint(ISender sender) : ErpEndpoint<ListJournalVouchersRequest, ResponseData<ListJournalVouchersResponse>>
 {
     public override void Configure() => ConfigureErpContract(ErpFinanceEndpointContracts.Get<ListJournalVouchersEndpoint>());
 
-    public override async Task HandleAsync(ListFinanceDocumentsRequest req, CancellationToken ct)
+    public override async Task HandleAsync(ListJournalVouchersRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListJournalVouchersQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListJournalVouchersQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }

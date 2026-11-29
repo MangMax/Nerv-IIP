@@ -127,6 +127,7 @@ const searchStatus = computed(() => {
       <NvSelectContent>
         <NvSelectItem value="auto">自适应</NvSelectItem>
         <NvSelectItem value="hour">小时</NvSelectItem>
+        <NvSelectItem value="shift">班次</NvSelectItem>
         <NvSelectItem value="day">日</NvSelectItem>
         <NvSelectItem value="week">周</NvSelectItem>
         <NvSelectItem value="month">月</NvSelectItem>

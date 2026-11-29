@@ -39,7 +39,10 @@ vi.mock('@/composables/master-data/useMasterDataDisplayNames', async () => {
   const emptyIndex = computed(() => new Map<string, string>())
   return {
     useMasterDataDisplayNames: () => ({
-      resolveDevice: () => undefined,
+      resolveDevice: (value?: string) =>
+        value === 'd5638961-f92d-47c2-9df0-fcfc927cb537' ? '试验台' : undefined,
+      resolveDeviceCode: (value?: string) =>
+        value === 'd5638961-f92d-47c2-9df0-fcfc927cb537' ? 'DEV-TST-01' : undefined,
       resolveLocation: () => undefined,
       resolveWorkCenter: () => undefined,
       resolveTeam: () => undefined,
@@ -327,7 +330,7 @@ vi.mock('@/composables/equipment/useBusinessTelemetry', () => ({
     alarmRules: computed(() => [
       {
         alarmRuleId: 'rule-1',
-        deviceAssetId: 'DEV-CNC-01',
+        deviceAssetId: 'd5638961-f92d-47c2-9df0-fcfc927cb537',
         ruleCode: 'TEMP_HIGH',
         alarmCode: 'ALM-TEMP-HIGH',
         severity: 'critical',
@@ -822,7 +825,7 @@ describe('equipment telemetry pages', () => {
     expect(wrapper.text()).toContain('1 条日统计缺少数据，图中未按 0%')
     expect(wrapper.text()).toContain('缺少或存在冲突的工序标准速率')
     expect(wrapper.text()).toContain('—')
-    expect(wrapper.text()).toContain('1 条数据完整，1 条缺数')
+    expect(wrapper.text()).toContain('1 条四项指标齐全，1 条缺数')
   })
 
   it('draws comparison bars for complete non-day results and reports the available OEE summary', () => {
@@ -1027,6 +1030,9 @@ describe('equipment telemetry pages', () => {
     telemetryPageMocks.permissionCodes = ['business.iiot.alarms.read']
     const wrapper = mount(TelemetryAlarmRulesPage, { global: { stubs } })
     expect(wrapper.text()).toContain('TEMP_HIGH')
+    expect(wrapper.text()).toContain('试验台')
+    expect(wrapper.text()).toContain('DEV-TST-01')
+    expect(wrapper.text()).not.toContain('d5638961-f92d-47c2-9df0-fcfc927cb537')
     expect(wrapper.text()).not.toContain('新建报警规则')
     expect(wrapper.text()).not.toContain('维护规则')
   })

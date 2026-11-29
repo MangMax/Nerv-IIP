@@ -500,30 +500,6 @@ async function submitDefect() {
       />
     </div>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="keyword"
-          class="h-9 w-56"
-          placeholder="质量项 / 来源单据 / 缺陷代码"
-          aria-label="搜索质量项"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="质量状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in mesQualityStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       manual
       :page="page"
@@ -543,6 +519,31 @@ async function submitDefect() {
       empty-message="暂无质量或不良记录。检验记录可从工序执行录入。"
       @retry="refreshQuality"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="keyword"
+              class="h-9 w-56"
+              placeholder="质量项 / 来源单据 / 缺陷代码"
+              aria-label="搜索质量项"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="质量状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in mesQualityStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-qualityItemId="{ row }">
         <span :title="row.qualityItemId" class="block truncate">{{ row.qualityItemId }}</span>
       </template>

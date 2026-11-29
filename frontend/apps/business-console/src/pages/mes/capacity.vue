@@ -157,30 +157,6 @@ function formatDateTime(value?: string | null) {
       本页有 {{ openCount }} 条产能影响尚未恢复
     </p>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="keyword"
-          class="h-9 w-56"
-          placeholder="工作中心 / 设备 / 原因"
-          aria-label="搜索产能影响"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="影响状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in mesCapacityStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       manual
       :page="page"
@@ -199,6 +175,31 @@ function formatDateTime(value?: string | null) {
       empty-message="暂无产能影响记录。"
       @retry="refreshCapacityImpacts"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="keyword"
+              class="h-9 w-56"
+              placeholder="工作中心 / 设备 / 原因"
+              aria-label="搜索产能影响"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="影响状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in mesCapacityStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-workCenterId="{ row }">
         <CodeWithNameCell :code="workCenterCode(row)" :name="workCenterName(row)" fallback="无" />
       </template>

@@ -118,30 +118,6 @@ function formatQuantity(value?: number | null) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="keyword"
-          class="h-9 w-56"
-          placeholder="工单 / 工序 / 工作中心"
-          aria-label="搜索在制行"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="在制状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in wipStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       manual
       :page="page"
@@ -162,6 +138,31 @@ function formatQuantity(value?: number | null) {
       "
       @retry="refreshWip"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="keyword"
+              class="h-9 w-56"
+              placeholder="工单 / 工序 / 工作中心"
+              aria-label="搜索在制行"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="在制状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in wipStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-workOrderId="{ row }">
         <button
           v-if="row.workOrderId"

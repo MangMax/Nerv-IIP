@@ -1,5 +1,6 @@
 using FastEndpoints;
 using FluentValidation;
+using Nerv.IIP.Web;
 using MediatR;
 using Nerv.IIP.Business.Mes.Web.Application.Auth;
 using Nerv.IIP.Business.Mes.Domain.AggregatesModel.ProductionReportAggregate;
@@ -54,7 +55,17 @@ public record ListMesWorkOrdersRequest(
     string? WorkOrderId = null,
     string? AuthorizedAssignedUserIds = null,
     string? AuthorizedTeamIds = null,
-    string? AuthorizedWorkCenterIds = null);
+    string? AuthorizedWorkCenterIds = null,
+    string? SortBy = null,
+    string? SortOrder = null);
+
+public sealed class ListMesWorkOrdersRequestValidator : Validator<ListMesWorkOrdersRequest>
+{
+    public ListMesWorkOrdersRequestValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, WorkOrderSort.Fields, out _));
+    }
+}
 
 public sealed record GetWipSummaryRequest(
     string OrganizationId,
@@ -898,7 +909,8 @@ public sealed class ListMesWorkOrdersEndpoint(ISender sender)
                 req.WorkOrderId,
                 req.AuthorizedAssignedUserIds,
                 req.AuthorizedTeamIds,
-                req.AuthorizedWorkCenterIds),
+                req.AuthorizedWorkCenterIds,
+                req.SortBy, req.SortOrder),
             ct);
         await Send.OkAsync(response, ct);
     }

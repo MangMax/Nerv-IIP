@@ -236,6 +236,7 @@ const {
           !hasHistoryFilters
         "
         :can-read-production-suggestions="permissionCodes.includes(P.planningMrpRead)"
+        :release-forbidden="!permissionCodes.includes(P.schedulingPlansRelease)"
         @open-workbench="activeView = 'workbench'"
         v-model:detail-open="detailOpen"
         :actionable-plans="actionablePlans"

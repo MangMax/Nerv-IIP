@@ -1,3 +1,5 @@
+using Nerv.IIP.Contracts.Erp;
+using Nerv.IIP.Web;
 using FastEndpoints;
 using FluentValidation;
 using Nerv.IIP.BusinessGateway.Web.Application.Auth;
@@ -19,16 +21,16 @@ public sealed class ListBusinessConsoleErpSalesOrdersEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpSalesOrderListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpSalesOrderListRequest, BusinessConsoleErpSalesOrderListResponse>(
         auth,
         BusinessGatewayPermissions.ErpSalesRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpSalesOrderListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpSalesOrderListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpSalesOrderListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSalesOrderListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListSalesOrdersAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -531,16 +533,16 @@ public sealed class ListBusinessConsoleErpJournalVouchersEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpJournalVoucherListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpJournalVoucherListRequest, BusinessConsoleErpJournalVoucherListResponse>(
         auth,
         BusinessGatewayPermissions.ErpFinanceRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpJournalVoucherListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpJournalVoucherListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpJournalVoucherListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpJournalVoucherListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListJournalVouchersAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -888,4 +890,22 @@ public sealed class BusinessConsoleRegisterErpCashReceiptRequestValidator
 {
     public BusinessConsoleRegisterErpCashReceiptRequestValidator() =>
         RuleFor(x => x.IdempotencyKey).MaximumLength(150);
+}
+
+public sealed class BusinessConsoleErpSalesOrderListRequestValidator : Validator<BusinessConsoleErpSalesOrderListRequest>
+{
+    public BusinessConsoleErpSalesOrderListRequestValidator()
+    {
+        Include(new BusinessConsoleErpListRequestValidator());
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.SalesOrders, out _));
+    }
+}
+
+public sealed class BusinessConsoleErpJournalVoucherListRequestValidator : Validator<BusinessConsoleErpJournalVoucherListRequest>
+{
+    public BusinessConsoleErpJournalVoucherListRequestValidator()
+    {
+        Include(new BusinessConsoleErpListRequestValidator());
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.JournalVouchers, out _));
+    }
 }

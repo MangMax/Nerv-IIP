@@ -386,12 +386,6 @@ async function confirmArchive() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按技能名或编码筛选">
-      <template #filters>
-        <IncludeDisabledFilter v-model="includeDisabled" />
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -411,6 +405,13 @@ async function confirmArchive() {
       :searchable="false"
       preference-key="business-console.master-data.skill-catalog"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按技能名或编码筛选">
+          <template #filters>
+            <IncludeDisabledFilter v-model="includeDisabled" />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-groupName="{ row }">
         <span>{{ row.groupName || '—' }}</span>
       </template>

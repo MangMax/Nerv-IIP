@@ -41,6 +41,7 @@ function listItems(envelope: BusinessConsoleMesWorkOrderListEnvelope | undefined
 }
 
 export interface UseMesWorkOrdersOptions {
+  sortQuery?: () => { sortBy?: string; sortOrder?: string }
   initialTake?: number
 }
 
@@ -128,15 +129,16 @@ export function useMesWorkOrders(options: UseMesWorkOrdersOptions = {}) {
 
   const workOrdersQuery = useQuery(() => {
     const selectedScope = workOrderReadScope.selectedScope.value
-    const options = listBusinessConsoleMesWorkOrdersQueryOptions({
+    const queryOptions = listBusinessConsoleMesWorkOrdersQueryOptions({
       query: {
         ...toListQuery(filters),
+        ...options.sortQuery?.(),
         ...(selectedScope ? { scopeKind: selectedScope.kind, scopeId: selectedScope.id } : {}),
       },
     })
     return {
-      ...options,
-      key: [...options.key, `principal-scope:${workOrdersIdentity.value}`],
+      ...queryOptions,
+      key: [...queryOptions.key, `principal-scope:${workOrdersIdentity.value}`],
       enabled: workOrdersScopeReady.value,
     }
   })

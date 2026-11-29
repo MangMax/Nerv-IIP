@@ -25,3 +25,14 @@ export function schedulingPlanTerminalReleaseReason(status?: string | null) {
   if (status === 'revoked') return '方案已撤销'
   return undefined
 }
+
+export function incompletePlanReleaseReason(plan?: {
+  unscheduledOperationCount?: number
+  unscheduledOperations?: unknown[] | null
+  conflicts?: { severity?: string | null }[] | null
+}) {
+  if ((plan?.unscheduledOperations?.length ?? plan?.unscheduledOperationCount ?? 0) > 0)
+    return '方案中还有未排工序，请处理后重排再发布'
+  if (plan?.conflicts?.some((item) => item.severity === 'error'))
+    return '方案中还有错误冲突，请处理后重排再发布'
+}

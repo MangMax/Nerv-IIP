@@ -24,7 +24,9 @@ public sealed record ListMeasuringDevicesRequest(
     string? Keyword,
     int WarningDays = 7,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListMeasuringDevicesEndpointResponse(
     IReadOnlyCollection<MeasuringDeviceResponse> Items,
@@ -79,7 +81,9 @@ public sealed class ListMeasuringDevicesEndpoint(ISender sender)
             req.Keyword,
             req.WarningDays,
             req.Skip,
-            req.Take), ct);
+            req.Take,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(
             new ListMeasuringDevicesEndpointResponse(
                 response.Items,

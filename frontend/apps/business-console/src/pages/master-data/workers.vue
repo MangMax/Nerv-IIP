@@ -426,21 +426,6 @@ async function confirmRestore() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按姓名或工号筛选">
-      <NvSelect v-model="departmentFilter">
-        <NvSelectTrigger class="w-44"><NvSelectValue placeholder="全部部门" /></NvSelectTrigger>
-        <NvSelectContent>
-          <NvSelectItem value="all">全部部门</NvSelectItem>
-          <NvSelectItem
-            v-for="item in departments"
-            :key="item.code ?? ''"
-            :value="item.code ?? ''"
-            >{{ item.displayName ?? item.code }}</NvSelectItem
-          >
-        </NvSelectContent>
-      </NvSelect>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -460,6 +445,22 @@ async function confirmRestore() {
       :searchable="false"
       preference-key="business-console.master-data.workers"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按姓名或工号筛选">
+          <NvSelect v-model="departmentFilter">
+            <NvSelectTrigger class="w-44"><NvSelectValue placeholder="全部部门" /></NvSelectTrigger>
+            <NvSelectContent>
+              <NvSelectItem value="all">全部部门</NvSelectItem>
+              <NvSelectItem
+                v-for="item in departments"
+                :key="item.code ?? ''"
+                :value="item.code ?? ''"
+                >{{ item.displayName ?? item.code }}</NvSelectItem
+              >
+            </NvSelectContent>
+          </NvSelect>
+        </NvToolbar>
+      </template>
       <template #cell-jobTitle="{ row }">
         <span>{{ row.jobTitle || '—' }}</span>
       </template>

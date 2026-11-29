@@ -100,7 +100,7 @@ const emptyWorkbench = computed(() => {
       <div v-if="emptyWorkbench" class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p class="font-semibold">当前作业范围没有待排工单</p>
-          <p class="text-sm text-muted-foreground">MES 已下达且未完工的工单会进入待排池。</p>
+          <p class="text-sm text-muted-foreground">MES 已关联生产版本且仍可排程的工单会进入待排池。</p>
         </div>
         <MesWorkScopeSelect permission-code="business.mes.work-orders.read" />
       </div>

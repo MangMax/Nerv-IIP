@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { useQuery } from '@pinia/colada'
@@ -60,18 +61,20 @@ definePage({
 
 const vouchers = useErpJournalVouchers()
 const { page, pageSize } = usePagedList(vouchers.filters, {
-  resetOn: [() => vouchers.filters.keyword],
+  resetOn: [() => vouchers.sorts?.value, () => vouchers.filters.keyword],
 })
 
 const columns: NvDataTableColumn<BusinessConsoleErpJournalVoucherItem>[] = [
   {
     key: 'voucherNo',
+    sortable: true,
     header: '凭证号',
     cellClass: 'font-medium',
     accessor: (r) => r.voucherNo ?? '-',
   },
   {
     key: 'postingDate',
+    sortable: true,
     header: '过账日期',
     width: 'w-32',
     accessor: (r) => formatDate(r.postingDate),
@@ -79,6 +82,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpJournalVoucherItem>[] = [
   { key: 'status', header: '状态', width: 'w-24' },
   {
     key: 'totalDebitAmount',
+    sortable: true,
     header: '借方',
     align: 'end',
     width: 'w-32',
@@ -86,6 +90,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpJournalVoucherItem>[] = [
   },
   {
     key: 'totalCreditAmount',
+    sortable: true,
     header: '贷方',
     align: 'end',
     width: 'w-32',
@@ -271,18 +276,11 @@ async function submit() {
 
     <NvMetricStrip :cells="voucherCells" />
 
-    <NvToolbar :show-search="false">
-      <template #filters
-        ><NvInput
-          v-model="vouchers.filters.keyword"
-          class="h-9 w-56"
-          placeholder="凭证号"
-          aria-label="凭证关键字"
-      /></template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(vouchers.filters)"
       manual
+      :client-sort="false"
+      v-model:sorts="vouchers.sorts.value"
       :page="page"
       :page-size="pageSize"
       :total-items="vouchers.total.value"
@@ -301,6 +299,17 @@ async function submit() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters
+            ><NvInput
+              v-model="vouchers.filters.keyword"
+              class="h-9 w-56"
+              placeholder="凭证号"
+              aria-label="凭证关键字"
+          /></template>
+        </NvToolbar>
+      </template>
       <template #cell-totalDebitAmount="{ row }"
         ><span class="tabular-nums">{{ formatAmount(row.totalDebitAmount) }}</span></template
       >

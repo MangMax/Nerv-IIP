@@ -450,7 +450,7 @@ function refreshReport() {
             <div>
               <h3 class="text-sm font-semibold text-foreground">{{ group.siteLabel }}</h3>
               <p class="text-xs text-muted-foreground">
-                {{ group.bucketCount }} 条日统计，{{ group.pointCount }} 条数据完整<span
+                {{ group.bucketCount }} 条日统计，{{ group.pointCount }} 条四项指标齐全<span
                   v-if="group.omittedCount > 0"
                   >，{{ group.omittedCount }} 条缺数、原因见下方明细</span
                 >。
@@ -472,7 +472,7 @@ function refreshReport() {
                     {{ segment.businessDateEndLabel }}；{{ segment.bucketCount }} 条日统计，{{
                       segment.pointCount
                     }}
-                    条数据完整<span v-if="segment.omittedCount > 0"
+                    条四项指标齐全<span v-if="segment.omittedCount > 0"
                       >，{{ segment.omittedCount }} 条缺数</span
                     >。
                   </p>
@@ -561,7 +561,7 @@ function refreshReport() {
         <template #cell-isDegraded="{ row }">
           <div class="grid max-w-md gap-1">
             <NvBadge class="w-fit rounded-sm" :variant="row.isDegraded ? 'warning' : 'success'">
-              {{ row.isDegraded ? '数据不完整' : '完整' }}
+              {{ row.isDegraded ? '需核查' : '完整' }}
             </NvBadge>
             <span v-if="row.isDegraded" class="text-xs text-muted-foreground">
               {{ degradationSummary(row) }}

@@ -626,48 +626,6 @@ function formatDateTime(value?: string | null) {
       />
     </div>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="keyword"
-          class="h-9 w-56"
-          placeholder="工单 / 工序 / 设备"
-          aria-label="搜索停机事件"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="停机状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in mesDowntimeStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvSelect v-model="reasonFilter">
-          <NvSelectTrigger class="h-9 w-44" aria-label="按停机原因筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in reasonFilterOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvDateRangePicker
-          v-model="windowRange"
-          placeholder="选择统计窗口"
-          class="w-full sm:w-64"
-        />
-      </template>
-    </NvToolbar>
-
     <!--
       这一行留着不删（#2854 只删「表格数据源」那条手写错误行）：它归因的是**停机原因词表**
       这个另一个读面（403 = 没权限看词表 / 其它 = 真读挂了），与表格数据源
@@ -701,6 +659,49 @@ function formatDateTime(value?: string | null) {
       empty-message="暂无停机事件。"
       @retry="refreshDowntimeEvents"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="keyword"
+              class="h-9 w-56"
+              placeholder="工单 / 工序 / 设备"
+              aria-label="搜索停机事件"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="停机状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in mesDowntimeStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvSelect v-model="reasonFilter">
+              <NvSelectTrigger class="h-9 w-44" aria-label="按停机原因筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in reasonFilterOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvDateRangePicker
+              v-model="windowRange"
+              placeholder="选择统计窗口"
+              class="w-full sm:w-64"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-deviceAssetId="{ row }">
         <CodeWithNameCell :code="deviceCode(row)" :name="deviceName(row)" fallback="未指定" />
       </template>

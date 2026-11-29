@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import {
   BusinessOperationPendingError,
   type BusinessConsoleWmsInboundOrderItem,
@@ -103,6 +104,7 @@ definePage({
 
 const {
   filters,
+  sorts,
   inboundOrders,
   inventoryContext,
   inboundOrdersError,
@@ -147,6 +149,7 @@ const canReadQuality = computed(() =>
 )
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [
+    () => sorts?.value,
     () => filters.keyword,
     () => filters.status,
     () => filters.skuCode,
@@ -525,15 +528,21 @@ type InboundRow = BusinessConsoleWmsInboundOrderItem
 const columns: NvDataTableColumn<InboundRow>[] = [
   {
     key: 'inboundOrderNo',
+    sortable: true,
     header: '入库单号',
     cellClass: 'font-medium',
     accessor: (r) => r.inboundOrderNo ?? '无',
   },
-  { key: 'status', header: '状态', width: 'w-28' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
   // `w-[22rem]` 而不是 `min-w-[22rem]`：表格是 `table-layout: fixed`，只认 `width`，
   // `min-width` 不参与列宽计算（#3734）。
   { key: 'quality', header: '质检门禁', width: 'w-[22rem]' },
-  { key: 'createdAtUtc', header: '创建时间', accessor: (r) => formatDateTime(r.createdAtUtc) },
+  {
+    key: 'createdAtUtc',
+    sortable: true,
+    header: '创建时间',
+    accessor: (r) => formatDateTime(r.createdAtUtc),
+  },
   { key: 'assignedPoolCode', header: '作业池', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-44' },
 ]
@@ -617,60 +626,10 @@ function formatDateTime(value?: string | null) {
       gap-message="本页暂不显示该收货行的库存可用量，请到库存可用量页按物料与工厂查看。"
     />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="filters.keyword"
-          class="w-56"
-          placeholder="搜索入库单号、来源单据或物料"
-          aria-label="关键字搜索"
-        />
-        <NvSearchSelect
-          v-model="scopeKey"
-          class="w-56"
-          :options="scopeOptions"
-          :loading="workScopePending"
-          placeholder="选择作业范围"
-          aria-label="作业范围"
-        />
-        <NvEntityPicker
-          v-model="filters.skuCode"
-          class="w-56"
-          :options="skuOptions"
-          title="选择物料"
-          placeholder="选择物料"
-          empty-text="暂无物料主数据，请先在基础数据维护物料"
-          :loading="skusPending"
-          clearable
-          aria-label="物料"
-        />
-        <WmsOperationalCandidateFilters
-          v-model:location-code="filters.locationCode"
-          v-model:lot-no="filters.lotNo"
-          :location-options="operationalCandidates.locationOptions.value"
-          :lot-options="operationalCandidates.lotOptions.value"
-          :pending="operationalCandidates.pending.value"
-          :ready="operationalCandidates.ready.value"
-          :error="operationalCandidates.error.value"
-          v-model:search-keyword="operationalCandidates.searchKeyword.value"
-          :source-label="operationalCandidates.sourceLabel.value"
-          :as-of-utc="operationalCandidates.asOfUtc.value"
-          :freshness-utc="operationalCandidates.freshnessUtc.value"
-          :truncated="operationalCandidates.truncated.value"
-          @retry="operationalCandidates.refresh"
-        />
-        <NvSearchSelect
-          v-model="statusFilter"
-          class="w-36"
-          :options="wmsInboundOrderStatusFilterOptions"
-          placeholder="全部状态"
-          aria-label="入库单状态"
-        />
-      </template>
-    </NvToolbar>
-
     <!-- 读失败 / 未选组织环境都由表格自己的三态呈现，绝不退化成「暂无入库单」。 -->
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -686,10 +645,70 @@ function formatDateTime(value?: string | null) {
       :awaiting-scope="!contextReady"
       :awaiting-scope-message="workScopeUnreadyMessage || '请先在顶部选择业务范围，再查看入库单。'"
       :searchable="false"
+      :query-filters="
+        documentFilterFields(filters, wmsInboundOrderStatusFilterOptions, [
+          'locationCode',
+          'lotNo',
+          'skuCode',
+        ])
+      "
       preference-key="business-console.wms.inbound"
       empty-message="当前作业范围暂无入库单。"
       @retry="refreshAll"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="filters.keyword"
+              class="w-56"
+              placeholder="搜索入库单号、来源单据或物料"
+              aria-label="关键字搜索"
+            />
+            <NvSearchSelect
+              v-model="scopeKey"
+              class="w-56"
+              :options="scopeOptions"
+              :loading="workScopePending"
+              placeholder="选择作业范围"
+              aria-label="作业范围"
+            />
+            <NvEntityPicker
+              v-model="filters.skuCode"
+              class="w-56"
+              :options="skuOptions"
+              title="选择物料"
+              placeholder="选择物料"
+              empty-text="暂无物料主数据，请先在基础数据维护物料"
+              :loading="skusPending"
+              clearable
+              aria-label="物料"
+            />
+            <WmsOperationalCandidateFilters
+              v-model:location-code="filters.locationCode"
+              v-model:lot-no="filters.lotNo"
+              :location-options="operationalCandidates.locationOptions.value"
+              :lot-options="operationalCandidates.lotOptions.value"
+              :pending="operationalCandidates.pending.value"
+              :ready="operationalCandidates.ready.value"
+              :error="operationalCandidates.error.value"
+              v-model:search-keyword="operationalCandidates.searchKeyword.value"
+              :source-label="operationalCandidates.sourceLabel.value"
+              :as-of-utc="operationalCandidates.asOfUtc.value"
+              :freshness-utc="operationalCandidates.freshnessUtc.value"
+              :truncated="operationalCandidates.truncated.value"
+              @retry="operationalCandidates.refresh"
+            />
+            <NvSearchSelect
+              v-model="statusFilter"
+              class="w-36"
+              :options="wmsInboundOrderStatusFilterOptions"
+              placeholder="全部状态"
+              aria-label="入库单状态"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template v-if="hasListFilters" #empty>
         <p>没有符合筛选条件的入库单。</p>
         <NvButton size="sm" variant="outline" @click="clearListFilters">清空筛选</NvButton>

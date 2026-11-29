@@ -8,6 +8,7 @@ import {
   TaskDetailPanel,
   TaskFacts,
   resolveTimeScale,
+  SCALE_ORDER,
   conflictReasonLabel,
   type EngineCommand,
   type TimeScale,
@@ -163,7 +164,7 @@ function setScale(value: TimeScale) {
   sendCommand({ kind: 'scaleTo', scale: value })
 }
 function zoom(direction: -1 | 1) {
-  const scales: TimeScale[] = ['hour', 'day', 'week', 'month']
+  const scales = SCALE_ORDER
   const current = resolveTimeScale(scale.value, props.model?.horizon)
   setScale(scales[Math.max(0, Math.min(scales.length - 1, scales.indexOf(current) + direction))])
 }

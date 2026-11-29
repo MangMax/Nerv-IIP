@@ -25,7 +25,10 @@ import {
   type UrgencyDisplayMode,
 } from '@/composables/urgency/useUrgencyDisplayMode'
 import { describeScheduleInvalidationReason } from '@/composables/scheduling/useScheduleInvalidation'
-import { schedulingPlanTerminalReleaseReason } from '@/utils/schedulingPlanPresentation'
+import {
+  incompletePlanReleaseReason,
+  schedulingPlanTerminalReleaseReason,
+} from '@/utils/schedulingPlanPresentation'
 import {
   createSchedulingHorizonInput,
   describeSchedulingHorizon,
@@ -800,6 +803,7 @@ export function useSchedulingPageController() {
     schedulingPlanTerminalReleaseReason(draftPlanSummary.value?.status),
   )
 
+  const incompleteReason = computed(() => incompletePlanReleaseReason(persistedDraftPlan.value))
   const publishCandidateBlockedReason = computed(() =>
     firstBlockingReason([
       { blocked: !canPublish.value, reason: '当前账号没有排程发布权限' },
@@ -826,6 +830,7 @@ export function useSchedulingPageController() {
         reason: draftInvalidationReason.value ?? '',
       },
       { blocked: Boolean(draftTerminalReason.value), reason: draftTerminalReason.value ?? '' },
+      { blocked: Boolean(incompleteReason.value), reason: incompleteReason.value ?? '' },
       {
         blocked: draftPlacementChanged.value,
         reason: '草稿有未生成修订的修改，请先锁定重预览，再确认发布新版本',

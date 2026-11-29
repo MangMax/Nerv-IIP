@@ -3,7 +3,7 @@ import type {
   BusinessConsoleMesOperationTaskRow,
   BusinessConsoleResourceItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvDataTableSort } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { statusActionGate } from '@nerv-iip/business-core'
 import MesWorkScopeSelect from '@/components/mes/MesWorkScopeSelect.vue'
 import ActualHoursCell from '@/components/mes/ActualHoursCell.vue'
@@ -220,31 +220,10 @@ const shiftOptions = computed(() => toResourceOptions(shiftResources.value))
 
 const visibleTasks = computed(() => operationTasks.value)
 
-// --- Sort (page-owned, before pagination) ---
-const sort = ref<NvDataTableSort | null>(null)
-function sortValue(task: Row, key: string): string | number {
-  if (key === 'operationSequence') return task.operationSequence ?? 0
-  if (key === 'plannedStartUtc')
-    return task.plannedStartUtc ? new Date(task.plannedStartUtc).getTime() : 0
-  return (task[key as keyof Row] as string | null) ?? ''
-}
-const sortedTasks = computed(() => {
-  if (!sort.value) return visibleTasks.value
-  const { key, direction } = sort.value
-  const factor = direction === 'asc' ? 1 : -1
-  return [...visibleTasks.value].sort((a, b) => {
-    const av = sortValue(a, key)
-    const bv = sortValue(b, key)
-    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor
-    return String(av).localeCompare(String(bv), 'zh-Hans-CN') * factor
-  })
-})
-
 // --- Pagination ---
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [keyword, statusFilter, workCenterFilter, shiftFilter, focusedOperationTaskId],
 })
-const pagedTasks = computed(() => sortedTasks.value)
 
 // facade 返回人读编码（workOrderId=WO-…、workCenterId=WC-…、operationTaskId=WO-…-OP-序号）：
 // 工序序号(operationSequence)作主锚点，工单/工作中心直接展示编码即可分辨。
@@ -623,81 +602,6 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
         查看全部工序
       </NvButton>
     </div>
-    <NvToolbar
-      v-model:search="keyword"
-      search-placeholder="搜索任务、工单、设备"
-      :show-search="!focusedOperationTaskId"
-    >
-      <template #filters>
-        <MesWorkScopeSelect
-          permission-code="business.mes.operations.read"
-          :read-failed="!!operationListScopeError"
-          :read-pending="operationListScopePending"
-        />
-        <NvSelect v-if="!focusedOperationTaskId" v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="工序状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in statusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvSelect v-if="!focusedOperationTaskId" v-model="workCenterFilter">
-          <NvSelectTrigger class="h-9 w-40" aria-label="工作中心"
-            ><NvSelectValue placeholder="全部工作中心"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部工作中心</NvSelectItem>
-            <NvSelectItem
-              v-for="option in workCenterOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvSelect v-if="!focusedOperationTaskId" v-model="shiftFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="班次"
-            ><NvSelectValue placeholder="全部班次"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部班次</NvSelectItem>
-            <NvSelectItem
-              v-for="option in shiftOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvButton
-          v-if="!focusedOperationTaskId"
-          type="button"
-          size="sm"
-          :variant="invalidatedFilterActive ? 'default' : 'outline'"
-          :aria-pressed="invalidatedFilterActive"
-          @click="toggleInvalidatedFilter"
-        >
-          <TriangleAlertIcon aria-hidden="true" />
-          排程已失效
-        </NvButton>
-      </template>
-      <template #actions>
-        <NvButton
-          v-if="!focusedOperationTaskId"
-          type="button"
-          variant="ghost"
-          size="sm"
-          @click="resetFilters"
-          >重置</NvButton
-        >
-      </template>
-    </NvToolbar>
 
     <p
       v-if="operationScopeMessage"
@@ -715,9 +619,8 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
       :total-items="operationTasksTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-      v-model:sort="sort"
       :columns="columns"
-      :rows="pagedTasks"
+      :rows="visibleTasks"
       :row-key="rowKey"
       :client-sort="false"
       :loading="operationTasksPending || operationListScopePending"
@@ -728,6 +631,83 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
       :empty-message="emptyTaskMessage"
       @retry="refreshOperationTasks"
     >
+      <template #toolbar-start>
+        <NvToolbar
+          v-model:search="keyword"
+          search-placeholder="搜索任务、工单、设备"
+          :show-search="!focusedOperationTaskId"
+        >
+          <template #filters>
+            <MesWorkScopeSelect
+              permission-code="business.mes.operations.read"
+              :read-failed="!!operationListScopeError"
+              :read-pending="operationListScopePending"
+            />
+            <NvSelect v-if="!focusedOperationTaskId" v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="工序状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvSelect v-if="!focusedOperationTaskId" v-model="workCenterFilter">
+              <NvSelectTrigger class="h-9 w-40" aria-label="工作中心"
+                ><NvSelectValue placeholder="全部工作中心"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部工作中心</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in workCenterOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvSelect v-if="!focusedOperationTaskId" v-model="shiftFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="班次"
+                ><NvSelectValue placeholder="全部班次"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部班次</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in shiftOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvButton
+              v-if="!focusedOperationTaskId"
+              type="button"
+              size="sm"
+              :variant="invalidatedFilterActive ? 'default' : 'outline'"
+              :aria-pressed="invalidatedFilterActive"
+              @click="toggleInvalidatedFilter"
+            >
+              <TriangleAlertIcon aria-hidden="true" />
+              排程已失效
+            </NvButton>
+          </template>
+          <template #actions>
+            <NvButton
+              v-if="!focusedOperationTaskId"
+              type="button"
+              variant="ghost"
+              size="sm"
+              @click="resetFilters"
+              >重置</NvButton
+            >
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-operationTaskId="{ row }">
         <span class="whitespace-normal break-all" :title="row.operationTaskId">{{
           operationTaskLabel(row)

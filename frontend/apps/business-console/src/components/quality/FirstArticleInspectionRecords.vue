@@ -78,47 +78,6 @@ function recordIdOf(row: BusinessConsoleQualityItem) {
 
 <template>
   <section class="grid gap-3" aria-label="检验记录">
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvSelect v-model="sourceModel">
-          <NvSelectTrigger class="w-36" aria-label="按来源筛选检验记录">
-            <NvSelectValue placeholder="全部来源" />
-          </NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部来源</NvSelectItem>
-            <NvSelectItem value="first-article">首件</NvSelectItem>
-            <NvSelectItem value="receiving">来料</NvSelectItem>
-            <NvSelectItem value="operation">过程（工序）</NvSelectItem>
-            <NvSelectItem value="in-process">过程检验</NvSelectItem>
-            <NvSelectItem value="final">终检</NvSelectItem>
-            <NvSelectItem value="customer-return">客户退货</NvSelectItem>
-            <NvSelectItem value="maintenance">维修</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-        <NvEntityPicker
-          v-model="recordFilters.skuCode"
-          class="w-64"
-          :options="skuOptions"
-          :loading="skusPending"
-          title="按物料筛选检验记录"
-          placeholder="全部物料"
-          clearable
-          aria-label="按物料筛选检验记录"
-        />
-        <NvSelect v-model="resultModel">
-          <NvSelectTrigger class="w-36" aria-label="按结果筛选检验记录">
-            <NvSelectValue placeholder="全部结果" />
-          </NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部结果</NvSelectItem>
-            <NvSelectItem value="passed">合格</NvSelectItem>
-            <NvSelectItem value="failed">不合格</NvSelectItem>
-            <NvSelectItem value="conditional-release">让步放行</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">
       {{ errorMessage }}
     </p>
@@ -138,6 +97,48 @@ function recordIdOf(row: BusinessConsoleQualityItem) {
       @update:page="page = $event"
       @update:page-size="(value) => (pageSize = String(value))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvSelect v-model="sourceModel">
+              <NvSelectTrigger class="w-36" aria-label="按来源筛选检验记录">
+                <NvSelectValue placeholder="全部来源" />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部来源</NvSelectItem>
+                <NvSelectItem value="first-article">首件</NvSelectItem>
+                <NvSelectItem value="receiving">来料</NvSelectItem>
+                <NvSelectItem value="operation">过程（工序）</NvSelectItem>
+                <NvSelectItem value="in-process">过程检验</NvSelectItem>
+                <NvSelectItem value="final">终检</NvSelectItem>
+                <NvSelectItem value="customer-return">客户退货</NvSelectItem>
+                <NvSelectItem value="maintenance">维修</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+            <NvEntityPicker
+              v-model="recordFilters.skuCode"
+              class="w-64"
+              :options="skuOptions"
+              :loading="skusPending"
+              title="按物料筛选检验记录"
+              placeholder="全部物料"
+              clearable
+              aria-label="按物料筛选检验记录"
+            />
+            <NvSelect v-model="resultModel">
+              <NvSelectTrigger class="w-36" aria-label="按结果筛选检验记录">
+                <NvSelectValue placeholder="全部结果" />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部结果</NvSelectItem>
+                <NvSelectItem value="passed">合格</NvSelectItem>
+                <NvSelectItem value="failed">不合格</NvSelectItem>
+                <NvSelectItem value="conditional-release">让步放行</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-code="{ row }">
         <NvButton
           v-if="recordIdOf(row)"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type { BusinessConsoleErpCostCandidateItem } from '@nerv-iip/api-client'
 import type { EntityPickerOption, NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
@@ -250,17 +251,8 @@ async function submit() {
 
     <NvMetricStrip :cells="costCells" />
 
-    <NvToolbar :show-search="false">
-      <template #filters
-        ><NvInput
-          v-model="costs.filters.keyword"
-          class="h-9 w-64"
-          placeholder="候选编号 / 来源单据"
-          aria-label="成本候选关键字"
-      /></template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(costs.filters)"
       manual
       :page="page"
       :page-size="pageSize"
@@ -283,6 +275,17 @@ async function submit() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters
+            ><NvInput
+              v-model="costs.filters.keyword"
+              class="h-9 w-64"
+              placeholder="候选编号 / 来源单据"
+              aria-label="成本候选关键字"
+          /></template>
+        </NvToolbar>
+      </template>
       <template #cell-amount="{ row }"
         ><span class="tabular-nums">{{
           formatAmount(row.amount, row.currencyCode ?? 'CNY')

@@ -282,65 +282,6 @@ function firstQuery(value: unknown) {
 
     <NvMetricStrip v-if="traceabilityState === 'ready'" :cells="traceCells" />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvSelect v-model="filters.mode">
-          <NvSelectTrigger class="h-9 w-36" aria-label="查询类型"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="work-order">工单</NvSelectItem>
-            <NvSelectItem value="batch">批次/序列号</NvSelectItem>
-            <NvSelectItem value="material-lot">物料批</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-        <NvEntityPicker
-          v-model="workOrderModel"
-          v-model:search="workOrderSearch"
-          class="w-56"
-          :options="workOrderOptions"
-          title="选择工单"
-          placeholder="选择工单"
-          search-placeholder="搜索工单号 / 物料…"
-          empty-text="当前范围内没有匹配的工单"
-          :loading="workOrderCatalog.workOrdersPending.value"
-          server-search
-          :total-count="workOrderCatalog.workOrdersTotal.value"
-          clearable
-          aria-label="工单号"
-        />
-        <NvEntityPicker
-          v-if="hasWorkOrderScope && producedLotsState !== 'error'"
-          v-model="batchModel"
-          class="w-56"
-          :options="producedLotOptions"
-          title="选择产出批次"
-          variant="dialog"
-          placeholder="选择产出批次"
-          empty-text="该工单还没有产出批次"
-          :loading="producedLotsPending"
-          clearable
-          aria-label="批次或物料批"
-        />
-        <span v-else-if="hasWorkOrderScope" role="alert" class="text-sm text-muted-foreground">
-          <template v-if="producedLotsForbidden"
-            >缺少追溯读取权限，无法读取产出批次，请联系管理员。</template
-          >
-          <template v-else>
-            {{ inlineErrorMessage(producedLotsError, '产出批次加载失败，请重试。') }}
-            <NvButton variant="outline" size="sm" @click="refreshProducedLots">重试</NvButton>
-          </template>
-        </span>
-        <NvInput
-          v-else
-          v-model="batchModel"
-          class="h-9 w-64"
-          placeholder="先选工单可直接挑批次，或直接输入批次/序列号"
-          aria-label="批次或物料批"
-        />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       :columns="columns"
       :rows="nodeRows"
@@ -355,6 +296,66 @@ function firstQuery(value: unknown) {
       empty-message="未找到符合当前条件的追溯记录。"
       @retry="refreshTraceability"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvSelect v-model="filters.mode">
+              <NvSelectTrigger class="h-9 w-36" aria-label="查询类型"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="work-order">工单</NvSelectItem>
+                <NvSelectItem value="batch">批次/序列号</NvSelectItem>
+                <NvSelectItem value="material-lot">物料批</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+            <NvEntityPicker
+              v-model="workOrderModel"
+              v-model:search="workOrderSearch"
+              class="w-56"
+              :options="workOrderOptions"
+              title="选择工单"
+              placeholder="选择工单"
+              search-placeholder="搜索工单号 / 物料…"
+              empty-text="当前范围内没有匹配的工单"
+              :loading="workOrderCatalog.workOrdersPending.value"
+              server-search
+              :total-count="workOrderCatalog.workOrdersTotal.value"
+              clearable
+              aria-label="工单号"
+            />
+            <NvEntityPicker
+              v-if="hasWorkOrderScope && producedLotsState !== 'error'"
+              v-model="batchModel"
+              class="w-56"
+              :options="producedLotOptions"
+              title="选择产出批次"
+              variant="dialog"
+              placeholder="选择产出批次"
+              empty-text="该工单还没有产出批次"
+              :loading="producedLotsPending"
+              clearable
+              aria-label="批次或物料批"
+            />
+            <span v-else-if="hasWorkOrderScope" role="alert" class="text-sm text-muted-foreground">
+              <template v-if="producedLotsForbidden"
+                >缺少追溯读取权限，无法读取产出批次，请联系管理员。</template
+              >
+              <template v-else>
+                {{ inlineErrorMessage(producedLotsError, '产出批次加载失败，请重试。') }}
+                <NvButton variant="outline" size="sm" @click="refreshProducedLots">重试</NvButton>
+              </template>
+            </span>
+            <NvInput
+              v-else
+              v-model="batchModel"
+              class="h-9 w-64"
+              placeholder="先选工单可直接挑批次，或直接输入批次/序列号"
+              aria-label="批次或物料批"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-receipts="{ row }">
         <template v-if="row.nodeType === 'WorkOrder' && row.status !== 'Unknown' && row.nodeId">
           <RouterLink

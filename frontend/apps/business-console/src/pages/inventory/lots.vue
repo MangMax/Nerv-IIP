@@ -437,80 +437,6 @@ async function refreshCurrentView() {
       <NvMetricStrip :cells="traceCells" />
     </div>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvEntityPicker
-          v-model="filters.skuCode"
-          class="w-56"
-          :options="skuOptions"
-          title="选择物料"
-          placeholder="选择物料"
-          empty-text="暂无物料主数据，请先在基础数据维护物料"
-          :loading="skusPending"
-          clearable
-          aria-label="物料"
-        />
-        <!-- 单位不是独立筛选项：台账维度上由物料的基本单位决定，手输只会查不到货。 -->
-        <span
-          v-if="!nearExpiryOnly && filters.uomCode"
-          class="inline-flex h-9 items-center rounded-md border border-input px-2.5 text-sm text-muted-foreground"
-          >单位 {{ formatUom(filters.uomCode) }}</span
-        >
-        <NvEntityPicker
-          v-model="siteSelection"
-          class="w-40"
-          :options="siteOptions"
-          title="选择工厂"
-          placeholder="选择工厂"
-          empty-text="暂无工厂主数据，请先在基础数据维护工厂"
-          :loading="sitesPending"
-          aria-label="工厂"
-        />
-        <DirectoryPicker
-          v-model="filters.locationCode"
-          class="w-36"
-          directory-type="location"
-          title="选择库位"
-          placeholder="库位"
-          clearable
-          aria-label="库位"
-        />
-        <DirectoryPicker
-          v-if="!nearExpiryOnly"
-          v-model="filters.lotNo"
-          class="w-36"
-          directory-type="batch"
-          title="选择批次"
-          placeholder="批次"
-          clearable
-          aria-label="批次"
-        />
-        <DirectoryPicker
-          v-if="!nearExpiryOnly"
-          v-model="filters.serialNo"
-          class="w-36"
-          directory-type="serial"
-          title="选择序列号"
-          placeholder="序列号"
-          clearable
-          aria-label="序列号"
-        />
-        <NvSelect v-if="!nearExpiryOnly" v-model="qualityStatusFilter">
-          <NvSelectTrigger class="h-9 w-28" aria-label="质量状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in qualityStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <!--
       分页不是装饰：本厂批次台账**首屏就有三四千行**（实测前 24 个物料 = 3811 行，
       且 93 个物料全扫完约 1.4 万行），每行 11 列、4~5 个 RouterLink。
@@ -538,6 +464,81 @@ async function refreshCurrentView() {
       @update:page-size="expiryAlertsPageSize = $event"
       @retry="refreshCurrentView"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvEntityPicker
+              v-model="filters.skuCode"
+              class="w-56"
+              :options="skuOptions"
+              title="选择物料"
+              placeholder="选择物料"
+              empty-text="暂无物料主数据，请先在基础数据维护物料"
+              :loading="skusPending"
+              clearable
+              aria-label="物料"
+            />
+            <!-- 单位不是独立筛选项：台账维度上由物料的基本单位决定，手输只会查不到货。 -->
+            <span
+              v-if="!nearExpiryOnly && filters.uomCode"
+              class="inline-flex h-9 items-center rounded-md border border-input px-2.5 text-sm text-muted-foreground"
+              >单位 {{ formatUom(filters.uomCode) }}</span
+            >
+            <NvEntityPicker
+              v-model="siteSelection"
+              class="w-40"
+              :options="siteOptions"
+              title="选择工厂"
+              placeholder="选择工厂"
+              empty-text="暂无工厂主数据，请先在基础数据维护工厂"
+              :loading="sitesPending"
+              aria-label="工厂"
+            />
+            <DirectoryPicker
+              v-model="filters.locationCode"
+              class="w-36"
+              directory-type="location"
+              title="选择库位"
+              placeholder="库位"
+              clearable
+              aria-label="库位"
+            />
+            <DirectoryPicker
+              v-if="!nearExpiryOnly"
+              v-model="filters.lotNo"
+              class="w-36"
+              directory-type="batch"
+              title="选择批次"
+              placeholder="批次"
+              clearable
+              aria-label="批次"
+            />
+            <DirectoryPicker
+              v-if="!nearExpiryOnly"
+              v-model="filters.serialNo"
+              class="w-36"
+              directory-type="serial"
+              title="选择序列号"
+              placeholder="序列号"
+              clearable
+              aria-label="序列号"
+            />
+            <NvSelect v-if="!nearExpiryOnly" v-model="qualityStatusFilter">
+              <NvSelectTrigger class="h-9 w-28" aria-label="质量状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in qualityStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-lotNo="{ row }">
         <div class="flex flex-col gap-0.5">
           <span>{{ row.lotNo ?? '无批次' }}</span>

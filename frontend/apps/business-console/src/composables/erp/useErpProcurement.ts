@@ -26,8 +26,8 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useBusinessContextStore } from '@/stores/businessContext'
 import { useMutation, useQuery } from '@pinia/colada'
-import type { NvDataTableSort } from '@nerv-iip/ui'
-import { computed, reactive, shallowRef } from 'vue'
+import { useListSort } from '@/composables/shared/useListSort'
+import { computed, reactive } from 'vue'
 import { hasBusinessContext, refetchWithBusinessContext } from '../shared/businessContextBinding'
 import { assertEnvelopeSuccess } from '../shared/serviceEnvelope'
 import {
@@ -285,7 +285,7 @@ export function useErpPurchaseOrders(
   initialFilters: Partial<BusinessErpListFilters> = {},
   enabled?: () => boolean,
 ) {
-  const sort = shallowRef<NvDataTableSort | null>(null)
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpPurchaseOrderItem,
     BusinessConsoleErpPurchaseOrderListEnvelope
@@ -294,7 +294,7 @@ export function useErpPurchaseOrders(
       listBusinessConsoleErpPurchaseOrdersQueryOptions({
         query: {
           ...query,
-          ...(sort.value && { sortBy: sort.value.key, sortOrder: sort.value.direction }),
+          ...sortQuery.value,
         },
       }),
     initialFilters,
@@ -312,7 +312,7 @@ export function useErpPurchaseOrders(
 
   return {
     ...list,
-    sort,
+    sorts,
     revisePurchaseOrder: async (
       purchaseOrderNo: string,
       lines: { lineNo: string; orderedQuantity: number; unitPrice: number; promisedDate: string }[],

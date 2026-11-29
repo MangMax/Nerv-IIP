@@ -34,6 +34,7 @@ import { useSkuNames } from '@/composables/master-data/useSkuNames'
 import { resolveWorkCenterFamily, WORK_CENTER_FAMILY_LIST } from '@/data/workCenterFamilies'
 import { describeScheduleInvalidationReason } from '@/composables/scheduling/useScheduleInvalidation'
 import {
+  incompletePlanReleaseReason,
   schedulingPlanStatusLabel,
   schedulingPlanStatusTone,
   schedulingPlanTerminalReleaseReason,
@@ -56,6 +57,7 @@ const props = defineProps<{
   loading?: boolean
   error?: unknown
   releasePending?: boolean
+  releaseForbidden?: boolean
   /**
    * MES 权威工单：待排池基本信息与方案关联工单详情事实。
    * APS 的 assignment 契约只有工单号/工序号/资源/起止，物料、数量、交期在工单上；
@@ -463,7 +465,19 @@ watch(
   },
 )
 
-const resourceCount = computed(() => model.value?.resources.length ?? 0)
+const planCounts = computed(() => {
+  const conflicts = props.plan?.conflicts ?? []
+  const blocking = conflicts.filter((item) => item.severity === 'error').length
+  return [
+    `可视工序 ${renderableAssignments.value.length}`,
+    `资源 ${model.value?.resources.length ?? 0}`,
+    blocking && `冲突 ${blocking}`,
+    conflicts.length > blocking && `预警 ${conflicts.length - blocking}`,
+    props.plan?.unscheduledOperations?.length && `未排 ${props.plan.unscheduledOperations.length}`,
+    renderableAssignments.value.some((item) => item.isLocked) &&
+      `锁定 ${renderableAssignments.value.filter((item) => item.isLocked).length}`,
+  ].filter(Boolean)
+})
 const planRange = computed(() => {
   const horizon = model.value?.horizon
   if (!horizon?.startUtc || !horizon.endUtc) return '暂无有效时间范围'
@@ -481,12 +495,16 @@ const invalidationReason = computed(() =>
     ? describeScheduleInvalidationReason(props.summary.latestInvalidationReasonCode)
     : '',
 )
-const releaseDisabled = computed(
-  () =>
-    props.releasePending ||
-    props.summary?.isInvalidated ||
-    Boolean(schedulingPlanTerminalReleaseReason(props.plan?.status ?? props.summary?.status ?? '')),
-)
+const incompleteReason = computed(() => incompletePlanReleaseReason(props.plan))
+const releaseBlockedReason = computed(() => {
+  if (props.releaseForbidden) return '当前账号没有排程发布权限'
+  const terminal = schedulingPlanTerminalReleaseReason(
+    props.plan?.status ?? props.summary?.status ?? '',
+  )
+  if (terminal) return terminal
+  if (props.summary?.isInvalidated) return `方案已失效（${invalidationReason.value}）`
+  return incompleteReason.value
+})
 const feedback = computed(() => {
   if (isForbidden(props.error))
     return '权限不足，无法查看该排程方案。请联系管理员确认排程读取权限。'
@@ -573,9 +591,7 @@ function setLaneOrder(value: LaneOrder) {
         </div>
       </div>
 
-      <div
-        class="grid gap-3 rounded-lg border bg-card p-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center"
-      >
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="truncate text-base font-semibold text-foreground">
@@ -587,7 +603,12 @@ function setLaneOrder(value: LaneOrder) {
             />
             <NvStatusBadge v-if="summary?.isInvalidated" label="已失效" tone="warning" />
           </div>
-          <p class="mt-1 text-sm text-muted-foreground">{{ planRange }}</p>
+          <div
+            class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums"
+          >
+            <span>{{ planRange }}</span>
+            <span v-for="count in planCounts" :key="String(count)">{{ count }}</span>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <NvButton size="sm" variant="outline" type="button" @click="emit('openDetail')">
@@ -596,46 +617,14 @@ function setLaneOrder(value: LaneOrder) {
           <NvButton
             size="sm"
             type="button"
-            :disabled="releaseDisabled"
-            :title="summary?.isInvalidated ? `方案已失效（${invalidationReason}）` : '发布当前方案'"
+            :disabled="releasePending || Boolean(releaseBlockedReason)"
+            :title="releaseBlockedReason ?? '发布当前方案'"
             @click="emit('release')"
           >
             <NvSpinner v-if="releasePending" aria-hidden="true" />
             <SendIcon v-else aria-hidden="true" />
             发布当前方案
           </NvButton>
-        </div>
-      </div>
-
-      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <div class="rounded-lg border bg-card p-3">
-          <p class="text-xs text-muted-foreground">可视工序</p>
-          <p class="mt-1 text-lg font-semibold text-foreground">
-            {{ renderableAssignments.length }}
-          </p>
-        </div>
-        <div class="rounded-lg border bg-card p-3">
-          <p class="text-xs text-muted-foreground">资源</p>
-          <p class="mt-1 text-lg font-semibold text-foreground">{{ resourceCount }}</p>
-        </div>
-        <div class="rounded-lg border bg-card p-3">
-          <p class="text-xs text-muted-foreground">冲突 / 预警</p>
-          <p class="mt-1 text-lg font-semibold text-foreground">
-            {{ plan.conflicts?.filter((item) => item.severity === 'error').length ?? 0 }} /
-            {{ plan.conflicts?.filter((item) => item.severity !== 'error').length ?? 0 }}
-          </p>
-        </div>
-        <div class="rounded-lg border bg-card p-3">
-          <p class="text-xs text-muted-foreground">未排工序</p>
-          <p class="mt-1 text-lg font-semibold text-foreground">
-            {{ plan.unscheduledOperations?.length ?? 0 }}
-          </p>
-        </div>
-        <div class="rounded-lg border bg-card p-3">
-          <p class="text-xs text-muted-foreground">锁定分配</p>
-          <p class="mt-1 text-lg font-semibold text-foreground">
-            {{ renderableAssignments.filter((item) => item.isLocked).length }}
-          </p>
         </div>
       </div>
 
@@ -842,15 +831,12 @@ function setLaneOrder(value: LaneOrder) {
         </p>
       </div>
 
-      <div
-        v-if="plan.unscheduledOperations?.length"
-        class="grid gap-2 rounded-lg border bg-card p-4"
-      >
+      <div v-if="plan.unscheduledOperations?.length" class="grid gap-2 border-t pt-3">
         <h3 class="text-sm font-semibold text-foreground">未排工序</h3>
         <p
           v-for="item in plan.unscheduledOperations"
           :key="`${item.orderId}:${item.operationId}`"
-          class="rounded-md border border-warning/30 bg-warning/5 p-3 text-sm text-foreground"
+          class="border-b py-1.5 text-sm text-foreground"
         >
           {{ item.orderId || '未关联工单' }} · {{ item.operationId || '工序' }} ·
           {{ item.message || '未返回不可排说明' }}

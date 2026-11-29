@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   approveBusinessConsoleErpQuotationMutationOptions,
   createBusinessConsoleErpSalesOrderMutationOptions,
@@ -34,6 +35,7 @@ import {
 
 // 销售订单：读面 + 由已批准报价转换生成（quotationNo 必填）。
 export function useErpSalesOrders(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const businessContext = useBusinessContextStore()
   const filters = defaultFilters(initialFilters)
   const salesOrdersQuery = useQuery(() => ({
@@ -44,6 +46,7 @@ export function useErpSalesOrders(initialFilters: Partial<BusinessErpListFilters
         status: filters.status,
         keyword: filters.keyword,
         skip: filters.skip,
+        ...sortQuery.value,
         take: filters.take,
       },
     }),
@@ -75,6 +78,7 @@ export function useErpSalesOrders(initialFilters: Partial<BusinessErpListFilters
   })
 
   return {
+    sorts,
     filters,
     ready: computed(() => hasBusinessContext(businessContext)),
     salesOrders: computed<BusinessConsoleErpSalesOrderItem[]>(() =>

@@ -775,7 +775,10 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
                 ("environmentId", request.EnvironmentId),
                 ("skip", request.Skip),
                 ("take", request.Take),
-                ("deviceAssetId", request.DeviceAssetId)),
+                ("deviceAssetId", request.DeviceAssetId),
+                ("triggerMode", request.TriggerMode),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
         return new BusinessConsoleMaintenancePlanListResponse(plans.Items.Select(plan =>

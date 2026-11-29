@@ -93,7 +93,7 @@ public sealed class ListBusinessConsoleSkusEndpoint(
                 request.IncludeDisabled,
                 request.Skip,
                 request.Take,
-                Keyword: request.Keyword),
+                Category: request.Category, Keyword: request.Keyword, SortBy: request.SortBy, SortOrder: request.SortOrder),
             cancellationToken);
 }
 

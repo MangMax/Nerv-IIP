@@ -22,6 +22,7 @@ interface DataTableStateProps<T extends object> {
   totalItems?: number
   pageSize: number | string
   sort?: NvDataTableSort | null
+  sorts?: NvDataTableSort[]
   preferenceKey?: string
   clientSort: boolean
   pageSizeOptions: number[]
@@ -35,6 +36,7 @@ interface DataTableStateEmit {
   (event: 'update:selected', value: (string | number)[]): void
   (event: 'update:page', value: number): void
   (event: 'update:pageSize', value: number): void
+  (event: 'update:sorts', value: NvDataTableSort[]): void
   (event: 'update:sort', value: NvDataTableSort | null): void
 }
 
@@ -112,6 +114,14 @@ export function useDataTableState<T extends object>(
   })
   const filters = ref<NvDataTableFilters>({})
 
+  function applyPreset(saved: NvDataTableFilters) {
+    filters.value = Object.fromEntries(
+      filterableColumns.value
+        .filter((col) => saved[col.key] !== undefined)
+        .map((col) => [col.key, saved[col.key]]),
+    )
+    resetPage()
+  }
   function distinctOptions(col: NvDataTableColumn<T>): NvDataTableFilterOption[] {
     if (col.filterOptions) return col.filterOptions
     const seen = new Map<string, string>()
@@ -225,9 +235,15 @@ export function useDataTableState<T extends object>(
   )
 
   // ── Sorting (client-side) ──
-  const innerSort = ref<NvDataTableSort | null>(null)
-  // Controlled when the parent passes `sort` (including null); otherwise internal.
-  const currentSort = computed(() => (props.sort !== undefined ? props.sort : innerSort.value))
+  const innerSorts = ref<NvDataTableSort[]>([])
+  const multipleSort = computed(
+    () =>
+      props.sorts !== undefined || (props.sort === undefined && props.clientSort && !props.manual),
+  )
+  const currentSorts = computed(
+    () =>
+      props.sorts ?? (props.sort === undefined ? innerSorts.value : props.sort ? [props.sort] : []),
+  )
   const sortableKeys = computed(
     () =>
       new Set(
@@ -246,21 +262,34 @@ export function useDataTableState<T extends object>(
       ),
   )
   function ariaSort(key: string) {
-    if (currentSort.value?.key !== key) return undefined
-    return currentSort.value.direction === 'asc' ? 'ascending' : 'descending'
+    const first = currentSorts.value[0]
+    if (first?.key !== key) return undefined
+    return first.direction === 'asc' ? 'ascending' : 'descending'
   }
-  function cycleSort(col: NvDataTableColumn<T>) {
+  function cycleSort(col: NvDataTableColumn<T>, append = false) {
     if (!sortableKeys.value.has(col.key)) return
-    const cur = currentSort.value
-    let next: NvDataTableSort | null
-    if (!cur || cur.key !== col.key) next = { key: col.key, direction: 'asc' }
-    else if (cur.direction === 'asc') next = { key: col.key, direction: 'desc' }
-    else next = null
-    emit('update:sort', next)
-    if (props.sort === undefined) innerSort.value = next
+    const previous = currentSorts.value
+    const compound = append && multipleSort.value
+    const current = compound ? previous.find((sort) => sort.key === col.key) : previous[0]
+    const direction = current?.key !== col.key ? 'asc' : current.direction === 'asc' ? 'desc' : null
+    const next = compound ? [...previous] : []
+    const index = next.findIndex((sort) => sort.key === col.key)
+    if (direction) {
+      const rule = { key: col.key, direction } as NvDataTableSort
+      if (index === -1) next.push(rule)
+      else next[index] = rule
+    } else if (index !== -1) next.splice(index, 1)
+    emit('update:sorts', next)
+    emit('update:sort', next[0] ?? null)
+    if (props.sorts === undefined && props.sort === undefined) innerSorts.value = next
+    if (!props.manual) resetPage()
   }
-  function sortStateOf(key: string): false | 'asc' | 'desc' {
-    return currentSort.value?.key === key ? currentSort.value.direction : false
+  function sortStateOf(key: string) {
+    return currentSorts.value.find((sort) => sort.key === key)?.direction ?? false
+  }
+  function sortPriority(key: string) {
+    if (currentSorts.value.length < 2) return undefined
+    return currentSorts.value.findIndex((sort) => sort.key === key) + 1 || undefined
   }
 
   // ── Data pipeline: filter → search → sort ──
@@ -269,22 +298,27 @@ export function useDataTableState<T extends object>(
       search.value.trim() || activeFilterCount.value
         ? props.rows.filter((row) => matchesSearch(row) && matchesFilters(row))
         : props.rows
-    if (props.clientSort && currentSort.value) {
-      const { key, direction } = currentSort.value
-      const col = props.columns.find((c) => c.key === key)
-      const sign = direction === 'desc' ? -1 : 1
+    if (props.clientSort && currentSorts.value.length) {
+      const rules = currentSorts.value.flatMap(({ key, direction }) => {
+        const col = props.columns.find((c) => c.key === key)
+        return col ? [{ col, sign: direction === 'desc' ? -1 : 1 }] : []
+      })
       return [...out].sort((a, b) => {
-        const av = col ? valueOf(a, col) : (a as Record<string, unknown>)[key]
-        const bv = col ? valueOf(b, col) : (b as Record<string, unknown>)[key]
-        if (av == null && bv == null) return 0
-        if (av == null) return -sign
-        if (bv == null) return sign
-        if (av instanceof Date && bv instanceof Date) return (av.getTime() - bv.getTime()) * sign
-        const r =
-          typeof av === 'number' && typeof bv === 'number'
-            ? av - bv
-            : String(av).localeCompare(String(bv), 'zh-Hans-CN')
-        return r * sign
+        for (const { col, sign } of rules) {
+          const av = valueOf(a, col)
+          const bv = valueOf(b, col)
+          if (av == null && bv == null) continue
+          if (av == null) return -sign
+          if (bv == null) return sign
+          const comparison =
+            av instanceof Date && bv instanceof Date
+              ? av.getTime() - bv.getTime()
+              : typeof av === 'number' && typeof bv === 'number'
+                ? av - bv
+                : String(av).localeCompare(String(bv), 'zh-Hans-CN')
+          if (comparison) return comparison * sign
+        }
+        return 0
       })
     }
     return out
@@ -401,6 +435,7 @@ export function useDataTableState<T extends object>(
     keyOf,
     valueOf,
     ...preferences,
+    applyPreset,
     rowPad,
     cellText,
     search,
@@ -417,6 +452,8 @@ export function useDataTableState<T extends object>(
     tabsWithCount,
     activeTab,
     filterChips,
+    multipleSort,
+    sortPriority,
     sortableKeys,
     ariaSort,
     cycleSort,

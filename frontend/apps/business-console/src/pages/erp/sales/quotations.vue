@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useRoute } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -264,30 +265,15 @@ async function approve(row: BusinessConsoleErpQuotationItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="quotations.filters.keyword"
-          class="h-9 w-56"
-          placeholder="报价单号 / 客户"
-          aria-label="报价单关键字"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="报价单状态"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部状态</NvSelectItem>
-            <NvSelectItem value="Draft">待审</NvSelectItem>
-            <NvSelectItem value="Approved">已批准</NvSelectItem>
-            <NvSelectItem value="Rejected">已拒绝</NvSelectItem>
-            <NvSelectItem value="Expired">已过期</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="
+        documentFilterFields(quotations.filters, {
+          Draft: '待审',
+          Approved: '已批准',
+          Rejected: '已拒绝',
+          Expired: '已过期',
+        })
+      "
       manual
       :page="page"
       :page-size="pageSize"
@@ -307,6 +293,30 @@ async function approve(row: BusinessConsoleErpQuotationItem) {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="quotations.filters.keyword"
+              class="h-9 w-56"
+              placeholder="报价单号 / 客户"
+              aria-label="报价单关键字"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="报价单状态"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem value="Draft">待审</NvSelectItem>
+                <NvSelectItem value="Approved">已批准</NvSelectItem>
+                <NvSelectItem value="Rejected">已拒绝</NvSelectItem>
+                <NvSelectItem value="Expired">已过期</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-quotationNo="{ row }">
         <NvButton
           type="button"

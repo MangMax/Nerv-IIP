@@ -55,17 +55,19 @@ public sealed class BusinessGatewayAuthorizationTests
         Assert.Contains("Iam:Jwt", ex.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task Business_console_endpoint_returns_forbidden_when_iam_denies_permission()
+    [Theory]
+    [InlineData("forbidden", HttpStatusCode.Forbidden)]
+    [InlineData("unauthorized", HttpStatusCode.Unauthorized)]
+    public async Task Business_console_endpoint_preserves_iam_denial_status(string denialReason, HttpStatusCode expected)
     {
-        var auth = FakeBusinessGatewayAuthorizationClient.Forbidden();
+        var auth = FakeBusinessGatewayAuthorizationClient.Forbidden(denialReason);
         await using var lease = LeaseHost(auth);
         var client = lease.CreateClient();
         BusinessGatewayTestHost.Authenticated(client);
 
         var response = await client.GetAsync("/api/business-console/v1/master-data/skus?organizationId=org-001&environmentId=env-dev");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(expected, response.StatusCode);
         Assert.Equal(1, auth.CallCount);
         Assert.Equal(BusinessGatewayPermissions.MasterDataProductsRead, auth.LastRequirement!.PermissionCode);
         Assert.Equal("org-001", auth.LastRequirement!.OrganizationId);
@@ -1606,7 +1608,8 @@ internal sealed class FakeBusinessGatewayAuthorizationClient(
     AuthorizationDataScope? dataScope = null,
     IReadOnlyCollection<AuthorizationScopeGrant>? scopeGrants = null,
     IReadOnlyCollection<AuthorizationRole>? roles = null,
-    BusinessGatewayAuthorizationResult? allowedResult = null)
+    BusinessGatewayAuthorizationResult? allowedResult = null,
+    string denialReason = "forbidden")
     : IBusinessGatewayAuthorizationClient
 {
     public int CallCount { get; private set; }
@@ -1623,7 +1626,7 @@ internal sealed class FakeBusinessGatewayAuthorizationClient(
         IReadOnlyCollection<AuthorizationRole>? roles = null) =>
         new(_ => true, dataScope, scopeGrants, roles);
 
-    public static FakeBusinessGatewayAuthorizationClient Forbidden() => new(_ => false);
+    public static FakeBusinessGatewayAuthorizationClient Forbidden(string denialReason = "forbidden") => new(_ => false, denialReason: denialReason);
 
     public static FakeBusinessGatewayAuthorizationClient AllowedWithoutPrincipal() =>
         new(
@@ -1674,6 +1677,6 @@ internal sealed class FakeBusinessGatewayAuthorizationClient(
                 dataScope,
                 projectedScopeGrants,
                 projectedRoles)
-            : BusinessGatewayAuthorizationResult.Forbidden("forbidden"));
+            : BusinessGatewayAuthorizationResult.Forbidden(denialReason));
     }
 }

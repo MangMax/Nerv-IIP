@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type {
   BusinessConsoleCreateReferenceDataCodeRequest,
   BusinessConsoleResourceItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvDataTableSort } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
 import MasterDataLifecycleDialog from '@/components/masterData/MasterDataLifecycleDialog.vue'
@@ -77,6 +78,7 @@ const CODE_SETS: CodeSetMeta[] = [
 ]
 
 const {
+  sorts,
   codes,
   codesError,
   codesPending,
@@ -94,7 +96,6 @@ const codeActions = useMasterDataResourceActions('reference-data', selectedCodeS
 const lifecycle = useMasterDataLifecycleConfirm()
 
 const keyword = ref('')
-const sort = ref<NvDataTableSort | null>(null)
 const page = ref(1)
 const pageSize = ref('10')
 // 停用后的条目默认不在列表里，「启用」入口就永远够不到；开关打开后回到第 1 页重新取数（#1594）。
@@ -116,27 +117,20 @@ const selectedLabel = computed(() => codeSetLabel(selectedCodeSet.value))
 const selectedCodeSetCanAdd = computed(() => selectedCodeSetMeta.value.kind !== 'system-enum')
 
 const listRows = codes
-const sortedRows = computed(() => {
-  if (!sort.value) return listRows.value
-  const { key, direction } = sort.value
-  const factor = direction === 'asc' ? 1 : -1
-  return [...listRows.value].sort(
-    (a, b) =>
-      String(a[key as keyof BusinessConsoleResourceItem] ?? '').localeCompare(
-        String(b[key as keyof BusinessConsoleResourceItem] ?? ''),
-        'zh-Hans-CN',
-      ) * factor,
-  )
-})
 const pageSizeNumber = computed(() => Number(pageSize.value) || 10)
-const pagedRows = computed(() => sortedRows.value)
 
 const listErrorMessage = computed(() => inlineErrorMessage(codesError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
-  { key: 'code', header: '编码', cellClass: 'font-medium', accessor: (r) => r.code ?? '无' },
-  { key: 'displayName', header: '名称', accessor: (r) => r.displayName ?? '无' },
-  { key: 'active', header: '状态', width: 'w-24' },
+  {
+    key: 'code',
+    sortable: true,
+    header: '编码',
+    cellClass: 'font-medium',
+    accessor: (r) => r.code ?? '无',
+  },
+  { key: 'displayName', sortable: true, header: '名称', accessor: (r) => r.displayName ?? '无' },
+  { key: 'active', sortable: true, header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-16' },
 ]
 
@@ -274,6 +268,7 @@ function syncFormOnOpen(open: boolean) {
 function isNonEmpty(value: string) {
   return value.trim().length > 0
 }
+const queryFilters = computed(() => [queryFilterField('keyword', '关键字', keyword)])
 </script>
 
 <template>
@@ -416,15 +411,6 @@ function isNonEmpty(value: string) {
       </nav>
 
       <div class="grid min-h-[32rem] content-start gap-4">
-        <NvToolbar
-          v-model:search="keyword"
-          :search-placeholder="`在「${selectedLabel}」内筛选编码、名称`"
-        >
-          <template #filters>
-            <IncludeDisabledFilter v-model="includeDisabled" />
-          </template>
-        </NvToolbar>
-
         <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
           {{ listErrorMessage }}
         </p>
@@ -438,11 +424,13 @@ function isNonEmpty(value: string) {
           @update:page-size="(v) => (pageSize = String(v))"
           :searchable="false"
           preference-key="business-console.master-data.reference-data"
-          v-model:sort="sort"
-          :columns="columns"
-          :rows="pagedRows"
-          :row-key="rowKey"
+          :query-filters="queryFilters"
+          v-model:sorts="sorts"
           :client-sort="false"
+          @update:sorts="page = 1"
+          :columns="columns"
+          :rows="listRows"
+          :row-key="rowKey"
           :loading="codesPending"
           :empty-message="
             selectedCodeSetCanAdd
@@ -450,6 +438,16 @@ function isNonEmpty(value: string) {
               : `「${selectedLabel}」暂无条目。该分组由平台维护。`
           "
         >
+          <template #toolbar-start>
+            <NvToolbar
+              v-model:search="keyword"
+              :search-placeholder="`在「${selectedLabel}」内筛选编码、名称`"
+            >
+              <template #filters>
+                <IncludeDisabledFilter v-model="includeDisabled" />
+              </template>
+            </NvToolbar>
+          </template>
           <template #cell-active="{ row }">
             <NvStatusBadge :value="row.active === false ? 'disabled' : 'active'" />
           </template>

@@ -224,6 +224,7 @@ vi.mock('@/composables/inventory/useBusinessInventory', () => ({
     movementsError: ref(undefined),
     movementsPending: ref(false),
     movementsPage: (inventoryState.movementsPage = ref(1)),
+    sorts: ref([]),
     movementsPageSize: (inventoryState.movementsPageSize = ref(50)),
     movementsTotal: computed(
       () => inventoryState.movementsTotal ?? inventoryState.movementRows.length,

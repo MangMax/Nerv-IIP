@@ -405,7 +405,8 @@ public sealed record UpdateMaintenancePlanRequest(
 
 public sealed record UpdateMaintenancePlanResponse(MaintenancePlanId PlanId);
 
-public sealed record ListMaintenancePlansRequest(string OrganizationId, string EnvironmentId, int Skip = 0, int Take = OffsetPage.DefaultTake, string? DeviceAssetId = null);
+public sealed record ListMaintenancePlansRequest(string OrganizationId, string EnvironmentId, int Skip = 0, int Take = OffsetPage.DefaultTake,
+    string? DeviceAssetId = null, string? TriggerMode = null, string? SortBy = null, string? SortOrder = null);
 
 public sealed record GenerateDueMaintenanceWorkOrdersRequest(
     string OrganizationId,
@@ -736,7 +737,8 @@ public sealed class ListMaintenancePlansEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListMaintenancePlansRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListMaintenancePlansQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take, req.DeviceAssetId), ct);
+        var result = await sender.Send(new ListMaintenancePlansQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take,
+            req.DeviceAssetId, req.TriggerMode, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }

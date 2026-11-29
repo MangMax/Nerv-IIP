@@ -94,6 +94,8 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
     recordInspectionError: shallowRef(),
   }),
   useMaintenancePlans: () => ({
+    triggerMode: shallowRef('all'),
+    sorts: shallowRef([]),
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 100 }),
     plans: computed(() => state.plans),
     plansError: shallowRef(),

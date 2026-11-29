@@ -9,7 +9,8 @@ import {
   type BusinessConsoleUpdateMaintenancePlanRequest,
 } from '@nerv-iip/api-client'
 import { useMutation, useQuery } from '@pinia/colada'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useListSort } from '../shared/useListSort'
 import {
   refetchWithBusinessContext,
   withBusinessContextEnabled,
@@ -23,12 +24,16 @@ import {
 
 export function useMaintenancePlans(initialFilters: Partial<MaintenanceListFilters> = {}) {
   const filters = defaultFilters(initialFilters)
+  const triggerMode = ref('all')
+  const { sorts, sortQuery } = useListSort()
   const plansQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMaintenancePlansQueryOptions({
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
+          ...(triggerMode.value !== 'all' ? { triggerMode: triggerMode.value } : {}),
           skip: filters.skip,
           take: filters.take,
           ...(filters.deviceAssetId && filters.deviceAssetId.trim().length > 0
@@ -51,6 +56,8 @@ export function useMaintenancePlans(initialFilters: Partial<MaintenanceListFilte
 
   return {
     filters,
+    sorts,
+    triggerMode,
     plans: computed<BusinessConsoleMaintenancePlanItem[]>(() =>
       listItems<BusinessConsoleMaintenancePlanItem>(
         plansQuery.data.value as BusinessConsoleMaintenancePlanListEnvelope | undefined,

@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   cancelBusinessConsoleInventoryCountTaskMutationOptions,
   confirmBusinessConsoleInventoryCountAdjustmentMutationOptions,
@@ -229,6 +230,7 @@ export function useInventoryExpiryAlerts(enabledWhen: () => boolean = () => true
 }
 
 export interface InventoryMovementFilters extends BusinessContextFields {
+  sourceDocumentId?: string
   skuCode?: string
   siteCode?: string
   locationCode?: string
@@ -249,6 +251,7 @@ function hasBusinessScope(filters: BusinessContextFields) {
  * 过账成功后失效查询即可，本地队列不再需要。
  */
 export function useInventoryMovement() {
+  const { sorts, sortQuery } = useListSort()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
     reactive<InventoryMovementFilters>({
@@ -269,6 +272,8 @@ export function useInventoryMovement() {
         ...optionalQuery('siteCode', filters.siteCode),
         ...optionalQuery('locationCode', filters.locationCode),
         ...optionalQuery('lotNo', filters.lotNo),
+        ...optionalQuery('sourceDocumentId', filters.sourceDocumentId),
+        ...sortQuery.value,
         ...optionalQuery('movementType', filters.movementType),
         ...optionalQuery('fromDate', filters.fromDate),
         ...optionalQuery('toDate', filters.toDate),
@@ -292,6 +297,8 @@ export function useInventoryMovement() {
       filters.locationCode,
       filters.lotNo,
       filters.movementType,
+      filters.sourceDocumentId,
+      sorts.value,
       filters.fromDate,
       filters.toDate,
     ],
@@ -319,6 +326,7 @@ export function useInventoryMovement() {
 
   return {
     filters,
+    sorts,
     movements,
     movementRows: computed<BusinessConsoleInventoryMovementLineResponse[]>(
       () => movements.value?.items ?? [],

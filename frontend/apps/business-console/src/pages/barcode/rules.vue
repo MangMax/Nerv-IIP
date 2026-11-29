@@ -455,25 +455,6 @@ async function submitRule() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="按规则编码筛选">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-28" aria-label="状态筛选"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部状态</NvSelectItem>
-            <NvSelectItem
-              v-for="option in STATUS_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
@@ -491,6 +472,26 @@ async function submitRule() {
       :searchable="false"
       preference-key="business-console.barcode.rules"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="按规则编码筛选">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-28" aria-label="状态筛选"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in STATUS_OPTIONS"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-gs1CompanyPrefixLength="{ row }">
         <span class="text-muted-foreground">{{
           row.gs1CompanyPrefixLength ? `GS1 公司前缀 ${row.gs1CompanyPrefixLength} 位` : '不适用'

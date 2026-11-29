@@ -42,6 +42,7 @@ type ItemKind =
   | 'kitting'
   | 'changeover'
   | 'bottleneck'
+  | 'overdue'
   | 'conflict'
   | 'locked'
   | 'materialRisk'
@@ -109,6 +110,7 @@ const groups = computed<{ key: GroupKey; label: string; items: LegendItem[] }[]>
       key: 'status',
       label: '状态',
       items: [
+        s.status.overdue && { key: 'overdue', label: '预计延期', kind: 'overdue' },
         s.status.conflict && { key: 'conflict', label: '冲突', kind: 'conflict' },
         s.status.locked && { key: 'locked', label: '锁定', kind: 'locked' },
         // 物料风险:软约束下已排入但缺料,开工前需备料。与「冲突」分列,因为它不阻断排产。
@@ -285,6 +287,10 @@ function toggleVisible(key: GroupKey) {
             >瓶颈</span
           >
           <!-- ④ 状态 -->
+          <span
+            v-else-if="item.kind === 'overdue'"
+            class="h-2.5 w-6 rounded-[3px] border border-warning bg-warning/20"
+          ></span>
           <span
             v-else-if="item.kind === 'conflict'"
             class="h-2.5 w-6 rounded-[3px] border-2 border-destructive bg-destructive/20"

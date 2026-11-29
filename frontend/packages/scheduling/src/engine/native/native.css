@@ -205,6 +205,10 @@
     --bar: var(--muted-foreground);
   }
 
+  .nv-native-bar[data-overdue] {
+    --bar: var(--warning);
+  }
+
   .nv-native-bar[data-conflict],
   .nv-native-bar[data-downtime-risk] {
     --bar: var(--destructive);
@@ -307,7 +311,7 @@
     width: 16px;
     border-radius: 4px;
     background: var(--destructive);
-    color: var(--card);
+    color: var(--destructive-foreground);
     font-weight: 700;
     cursor: pointer;
   }

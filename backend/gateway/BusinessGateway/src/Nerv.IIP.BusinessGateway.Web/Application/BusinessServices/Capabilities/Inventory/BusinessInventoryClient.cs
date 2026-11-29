@@ -223,7 +223,9 @@ public sealed class HttpBusinessInventoryClient(
                 ("fromDate", request.FromDate),
                 ("toDate", request.ToDate),
                 ("page", request.Page),
-                ("pageSize", request.PageSize)),
+                ("pageSize", request.PageSize),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 

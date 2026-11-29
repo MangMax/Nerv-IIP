@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { shouldRetainPendingBusinessIntent } from '@nerv-iip/business-core'
@@ -225,18 +226,8 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="receipts.filters.keyword"
-          class="h-9 w-64"
-          placeholder="采购单 / 供应商 / 物料"
-          aria-label="采购收货关键字"
-        />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(receipts.filters)"
       manual
       :page="page"
       :page-size="pageSize"
@@ -256,6 +247,18 @@ async function submit() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="receipts.filters.keyword"
+              class="h-9 w-64"
+              placeholder="采购单 / 供应商 / 物料"
+              aria-label="采购收货关键字"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-supplierCode="{ row }">
         <CodeWithNameCell :code="row.supplierCode" :name="row.supplierName" />
       </template>

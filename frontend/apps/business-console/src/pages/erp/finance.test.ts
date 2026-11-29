@@ -135,6 +135,7 @@ vi.mock('@/composables/erp/useBusinessErp', () => ({
     createPayableError: shallowRef(undefined),
   }),
   useErpJournalVouchers: () => ({
+    sorts: shallowRef([]),
     ...listShape(() => state.vouchers),
     postVoucher: vi.fn(),
     postVoucherPending: shallowRef(false),

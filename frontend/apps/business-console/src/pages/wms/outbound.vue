@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useRoute, useRouter } from 'vue-router'
 import { queryText } from '@/components/erp/costRecovery'
 import type { BusinessConsoleWmsOutboundOrderItem } from '@nerv-iip/api-client'
@@ -87,6 +88,7 @@ definePage({
 
 const {
   filters,
+  sorts,
   outboundOrders,
   outboundOrdersError,
   outboundOrdersPending,
@@ -130,6 +132,7 @@ function clearListFilters() {
 }
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [
+    () => sorts?.value,
     () => filters.keyword,
     () => filters.status,
     () => filters.locationCode,
@@ -501,12 +504,18 @@ type OutboundRow = BusinessConsoleWmsOutboundOrderItem
 const columns: NvDataTableColumn<OutboundRow>[] = [
   {
     key: 'outboundOrderNo',
+    sortable: true,
     header: '出库单号',
     cellClass: 'font-medium',
     accessor: (r) => r.outboundOrderNo ?? '无',
   },
-  { key: 'status', header: '状态', width: 'w-64' },
-  { key: 'createdAtUtc', header: '创建时间', accessor: (r) => formatDateTime(r.createdAtUtc) },
+  { key: 'status', sortable: true, header: '状态', width: 'w-64' },
+  {
+    key: 'createdAtUtc',
+    sortable: true,
+    header: '创建时间',
+    accessor: (r) => formatDateTime(r.createdAtUtc),
+  },
   { key: 'assignedPoolCode', header: '作业池', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-36' },
 ]
@@ -561,49 +570,10 @@ function refreshAll() {
       gap-message="逐行的批次、序列号与预留冻结明细请从对应拣货任务进入库存页查看。"
     />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="filters.keyword"
-          class="w-56"
-          placeholder="搜索出库单号"
-          aria-label="关键字搜索"
-        />
-        <NvSearchSelect
-          v-model="scopeKey"
-          class="w-56"
-          :options="scopeOptions"
-          :loading="workScopePending"
-          placeholder="选择作业范围"
-          aria-label="作业范围"
-        />
-        <WmsOperationalCandidateFilters
-          v-model:location-code="filters.locationCode"
-          v-model:lot-no="filters.lotNo"
-          :location-options="operationalCandidates.locationOptions.value"
-          :lot-options="operationalCandidates.lotOptions.value"
-          :pending="operationalCandidates.pending.value"
-          :ready="operationalCandidates.ready.value"
-          :error="operationalCandidates.error.value"
-          v-model:search-keyword="operationalCandidates.searchKeyword.value"
-          :source-label="operationalCandidates.sourceLabel.value"
-          :as-of-utc="operationalCandidates.asOfUtc.value"
-          :freshness-utc="operationalCandidates.freshnessUtc.value"
-          :truncated="operationalCandidates.truncated.value"
-          @retry="operationalCandidates.refresh"
-        />
-        <NvSearchSelect
-          v-model="statusFilter"
-          class="w-36"
-          :options="wmsOutboundOrderStatusFilterOptions"
-          placeholder="全部状态"
-          aria-label="出库单状态"
-        />
-      </template>
-    </NvToolbar>
-
     <!-- 读失败 / 未选组织环境都由表格自己的三态呈现，绝不退化成「暂无出库单」。 -->
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -619,10 +589,58 @@ function refreshAll() {
       :awaiting-scope="!contextReady"
       :awaiting-scope-message="workScopeUnreadyMessage || '请先在顶部选择业务范围，再查看出库单。'"
       :searchable="false"
+      :query-filters="
+        documentFilterFields(filters, wmsOutboundOrderStatusFilterOptions, [
+          'locationCode',
+          'lotNo',
+        ])
+      "
       preference-key="business-console.wms.outbound"
       empty-message="当前作业范围暂无出库单。"
       @retry="refreshOutboundOrders"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="filters.keyword"
+              class="w-56"
+              placeholder="搜索出库单号"
+              aria-label="关键字搜索"
+            />
+            <NvSearchSelect
+              v-model="scopeKey"
+              class="w-56"
+              :options="scopeOptions"
+              :loading="workScopePending"
+              placeholder="选择作业范围"
+              aria-label="作业范围"
+            />
+            <WmsOperationalCandidateFilters
+              v-model:location-code="filters.locationCode"
+              v-model:lot-no="filters.lotNo"
+              :location-options="operationalCandidates.locationOptions.value"
+              :lot-options="operationalCandidates.lotOptions.value"
+              :pending="operationalCandidates.pending.value"
+              :ready="operationalCandidates.ready.value"
+              :error="operationalCandidates.error.value"
+              v-model:search-keyword="operationalCandidates.searchKeyword.value"
+              :source-label="operationalCandidates.sourceLabel.value"
+              :as-of-utc="operationalCandidates.asOfUtc.value"
+              :freshness-utc="operationalCandidates.freshnessUtc.value"
+              :truncated="operationalCandidates.truncated.value"
+              @retry="operationalCandidates.refresh"
+            />
+            <NvSearchSelect
+              v-model="statusFilter"
+              class="w-36"
+              :options="wmsOutboundOrderStatusFilterOptions"
+              placeholder="全部状态"
+              aria-label="出库单状态"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template v-if="hasListFilters" #empty>
         <p>当前作业范围内没有匹配筛选条件的出库单。</p>
         <NvButton size="sm" variant="outline" @click="clearListFilters">清空筛选</NvButton>

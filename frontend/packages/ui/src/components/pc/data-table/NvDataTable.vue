@@ -7,6 +7,7 @@ import {
   ChevronsUpDownIcon,
   CircleHelpIcon,
   ListFilterIcon,
+  ArrowDownUpIcon,
   RotateCcwIcon,
   Settings2Icon,
   XIcon,
@@ -68,6 +69,14 @@ const props = withDefaults(
     /** Toolbar search box. */
     searchable?: boolean
     searchPlaceholder?: string
+    /** Active criteria owned by the calling page, such as server queries. */
+    queryFilters?: {
+      key: string
+      header: string
+      value: string
+      text: string
+      set: (value: string) => void
+    }[]
     /** Leading checkbox column + bulk bar. */
     selectable?: boolean
     /** Column show/hide + density menu. */
@@ -87,6 +96,8 @@ const props = withDefaults(
     pageSize?: number | string
     /** Controlled sort state (`v-model:sort`); uncontrolled (internal) when omitted. */
     sort?: NvDataTableSort | null
+    /** Ordered criteria, highest priority first. */
+    sorts?: NvDataTableSort[]
     /** Sort rows client-side. Turn off (`:client-sort="false"`) when the parent sorts
      *  (server-side / page-controlled) and feeds already-sorted rows. */
     clientSort?: boolean
@@ -135,6 +146,7 @@ const emit = defineEmits<{
   'update:selected': [value: (string | number)[]]
   'update:page': [value: number]
   'update:pageSize': [value: number]
+  'update:sorts': [value: NvDataTableSort[]]
   'update:sort': [value: NvDataTableSort | null]
   'row-click': [row: T]
   refresh: []
@@ -192,6 +204,10 @@ const {
   search,
   resetView,
   filterableColumns,
+  presets,
+  savePreset,
+  removePreset,
+  applyPreset,
   filters,
   distinctOptions,
   enumSelected,
@@ -199,10 +215,11 @@ const {
   setText,
   clearFilter,
   clearAllFilters,
-  activeFilterCount,
   tabsWithCount,
   activeTab,
   filterChips,
+  multipleSort,
+  sortPriority,
   sortableKeys,
   ariaSort,
   cycleSort,
@@ -223,11 +240,56 @@ const {
   bodyState,
 } = useDataTableState(props, emit, (key) => !!slots[`cell-${key}`])
 
+const presetName = ref('')
+const canSavePreset = computed(
+  () =>
+    !!presetName.value.trim() &&
+    !presets.value.some((preset) => preset.name === presetName.value.trim()),
+)
+function saveCurrentPreset() {
+  if (!canSavePreset.value) return
+  const query = Object.fromEntries(
+    (props.queryFilters ?? [])
+      .filter((field) => field.value)
+      .map((field) => [field.key, field.value]),
+  )
+  savePreset(presetName.value, filters.value, query)
+  presetName.value = ''
+}
+function restorePreset(preset: (typeof presets.value)[number]) {
+  applyPreset(preset.filters)
+  props.queryFilters?.forEach((field) => {
+    const value = preset.query?.[field.key] ?? ''
+    if (field.value !== value) field.set(value)
+  })
+}
+const displayedFilters = computed(() => [
+  ...filterChips.value.map((chip) => ({
+    ...chip,
+    key: `local-${chip.key}`,
+    clear: () => clearFilter(chip.key),
+  })),
+  ...(props.queryFilters ?? [])
+    .filter((field) => field.value)
+    .map((field) => ({
+      key: `page-${field.key}`,
+      header: field.header,
+      text: field.text,
+      clear: () => field.set(''),
+    })),
+])
+function clearDisplayedFilters() {
+  if (filterChips.value.length) clearAllFilters()
+  props.queryFilters?.forEach((field) => {
+    if (field.value) field.set('')
+  })
+}
 const colSpan = computed(() => visibleColumns.value.length + (props.selectable ? 1 : 0))
 const hasToolbar = computed(
   () =>
     !!slots['toolbar-start'] ||
     !!slots.actions ||
+    displayedFilters.value.length > 0 ||
     props.searchable ||
     filterableColumns.value.length > 0 ||
     props.columnSettings ||
@@ -267,29 +329,84 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
       <template v-if="$slots['toolbar-start']" #start><slot name="toolbar-start" /></template>
 
       <!-- Field filters -->
-      <template v-if="filterableColumns.length" #filters>
+      <template
+        v-if="
+          filterableColumns.length ||
+          (queryFilters?.length && (displayedFilters.length || presets.length))
+        "
+        #filters
+      >
         <Popover>
           <PopoverTrigger as-child>
             <NvButton variant="outline" size="sm" class="relative">
               <ListFilterIcon aria-hidden="true" />
-              筛选
-              <span v-if="activeFilterCount" class="nv-dt-count">{{ activeFilterCount }}</span>
+              {{ filterableColumns.length ? '筛选' : '筛选组合' }}
+              <span v-if="displayedFilters.length" class="nv-dt-count">{{
+                displayedFilters.length
+              }}</span>
             </NvButton>
           </PopoverTrigger>
           <PopoverContent align="end" class="w-72 gap-0 p-0">
             <div class="flex items-center justify-between px-3 py-2.5">
-              <span class="text-sm font-medium">字段筛选</span>
+              <span class="text-sm font-medium">{{
+                filterableColumns.length ? '字段筛选' : '筛选组合'
+              }}</span>
               <button
-                v-if="activeFilterCount"
+                v-if="displayedFilters.length"
                 type="button"
                 class="text-xs text-muted-foreground transition-colors hover:text-foreground"
-                @click="clearAllFilters"
+                @click="clearDisplayedFilters"
               >
                 重置
               </button>
             </div>
             <Separator />
             <div class="max-h-80 space-y-4 overflow-y-auto p-3">
+              <div
+                v-if="preferenceKey && (presets.length || displayedFilters.length)"
+                class="space-y-2 border-b pb-3"
+              >
+                <p
+                  v-if="filterableColumns.length"
+                  class="text-xs font-medium text-muted-foreground"
+                >
+                  筛选组合
+                </p>
+                <div v-for="preset in presets" :key="preset.name" class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    class="min-w-0 flex-1 truncate rounded px-2 py-1 text-left text-sm hover:bg-muted"
+                    :aria-label="`应用筛选组合：${preset.name}`"
+                    @click="restorePreset(preset)"
+                  >
+                    {{ preset.name }}
+                  </button>
+                  <NvButton
+                    variant="ghost"
+                    size="icon-sm"
+                    :aria-label="`删除筛选组合：${preset.name}`"
+                    @click="removePreset(preset.name)"
+                    ><XIcon aria-hidden="true"
+                  /></NvButton>
+                </div>
+                <div v-if="displayedFilters.length" class="flex items-center gap-1">
+                  <NvInput
+                    v-model="presetName"
+                    class="h-8 min-w-0"
+                    placeholder="组合名称"
+                    aria-label="组合名称"
+                    @keydown.enter.prevent="saveCurrentPreset"
+                  />
+                  <NvButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    :disabled="!canSavePreset"
+                    @click="saveCurrentPreset"
+                    >保存</NvButton
+                  >
+                </div>
+              </div>
               <div v-for="col in filterableColumns" :key="col.key" class="space-y-2">
                 <p class="text-xs font-medium text-muted-foreground">{{ col.header }}</p>
                 <NvInput
@@ -321,8 +438,42 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
       </template>
 
       <!-- Column settings -->
-      <template v-if="columnSettings && movableColumns.length" #columns>
-        <Popover>
+      <template #columns>
+        <Popover v-if="multipleSort && sortableKeys.size > 1">
+          <PopoverTrigger as-child>
+            <NvButton variant="outline" size="icon-sm" title="多列排序" aria-label="多列排序">
+              <ArrowDownUpIcon aria-hidden="true" />
+            </NvButton>
+          </PopoverTrigger>
+          <PopoverContent align="end" class="w-60 gap-1">
+            <p class="text-sm font-medium">多列排序</p>
+            <p class="mb-1 text-xs text-muted-foreground">
+              依次选择列设置优先级。再次点击可降序或取消。
+            </p>
+            <div class="max-h-72 overflow-y-auto">
+              <button
+                v-for="col in columns.filter((c) => sortableKeys.has(c.key))"
+                :key="col.key"
+                type="button"
+                class="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted"
+                @click="cycleSort(col, true)"
+              >
+                <span class="truncate">{{ col.header }}</span>
+                <span class="shrink-0 text-xs text-muted-foreground"
+                  >{{ sortPriority(col.key) }}
+                  {{
+                    sortStateOf(col.key) === 'asc'
+                      ? '升序'
+                      : sortStateOf(col.key) === 'desc'
+                        ? '降序'
+                        : '未排序'
+                  }}</span
+                >
+              </button>
+            </div>
+          </PopoverContent>
+        </Popover>
+        <Popover v-if="columnSettings && movableColumns.length">
           <PopoverTrigger as-child>
             <NvButton variant="outline" size="icon-sm" aria-label="列设置">
               <Settings2Icon aria-hidden="true" />
@@ -388,11 +539,11 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
 
       <!-- Active filter chips -->
-      <template v-if="filterChips.length" #below>
+      <template v-if="displayedFilters.length" #below>
         <NvDataTableFilterChips
-          :filter-chips="filterChips"
-          @clear="clearFilter"
-          @clear-all="clearAllFilters"
+          :filter-chips="displayedFilters"
+          @clear="(key) => displayedFilters.find((chip) => chip.key === key)?.clear()"
+          @clear-all="clearDisplayedFilters"
         />
       </template>
     </NvDataTableToolbar>
@@ -467,10 +618,11 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                       :class="col.align === 'end' ? 'flex-row-reverse' : ''"
                       :data-active="sortStateOf(col.key) || undefined"
                       :aria-label="`${col.header}：${col.headerTitle}`"
-                      @click="cycleSort(col)"
+                      @click="cycleSort(col, $event.shiftKey)"
                       @pointerup="openHeaderHelpForTouch($event, col.key)"
                     >
                       <span class="truncate">{{ col.header }}</span>
+                      <small v-if="sortPriority(col.key)">{{ sortPriority(col.key) }}</small>
                       <ArrowUpIcon
                         v-if="sortStateOf(col.key) === 'asc'"
                         class="size-3.5"
@@ -503,9 +655,10 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
                 class="nv-dt-sort group/sort"
                 :class="col.align === 'end' ? 'flex-row-reverse' : ''"
                 :data-active="sortStateOf(col.key) || undefined"
-                @click="cycleSort(col)"
+                @click="cycleSort(col, $event.shiftKey)"
               >
                 <span class="truncate">{{ col.header }}</span>
+                <small v-if="sortPriority(col.key)">{{ sortPriority(col.key) }}</small>
                 <ArrowUpIcon
                   v-if="sortStateOf(col.key) === 'asc'"
                   class="size-3.5"
@@ -597,7 +750,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
             :loading="loading"
             :awaiting-scope-message="awaitingScopeMessage"
             :empty-message="emptyMessage"
-            :has-active-search="!!search || activeFilterCount > 0"
+            :has-active-search="!!search || displayedFilters.length > 0"
             @retry="emit('retry')"
             @reset="resetView"
           >

@@ -316,7 +316,9 @@ public sealed class GetEngineeringChangeImpactPreviewEndpoint(ISender sender)
     }
 }
 
-public sealed record ListEngineeringBomsRequest(string OrganizationId, string EnvironmentId, string? ParentItemCode, string? Status, int Skip = 0, int Take = 100);
+public sealed record ListEngineeringBomsRequest(string OrganizationId, string EnvironmentId, string? ParentItemCode, string? Status, int Skip = 0, int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListEngineeringBomsEndpoint(ISender sender)
     : ProductEngineeringEndpoint<ListEngineeringBomsRequest, ResponseData<ListEngineeringBomsResponse>>
@@ -328,12 +330,14 @@ public sealed class ListEngineeringBomsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListEngineeringBomsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListEngineeringBomsQuery(req.OrganizationId, req.EnvironmentId, req.ParentItemCode, req.Status, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListEngineeringBomsQuery(req.OrganizationId, req.EnvironmentId, req.ParentItemCode, req.Status, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }
 
-public sealed record ListManufacturingBomsRequest(string OrganizationId, string EnvironmentId, string? SkuCode, string? Status, int Skip = 0, int Take = 100);
+public sealed record ListManufacturingBomsRequest(string OrganizationId, string EnvironmentId, string? SkuCode, string? Status, int Skip = 0, int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListManufacturingBomsEndpoint(ISender sender)
     : ProductEngineeringEndpoint<ListManufacturingBomsRequest, ResponseData<ListManufacturingBomsResponse>>
@@ -345,12 +349,14 @@ public sealed class ListManufacturingBomsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListManufacturingBomsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListManufacturingBomsQuery(req.OrganizationId, req.EnvironmentId, req.SkuCode, req.Status, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListManufacturingBomsQuery(req.OrganizationId, req.EnvironmentId, req.SkuCode, req.Status, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }
 
-public sealed record ListRoutingsRequest(string OrganizationId, string EnvironmentId, string? SkuCode, string? Status, int Skip = 0, int Take = 100);
+public sealed record ListRoutingsRequest(string OrganizationId, string EnvironmentId, string? SkuCode, string? Status, int Skip = 0, int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListRoutingsEndpoint(ISender sender)
     : ProductEngineeringEndpoint<ListRoutingsRequest, ResponseData<ListRoutingsResponse>>
@@ -362,12 +368,14 @@ public sealed class ListRoutingsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListRoutingsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListRoutingsQuery(req.OrganizationId, req.EnvironmentId, req.SkuCode, req.Status, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListRoutingsQuery(req.OrganizationId, req.EnvironmentId, req.SkuCode, req.Status, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }
 
-public sealed record ListEngineeringDocumentsRequest(string OrganizationId, string EnvironmentId, string? ItemCode, string? DocumentType, int Skip = 0, int Take = 100);
+public sealed record ListEngineeringDocumentsRequest(string OrganizationId, string EnvironmentId, string? ItemCode, string? DocumentType, int Skip = 0, int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListEngineeringDocumentsEndpoint(ISender sender)
     : ProductEngineeringEndpoint<ListEngineeringDocumentsRequest, ResponseData<ListEngineeringDocumentsResponse>>
@@ -379,7 +387,7 @@ public sealed class ListEngineeringDocumentsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListEngineeringDocumentsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListEngineeringDocumentsQuery(req.OrganizationId, req.EnvironmentId, req.ItemCode, req.DocumentType, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListEngineeringDocumentsQuery(req.OrganizationId, req.EnvironmentId, req.ItemCode, req.DocumentType, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }
@@ -432,7 +440,9 @@ public sealed class GetEngineeringDocumentEndpoint(ISender sender)
     }
 }
 
-public sealed record ListEngineeringItemsRequest(string OrganizationId, string EnvironmentId, string? ItemCode, string? Status, int Skip = 0, int Take = 100);
+public sealed record ListEngineeringItemsRequest(string OrganizationId, string EnvironmentId, string? ItemCode, string? Status, int Skip = 0, int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListEngineeringItemsEndpoint(ISender sender)
     : ProductEngineeringEndpoint<ListEngineeringItemsRequest, ResponseData<ListEngineeringItemsResponse>>
@@ -444,7 +454,7 @@ public sealed class ListEngineeringItemsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListEngineeringItemsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListEngineeringItemsQuery(req.OrganizationId, req.EnvironmentId, req.ItemCode, req.Status, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListEngineeringItemsQuery(req.OrganizationId, req.EnvironmentId, req.ItemCode, req.Status, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }
@@ -652,7 +662,9 @@ public sealed class GetMasterDataWorkCenterUsageEndpoint(ISender sender)
     }
 }
 
-public sealed record ListEngineeringChangesRequest(string OrganizationId, string EnvironmentId, string? Status, int Skip = 0, int Take = 100);
+public sealed record ListEngineeringChangesRequest(string OrganizationId, string EnvironmentId, string? Status, int Skip = 0, int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListEngineeringChangesEndpoint(ISender sender)
     : ProductEngineeringEndpoint<ListEngineeringChangesRequest, ResponseData<ListEngineeringChangesResponse>>
@@ -664,7 +676,7 @@ public sealed class ListEngineeringChangesEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListEngineeringChangesRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListEngineeringChangesQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListEngineeringChangesQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }

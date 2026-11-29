@@ -483,30 +483,6 @@ function formatDateTime(value?: string | null) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="keyword"
-          class="h-9 w-56"
-          placeholder="交接单 / 班次 / 班组"
-          aria-label="搜索班次交接"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="交接状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in mesHandoverStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       manual
       data-testid="handovers-table"
@@ -528,6 +504,31 @@ function formatDateTime(value?: string | null) {
       @retry="refreshHandovers"
       @row-click="openDetail"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="keyword"
+              class="h-9 w-56"
+              placeholder="交接单 / 班次 / 班组"
+              aria-label="搜索班次交接"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="交接状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in mesHandoverStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-handoverId="{ row }">
         <button
           type="button"

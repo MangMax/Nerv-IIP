@@ -685,6 +685,9 @@ public sealed class ErpProcurementEndpointContractTests
         var next = await list.Handle(Page(2, 2, "desc"), CancellationToken.None);
         var ascending = await list.Handle(Page(0, 1, "asc"), CancellationToken.None);
 
+        var secondary = await list.Handle(new ListPurchaseOrdersQuery("org", "env",
+            Skip: 1, Take: 1, SortBy: "supplierCode,purchaseOrderNo", SortOrder: "desc,desc"), CancellationToken.None);
+        Assert.Equal("PO-01", Assert.Single(secondary.Items).PurchaseOrderNo);
         Assert.Equal(3, first.Total);
         Assert.Equal(["PO-01", "PO-02"], first.Items.Select(order => order.PurchaseOrderNo));
         Assert.All(first.Items, order => Assert.Equal(["10", "20"], order.Lines.Select(line => line.LineNo)));

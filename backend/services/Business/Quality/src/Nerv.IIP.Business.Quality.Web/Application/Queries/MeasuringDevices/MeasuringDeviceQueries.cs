@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Quality;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.MeasuringDeviceAggregate;
 
@@ -45,12 +47,15 @@ public sealed record ListMeasuringDevicesQuery(
     string? Keyword = null,
     int WarningDays = 7,
     int Skip = 0,
-    int Take = 100) : IQuery<ListMeasuringDevicesResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListMeasuringDevicesResponse>;
 
 public sealed class ListMeasuringDevicesQueryValidator : AbstractValidator<ListMeasuringDevicesQuery>
 {
     public ListMeasuringDevicesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, QualityLedgerSortKeys.MeasuringDevice, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.DeviceType).MaximumLength(100);
@@ -66,6 +71,13 @@ public sealed class ListMeasuringDevicesQueryValidator : AbstractValidator<ListM
 public sealed class ListMeasuringDevicesQueryHandler(ApplicationDbContext dbContext, TimeProvider timeProvider)
     : IQueryHandler<ListMeasuringDevicesQuery, ListMeasuringDevicesResponse>
 {
+    private static readonly ListSortColumns<MeasuringDevice> SortColumns = new ListSortColumns<MeasuringDevice>()
+        .Add("deviceCode", x => x.DeviceCode)
+        .Add("deviceType", x => x.DeviceType)
+        .Add("status", x => x.Status)
+        .Add("calibrationIntervalDays", x => x.CalibrationIntervalDays)
+        .Add("calibrationDueAtUtc", x => x.CalibrationDueAtUtc);
+
     public async Task<ListMeasuringDevicesResponse> Handle(
         ListMeasuringDevicesQuery request,
         CancellationToken cancellationToken)
@@ -132,10 +144,8 @@ public sealed class ListMeasuringDevicesQueryHandler(ApplicationDbContext dbCont
         };
 
         var total = await filtered.CountAsync(cancellationToken);
-        var rows = await filtered
-            // 最快过期的排最前——台账页打开就是「该去校准的先看」。次序键用业务码而不是强类型 id。
-            .OrderBy(x => x.CalibrationDueAtUtc)
-            .ThenBy(x => x.DeviceCode)
+        var ordered = SortColumns.Apply(filtered, request.SortBy, request.SortOrder) ?? filtered.OrderBy(x => x.CalibrationDueAtUtc);
+        var rows = await ordered.ThenBy(x => x.DeviceCode)
             .Skip(request.Skip)
             .Take(take)
             .Select(x => new

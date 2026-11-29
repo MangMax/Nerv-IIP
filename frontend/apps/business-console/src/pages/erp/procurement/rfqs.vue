@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpRequestForQuotationItem } from '@nerv-iip/api-client'
@@ -226,18 +227,8 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="rfqs.filters.keyword"
-          class="h-9 w-64"
-          placeholder="RFQ / 供应商 / 物料"
-          aria-label="RFQ 关键字"
-        />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(rfqs.filters)"
       manual
       :page="page"
       :page-size="pageSize"
@@ -257,6 +248,18 @@ async function submit() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="rfqs.filters.keyword"
+              class="h-9 w-64"
+              placeholder="RFQ / 供应商 / 物料"
+              aria-label="RFQ 关键字"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-actions="{ row }">
         <NvButton
           v-if="can(P.erpProcurementManage) && row.status === 'Open'"

@@ -1,3 +1,5 @@
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.QuotationAggregate;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.SalesOrderAggregate;
 using Nerv.IIP.Business.Erp.Infrastructure;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.JournalVoucherAggregate;
 using Nerv.IIP.Business.Erp.Web.Application.Auth;
@@ -22,6 +24,35 @@ namespace Nerv.IIP.Business.Erp.Web.Tests;
 
 public sealed class ErpSalesFinanceEndpointContractTests
 {
+    [Fact]
+    public async Task Sales_and_voucher_ledgers_apply_secondary_sort_before_paging()
+    {
+        await using var provider = ErpTestProvider.CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var postingDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(7);
+        foreach (var (suffix, amount) in new[] { ("A", 2m), ("B", 2m), ("C", 5m) })
+        {
+            var quotation = Quotation.Create("org-001", "env-dev", $"QUO-{suffix}", "CUST", postingDate,
+                [new QuotationLineDraft("10", "PART", "ea", 1m, amount, postingDate)]);
+            quotation.Approve();
+            db.Quotations.Add(quotation);
+            db.SalesOrders.Add(SalesOrder.CreateFromQuotation($"SO-{suffix}", "SITE", quotation));
+            db.JournalVouchers.Add(JournalVoucher.Post("org-001", "env-dev", $"JV-{suffix}", postingDate,
+                [new JournalVoucherLineDraft("1001", amount, 0, "debit"), new JournalVoucherLineDraft("2001", 0, amount, "credit")], JournalVoucherSourceType.Manual, $"JV-{suffix}"));
+        }
+        await db.SaveChangesAsync(CancellationToken.None);
+
+        var orders = await new ListSalesOrdersQueryHandler(db).Handle(
+            new("org-001", "env-dev", Skip: 1, Take: 1, SortBy: "totalAmount,salesOrderNo", SortOrder: "asc,desc"),
+            CancellationToken.None);
+        var vouchers = await new ListJournalVouchersQueryHandler(db).Handle(
+            new("org-001", "env-dev", Skip: 1, Take: 1, SortBy: "totalDebitAmount,voucherNo", SortOrder: "asc,desc"),
+            CancellationToken.None);
+        Assert.Equal("SO-A", Assert.Single(orders.Items).SalesOrderNo);
+        Assert.Equal("JV-A", Assert.Single(vouchers.Items).VoucherNo);
+    }
+
     [Fact]
     public async Task Create_quotation_returns_its_opportunity_and_rejects_an_unrelated_opportunity()
     {

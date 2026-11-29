@@ -70,7 +70,7 @@ public sealed class ReleaseWorkOrderCommandHandler(
 
         if (workOrder is null)
         {
-            throw new KnownException($"未找到生产工单，WorkOrderId = {request.WorkOrderId}");
+            throw new KnownException($"未找到生产工单，WorkOrderId = {request.WorkOrderId}", errorCode: StatusCodes.Status404NotFound);
         }
 
         WorkOrderLifecycleCommandGuards.EnsureActionAllowed(
@@ -83,7 +83,7 @@ public sealed class ReleaseWorkOrderCommandHandler(
         if (string.IsNullOrWhiteSpace(workOrder.ProductionVersionId))
         {
             // 这句经网关原样上屏，不带英文码（#3858）；读面仍以 QUALITY_PLAN_MISSING 码给出同一阻断原因。
-            throw new KnownException(ReleaseProductionVersionMissingMessage);
+            throw new KnownException(ReleaseProductionVersionMissingMessage, errorCode: StatusCodes.Status409Conflict);
         }
 
         var operationSnapshots = await dbContext.OperationTasks
@@ -96,7 +96,7 @@ public sealed class ReleaseWorkOrderCommandHandler(
             .ToArrayAsync(cancellationToken);
         if (operationSnapshots.Length == 0)
         {
-            throw new KnownException($"工单缺少工艺路线快照，WorkOrderId = {request.WorkOrderId}");
+            throw new KnownException($"工单缺少工艺路线快照，WorkOrderId = {request.WorkOrderId}", errorCode: StatusCodes.Status409Conflict);
         }
 
         var equipmentIssues = await ReadinessReasonCodes.GetEquipmentBlockingIssuesAsync(
@@ -109,7 +109,7 @@ public sealed class ReleaseWorkOrderCommandHandler(
             cancellationToken);
         if (equipmentIssues.Count > 0)
         {
-            throw new KnownException(ReadinessReasonCodes.DescribeForUser(equipmentIssues));
+            throw new KnownException(ReadinessReasonCodes.DescribeForUser(equipmentIssues), errorCode: StatusCodes.Status409Conflict);
         }
 
         var qualityIssues = await ReadinessReasonCodes.GetQualityBlockingIssuesAsync(
@@ -121,7 +121,7 @@ public sealed class ReleaseWorkOrderCommandHandler(
             cancellationToken);
         if (qualityIssues.Count > 0)
         {
-            throw new KnownException(ReadinessReasonCodes.DescribeForUser(qualityIssues));
+            throw new KnownException(ReadinessReasonCodes.DescribeForUser(qualityIssues), errorCode: StatusCodes.Status409Conflict);
         }
 
         var materialCapture = await MaterialReadinessGuards.EnsureRequirementSnapshotsAsync(
@@ -141,7 +141,7 @@ public sealed class ReleaseWorkOrderCommandHandler(
                 cancellationToken);
             if (shortages.Count > 0)
             {
-                throw new KnownException($"物料齐套未满足：{MesReadinessReason.DescribeForUser(shortages)}");
+                throw new KnownException($"物料齐套未满足：{MesReadinessReason.DescribeForUser(shortages)}", errorCode: StatusCodes.Status409Conflict);
             }
         }
 

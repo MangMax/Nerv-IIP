@@ -21,7 +21,10 @@ public sealed record BusinessConsoleMaintenancePlanListRequest(
     string EnvironmentId,
     int Skip = 0,
     int Take = 100,
-    string? DeviceAssetId = null);
+    string? DeviceAssetId = null,
+    string? TriggerMode = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMaintenanceWorkOrderListRequest(
     string OrganizationId,

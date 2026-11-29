@@ -115,15 +115,15 @@ vi.mock('@nerv-iip/ui', () => {
     props: ['columns', 'rows'],
     setup(props, { slots }) {
       return () =>
-        h(
-          'div',
-          (props.rows ?? []).flatMap((row: Record<string, unknown>) =>
+        h('div', [
+          slots['toolbar-start']?.(),
+          ...(props.rows ?? []).flatMap((row: Record<string, unknown>) =>
             (props.columns ?? []).map((column: { key: string }) => {
               const slot = slots[`cell-${column.key}`]
               return h('div', slot ? slot({ row }) : String(row[column.key] ?? ''))
             }),
           ),
-        )
+        ])
     },
   })
   return {

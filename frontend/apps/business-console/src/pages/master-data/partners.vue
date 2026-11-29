@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleCreateBusinessPartnerRequest,
   BusinessConsoleResourceItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvDataTableSort } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
 import MasterDataLifecycleDialog from '@/components/masterData/MasterDataLifecycleDialog.vue'
@@ -59,6 +60,7 @@ definePage({
 })
 
 const {
+  sorts,
   createPartner,
   createPartnerPending,
   filters,
@@ -81,7 +83,6 @@ const originalCreditLimitValue = shallowRef('')
 
 const keyword = ref('')
 const roleFilter = ref('all')
-const sort = ref<NvDataTableSort | null>(null)
 const page = ref(1)
 // 停用后的行默认不在列表里，「启用」入口就永远够不到（#1594）。
 const includeDisabled = useIncludeDisabledFilter([filters], () => {
@@ -105,24 +106,7 @@ function rolesLabel(row: BusinessConsoleResourceItem) {
 }
 
 const listRows = partners
-const sortedRows = computed(() => {
-  if (!sort.value) return listRows.value
-  const { key, direction } = sort.value
-  const factor = direction === 'asc' ? 1 : -1
-  return [...listRows.value].sort(
-    (a, b) =>
-      String(
-        key === 'roles' ? rolesLabel(a) : (a[key as keyof BusinessConsoleResourceItem] ?? ''),
-      ).localeCompare(
-        String(
-          key === 'roles' ? rolesLabel(b) : (b[key as keyof BusinessConsoleResourceItem] ?? ''),
-        ),
-        'zh-Hans-CN',
-      ) * factor,
-  )
-})
 const pageSizeNumber = computed(() => Number(pageSize.value) || 10)
-const pagedRows = computed(() => sortedRows.value)
 
 const listErrorMessage = computed(() => inlineErrorMessage(partnersError.value))
 
@@ -179,21 +163,29 @@ const creditLimitDescription = computed(() => {
 })
 
 const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
-  { key: 'code', header: '编码', cellClass: 'font-medium', accessor: (r) => r.code ?? '无' },
-  { key: 'displayName', header: '名称', accessor: (r) => r.displayName ?? '无' },
+  {
+    key: 'code',
+    sortable: true,
+    header: '编码',
+    cellClass: 'font-medium',
+    accessor: (r) => r.code ?? '无',
+  },
+  { key: 'displayName', sortable: true, header: '名称', accessor: (r) => r.displayName ?? '无' },
   { key: 'roles', header: '角色', width: 'w-40' },
-  { key: 'taxId', header: '税号', width: 'w-44', accessor: (r) => r.taxId ?? '无' },
+  { key: 'taxId', sortable: true, header: '税号', width: 'w-44', accessor: (r) => r.taxId ?? '无' },
   {
     key: 'creditLimit',
+    sortable: true,
     header: '信用额度',
     width: 'w-36',
     align: 'end',
     cellClass: 'tabular-nums',
     accessor: (r) => formatCreditLimit(r),
   },
-  { key: 'active', header: '状态', width: 'w-24' },
+  { key: 'active', sortable: true, header: '状态', width: 'w-24' },
   {
     key: 'snapshotVersion',
+    sortable: true,
     header: '更新时间',
     width: 'w-40',
     accessor: (r) => formatDateTime(r.snapshotVersion),
@@ -359,6 +351,10 @@ function formatCreditLimit(
   if (row.creditLimit === undefined || row.creditLimit === null) return '无'
   return `${row.creditCurrencyCode ?? ''} ${creditLimitFormatter.format(row.creditLimit)}`.trim()
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('role', '伙伴角色', roleFilter, 'all', PARTNER_TYPE_OPTIONS),
+])
 </script>
 
 <template>
@@ -521,26 +517,6 @@ function formatCreditLimit(
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="搜索编码、名称、税号">
-      <template #filters>
-        <IncludeDisabledFilter v-model="includeDisabled" />
-        <NvSelect v-model="roleFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="伙伴角色"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部角色</NvSelectItem>
-            <NvSelectItem v-for="o in PARTNER_TYPE_OPTIONS" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-      <template #actions>
-        <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -552,16 +528,39 @@ function formatCreditLimit(
       :total-items="partnersTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-      v-model:sort="sort"
-      :columns="columns"
-      :rows="pagedRows"
-      :row-key="rowKey"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       :client-sort="false"
+      @update:sorts="page = 1"
+      :columns="columns"
+      :rows="listRows"
+      :row-key="rowKey"
       :loading="partnersPending"
       :searchable="false"
       preference-key="business-console.master-data.partners"
       empty-message="未找到业务伙伴。可清空筛选或新建伙伴。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索编码、名称、税号">
+          <template #filters>
+            <IncludeDisabledFilter v-model="includeDisabled" />
+            <NvSelect v-model="roleFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="伙伴角色"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部角色</NvSelectItem>
+                <NvSelectItem v-for="o in PARTNER_TYPE_OPTIONS" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+          <template #actions>
+            <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-roles="{ row }">
         <span class="inline-flex flex-wrap gap-1">
           <NvStatusBadge

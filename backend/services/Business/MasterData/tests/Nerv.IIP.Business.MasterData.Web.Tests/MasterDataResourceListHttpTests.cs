@@ -81,7 +81,7 @@ public sealed class MasterDataResourceListHttpTests
             DeviceAsset Device(string code, string site, string workshop, string line, string center,
                 string organization = "org-001", string environment = "env-dev")
             {
-                var device = DeviceAsset.Register(organization, environment, code, "设备", line, center);
+                var device = DeviceAsset.Register(organization, environment, code, workshop, line, center);
                 device.UpdateLedger(null, null, "", null, "", site, workshop, line, "", null, null);
                 return device;
             }
@@ -110,6 +110,14 @@ public sealed class MasterDataResourceListHttpTests
             codes.AddRange(data.GetProperty("resources").EnumerateArray().Select(x => x.GetProperty("code").GetString()!));
         }
         Assert.Equal(["10-SITE", "20-WORKSHOP", "30-LINE", "40-CENTER", "50-OVERLAP"], codes);
+        using var mixedSort = await client.GetAsync($"{url}&sortBy=displayName,code&sortOrder=asc,desc&skip=1&take=2");
+        Assert.Equal(HttpStatusCode.OK, mixedSort.StatusCode);
+        using var sortedDocument = JsonDocument.Parse(await mixedSort.Content.ReadAsStringAsync());
+        var sorted = sortedDocument.RootElement.GetProperty("data");
+        Assert.Equal(5, sorted.GetProperty("total").GetInt32());
+        Assert.Equal(["20-WORKSHOP", "40-CENTER"], sorted.GetProperty("resources").EnumerateArray()
+            .Select(x => x.GetProperty("code").GetString()).ToArray());
+
         foreach (var (filter, expected) in new[]
         {
             ("siteCode=SITE-A", new[] { "10-SITE", "50-OVERLAP" }),

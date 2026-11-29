@@ -557,6 +557,31 @@ public sealed class MaintenanceEndpointContractTests
     }
 
     [Fact]
+    public async Task Plan_list_applies_device_and_trigger_filters_then_mixed_sort_before_paging()
+    {
+        await using var dbContext = CreateDbContext();
+        var start = new DateOnly(2026, 6, 1);
+        dbContext.MaintenancePlans.AddRange(
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-B", "P30D", start, "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-C", "P30D", start.AddDays(-1), "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-A", "P30D", start, "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-B", "PM-OTHER", "P30D", start.AddDays(2), "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-BOTH", "P30D", start.AddDays(1), "team", runtimeHourInterval: 100m));
+        await dbContext.SaveChangesAsync();
+        var handler = new ListMaintenancePlansQueryHandler(dbContext);
+        var codes = new List<string>();
+        for (var page = 0; page < 3; page++)
+        {
+            var query = new ListMaintenancePlansQuery("org-001", "env-dev", Skip: page, Take: 1,
+                DeviceAssetId: "DEV-A", TriggerMode: "calendar", SortBy: "startsOn,planCode", SortOrder: "desc,asc");
+            var result = await handler.Handle(query, CancellationToken.None);
+            Assert.Equal(3, result.Total);
+            codes.Add(Assert.Single(result.Items).PlanCode);
+        }
+        Assert.Equal(["PM-A", "PM-B", "PM-C"], codes);
+    }
+
+    [Fact]
     public void Runtime_only_plan_has_no_calendar_due_and_never_generates_calendar_occurrences()
     {
         var plan = MaintenancePlan.Create("org-001", "env-dev", "DEV-RUN", "PM-RUN", null, new DateOnly(2026, 6, 1), "maintenance", runtimeHourInterval: 1000m);

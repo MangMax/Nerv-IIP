@@ -80,7 +80,9 @@ public sealed record ListMasterDataResourcesRequest(
     string? SkillCode = null,
     string? WorkshopCode = null,
     string? DeviceAssetId = null,
-    IReadOnlyCollection<string>? SiteCodes = null);
+    IReadOnlyCollection<string>? SiteCodes = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record CreateSkuRequest(
     string OrganizationId,
@@ -163,7 +165,7 @@ public sealed class ListMasterDataResourcesEndpoint(ISender sender)
                 DeviceScopeCodes("deviceScopeSiteCodes"),
                 DeviceScopeCodes("deviceScopeWorkshopCodes"),
                 DeviceScopeCodes("deviceScopeLineCodes"),
-                DeviceScopeCodes("deviceScopeWorkCenterCodes")),
+                DeviceScopeCodes("deviceScopeWorkCenterCodes"), req.SortBy, req.SortOrder),
             ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }

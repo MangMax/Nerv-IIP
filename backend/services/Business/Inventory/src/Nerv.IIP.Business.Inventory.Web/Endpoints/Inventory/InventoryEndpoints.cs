@@ -187,7 +187,9 @@ public sealed record ListStockMovementsRequest(
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListStockCountTasksRequest(
     string OrganizationId,
@@ -800,7 +802,9 @@ public sealed class ListStockMovementsEndpoint(ISender sender)
             req.FromDate,
             req.ToDate,
             req.Page,
-            req.PageSize), ct);
+            req.PageSize,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }

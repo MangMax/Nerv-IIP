@@ -166,7 +166,7 @@ async function confirmAlarm(alarm: BusinessConsoleTelemetryAlarmEventItem) {
         :row-key="(r) => `${r.deviceAssetId}-${r.reasonCode}-${r.startUtc}`"
         :loading="devicePending"
         :searchable="false"
-        :column-settings="false"
+        preference-key="business-console.equipment.device-availability"
         empty-message="当前设备没有排程或维修占用时段。"
       >
         <template #cell-availabilityStatus="{ row }">

@@ -36,7 +36,7 @@ defineProps<{
       :error-message="detailErrorMessage"
       :empty-message="operationTasksEmptyMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.work-order.operations"
       @retry="refreshDetail"
     >
       <template #cell-operationTaskId="{ row }">

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
+using Nerv.IIP.Contracts.Maintenance;
+using Nerv.IIP.Web;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -346,12 +348,17 @@ public static class MaintenanceWorkOrderEligibility
     };
 }
 
-public sealed record ListMaintenancePlansQuery(string OrganizationId, string EnvironmentId, int Skip = 0, int Take = OffsetPage.DefaultTake, string? DeviceAssetId = null) : IQuery<PagedMaintenanceListResponse<MaintenancePlanListItem>>;
+public sealed record ListMaintenancePlansQuery(string OrganizationId, string EnvironmentId, int Skip = 0, int Take = OffsetPage.DefaultTake,
+    string? DeviceAssetId = null, string? TriggerMode = null, string? SortBy = null, string? SortOrder = null) : IQuery<PagedMaintenanceListResponse<MaintenancePlanListItem>>;
 
 public sealed class ListMaintenancePlansQueryValidator : AbstractValidator<ListMaintenancePlansQuery>
 {
-    public ListMaintenancePlansQueryValidator() =>
+    public ListMaintenancePlansQueryValidator()
+    {
         this.AddTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
+        RuleFor(x => x.TriggerMode).Must(MaintenancePlanListCriteria.IsTriggerMode);
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, MaintenancePlanListCriteria.SortFields, out _));
+    }
 }
 
 public sealed record MaintenancePlanListItem(
@@ -368,6 +375,11 @@ public sealed record MaintenancePlanListItem(
 public sealed class ListMaintenancePlansQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListMaintenancePlansQuery, PagedMaintenanceListResponse<MaintenancePlanListItem>>
 {
+    private static readonly ListSortColumns<MaintenancePlan> SortColumns = new ListSortColumns<MaintenancePlan>()
+        .Add("planCode", plan => plan.PlanCode)
+        .Add("startsOn", plan => plan.StartsOn)
+        .Add("triggerMode", plan => plan.Interval == null ? 1 : plan.RuntimeHourInterval == null ? 0 : 2);
+
     public async Task<PagedMaintenanceListResponse<MaintenancePlanListItem>> Handle(ListMaintenancePlansQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -380,9 +392,16 @@ public sealed class ListMaintenancePlansQueryHandler(ApplicationDbContext dbCont
             .Where(x => x.OrganizationId == tenant.OrganizationId)
             .Where(x => x.EnvironmentId == tenant.EnvironmentId)
             .Where(x => deviceAssetId == null || x.DeviceAssetId == deviceAssetId);
+        query = request.TriggerMode switch
+        {
+            "calendar" => query.Where(x => x.Interval != null && x.RuntimeHourInterval == null),
+            "runtime" => query.Where(x => x.Interval == null && x.RuntimeHourInterval != null),
+            "both" => query.Where(x => x.Interval != null && x.RuntimeHourInterval != null),
+            _ => query
+        };
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.Id)
             .Select(x => new MaintenancePlanListItem(
                 x.Id,
                 x.DeviceAssetId,

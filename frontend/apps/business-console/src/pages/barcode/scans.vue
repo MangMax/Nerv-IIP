@@ -451,50 +451,6 @@ function firstQuery(value: unknown) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="filters.scannedValue" search-placeholder="按扫码原文筛选">
-      <template #filters>
-        <NvButton
-          v-if="can(P.barcodeScansWrite)"
-          type="button"
-          variant="outline"
-          @click="resolveOpen = true"
-        >
-          条码解析查询
-        </NvButton>
-        <NvSelect v-model="workflowFilter">
-          <NvSelectTrigger class="h-9 w-36" aria-label="动作来源"
-            ><NvSelectValue placeholder="全部来源"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部来源</NvSelectItem>
-            <NvSelectItem
-              v-for="option in WORKFLOW_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvInput
-          v-model="filters.sourceDocumentId"
-          class="h-9 w-40"
-          placeholder="业务对象"
-          aria-label="业务对象"
-        />
-        <NvEntityPicker
-          v-model="deviceFilterValue"
-          :options="filterDeviceOptions"
-          class="h-9 w-40"
-          title="选择设备/终端"
-          placeholder="全部终端"
-          empty-text="暂无设备台账，请先在基础数据维护设备"
-          :loading="devicesPending"
-          aria-label="终端"
-          clearable
-        />
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
@@ -512,6 +468,51 @@ function firstQuery(value: unknown) {
       :searchable="false"
       preference-key="business-console.barcode.scans"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="filters.scannedValue" search-placeholder="按扫码原文筛选">
+          <template #filters>
+            <NvButton
+              v-if="can(P.barcodeScansWrite)"
+              type="button"
+              variant="outline"
+              @click="resolveOpen = true"
+            >
+              条码解析查询
+            </NvButton>
+            <NvSelect v-model="workflowFilter">
+              <NvSelectTrigger class="h-9 w-36" aria-label="动作来源"
+                ><NvSelectValue placeholder="全部来源"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部来源</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in WORKFLOW_OPTIONS"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvInput
+              v-model="filters.sourceDocumentId"
+              class="h-9 w-40"
+              placeholder="业务对象"
+              aria-label="业务对象"
+            />
+            <NvEntityPicker
+              v-model="deviceFilterValue"
+              :options="filterDeviceOptions"
+              class="h-9 w-40"
+              title="选择设备/终端"
+              placeholder="全部终端"
+              empty-text="暂无设备台账，请先在基础数据维护设备"
+              :loading="devicesPending"
+              aria-label="终端"
+              clearable
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-parsed="{ row }">
         <span class="text-sm">{{ parsedBarcodeSummary(row.scannedValue) }}</span>
       </template>

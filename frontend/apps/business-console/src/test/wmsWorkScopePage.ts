@@ -53,7 +53,7 @@ export const scopePageStubs = {
   NvDataTable: {
     props: ['page', 'awaitingScope', 'awaitingScopeMessage'],
     emits: ['update:page'],
-    template: `<div data-test="scope-table" :data-page="page">
+    template: `<div data-test="scope-table" :data-page="page"><slot name="toolbar-start" />
       <button data-test="scope-page-2" @click="$emit('update:page', 2)">第 2 页</button>
       <p v-if="awaitingScope">{{ awaitingScopeMessage }}</p>
     </div>`,

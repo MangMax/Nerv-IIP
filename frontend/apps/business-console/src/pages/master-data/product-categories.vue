@@ -360,12 +360,6 @@ async function confirmArchive() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按分类名或编码筛选">
-      <template #filters>
-        <IncludeDisabledFilter v-model="includeDisabled" />
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -385,6 +379,13 @@ async function confirmArchive() {
       preference-key="business-console.master-data.product-categories"
       empty-message="产品分类为空。新建分类（支持上级分类）以形成分类树，供选型与统计聚合。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按分类名或编码筛选">
+          <template #filters>
+            <IncludeDisabledFilter v-model="includeDisabled" />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-parent="{ row }">
         <span>{{ parentLabel(row) }}</span>
       </template>

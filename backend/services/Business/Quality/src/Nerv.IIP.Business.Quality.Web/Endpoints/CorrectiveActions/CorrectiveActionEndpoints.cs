@@ -59,7 +59,9 @@ public sealed record ListCorrectiveActionsRequest(
     bool? OverdueOnly,
     string? Keyword,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListCorrectiveActionsEndpointResponse(
     IReadOnlyCollection<CorrectiveActionResponse> Items,
@@ -94,7 +96,9 @@ public sealed class ListCorrectiveActionsEndpoint(ISender sender)
             req.OverdueOnly,
             req.Keyword,
             req.Skip,
-            req.Take), ct);
+            req.Take,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(
             new ListCorrectiveActionsEndpointResponse(
                 response.Items,

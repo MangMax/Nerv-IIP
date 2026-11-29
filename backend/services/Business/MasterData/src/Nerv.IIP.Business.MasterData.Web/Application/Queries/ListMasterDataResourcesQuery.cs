@@ -1,3 +1,9 @@
+using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.ReferenceDataAggregate;
+using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.UomConversionAggregate;
+using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.BusinessPartnerAggregate;
+using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.UnitOfMeasureAggregate;
+using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.SkuAggregate;
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.DeviceAssetAggregate;
 using Nerv.IIP.Contracts.MasterData;
@@ -30,12 +36,15 @@ public sealed record ListMasterDataResourcesQuery(
     IReadOnlyCollection<string>? DeviceScopeSiteCodes = null,
     IReadOnlyCollection<string>? DeviceScopeWorkshopCodes = null,
     IReadOnlyCollection<string>? DeviceScopeLineCodes = null,
-    IReadOnlyCollection<string>? DeviceScopeWorkCenterCodes = null) : IQuery<ListMasterDataResourcesResponse>;
+    IReadOnlyCollection<string>? DeviceScopeWorkCenterCodes = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListMasterDataResourcesResponse>;
 
 public sealed class ListMasterDataResourcesQueryValidator : AbstractValidator<ListMasterDataResourcesQuery>
 {
     public ListMasterDataResourcesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((query, keys) => ListSort.TryParse(keys, query.SortOrder, ListMasterDataResourcesQueryHandler.SortFields(query.ResourceType ?? string.Empty), out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
         RuleFor(query => query.SiteCodes).Must(x => x == null || x.Count is > 0 and <= 100);
         RuleForEach(query => query.SiteCodes).NotEmpty().MaximumLength(100);
@@ -45,6 +54,54 @@ public sealed class ListMasterDataResourcesQueryValidator : AbstractValidator<Li
 public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListMasterDataResourcesQuery, ListMasterDataResourcesResponse>
 {
+    private static readonly ListSortColumns<DeviceAsset> DeviceSort = new ListSortColumns<DeviceAsset>()
+        .Add("code", x => x.Code)
+        .Add("displayName", x => x.Model)
+        .Add("warrantyExpiresOn", x => x.WarrantyExpiresOn)
+        .Add("active", x => !x.Disabled)
+        .Add("snapshotVersion", x => x.UpdatedAtUtc);
+    private static readonly ListSortColumns<Sku> SkuSort = new ListSortColumns<Sku>()
+        .Add("code", x => x.Code)
+        .Add("displayName", x => x.Name)
+        .Add("category", x => x.Category)
+        .Add("materialType", x => x.MaterialType)
+        .Add("baseUomCode", x => x.BaseUomCode)
+        .Add("active", x => !x.Disabled)
+        .Add("snapshotVersion", x => x.UpdatedAtUtc);
+    private static readonly ListSortColumns<UnitOfMeasure> UnitOfMeasureSort = new ListSortColumns<UnitOfMeasure>()
+        .Add("code", x => x.Code)
+        .Add("displayName", x => x.Name)
+        .Add("dimensionType", x => x.DimensionType)
+        .Add("active", x => !x.Disabled)
+        .Add("snapshotVersion", x => x.UpdatedAtUtc);
+    private static readonly ListSortColumns<BusinessPartner> BusinessPartnerSort = new ListSortColumns<BusinessPartner>()
+        .Add("code", x => x.Code)
+        .Add("displayName", x => x.Name)
+        .Add("taxId", x => x.TaxId)
+        .Add("creditLimit", x => x.CreditLimit)
+        .Add("active", x => !x.Disabled)
+        .Add("snapshotVersion", x => x.UpdatedAtUtc);
+    private static readonly ListSortColumns<UomConversion> UomConversionSort = new ListSortColumns<UomConversion>()
+        .Add("fromUom", x => x.FromUomCode)
+        .Add("toUom", x => x.ToUomCode)
+        .Add("active", x => !x.Disabled)
+        .Add("snapshotVersion", x => x.UpdatedAtUtc);
+    private static readonly ListSortColumns<ReferenceDataCode> ReferenceDataCodeSort = new ListSortColumns<ReferenceDataCode>()
+        .Add("code", x => x.Code)
+        .Add("displayName", x => x.Name)
+        .Add("active", x => !x.Disabled);
+
+    internal static IReadOnlyCollection<string> SortFields(string type) => type.Trim().ToLowerInvariant() switch
+    {
+        "sku" => SkuSort.Fields,
+        "device-asset" => DeviceSort.Fields,
+        "uom" or "unit-of-measure" => UnitOfMeasureSort.Fields,
+        "partner" or "business-partner" => BusinessPartnerSort.Fields,
+        "uom-conversion" => UomConversionSort.Fields,
+        "reference-data" or "reference-data-code" => ReferenceDataCodeSort.Fields,
+        _ => []
+    };
+
     public async Task<ListMasterDataResourcesResponse> Handle(ListMasterDataResourcesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -114,30 +171,32 @@ public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbC
 
     private IQueryable<MasterDataResourceItem> ListSkus(ListMasterDataResourcesQuery request, TenantScope tenant, string? keyword, string resourceType)
     {
-        return dbContext.Skus
+        var matches = dbContext.Skus
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
             .Where(x => request.IncludeDisabled || !x.Disabled)
             .Where(x => string.IsNullOrWhiteSpace(request.Category) || x.Category == request.Category)
-            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword))
-            .OrderBy(x => x.Code)
+            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword));
+        var sorted = SkuSort.Apply(matches, request.SortBy, request.SortOrder);
+        return (sorted?.ThenBy(x => x.Code) ?? matches.OrderBy(x => x.Code))
             .Select(x => Item(resourceType, x.Code, x.Name, !x.Disabled, x.UpdatedAtUtc, null, null, null, null, null, null, null, null, x.Disabled ? "disabled" : "active", x.Category, x.MaterialType, null, x.BaseUomCode));
     }
 
     private IQueryable<MasterDataResourceItem> ListUnits(ListMasterDataResourcesQuery request, TenantScope tenant, string? keyword, string resourceType)
     {
-        return dbContext.UnitsOfMeasure
+        var matches = dbContext.UnitsOfMeasure
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
             .Where(x => request.IncludeDisabled || !x.Disabled)
-            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword))
-            .OrderBy(x => x.Code)
+            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword));
+        var sorted = UnitOfMeasureSort.Apply(matches, request.SortBy, request.SortOrder);
+        return (sorted?.ThenBy(x => x.Code) ?? matches.OrderBy(x => x.Code))
             .Select(x => Item(resourceType, x.Code, x.Name, !x.Disabled, x.UpdatedAtUtc, null, null, null, null, null, null, null, null, x.Disabled ? "disabled" : "active"));
     }
 
     private IQueryable<MasterDataResourceItem> ListUomConversions(ListMasterDataResourcesQuery request, TenantScope tenant, string? keyword, string resourceType)
     {
-        return dbContext.UomConversions
+        var matches = dbContext.UomConversions
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
             .Where(x => request.IncludeDisabled || !x.Disabled)
@@ -146,8 +205,9 @@ public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbC
                     unit.OrganizationId == tenant.OrganizationId &&
                     unit.EnvironmentId == tenant.EnvironmentId &&
                     (unit.Code == x.FromUomCode || unit.Code == x.ToUomCode) &&
-                    unit.Name.ToLower().Contains(keyword)))
-            .OrderBy(x => x.FromUomCode)
+                    unit.Name.ToLower().Contains(keyword)));
+        var sorted = UomConversionSort.Apply(matches, request.SortBy, request.SortOrder);
+        return (sorted?.ThenBy(x => x.FromUomCode) ?? matches.OrderBy(x => x.FromUomCode))
             .ThenBy(x => x.ToUomCode)
             .Select(x => Item(
                 resourceType,
@@ -187,13 +247,14 @@ public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbC
 
     private IQueryable<MasterDataResourceItem> ListPartners(ListMasterDataResourcesQuery request, TenantScope tenant, string? keyword, string resourceType)
     {
-        return dbContext.BusinessPartners
+        var matches = dbContext.BusinessPartners
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
             .Where(x => request.IncludeDisabled || !x.Disabled)
             .Where(x => string.IsNullOrWhiteSpace(request.PartnerType) || x.PartnerType == request.PartnerType || x.PartnerRoles.Contains(request.PartnerType))
-            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword) || (x.TaxId != null && x.TaxId.ToLower().Contains(keyword)))
-            .OrderBy(x => x.Code)
+            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword) || (x.TaxId != null && x.TaxId.ToLower().Contains(keyword)));
+        var sorted = BusinessPartnerSort.Apply(matches, request.SortBy, request.SortOrder);
+        return (sorted?.ThenBy(x => x.Code) ?? matches.OrderBy(x => x.Code))
             .Select(x => new MasterDataResourceItem(
                 resourceType,
                 x.Code,
@@ -330,8 +391,8 @@ public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbC
             query = query.Where(x => x.Id == resolvedDeviceAssetId);
         }
 
-        return query
-            .OrderBy(x => x.Code)
+        var ordered = DeviceSort.Apply(query, request.SortBy, request.SortOrder);
+        return (ordered?.ThenBy(x => x.Code) ?? query.OrderBy(x => x.Code))
             .Select(x => new MasterDataResourceItem(
                 resourceType,
                 x.Code,
@@ -460,13 +521,14 @@ public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbC
 
     private IQueryable<MasterDataResourceItem> ListReferenceDataCodes(ListMasterDataResourcesQuery request, TenantScope tenant, string? keyword, string resourceType)
     {
-        return dbContext.ReferenceDataCodes
+        var matches = dbContext.ReferenceDataCodes
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
             .Where(x => request.IncludeDisabled || !x.Disabled)
             .Where(x => string.IsNullOrWhiteSpace(request.CodeSet) || x.CodeSet == request.CodeSet)
-            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword) || x.CodeSet.ToLower().Contains(keyword))
-            .OrderBy(x => x.CodeSet)
+            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword) || x.CodeSet.ToLower().Contains(keyword));
+        var sorted = ReferenceDataCodeSort.Apply(matches, request.SortBy, request.SortOrder);
+        return (sorted?.ThenBy(x => x.CodeSet) ?? matches.OrderBy(x => x.CodeSet))
             .ThenBy(x => x.Code)
             .Select(x => Item(resourceType, string.IsNullOrWhiteSpace(request.CodeSet) ? $"{x.CodeSet}:{x.Code}" : x.Code, x.Name, !x.Disabled, x.UpdatedAtUtc, null, null, null, null, null, null, null, null, x.Disabled ? "disabled" : "active", null, null, x.CodeSet));
     }

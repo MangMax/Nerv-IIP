@@ -220,6 +220,7 @@ public sealed class BusinessConsoleQualityInspectionTaskListRequestValidator
 {
     public BusinessConsoleQualityInspectionTaskListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.InspectionTask, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Status).MaximumLength(50);
@@ -362,6 +363,7 @@ public sealed class BusinessConsoleQualityInspectionRecordListRequestValidator
 {
     public BusinessConsoleQualityInspectionRecordListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.InspectionRecord, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Status).MaximumLength(50);
@@ -689,7 +691,9 @@ public sealed class ListBusinessConsoleQualityInspectionTasksEndpoint(
                 request.SourceType,
                 request.SourceService,
                 request.Keyword,
-                request.Overdue),
+                request.Overdue,
+                request.SortBy,
+                request.SortOrder),
             cancellationToken);
     }
 }
@@ -1734,5 +1738,31 @@ public sealed class BusinessConsoleCloseQualityCapaRequestValidator : Validator<
         RuleFor(x => x.CorrectiveActionId).Must(value => Guid.TryParse(value, out var id) && id != Guid.Empty);
         RuleFor(x => x.OrganizationId).NotEmpty();
         RuleFor(x => x.EnvironmentId).NotEmpty();
+    }
+}
+
+public sealed class BusinessConsoleQualityListRequestSortValidator : FastEndpoints.Validator<BusinessConsoleQualityListRequest>
+{
+    public BusinessConsoleQualityListRequestSortValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(
+            keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.Ncr, out _));
+    }
+}
+
+public sealed class BusinessConsoleQualityCapaListRequestSortValidator : FastEndpoints.Validator<BusinessConsoleQualityCapaListRequest>
+{
+    public BusinessConsoleQualityCapaListRequestSortValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(
+            keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.Capa, out _));
+    }
+}
+
+public sealed class BusinessConsoleQualityMeasuringDeviceListRequestValidator : AbstractValidator<BusinessConsoleQualityMeasuringDeviceListRequest>
+{
+    public BusinessConsoleQualityMeasuringDeviceListRequestValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.MeasuringDevice, out _));
     }
 }

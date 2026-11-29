@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { useFirstInvalidField } from '@/components/masterData/useFirstInvalidField'
 import type {
@@ -73,6 +74,7 @@ definePage({
 })
 
 const {
+  sorts,
   mboms,
   mbomsError,
   mbomsPending,
@@ -169,18 +171,19 @@ function engStatus(status?: string | null): { label: string; tone: StatusTone } 
 const listErrorMessage = computed(() => inlineErrorMessage(mbomsError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleManufacturingBomItem>[] = [
-  { key: 'bomCode', header: 'BOM 编号', cellClass: 'font-medium' },
-  { key: 'revision', header: '修订', width: 'w-20' },
-  { key: 'skuCode', header: '产出物料' },
+  { key: 'bomCode', sortable: true, header: 'BOM 编号', cellClass: 'font-medium' },
+  { key: 'revision', sortable: true, header: '修订', width: 'w-20' },
+  { key: 'skuCode', sortable: true, header: '产出物料' },
   {
     key: 'materialCount',
+    sortable: true,
     header: '物料行',
     width: 'w-20',
     align: 'end',
     accessor: (r) => r.materialLines?.length ?? 0,
   },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'effectiveDate', header: '生效日', width: 'w-28' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'effectiveDate', sortable: true, header: '生效日', width: 'w-28' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
@@ -516,6 +519,10 @@ function uomLabel(code?: string | null) {
   if (!code) return '—'
   return uomOptions.value.find((o) => o.value === code)?.label ?? code
 }
+const queryFilters = computed(() => [
+  queryFilterField('sku', '产出物料', skuSearch),
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_FILTER_OPTIONS),
+])
 </script>
 
 <template>
@@ -956,21 +963,6 @@ function uomLabel(code?: string | null) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="skuSearch" search-placeholder="按产出物料编码筛选">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -982,6 +974,10 @@ function uomLabel(code?: string | null) {
       :total-items="mbomsTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="mboms"
       :searchable="false"
@@ -990,6 +986,22 @@ function uomLabel(code?: string | null) {
       :loading="mbomsPending"
       empty-message="当前范围没有制造 BOM。可发布新版本，引用已发布的设计 BOM 并登记物料行。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="skuSearch" search-placeholder="按产出物料编码筛选">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-skuCode="{ row }">
         <div class="flex flex-col gap-0.5">
           <span>{{ skuLabel(row.skuCode) }}</span>

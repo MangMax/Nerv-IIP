@@ -109,7 +109,9 @@ public sealed record ListNonconformanceReportsRequest(
     string? SkuCode,
     string? Keyword,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 /// <summary>org/env 提供时按租户过滤（网关 facade 必传，越权与不存在同为 not found）。</summary>
 public sealed record GetNonconformanceReportRequest(
@@ -223,7 +225,9 @@ public sealed class ListNonconformanceReportsEndpoint(ISender sender)
             req.SkuCode,
             req.Keyword,
             req.Skip,
-            req.Take), ct);
+            req.Take,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(new ListNonconformanceReportsEndpointResponse(response.Items.Select(ToDto).ToArray(), response.Total).AsResponseData(), cancellation: ct);
     }
 }

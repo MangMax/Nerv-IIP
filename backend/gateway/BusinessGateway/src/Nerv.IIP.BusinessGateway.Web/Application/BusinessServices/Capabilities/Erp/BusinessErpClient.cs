@@ -67,7 +67,7 @@ public interface IBusinessErpClient
 
     Task<BusinessConsoleErpSalesOrderListResponse> ListSalesOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSalesOrderListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpOpportunityListResponse> ListOpportunitiesAsync(
@@ -107,7 +107,7 @@ public interface IBusinessErpClient
 
     Task<BusinessConsoleErpJournalVoucherListResponse> ListJournalVouchersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpJournalVoucherListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpTrialBalanceResponse> GetTrialBalanceAsync(
@@ -386,12 +386,12 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
 
     public Task<BusinessConsoleErpSalesOrderListResponse> ListSalesOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSalesOrderListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpSalesOrderListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/sales-orders?" + ErpListQuery(request),
+            "/api/business/v1/erp/sales-orders?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
@@ -475,12 +475,12 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
 
     public Task<BusinessConsoleErpJournalVoucherListResponse> ListJournalVouchersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpJournalVoucherListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpJournalVoucherListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/finance/vouchers?" + ErpListQuery(request),
+            "/api/business/v1/erp/finance/vouchers?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 

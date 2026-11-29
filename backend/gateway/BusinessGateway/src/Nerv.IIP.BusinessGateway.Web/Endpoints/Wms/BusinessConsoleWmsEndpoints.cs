@@ -637,7 +637,9 @@ public sealed class ListBusinessConsoleWmsInboundOrdersEndpoint
                 request.Skip,
                 request.Take,
                 request.Status,
-                request.Keyword),
+                request.Keyword,
+                request.SortBy,
+                request.SortOrder),
             request.InboundOrderId,
             cancellationToken);
         var inventoryContext = await TryGetInventoryContextAsync(request, bearerToken, cancellationToken);
@@ -895,7 +897,9 @@ public sealed class ListBusinessConsoleWmsPutawayTasksEndpoint(
                 request.Skip,
                 request.Take,
                 request.Status,
-                request.Keyword),
+                request.Keyword,
+                request.SortBy,
+                request.SortOrder),
             cancellationToken);
     }
 }
@@ -1206,7 +1210,9 @@ public sealed class ListBusinessConsoleWmsOutboundOrdersEndpoint(
                 request.Skip,
                 request.Take,
                 request.Status,
-                request.Keyword),
+                request.Keyword,
+                request.SortBy,
+                request.SortOrder),
             request.OutboundOrderId,
             cancellationToken);
     }
@@ -1285,7 +1291,9 @@ public sealed class ListBusinessConsoleWmsPickingTasksEndpoint(
                 request.Skip,
                 request.Take,
                 request.Status,
-                request.Keyword),
+                request.Keyword,
+                request.SortBy,
+                request.SortOrder),
             cancellationToken);
     }
 }
@@ -1668,7 +1676,9 @@ public sealed class ListBusinessConsoleWmsCountExecutionsEndpoint(
                 request.Take,
                 request.Status,
                 request.Keyword,
-                request.CountExecutionId),
+                request.CountExecutionId,
+                request.SortBy,
+                request.SortOrder),
             cancellationToken);
     }
 }

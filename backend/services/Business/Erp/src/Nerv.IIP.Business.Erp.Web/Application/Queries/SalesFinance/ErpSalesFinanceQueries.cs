@@ -1,3 +1,6 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Erp;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.SalesOrderAggregate;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.JournalVoucherAggregate;
@@ -222,12 +225,15 @@ public sealed record ListSalesOrdersQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListSalesOrdersResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListSalesOrdersResponse>;
 
 public sealed class ListSalesOrdersQueryValidator : AbstractValidator<ListSalesOrdersQuery>
 {
     public ListSalesOrdersQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.SalesOrders, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -358,6 +364,12 @@ internal static class ErpListStatus
 public sealed class ListSalesOrdersQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListSalesOrdersQuery, ListSalesOrdersResponse>
 {
+    private static readonly ListSortColumns<SalesOrder> SortColumns = new ListSortColumns<SalesOrder>()
+        .Add("salesOrderNo", x => x.SalesOrderNo)
+        .Add("customerCode", x => x.CustomerCode)
+        .Add("status", x => x.Status)
+        .Add("totalAmount", x => x.TotalAmount);
+
     public async Task<ListSalesOrdersResponse> Handle(ListSalesOrdersQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -370,9 +382,7 @@ public sealed class ListSalesOrdersQueryHandler(ApplicationDbContext dbContext)
         if (!string.IsNullOrWhiteSpace(request.Status))
         {
             var status = request.Status.Trim().ToLowerInvariant();
-            query = status == "released"
-                ? query.Where(x => x.Status == status)
-                : query.Where(x => false);
+            query = query.Where(x => x.Status == status);
         }
 
         if (keyword != null)
@@ -384,8 +394,8 @@ public sealed class ListSalesOrdersQueryHandler(ApplicationDbContext dbContext)
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var orders = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var orders = await ordered.ThenBy(x => x.SalesOrderNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new SalesOrderResponse(
@@ -690,12 +700,15 @@ public sealed record ListJournalVouchersQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListJournalVouchersResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListJournalVouchersResponse>;
 
 public sealed class ListJournalVouchersQueryValidator : AbstractValidator<ListJournalVouchersQuery>
 {
     public ListJournalVouchersQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.JournalVouchers, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -730,6 +743,12 @@ public sealed record JournalVoucherLineListItem(
 public sealed class ListJournalVouchersQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListJournalVouchersQuery, ListJournalVouchersResponse>
 {
+    private static readonly ListSortColumns<JournalVoucher> SortColumns = new ListSortColumns<JournalVoucher>()
+        .Add("voucherNo", x => x.VoucherNo)
+        .Add("postingDate", x => x.PostingDate)
+        .Add("totalDebitAmount", x => x.Lines.Sum(line => line.DebitAmount))
+        .Add("totalCreditAmount", x => x.Lines.Sum(line => line.CreditAmount));
+
     public async Task<ListJournalVouchersResponse> Handle(ListJournalVouchersQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -773,8 +792,8 @@ public sealed class ListJournalVouchersQueryHandler(ApplicationDbContext dbConte
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.PostedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.PostedAtUtc);
+        var items = await ordered.ThenBy(x => x.VoucherNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new JournalVoucherListItem(

@@ -141,49 +141,7 @@ async function submit(row: BusinessConsoleMesAndonCallResponse, action: AndonAct
       ></template
     >
   </NvPageHeader>
-  <NvToolbar :show-search="false">
-    <template #filters>
-      <MesWorkScopeSelect
-        class="shrink-0 whitespace-nowrap"
-        permission-code="business.mes.operations.read"
-      />
-      <NvSelect
-        :model-value="filters.queue"
-        @update:model-value="changeFilters({ queue: $event as typeof filters.queue })"
-      >
-        <NvSelectTrigger aria-label="呼叫队列" class="w-48"><NvSelectValue /></NvSelectTrigger>
-        <NvSelectContent>
-          <NvSelectItem value="awaitingResponse">待响应</NvSelectItem>
-          <NvSelectItem value="unclosed">待响应与处理中</NvSelectItem>
-          <NvSelectItem value="all">全部呼叫</NvSelectItem>
-        </NvSelectContent>
-      </NvSelect>
-      <NvSelect
-        :model-value="filters.category ?? 'all'"
-        @update:model-value="
-          changeFilters({
-            category: $event === 'all' ? undefined : ($event as keyof typeof categories),
-          })
-        "
-      >
-        <NvSelectTrigger aria-label="呼叫分类" class="w-32"><NvSelectValue /></NvSelectTrigger>
-        <NvSelectContent
-          ><NvSelectItem value="all">全部分类</NvSelectItem
-          ><NvSelectItem v-for="(label, key) in categories" :key="key" :value="key">{{
-            label
-          }}</NvSelectItem></NvSelectContent
-        >
-      </NvSelect>
-      <DirectoryPicker
-        directory-type="work-center"
-        :model-value="filters.workCenterId ?? ''"
-        placeholder="全部工作中心"
-        class="w-48"
-        clearable
-        @update:model-value="changeFilters({ workCenterId: $event || undefined })"
-      />
-    </template>
-  </NvToolbar>
+
   <NvDataTable
     preference-key="business-console.mes.andon-workbench"
     :columns="columns"
@@ -203,6 +161,51 @@ async function submit(row: BusinessConsoleMesAndonCallResponse, action: AndonAct
     @update:page-size="pageSize = String($event)"
     @retry="refresh"
   >
+    <template #toolbar-start>
+      <NvToolbar :show-search="false">
+        <template #filters>
+          <MesWorkScopeSelect
+            class="shrink-0 whitespace-nowrap"
+            permission-code="business.mes.operations.read"
+          />
+          <NvSelect
+            :model-value="filters.queue"
+            @update:model-value="changeFilters({ queue: $event as typeof filters.queue })"
+          >
+            <NvSelectTrigger aria-label="呼叫队列" class="w-48"><NvSelectValue /></NvSelectTrigger>
+            <NvSelectContent>
+              <NvSelectItem value="awaitingResponse">待响应</NvSelectItem>
+              <NvSelectItem value="unclosed">待响应与处理中</NvSelectItem>
+              <NvSelectItem value="all">全部呼叫</NvSelectItem>
+            </NvSelectContent>
+          </NvSelect>
+          <NvSelect
+            :model-value="filters.category ?? 'all'"
+            @update:model-value="
+              changeFilters({
+                category: $event === 'all' ? undefined : ($event as keyof typeof categories),
+              })
+            "
+          >
+            <NvSelectTrigger aria-label="呼叫分类" class="w-32"><NvSelectValue /></NvSelectTrigger>
+            <NvSelectContent
+              ><NvSelectItem value="all">全部分类</NvSelectItem
+              ><NvSelectItem v-for="(label, key) in categories" :key="key" :value="key">{{
+                label
+              }}</NvSelectItem></NvSelectContent
+            >
+          </NvSelect>
+          <DirectoryPicker
+            directory-type="work-center"
+            :model-value="filters.workCenterId ?? ''"
+            placeholder="全部工作中心"
+            class="w-48"
+            clearable
+            @update:model-value="changeFilters({ workCenterId: $event || undefined })"
+          />
+        </template>
+      </NvToolbar>
+    </template>
     <template #empty>
       <template v-if="!scope.scopeReady.value">
         <p class="text-sm text-muted-foreground">{{ scope.scopeMessage.value }}</p>

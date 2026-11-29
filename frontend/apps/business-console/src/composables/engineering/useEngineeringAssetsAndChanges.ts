@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   createBusinessConsoleEngineeringItemRevisionMutationOptions,
   getBusinessConsoleEngineeringChangeQueryOptions,
@@ -75,6 +76,7 @@ export interface EngineeringChangeListFilters {
  * 状态枚举用后端真值 Draft/Published/Archived（EngineeringVersionStatus）。
  */
 export function useEngineeringItems() {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -92,6 +94,7 @@ export function useEngineeringItems() {
     withBusinessContextEnabled(
       listBusinessConsoleEngineeringItemsQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('itemCode', filters.itemCode),
@@ -116,6 +119,7 @@ export function useEngineeringItems() {
   } as unknown as UseMutationOptions)
 
   return {
+    sorts,
     filters,
     items: computed<BusinessConsoleEngineeringItemRevisionItem[]>(() =>
       unwrapItems(listQuery.data.value as BusinessConsoleEngineeringItemListEnvelope | undefined),
@@ -154,6 +158,7 @@ export function useEngineeringItems() {
  * fileId 先作文件引用 ID 文本输入（页面标注「文件上传待接入」）。文档号 documentNumber 由用户定义。
  */
 export function useEngineeringDocuments() {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -171,6 +176,7 @@ export function useEngineeringDocuments() {
     withBusinessContextEnabled(
       listBusinessConsoleEngineeringDocumentsQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('itemCode', filters.itemCode),
@@ -195,6 +201,7 @@ export function useEngineeringDocuments() {
   } as unknown as UseMutationOptions)
 
   return {
+    sorts,
     filters,
     documents: computed<BusinessConsoleEngineeringDocumentItem[]>(() =>
       unwrapItems(
@@ -236,6 +243,7 @@ export function useEngineeringDocuments() {
  * 变更号 changeNumber 留空由后端自动编码（默认不收）。
  */
 export function useEngineeringChanges() {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -252,6 +260,7 @@ export function useEngineeringChanges() {
     withBusinessContextEnabled(
       listBusinessConsoleEngineeringChangesQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('status', filters.status),
@@ -279,6 +288,7 @@ export function useEngineeringChanges() {
   const impactPreview = shallowRef<BusinessConsoleEngineeringChangeImpactPreviewResponse>()
 
   return {
+    sorts,
     filters,
     changes: computed<BusinessConsoleEngineeringChangeItem[]>(() =>
       unwrapItems(listQuery.data.value as BusinessConsoleEngineeringChangeListEnvelope | undefined),

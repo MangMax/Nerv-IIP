@@ -1885,6 +1885,11 @@ public sealed class MasterDataApiContractTests
             new ListMasterDataResourcesQuery("org-001", "env-dev", "sku", Skip: 1, Take: 1),
             CancellationToken.None);
 
+        var descending = await new ListMasterDataResourcesQueryHandler(dbContext).Handle(
+            new ListMasterDataResourcesQuery("org-001", "env-dev", "sku", Take: 1, SortBy: "category,displayName", SortOrder: "asc,desc"),
+            CancellationToken.None);
+        Assert.Equal("SKU-003", Assert.Single(descending.Resources).Code);
+
         Assert.Equal(3, response.Total);
         Assert.Equal("SKU-002", Assert.Single(response.Resources).Code);
 

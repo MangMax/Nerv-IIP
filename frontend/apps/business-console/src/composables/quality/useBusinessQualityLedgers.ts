@@ -1,3 +1,4 @@
+import { useListSort } from '../shared/useListSort'
 import {
   getBusinessConsoleQualityCapaQueryOptions,
   listBusinessConsoleQualityCalibrationRecordsQueryOptions,
@@ -241,6 +242,7 @@ export function useQualityCalibrationRecords(
 
 /** CAPA 台账：进行中 / 待关单 / 已关闭 / 逾期 四个统计数由服务端给出。 */
 export function useQualityCapas(initialFilters: Partial<QualityCapaFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<QualityCapaFilters>(
     { organizationId: '', environmentId: '', skip: 0, take: DEFAULT_TAKE },
     initialFilters,
@@ -249,6 +251,7 @@ export function useQualityCapas(initialFilters: Partial<QualityCapaFilters> = {}
   const capasQuery = useQuery(() => ({
     ...listBusinessConsoleQualityCapasQueryOptions({
       query: {
+        ...sortQuery.value,
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
         ...optionalQuery('status', filters.status),
@@ -269,6 +272,7 @@ export function useQualityCapas(initialFilters: Partial<QualityCapaFilters> = {}
 
   return {
     filters,
+    sorts,
     capas: computed<QualityCapaItem[]>(() => response.value?.items ?? []),
     capasError: capasQuery.error,
     capasPending: capasQuery.isLoading,

@@ -166,24 +166,6 @@ function formatDateTime(value?: string | null) {
       @refresh="refreshLineSideInventory"
     />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="领料状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in mesMaterialIssueStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       manual
       :page="page"
@@ -202,6 +184,25 @@ function formatDateTime(value?: string | null) {
       empty-message="暂无领料申请。可从工单详情发起领料，在这里跟踪申请量与已收量。"
       @retry="refreshMaterialIssueRequests"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="领料状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in mesMaterialIssueStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-receivedQuantity="{ row }">
         <div class="flex flex-col gap-1">
           <span class="text-sm tabular-nums">

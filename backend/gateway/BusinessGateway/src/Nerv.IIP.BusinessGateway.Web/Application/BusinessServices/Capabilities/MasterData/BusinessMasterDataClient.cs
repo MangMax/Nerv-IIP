@@ -349,6 +349,8 @@ public sealed class HttpBusinessMasterDataClient(HttpClient httpClient)
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("resourceType", request.ResourceType),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("includeDisabled", TrueFlag(request.IncludeDisabled)),
                 ("skip", request.Skip),
                 ("take", request.Take),

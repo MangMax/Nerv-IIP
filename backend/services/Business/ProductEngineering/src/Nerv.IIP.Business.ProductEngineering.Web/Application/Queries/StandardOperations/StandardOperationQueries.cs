@@ -1,3 +1,5 @@
+using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.StandardOperationAggregate;
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 
 namespace Nerv.IIP.Business.ProductEngineering.Web.Application.Queries.StandardOperations;
@@ -26,11 +28,20 @@ public sealed record ListStandardOperationsQuery(
     bool? Enabled,
     string? Search,
     int Skip = 0,
-    int Take = 100) : IQuery<ListStandardOperationsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListStandardOperationsResponse>;
 
 public sealed class ListStandardOperationsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListStandardOperationsQuery, ListStandardOperationsResponse>
 {
+    private static readonly ListSortColumns<StandardOperation> SortColumns = new ListSortColumns<StandardOperation>()
+        .Add("operationCode", x => x.OperationCode)
+        .Add("operationName", x => x.OperationName)
+        .Add("defaultWorkCenter", x => x.DefaultWorkCenterCode)
+        .Add("standardMinutes", x => x.StandardSetupMinutes + x.StandardRunMinutes)
+        .Add("status", x => x.Enabled);
+
     public async Task<ListStandardOperationsResponse> Handle(ListStandardOperationsQuery request, CancellationToken cancellationToken)
     {
         var query = dbContext.StandardOperations
@@ -52,8 +63,12 @@ public sealed class ListStandardOperationsQueryHandler(ApplicationDbContext dbCo
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.OperationCode)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var explicitOrder))
+            throw new KnownException("排序字段、方向或数量无效。");
+        var ordered = explicitOrder is null
+            ? query.OrderBy(x => x.OperationCode)
+            : explicitOrder.ThenBy(x => x.OperationCode);
+        var items = await ordered
             .Skip(EngineeringQueryParameters.NormalizeSkip(request.Skip))
             .Take(EngineeringQueryParameters.NormalizeTake(request.Take))
             .Select(x => new StandardOperationItem(

@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Mes;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Mes.Domain.AggregatesModel.WorkOrderAggregate;
 using Nerv.IIP.Business.Mes.Infrastructure;
@@ -27,7 +29,9 @@ public sealed record ListMesWorkOrdersQuery(
     string? WorkOrderId = null,
     string? AuthorizedAssignedUserIds = null,
     string? AuthorizedTeamIds = null,
-    string? AuthorizedWorkCenterIds = null) : IQuery<ListMesWorkOrdersResponse>;
+    string? AuthorizedWorkCenterIds = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListMesWorkOrdersResponse>;
 
 public sealed record ListMesWorkOrdersResponse(
     IReadOnlyCollection<MesWorkOrderExecutionFact> Items,
@@ -165,8 +169,15 @@ public sealed class ListMesWorkOrdersQueryHandler(
         }
 
         var total = await workOrdersQuery.CountAsync(cancellationToken);
-        var workOrders = await workOrdersQuery
-            .OrderBy(x => x.DueUtc)
+        var sortColumns = new ListSortColumns<WorkOrder>()
+            .Add("workOrderId", x => x.WorkOrderIdValue)
+            .Add("status", x => x.Status)
+            .Add("quantity", x => x.Quantity)
+            .Add("completedQuantity", x => x.CompletedQuantity)
+            .Add("dueUtc", x => x.DueUtc)
+            .Add("operationCount", x => visibleTasks.Count(task => task.WorkOrderId == x.WorkOrderIdValue));
+        var ordered = sortColumns.Apply(workOrdersQuery, request.SortBy, request.SortOrder);
+        var workOrders = await (ordered ?? workOrdersQuery.OrderBy(x => x.DueUtc))
             .ThenBy(x => x.WorkOrderIdValue)
             .Skip(page.Skip)
             .Take(page.Take)

@@ -22,19 +22,11 @@ const MIN_HUE_DISTANCE = 35
 /** 业务侧 `workCenterFamilies.ts` 声明的六个工序族 + 预览/未来用的 cut/bend。 */
 const EXPECTED_SLOTS = ['cut', 'bend', 'weld', 'mach', 'paint', 'pack', 'assy', 'insp'] as const
 
-interface Oklch {
-  l: number
-  c: number
-  h: number
-}
-
-function parsePalette(): Map<string, Oklch> {
-  const out = new Map<string, Oklch>()
+function parsePalette(): Map<string, number> {
+  const out = new Map<string, number>()
   const re =
-    /--nv-scheduling-category-([a-z]+)\s*:\s*oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/g
-  for (const m of CSS.matchAll(re)) {
-    out.set(m[1], { l: Number(m[2]), c: Number(m[3]), h: Number(m[4]) })
-  }
+    /--nv-scheduling-category-([a-z]+)\s*:\s*oklch\(from var\(--(?:chart-[1-5]|nv-success)\) l c (\d+)\)/g
+  for (const m of CSS.matchAll(re)) out.set(m[1], Number(m[2]))
   return out
 }
 
@@ -47,7 +39,7 @@ function hueDistance(a: number, b: number): number {
 describe('工序分色色板', () => {
   const palette = parsePalette()
 
-  it('八个工序色槽都有定义,且都是 oklch 字面量', () => {
+  it('八个工序色槽都有定义,且从 NvUI 主题色继承明度和色度', () => {
     expect([...palette.keys()].sort()).toEqual([...EXPECTED_SLOTS].sort())
   })
 
@@ -58,24 +50,12 @@ describe('工序分色色板', () => {
       for (let j = i + 1; j < slots.length; j += 1) {
         const [nameA, a] = slots[i]
         const [nameB, b] = slots[j]
-        const distance = hueDistance(a.h, b.h)
+        const distance = hueDistance(a, b)
         if (distance < MIN_HUE_DISTANCE) {
-          tooClose.push(`${nameA}(h=${a.h}) ↔ ${nameB}(h=${b.h}) 仅差 ${distance.toFixed(1)}°`)
+          tooClose.push(`${nameA}(h=${a}) ↔ ${nameB}(h=${b}) 仅差 ${distance.toFixed(1)}°`)
         }
       }
     }
     expect(tooClose).toEqual([])
-  })
-
-  it('没有两个色槽是完全相同的颜色', () => {
-    const seen = new Map<string, string>()
-    const duplicates: string[] = []
-    for (const [name, v] of palette) {
-      const key = `${v.l}/${v.c}/${v.h}`
-      const previous = seen.get(key)
-      if (previous) duplicates.push(`${previous} 与 ${name} 颜色完全相同(${key})`)
-      else seen.set(key, name)
-    }
-    expect(duplicates).toEqual([])
   })
 })

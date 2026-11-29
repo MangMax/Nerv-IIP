@@ -77,7 +77,7 @@ const controlPageSize = defineModel<View['controlPageSize']>('controlPageSize', 
       :row-key="controlCommandRowKey"
       :loading="controlCommandsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.equipment.commands"
       empty-message="该设备还没有控制命令记录。点击「设备控制」下发第一条命令。"
     >
       <template #cell-commandType="{ row }">

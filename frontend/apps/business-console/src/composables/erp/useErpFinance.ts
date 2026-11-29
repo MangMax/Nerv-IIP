@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   createBusinessConsoleErpAccountReceivableMutationOptions,
   createBusinessConsoleErpAccountPayableMutationOptions,
@@ -136,10 +137,17 @@ export function useErpPayables(initialFilters: Partial<BusinessErpListFilters> =
 
 // 会计凭证：读面 + 过账（借贷分录）。
 export function useErpJournalVouchers(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpJournalVoucherItem,
     BusinessConsoleErpJournalVoucherListEnvelope
-  >((query) => listBusinessConsoleErpJournalVouchersQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpJournalVouchersQueryOptions({
+        query: { ...query, ...sortQuery.value },
+      }),
+    initialFilters,
+  )
 
   const postMutation = useMutation({
     ...postBusinessConsoleErpJournalVoucherMutationOptions(),
@@ -149,6 +157,7 @@ export function useErpJournalVouchers(initialFilters: Partial<BusinessErpListFil
   })
 
   return {
+    sorts,
     ...list,
     postVoucher: (payload: {
       postingDate: string

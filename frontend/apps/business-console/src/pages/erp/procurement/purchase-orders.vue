@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type { BusinessConsoleErpPurchaseOrderItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -64,7 +65,7 @@ definePage({
 })
 
 const orders = useErpPurchaseOrders()
-const { sort } = orders
+const { sorts } = orders
 const auth = useAuthStore()
 const permissions = computed(() => auth.principal?.permissionCodes ?? [])
 const canManage = computed(() => can(P.erpProcurementManage))
@@ -77,7 +78,7 @@ const { uomOptions, uomsPending, baseUomBySku } = useErpItemCatalog()
 const { resolvePartner } = useBusinessPartnerNames()
 const { resolveSkuName } = useSkuNames()
 const { page, pageSize } = usePagedList(orders.filters, {
-  resetOn: [() => orders.filters.status, () => orders.filters.keyword, () => unref(sort)],
+  resetOn: [() => orders.filters.status, () => orders.filters.keyword, () => unref(sorts)],
 })
 
 const statusFilter = computed({
@@ -371,7 +372,15 @@ async function submitRevision() {
     </NvPageHeader>
 
     <NvDataTable
-      v-model:sort="sort"
+      :query-filters="
+        documentFilterFields(orders.filters, {
+          PendingApproval: '待审批',
+          Released: '已下达',
+          Closed: '已关闭',
+          Cancelled: '已取消',
+        })
+      "
+      v-model:sorts="sorts"
       :client-sort="false"
       manual
       :page="page"

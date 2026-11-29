@@ -324,23 +324,6 @@ function isNonEmpty(value: string) {
         >查看全部登记</NvButton
       >
     </p>
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="按入库状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in statusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
 
     <NvDataTable
       manual
@@ -360,6 +343,25 @@ function isNonEmpty(value: string) {
       preference-key="business-console.mes.receipts"
       @retry="refreshReceiptRequests"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="按入库状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-requestNo="{ row }">
         <span v-if="row.requestNo">{{ row.requestNo }}</span>
         <span v-else class="text-muted-foreground">—</span>

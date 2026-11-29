@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { BusinessOperationFailedError, BusinessOperationPendingError } from '@nerv-iip/api-client'
 import type {
   BusinessConsoleCreateWmsCountExecutionRequest,
@@ -92,6 +93,7 @@ const {
   verifyCountExecution,
   completeCountExecutionPending,
   filters,
+  sorts,
 } = useWmsCountExecutions({ workScopeRequired: true })
 const auth = useAuthStore()
 const router = useRouter()
@@ -118,6 +120,7 @@ const {
 const operationalCandidates = useWmsOperationalCandidates('count', filters)
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [
+    () => sorts?.value,
     () => filters.keyword,
     () => filters.locationCode,
     () => filters.status,
@@ -264,6 +267,7 @@ type CountRow = BusinessConsoleWmsCountExecutionItem
 const columns: NvDataTableColumn<CountRow>[] = [
   {
     key: 'countNo',
+    sortable: true,
     header: '盘点单号',
     width: 'w-56',
     cellClass: 'font-medium whitespace-normal break-all',
@@ -306,7 +310,7 @@ const columns: NvDataTableColumn<CountRow>[] = [
     accessor: (r) => formatQuantity(r.countedQuantity),
   },
   { key: 'varianceQuantity', header: '差异', width: 'w-20', align: 'end' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
@@ -601,47 +605,9 @@ function refreshAll() {
       ]"
     />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="filters.keyword"
-          class="w-56"
-          placeholder="搜索盘点单号或物料"
-          aria-label="关键字搜索"
-        />
-        <NvSearchSelect
-          v-model="scopeKey"
-          class="w-56"
-          :options="scopeOptions"
-          :loading="workScopePending"
-          placeholder="选择作业范围"
-          aria-label="作业范围"
-        />
-        <WmsOperationalCandidateFilters
-          v-model:location-code="filters.locationCode"
-          :location-options="operationalCandidates.locationOptions.value"
-          :pending="operationalCandidates.pending.value"
-          :ready="operationalCandidates.ready.value"
-          :error="operationalCandidates.error.value"
-          v-model:search-keyword="operationalCandidates.searchKeyword.value"
-          :show-lot="false"
-          :source-label="operationalCandidates.sourceLabel.value"
-          :as-of-utc="operationalCandidates.asOfUtc.value"
-          :freshness-utc="operationalCandidates.freshnessUtc.value"
-          :truncated="operationalCandidates.truncated.value"
-          @retry="operationalCandidates.refresh"
-        />
-        <NvSearchSelect
-          v-model="statusFilter"
-          class="w-32"
-          :options="wmsCountExecutionStatusFilterOptions"
-          placeholder="全部状态"
-          aria-label="盘点状态"
-        />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -653,6 +619,9 @@ function refreshAll() {
       :row-key="rowKey"
       :loading="contextReady && countExecutionsPending"
       :searchable="false"
+      :query-filters="
+        documentFilterFields(filters, wmsCountExecutionStatusFilterOptions, ['locationCode'])
+      "
       preference-key="business-console.wms.counts"
       :error="contextReady && !countExecutionsPending && countExecutionsError"
       :error-message="listErrorMessage"
@@ -661,6 +630,47 @@ function refreshAll() {
       empty-message="暂无盘点单。"
       @retry="refreshCountExecutions"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="filters.keyword"
+              class="w-56"
+              placeholder="搜索盘点单号或物料"
+              aria-label="关键字搜索"
+            />
+            <NvSearchSelect
+              v-model="scopeKey"
+              class="w-56"
+              :options="scopeOptions"
+              :loading="workScopePending"
+              placeholder="选择作业范围"
+              aria-label="作业范围"
+            />
+            <WmsOperationalCandidateFilters
+              v-model:location-code="filters.locationCode"
+              :location-options="operationalCandidates.locationOptions.value"
+              :pending="operationalCandidates.pending.value"
+              :ready="operationalCandidates.ready.value"
+              :error="operationalCandidates.error.value"
+              v-model:search-keyword="operationalCandidates.searchKeyword.value"
+              :show-lot="false"
+              :source-label="operationalCandidates.sourceLabel.value"
+              :as-of-utc="operationalCandidates.asOfUtc.value"
+              :freshness-utc="operationalCandidates.freshnessUtc.value"
+              :truncated="operationalCandidates.truncated.value"
+              @retry="operationalCandidates.refresh"
+            />
+            <NvSearchSelect
+              v-model="statusFilter"
+              class="w-32"
+              :options="wmsCountExecutionStatusFilterOptions"
+              placeholder="全部状态"
+              aria-label="盘点状态"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #empty>
         <p class="text-sm font-medium">暂无盘点单</p>
         <p class="max-w-md text-sm text-muted-foreground">

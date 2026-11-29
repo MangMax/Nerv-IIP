@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleEngineeringDocumentItem,
   BusinessConsoleRegisterEngineeringDocumentRequest,
@@ -75,6 +76,7 @@ definePage({
 })
 
 const {
+  sorts,
   documents,
   documentsError,
   documentsPending,
@@ -140,12 +142,12 @@ watch(
 const listErrorMessage = computed(() => inlineErrorMessage(documentsError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleEngineeringDocumentItem>[] = [
-  { key: 'documentNumber', header: '文档号', cellClass: 'font-medium' },
-  { key: 'revision', header: '修订', width: 'w-20' },
-  { key: 'documentType', header: '类型', width: 'w-28' },
-  { key: 'fileName', header: '文件名' },
-  { key: 'itemCode', header: '关联物料', width: 'w-32' },
-  { key: 'registeredAtUtc', header: '登记时间', width: 'w-44' },
+  { key: 'documentNumber', sortable: true, header: '文档号', cellClass: 'font-medium' },
+  { key: 'revision', sortable: true, header: '修订', width: 'w-20' },
+  { key: 'documentType', sortable: true, header: '类型', width: 'w-28' },
+  { key: 'fileName', sortable: true, header: '文件名' },
+  { key: 'itemCode', sortable: true, header: '关联物料', width: 'w-32' },
+  { key: 'registeredAtUtc', sortable: true, header: '登记时间', width: 'w-44' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
@@ -477,6 +479,10 @@ async function openView(row: BusinessConsoleEngineeringDocumentItem) {
     if (generation === viewGeneration) detailPending.value = false
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('sku', '关联物料', itemSearch),
+  queryFilterField('type', '文档类型', documentTypeFilter, 'all', documentTypeOptions),
+])
 </script>
 
 <template>
@@ -653,25 +659,6 @@ async function openView(row: BusinessConsoleEngineeringDocumentItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="itemSearch" search-placeholder="按关联物料编码筛选">
-      <template #filters>
-        <NvSelect v-model="documentTypeFilter">
-          <NvSelectTrigger class="h-9 w-40" aria-label="文档类型筛选">
-            <NvSelectValue placeholder="全部类型" />
-          </NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部类型</NvSelectItem>
-            <NvSelectItem
-              v-for="option in documentTypeOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -683,6 +670,10 @@ async function openView(row: BusinessConsoleEngineeringDocumentItem) {
       :total-items="documentsTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="documents"
       :row-key="(r) => `${r.documentNumber}:${r.revision}`"
@@ -691,6 +682,26 @@ async function openView(row: BusinessConsoleEngineeringDocumentItem) {
       preference-key="business-console.engineering.documents"
       empty-message="当前范围没有工程文档。上传文件并登记修订后即可查看。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="itemSearch" search-placeholder="按关联物料编码筛选">
+          <template #filters>
+            <NvSelect v-model="documentTypeFilter">
+              <NvSelectTrigger class="h-9 w-40" aria-label="文档类型筛选">
+                <NvSelectValue placeholder="全部类型" />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部类型</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in documentTypeOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-documentType="{ row }">{{ documentTypeLabel(row.documentType) }}</template>
       <template #cell-itemCode="{ row }">{{ row.itemCode || '—' }}</template>
       <template #cell-registeredAtUtc="{ row }">{{ formatDateTime(row.registeredAtUtc) }}</template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { FilePlusIcon, FileSearchIcon, MailPlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
 import type {
@@ -398,29 +399,8 @@ async function submitRfq() {
       />
     </div>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="requisitions.filters.keyword"
-          class="h-9 w-64"
-          placeholder="申请单 / 物料 / 工厂 / MRP 建议"
-          aria-label="采购申请关键字"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-36" aria-label="申请状态"
-            ><NvSelectValue placeholder="申请状态"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部申请</NvSelectItem>
-            <NvSelectItem value="Open">待处理</NvSelectItem>
-            <NvSelectItem value="Converted">已转单</NvSelectItem>
-            <NvSelectItem value="Cancelled">已取消</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(requisitions.filters)"
       manual
       :page="page"
       :page-size="pageSize"
@@ -443,6 +423,29 @@ async function submitRfq() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="requisitions.filters.keyword"
+              class="h-9 w-64"
+              placeholder="申请单 / 物料 / 工厂 / MRP 建议"
+              aria-label="采购申请关键字"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-36" aria-label="申请状态"
+                ><NvSelectValue placeholder="申请状态"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部申请</NvSelectItem>
+                <NvSelectItem value="Open">待处理</NvSelectItem>
+                <NvSelectItem value="Converted">已转单</NvSelectItem>
+                <NvSelectItem value="Cancelled">已取消</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template v-if="readState.kind === 'empty'" #empty>
         <p>{{ readState.emptyMessage }}</p>
         <NvButton v-if="canReadMrp" as-child size="sm" variant="outline">

@@ -96,8 +96,6 @@ const {
       {{ listErrorMessage }}
     </p>
 
-    <NvToolbar v-model:search="search" search-placeholder="搜索规则键、名称" />
-
     <NvDataTable
       manual
       :page="page"
@@ -113,6 +111,9 @@ const {
       :loading="rulesPending"
       empty-message="暂无编码规则。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="搜索规则键、名称" />
+      </template>
       <template #cell-scope="{ row }">{{ scopeLabel(row.scope) }}</template>
       <template #cell-format="{ row }">
         <span class="text-muted-foreground">{{ formatSegments(row.segments) }}</span>

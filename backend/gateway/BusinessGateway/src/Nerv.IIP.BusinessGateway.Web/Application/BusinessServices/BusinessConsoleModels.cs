@@ -318,7 +318,9 @@ public sealed record BusinessConsoleListResourcesRequest(
     string? UserId = null,
     string? SkillCode = null,
     string? WorkshopCode = null,
-    string? DeviceAssetId = null);
+    string? DeviceAssetId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleListDeviceAssetsRequest(
     string OrganizationId,
@@ -336,7 +338,10 @@ public sealed record BusinessConsoleListSkusRequest(
     bool IncludeDisabled = false,
     int Skip = 0,
     int Take = 100,
-    string? Keyword = null);
+    string? Keyword = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Category = null);
 
 public sealed record BusinessConsoleListProductCategoriesRequest(
     string OrganizationId,
@@ -1265,7 +1270,9 @@ public sealed record BusinessConsoleInventoryMovementListRequest(
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleInventoryMovementListResponse(
     IReadOnlyCollection<BusinessConsoleInventoryMovementLineResponse> Items,
@@ -1502,7 +1509,9 @@ public sealed record BusinessConsoleQualityListRequest(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualityInspectionPlanListRequest(
     string OrganizationId,
@@ -1522,7 +1531,9 @@ public sealed record BusinessConsoleQualityInspectionRecordListRequest(
     int Skip = 0,
     int Take = 100,
     Guid? CapaId = null,
-    Guid? NcrId = null);
+    Guid? NcrId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualityItem(
     string Id,
@@ -1698,7 +1709,9 @@ public sealed record BusinessConsoleQualityMeasuringDeviceListRequest(
     string? Keyword = null,
     int WarningDays = 7,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualityMeasuringDeviceItem(
     string MeasuringDeviceId,
@@ -1761,7 +1774,9 @@ public sealed record BusinessConsoleQualityCapaListRequest(
     bool? OverdueOnly = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualityCapaDetailRequest(
     [property: RouteParam] string CorrectiveActionId,
@@ -1996,7 +2011,9 @@ public sealed record BusinessConsoleQualityInspectionTaskListRequest(
     string? SourceType = null,
     string? SourceService = null,
     string? Keyword = null,
-    bool? Overdue = null);
+    bool? Overdue = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessQualityInspectionTaskListRequest(
     string OrganizationId,
@@ -2012,7 +2029,9 @@ public sealed record BusinessQualityInspectionTaskListRequest(
     string? SourceType,
     string? SourceService,
     string? Keyword,
-    bool? Overdue);
+    bool? Overdue,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualityInspectionTaskItem(
     string InspectionTaskId,
@@ -2319,7 +2338,9 @@ public sealed record BusinessConsoleListEngineeringDocumentsRequest(
     string? ItemCode = null,
     string? DocumentType = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsolePublishSopDocumentRequest(
     string OrganizationId,
@@ -2430,7 +2451,9 @@ public sealed record BusinessConsoleListEngineeringBomsRequest(
     string? ParentItemCode = null,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleEngineeringBomListResponse(
     IReadOnlyCollection<BusinessConsoleEngineeringBomItem> Items,
@@ -2608,7 +2631,9 @@ public sealed record BusinessConsoleListEngineeringItemsRequest(
     string? ItemCode = null,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleEngineeringItemListResponse(
     IReadOnlyCollection<BusinessConsoleEngineeringItemRevisionItem> Items,
@@ -2643,7 +2668,9 @@ public sealed record BusinessConsoleListManufacturingBomsRequest(
     string? SkuCode = null,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleManufacturingBomListResponse(
     IReadOnlyCollection<BusinessConsoleManufacturingBomItem> Items,
@@ -2707,7 +2734,9 @@ public sealed record BusinessConsoleListRoutingsRequest(
     string? SkuCode = null,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleRoutingListResponse(
     IReadOnlyCollection<BusinessConsoleRoutingItem> Items,
@@ -2753,7 +2782,9 @@ public sealed record BusinessConsoleListStandardOperationsRequest(
     bool? Enabled = null,
     string? Search = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleStandardOperationListResponse(
     IReadOnlyCollection<BusinessConsoleStandardOperationItem> Items,
@@ -2875,7 +2906,9 @@ public sealed record BusinessConsoleListEngineeringChangesRequest(
     string EnvironmentId,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleEngineeringChangeListResponse(
     IReadOnlyCollection<BusinessConsoleEngineeringChangeItem> Items,
@@ -2902,7 +2935,9 @@ public sealed record BusinessConsoleListProductionVersionsRequest(
     string? SkuCode = null,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleProductionVersionListResponse(
     IReadOnlyCollection<BusinessConsoleProductionVersionItem> Items,
@@ -3409,6 +3444,28 @@ public record BusinessConsoleErpListRequest(
     int Take = 100);
 
 public sealed record BusinessConsoleErpPurchaseOrderListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
+
+public sealed record BusinessConsoleErpSalesOrderListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
+
+public sealed record BusinessConsoleErpJournalVoucherListRequest(
     string OrganizationId,
     string EnvironmentId,
     string? Status = null,

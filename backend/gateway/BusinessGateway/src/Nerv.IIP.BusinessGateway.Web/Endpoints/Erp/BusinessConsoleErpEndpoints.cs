@@ -1,3 +1,5 @@
+using Nerv.IIP.Contracts.Erp;
+using Nerv.IIP.Web;
 using FastEndpoints;
 using FluentValidation;
 using Nerv.IIP.BusinessGateway.Web.Application.Auth;
@@ -56,7 +58,6 @@ public sealed class BusinessConsoleErpPurchaseOrderListRequestValidator : Valida
     public BusinessConsoleErpPurchaseOrderListRequestValidator()
     {
         Include(new BusinessConsoleErpListRequestValidator());
-        RuleFor(x => x.SortBy).Must(key => key is null or "purchaseOrderNo" or "supplierCode" or "status");
-        RuleFor(x => x.SortOrder).Must(order => order is null or "asc" or "desc");
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, PurchaseOrderSort.Fields, out _));
     }
 }

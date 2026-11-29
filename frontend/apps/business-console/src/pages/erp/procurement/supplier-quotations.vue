@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useRoute } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -314,18 +315,8 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="quotes.filters.keyword"
-          class="h-9 w-64"
-          placeholder="报价单号 / 询价单 / 供应商 / 物料"
-          aria-label="供应商报价关键字"
-        />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(quotes.filters)"
       manual
       :page="page"
       :page-size="pageSize"
@@ -344,7 +335,20 @@ async function submit() {
       @retry="quotes.refresh"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-    />
+    >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="quotes.filters.keyword"
+              class="h-9 w-64"
+              placeholder="报价单号 / 询价单 / 供应商 / 物料"
+              aria-label="供应商报价关键字"
+            />
+          </template>
+        </NvToolbar>
+      </template>
+    </NvDataTable>
 
     <!-- 「带出式录入」：先选回价对象（询价单），物料 / 单位 / 数量随之只读带出，不做输入位。 -->
     <NvDialog v-if="can(P.erpProcurementManage)" v-model:open="open">

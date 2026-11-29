@@ -1518,6 +1518,8 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("authorizedAssignedUserIds", request.AuthorizedAssignedUserIds),
             ("authorizedTeamIds", request.AuthorizedTeamIds),
             ("authorizedWorkCenterIds", request.AuthorizedWorkCenterIds),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
             ("skip", request.Skip),
             ("take", request.Take));
 

@@ -106,8 +106,6 @@ function openEdit(row: BusinessConsoleInventoryLocationResponse) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按库位编码筛选" />
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -127,6 +125,9 @@ function openEdit(row: BusinessConsoleInventoryLocationResponse) {
       preference-key="business-console.inventory.locations"
       empty-message="还没有库位。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按库位编码筛选" />
+      </template>
       <template #empty>
         <template v-if="search">
           <p class="text-sm font-medium">没有符合条件的库位</p>

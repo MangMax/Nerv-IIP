@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useMutation } from '@pinia/colada'
 import {
   approveBusinessConsoleErpPaymentExecutionMutationOptions,
@@ -468,27 +469,10 @@ async function submitPayable() {
     </div>
     <NvMetricStrip v-else :cells="settlementCells" />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="receivables.filters.keyword"
-          class="h-9 w-48"
-          placeholder="应收单号 / 来源单据 / 客户"
-          aria-label="应收关键字"
-        />
-        <NvSelect v-model="receivableStatus">
-          <NvSelectTrigger class="h-9 w-32" aria-label="应收状态"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent
-            ><NvSelectItem value="all">全部应收</NvSelectItem
-            ><NvSelectItem value="open">未结</NvSelectItem
-            ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
-          >
-        </NvSelect>
-      </template>
-    </NvToolbar>
     <NvDataTable
+      :query-filters="
+        documentFilterFields(receivables.filters, { open: '未结', settled: '已结清' })
+      "
       manual
       :page="receivablesPaged.page.value"
       :page-size="receivablesPaged.pageSize.value"
@@ -510,6 +494,28 @@ async function submitPayable() {
       @update:page="receivablesPaged.page.value = $event"
       @update:page-size="(v) => (receivablesPaged.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="receivables.filters.keyword"
+              class="h-9 w-48"
+              placeholder="应收单号 / 来源单据 / 客户"
+              aria-label="应收关键字"
+            />
+            <NvSelect v-model="receivableStatus">
+              <NvSelectTrigger class="h-9 w-32" aria-label="应收状态"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部应收</NvSelectItem
+                ><NvSelectItem value="open">未结</NvSelectItem
+                ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
+              >
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template v-if="receivableState.kind === 'filtered'" #empty>
         <p>{{ receivableState.emptyMessage }}</p>
         <NvButton size="sm" variant="outline" @click="clearReceivableFilters"
@@ -542,27 +548,8 @@ async function submitPayable() {
       </template>
     </NvDataTable>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="payables.filters.keyword"
-          class="h-9 w-48"
-          placeholder="应付单号 / 供应商"
-          aria-label="应付关键字"
-        />
-        <NvSelect v-model="payableStatus">
-          <NvSelectTrigger class="h-9 w-32" aria-label="应付状态"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent
-            ><NvSelectItem value="all">全部应付</NvSelectItem
-            ><NvSelectItem value="open">未结</NvSelectItem
-            ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
-          >
-        </NvSelect>
-      </template>
-    </NvToolbar>
     <NvDataTable
+      :query-filters="documentFilterFields(payables.filters, { open: '未结', settled: '已结清' })"
       manual
       :page="payablesPaged.page.value"
       :page-size="payablesPaged.pageSize.value"
@@ -582,6 +569,28 @@ async function submitPayable() {
       @update:page="payablesPaged.page.value = $event"
       @update:page-size="(v) => (payablesPaged.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="payables.filters.keyword"
+              class="h-9 w-48"
+              placeholder="应付单号 / 供应商"
+              aria-label="应付关键字"
+            />
+            <NvSelect v-model="payableStatus">
+              <NvSelectTrigger class="h-9 w-32" aria-label="应付状态"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部应付</NvSelectItem
+                ><NvSelectItem value="open">未结</NvSelectItem
+                ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
+              >
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-supplierCode="{ row }">
         <PartnerNameCell :code="row.supplierCode" />
       </template>

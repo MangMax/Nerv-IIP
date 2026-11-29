@@ -114,7 +114,7 @@ const {
   scheduleTarget,
   selectedWorkOrderIds,
   sheetWorkOrderId,
-  sort,
+  sorts,
   statusFilter,
   statusLabel,
   statusOptions,
@@ -182,43 +182,6 @@ const canOpenPlans = computed(() => can(P.mesPlansRead))
       {{ workOrderReadScopeMessage }}
     </p>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="搜索工单、物料、生产版本">
-      <template #filters>
-        <MesWorkScopeSelect permission-code="business.mes.work-orders.read" />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="工单状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in statusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvSelect v-model="workCenterFilter">
-          <NvSelectTrigger class="h-9 w-40" aria-label="工作中心"
-            ><NvSelectValue placeholder="全部工作中心"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部工作中心</NvSelectItem>
-            <NvSelectItem
-              v-for="option in workCenterOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-      <template #actions>
-        <UrgencyDisplayModeSelect v-model="displayMode" />
-        <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       manual
       :page="page"
@@ -226,7 +189,7 @@ const canOpenPlans = computed(() => can(P.mesPlansRead))
       :total-items="workOrdersTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-      v-model:sort="sort"
+      v-model:sorts="sorts"
       :columns="columns"
       :rows="pagedWorkOrders"
       :row-key="rowKey"
@@ -241,6 +204,44 @@ const canOpenPlans = computed(() => can(P.mesPlansRead))
       v-model:selected="selectedWorkOrderIds"
       @retry="refreshWorkOrders"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索工单、物料、生产版本">
+          <template #filters>
+            <MesWorkScopeSelect permission-code="business.mes.work-orders.read" />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="工单状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvSelect v-model="workCenterFilter">
+              <NvSelectTrigger class="h-9 w-40" aria-label="工作中心"
+                ><NvSelectValue placeholder="全部工作中心"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部工作中心</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in workCenterOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+          <template #actions>
+            <UrgencyDisplayModeSelect v-model="displayMode" />
+            <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
+          </template>
+        </NvToolbar>
+      </template>
       <template #bulk-actions>
         <NvButton
           type="button"

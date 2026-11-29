@@ -376,8 +376,6 @@ async function confirmArchive() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按原因或编码筛选" />
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -397,6 +395,9 @@ async function confirmArchive() {
       preference-key="business-console.quality.reason-codes"
       empty-message="原因码目录为空。新建可复用质量原因（按原因组归类、预设严重度与默认处置），供检验 / 不合格品记录引用。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按原因或编码筛选" />
+      </template>
       <template #cell-groupName="{ row }">
         <span v-if="row.groupName">{{ row.groupName }}</span>
         <span v-else class="text-muted-foreground">—</span>

@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Business.Inventory.Domain.AggregatesModel.StockMovementAggregate;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Inventory.Infrastructure;
 
@@ -24,7 +26,9 @@ public sealed record ListStockMovementsQuery(
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int Page = 1,
-    int PageSize = 50) : IQuery<StockMovementListResponse>;
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<StockMovementListResponse>;
 
 public sealed record StockMovementListResponse(
     IReadOnlyCollection<StockMovementLineResponse> Items,
@@ -55,10 +59,21 @@ public sealed record StockMovementLineResponse(
     decimal? MovementAmount,
     DateTime PostedAtUtc);
 
+internal static class StockMovementSorting
+{
+    public static readonly ListSortColumns<StockMovement> Columns = new ListSortColumns<StockMovement>()
+        .Add("sourceDocumentId", x => x.SourceDocumentId)
+        .Add("skuCode", x => x.SkuCode)
+        .Add("quantity", x => x.Quantity)
+        .Add("postedAtUtc", x => x.PostedAtUtc);
+}
+
 public sealed class ListStockMovementsQueryValidator : AbstractValidator<ListStockMovementsQuery>
 {
     public ListStockMovementsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) =>
+            ListSort.TryParse(keys, request.SortOrder, StockMovementSorting.Columns.Fields, out _));
         RuleFor(x => x.OrganizationId).RequiredInventoryCode(100);
         RuleFor(x => x.EnvironmentId).RequiredInventoryCode(100);
         RuleFor(x => x.SkuCode).OptionalInventoryCode(100);
@@ -111,10 +126,9 @@ public sealed class ListStockMovementsQueryHandler(ApplicationDbContext dbContex
         var inboundTotal = await query.Where(x => x.Quantity > 0m).SumAsync(x => x.Quantity, cancellationToken);
         var outboundTotal = await query.Where(x => x.Quantity < 0m).SumAsync(x => -x.Quantity, cancellationToken);
 
-        var items = await query
-            // 次序键取业务码而不是强类型 id：强类型 id 在 InMemory provider 下不可比较，
-            // 而分页必须有稳定序，否则翻页会漏行或重行。
-            .OrderByDescending(x => x.PostedAtUtc)
+        var ordered = StockMovementSorting.Columns.Apply(query, request.SortBy, request.SortOrder)
+            ?? query.OrderByDescending(x => x.PostedAtUtc);
+        var items = await ordered
             .ThenBy(x => x.SourceDocumentId)
             .ThenBy(x => x.IdempotencyKey)
             .Skip((request.Page - 1) * request.PageSize)

@@ -165,22 +165,6 @@ function rowKey(row: BusinessConsoleTelemetryTagItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvEntityPicker
-          v-model="filters.deviceAssetId"
-          class="w-72"
-          :options="deviceOptions"
-          title="选择设备"
-          placeholder="全部设备"
-          empty-text="暂无设备资产，请先在基础数据登记设备"
-          :loading="devicesPending"
-          clearable
-          aria-label="设备"
-        />
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
@@ -198,6 +182,23 @@ function rowKey(row: BusinessConsoleTelemetryTagItem) {
       preference-key="business-console.equipment.telemetry.tags"
       empty-message="暂无采集点位。请在设备详情的「采集点位」里为设备添加点位。"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvEntityPicker
+              v-model="filters.deviceAssetId"
+              class="w-72"
+              :options="deviceOptions"
+              title="选择设备"
+              placeholder="全部设备"
+              empty-text="暂无设备资产，请先在基础数据登记设备"
+              :loading="devicesPending"
+              clearable
+              aria-label="设备"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-deviceAssetId="{ row }">
         <RouterLink
           :to="`/equipment/${row.deviceAssetId}`"

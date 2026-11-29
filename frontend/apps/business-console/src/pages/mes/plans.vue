@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BusinessConsoleMesProductionPlanRow } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvDataTableSort } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useMesProductionPlans } from '@/composables/mes'
 import { useMesDisplayNames } from '@/composables/mes/useMesDisplayNames'
 import { usePagedList } from '@/composables/shared/usePagedList'
@@ -45,7 +45,6 @@ const { resolveSkuLabel } = useMesDisplayNames()
 
 const keyword = ref('')
 const sourceFilter = ref(normalizeSourceQuery(route.query.source))
-const sort = ref<NvDataTableSort | null>(null)
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [keyword, sourceFilter],
 })
@@ -72,19 +71,6 @@ watch(
   { immediate: true },
 )
 const visiblePlans = computed(() => productionPlans.value)
-
-const sortedPlans = computed(() => {
-  if (!sort.value) return visiblePlans.value
-  const { key, direction } = sort.value
-  const factor = direction === 'asc' ? 1 : -1
-  return [...visiblePlans.value].sort((a, b) => {
-    const av = sortValue(a, key)
-    const bv = sortValue(b, key)
-    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor
-    return String(av).localeCompare(String(bv), 'zh-Hans-CN') * factor
-  })
-})
-const pagedPlans = computed(() => sortedPlans.value)
 
 const errorMessage = computed(() => inlineErrorMessage(productionPlansError.value))
 const hasActiveFilters = computed(
@@ -123,12 +109,6 @@ function workOrderStatus(plan: BusinessConsoleMesProductionPlanRow) {
   return plan.status === 'completed'
     ? { label: '已完工', tone: 'neutral' as const }
     : { label: '已转工单', tone: 'neutral' as const }
-}
-function sortValue(plan: BusinessConsoleMesProductionPlanRow, key: string) {
-  if (key === 'plannedQuantity') return plan.plannedQuantity ?? 0
-  if (key === 'plannedStartUtc')
-    return plan.plannedStartUtc ? new Date(plan.plannedStartUtc).getTime() : 0
-  return (plan[key as keyof BusinessConsoleMesProductionPlanRow] as string | null) ?? ''
 }
 function formatDateTime(value?: string | null) {
   if (!value) return '未指定'
@@ -192,22 +172,6 @@ function normalizeSourceQuery(value: unknown): string {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="搜索需求号、来源、物料">
-      <template #filters>
-        <NvSelect v-model="sourceFilter">
-          <NvSelectTrigger class="h-9 w-36" aria-label="来源"><NvSelectValue /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in sourceOptions" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-      <template #actions>
-        <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       manual
       :page="page"
@@ -215,9 +179,8 @@ function normalizeSourceQuery(value: unknown): string {
       :total-items="productionPlansTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-      v-model:sort="sort"
       :columns="columns"
-      :rows="pagedPlans"
+      :rows="visiblePlans"
       row-key="productionPlanId"
       :client-sort="false"
       :loading="productionPlansPending"
@@ -228,6 +191,25 @@ function normalizeSourceQuery(value: unknown): string {
       :empty-message="emptyMessage"
       @retry="refreshProductionPlans"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索需求号、来源、物料">
+          <template #filters>
+            <NvSelect v-model="sourceFilter">
+              <NvSelectTrigger class="h-9 w-36" aria-label="来源"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in sourceOptions" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+          <template #actions>
+            <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
+          </template>
+        </NvToolbar>
+      </template>
       <template #empty>
         <p class="text-sm text-muted-foreground">{{ emptyMessage }}</p>
         <NvButton

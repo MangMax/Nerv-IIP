@@ -596,25 +596,6 @@ async function submitTemplate() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar>
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-28" aria-label="状态筛选"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部状态</NvSelectItem>
-            <NvSelectItem
-              v-for="option in STATUS_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
@@ -632,6 +613,26 @@ async function submitTemplate() {
       :searchable="false"
       preference-key="business-console.barcode.templates"
     >
+      <template #toolbar-start>
+        <NvToolbar>
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-28" aria-label="状态筛选"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in STATUS_OPTIONS"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-variableSchemaJson="{ row }">
         <div class="grid gap-1">
           <span class="text-sm">{{ variableSummary(row.variableSchemaJson) }}</span>

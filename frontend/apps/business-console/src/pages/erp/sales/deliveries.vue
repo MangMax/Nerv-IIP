@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleErpDeliveryOrderItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpDeliveryOrders } from '@/composables/erp/useBusinessErp'
@@ -106,18 +107,8 @@ function clearFilters() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="deliveries.filters.keyword"
-          class="h-9 w-64"
-          placeholder="发货单 / 销售单 / 客户"
-          aria-label="发货关键字"
-        />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(deliveries.filters)"
       manual
       :page="page"
       :page-size="pageSize"
@@ -137,6 +128,18 @@ function clearFilters() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="deliveries.filters.keyword"
+              class="h-9 w-64"
+              placeholder="发货单 / 销售单 / 客户"
+              aria-label="发货关键字"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #empty>
         <template v-if="readState.kind === 'filtered'">
           <p class="text-sm font-medium">{{ readState.emptyMessage }}</p>

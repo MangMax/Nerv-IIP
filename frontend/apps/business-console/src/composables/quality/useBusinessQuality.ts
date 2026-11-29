@@ -1,3 +1,4 @@
+import { useListSort } from '../shared/useListSort'
 import {
   activateBusinessConsoleQualityInspectionPlanMutationOptions,
   closeBusinessConsoleQualityNcr,
@@ -335,13 +336,14 @@ export function useQualityFirstArticlePlanActions(defaultContext?: BusinessConte
 }
 
 export function useQualityNcrs(initialFilters: Partial<QualityListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters(initialFilters)
   const queryCache = useQueryCache()
   const auth = useAuthStore()
 
   const ncrsQuery = useQuery(() => ({
     ...listBusinessConsoleQualityNcrsQueryOptions({
-      query: toListQuery(filters),
+      query: { ...toListQuery(filters), ...sortQuery.value },
     }),
     enabled: hasBusinessContext(filters),
   }))
@@ -539,6 +541,7 @@ export function useQualityNcrs(initialFilters: Partial<QualityListFilters> = {})
     closeNcrPending,
     filters,
     ncrActionGate,
+    sorts,
     ncrs: computed<BusinessConsoleQualityNcrItem[]>(() => listItems(ncrsQuery.data.value)),
     ncrsError: ncrsQuery.error,
     ncrsPending: ncrsQuery.isLoading,

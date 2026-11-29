@@ -82,4 +82,4 @@ export interface SchedulingEngine {
 }
 
 /** 缩放级别有序表,供 zoomIn/Out 在相邻级别移动。 */
-export const SCALE_ORDER: Exclude<TimeScale, 'auto'>[] = ['hour', 'day', 'week', 'month']
+export const SCALE_ORDER: Exclude<TimeScale, 'auto'>[] = ['hour', 'shift', 'day', 'week', 'month']

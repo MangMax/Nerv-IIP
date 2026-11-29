@@ -54,6 +54,7 @@ public sealed class ReleaseSchedulePlanInvalidationGateTests
         var exception = await Assert.ThrowsAsync<KnownException>(() => handler.Handle(
             new ReleaseSchedulePlanCommand("plan-invalid", "org-001", "env-dev"),
             CancellationToken.None));
+        Assert.Equal(409, exception.ErrorCode);
         Assert.Contains("排程输入变化失效", exception.Message, StringComparison.Ordinal);
 
         var persisted = await dbContext.SchedulePlans.SingleAsync(x => x.PlanId == "plan-invalid");

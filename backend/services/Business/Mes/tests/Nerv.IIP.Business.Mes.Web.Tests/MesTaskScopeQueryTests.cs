@@ -56,6 +56,8 @@ public sealed class MesTaskScopeQueryTests
             new ListMesWorkOrdersQuery("org-001", "env-dev", null, Skip: 2, Take: 2,
                 Keyword: "WO-", AuthorizedAssignedUserIds: "user-a", AuthorizedTeamIds: "TEAM-A",
                 AuthorizedWorkCenterIds: "WC-A,WC-A"), CancellationToken.None);
+        var sorted = await handler.Handle(query with { SortBy = "operationCount,workOrderId", SortOrder = "desc,desc" }, CancellationToken.None);
+        Assert.Equal(["WO-04", "WO-03"], sorted.Items.Select(order => order.WorkOrderId));
         Assert.Equal(4, first.Total);
         Assert.Equal(4, second.Total);
         Assert.Equal(["WO-01", "WO-02", "WO-03", "WO-04"],

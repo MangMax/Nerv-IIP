@@ -97,6 +97,13 @@ const searchResults = computed(() => {
     .filter((item) => `${item.domain} ${item.title}`.toLocaleLowerCase().includes(term))
 })
 
+async function openFirstMatch(event: KeyboardEvent) {
+  const item = searchResults.value[0]
+  if (event.isComposing || !item) return
+  searchOpen.value = false
+  await router.push(item.to)
+}
+
 function openSearch() {
   keyword.value = ''
   searchOpen.value = true
@@ -165,6 +172,7 @@ function openSearch() {
         </NvDialogHeader>
         <NvInput
           v-model="keyword"
+          @keydown.enter.prevent="openFirstMatch"
           aria-label="页面或业务域名称"
           placeholder="输入页面或业务域名称"
         />
