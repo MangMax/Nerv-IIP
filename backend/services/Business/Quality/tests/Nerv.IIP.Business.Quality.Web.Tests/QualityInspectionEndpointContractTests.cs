@@ -30,6 +30,7 @@ using Nerv.IIP.Business.Quality.Web.Application.Commands.InspectionRecords;
 using Nerv.IIP.Business.Quality.Web.Application.Commands.NonconformanceReports;
 using Nerv.IIP.Business.Quality.Web.Application.IntegrationEventConverters;
 using Nerv.IIP.Business.Quality.Web.Application.InspectionRecords;
+using Nerv.IIP.Business.Quality.Web.Application.Queries.CorrectiveActions;
 using Nerv.IIP.Business.Quality.Web.Application.Queries.InspectionPlans;
 using Nerv.IIP.Business.Quality.Web.Application.Queries.InspectionRecords;
 using Nerv.IIP.Business.Quality.Web.Application.Queries.NonconformanceReports;
@@ -962,6 +963,35 @@ public sealed class QualityInspectionEndpointContractTests
         Assert.Equal("NCR-TARGET-001", item.NcrCode);
         Assert.Equal("NCR-TARGET-001", Assert.Single(codeResponse.Items).NcrCode);
         Assert.Equal("RCV-001", Assert.Single(sourceDocumentResponse.Items).SourceDocumentId);
+    }
+
+    [Fact]
+    public async Task Quality_ledgers_order_by_all_requested_keys_before_taking_a_page()
+    {
+        await using var provider = CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var due = DateTimeOffset.UtcNow.AddDays(1);
+        foreach (var suffix in new[] { "C", "A", "B" })
+        {
+            db.NonconformanceReports.Add(NonconformanceReport.Open(
+                "org-001", "env-dev", $"NCR-{suffix}", "receiving", $"RCV-{suffix}", "SKU-1", 1m, "scratch", null, null, []));
+            db.CorrectiveActions.Add(CorrectiveAction.OpenStandalone(
+                "org-001", "env-dev", $"CAPA-{suffix}", "cause", "contain", "owner", suffix == "C" ? due.AddDays(1) : due));
+        }
+        await db.SaveChangesAsync(CancellationToken.None);
+
+        var ncr = await new ListNonconformanceReportsQueryHandler(db).Handle(
+            new("org-001", "env-dev", null, null, null, Skip: 1, Take: 1, SortBy: "status,code", SortOrder: "asc,desc"),
+            CancellationToken.None);
+        var capa = await new ListCorrectiveActionsQueryHandler(db, TimeProvider.System).Handle(
+            new("org-001", "env-dev", Skip: 1, Take: 1, SortBy: "dueAtUtc,capaCode", SortOrder: "asc,desc"),
+            CancellationToken.None);
+
+        Assert.Equal(3, ncr.Total);
+        Assert.Equal("NCR-B", Assert.Single(ncr.Items).NcrCode);
+        Assert.Equal(3, capa.Total);
+        Assert.Equal("CAPA-A", Assert.Single(capa.Items).CapaCode);
     }
 
     [Fact]

@@ -266,6 +266,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/inspection-plans?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("category", request.Category),
@@ -318,6 +319,8 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/inspection-tasks?" + Query(
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("status", request.Status),
@@ -494,6 +497,8 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/inspection-records?" + Query(
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("sourceType", request.SourceType),
@@ -569,6 +574,8 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
                 ("environmentId", request.EnvironmentId),
                 ("status", request.Status),
                 ("keyword", request.Keyword),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("skip", request.Skip),
                 ("take", request.Take)),
             null,
@@ -717,6 +724,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/spc/control-charts?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("skuCode", request.SkuCode),
@@ -737,6 +745,8 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/measuring-devices?" + Query(
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("deviceType", request.DeviceType),
@@ -757,6 +767,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/calibration-records?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("measuringDeviceId", request.MeasuringDeviceId),
@@ -783,6 +794,8 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
                 ("sourceNcrId", request.SourceNcrId),
                 ("overdueOnly", request.OverdueOnly),
                 ("keyword", request.Keyword),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("skip", request.Skip),
                 ("take", request.Take)),
             null,
@@ -867,6 +880,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/reason-codes?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("enabled", request.Enabled),

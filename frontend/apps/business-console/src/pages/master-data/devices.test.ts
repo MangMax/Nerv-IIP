@@ -115,6 +115,7 @@ function stubResource(resourceType: string) {
             : []
   return {
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 10 }),
+    sorts: shallowRef([]),
     items: computed(() => rows),
     total: computed(() => rows.length),
     error: shallowRef(undefined),

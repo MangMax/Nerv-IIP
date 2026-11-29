@@ -38,7 +38,9 @@ public sealed record ListStandardOperationsRequest(
     bool? Enabled,
     string? Search,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListStandardOperationsEndpoint(ISender sender)
     : StandardOperationEndpoint<ListStandardOperationsRequest, ResponseData<ListStandardOperationsResponse>>
@@ -50,7 +52,7 @@ public sealed class ListStandardOperationsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListStandardOperationsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListStandardOperationsQuery(req.OrganizationId, req.EnvironmentId, req.Enabled, req.Search, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListStandardOperationsQuery(req.OrganizationId, req.EnvironmentId, req.Enabled, req.Search, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }

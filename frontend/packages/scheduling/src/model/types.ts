@@ -6,7 +6,7 @@ import type {
 // 引擎无关的排程数据模型。所有字段为引擎可消费的归一化形态,不含任何引擎私有结构。
 
 export type PlanStatus = 'preview' | 'generated' | 'released'
-export type TimeScale = 'hour' | 'day' | 'week' | 'month' | 'auto'
+export type TimeScale = 'hour' | 'shift' | 'day' | 'week' | 'month' | 'auto'
 export type ConflictSeverity = 'info' | 'warning' | 'error'
 export type ConflictReason =
   | 'dueDate'

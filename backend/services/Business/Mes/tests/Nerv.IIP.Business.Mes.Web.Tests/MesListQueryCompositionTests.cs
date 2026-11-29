@@ -1,3 +1,5 @@
+using Nerv.IIP.Business.Mes.Domain.AggregatesModel.QualityAggregate;
+using Nerv.IIP.Business.Mes.Domain.AggregatesModel.ScheduleAggregate;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -22,6 +24,38 @@ public sealed class MesListQueryCompositionTests
 
         Assert.Equal("org-001", tenant.OrganizationId);
         Assert.Equal("env-dev", tenant.EnvironmentId);
+    }
+
+    [Fact]
+    public async Task Capacity_and_quality_sort_filtered_scope_before_paging()
+    {
+        await using var provider = MesTestProvider.CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var now = DateTimeOffset.UtcNow;
+        foreach (var (org, document, category) in new[] {
+            ("org", "A", "X"), ("org", "C", "X"), ("org", "B", "Y"), ("other", "Z", "A") })
+        {
+            db.WorkCenterUnavailabilities.Add(WorkCenterUnavailability.Open(
+                org, "env", document, "WC", now, null, category, null));
+            db.DefectRecords.Add(DefectRecord.Create(org, "env", document, "WO", null, category, 1m, now));
+        }
+        await db.SaveChangesAsync();
+
+        var capacity = new ListCapacityImpactsQueryHandler(db);
+        var quality = new ListRelatedQualityItemsQueryHandler(db);
+        var expected = new[] { "C", "A", "B" };
+        for (var index = 0; index < expected.Length; index++)
+        {
+            var impacts = await capacity.Handle(new("org", "env", null, index, 1, WorkCenterId: "WC",
+                Status: "open", SortBy: "reasonCode,impactId", SortOrder: "asc,desc"), CancellationToken.None);
+            var records = await quality.Handle(new("org", "env", "WO", null, index, 1,
+                SortBy: "defectCode,qualityItemId", SortOrder: "asc,desc"), CancellationToken.None);
+            Assert.Equal(3, impacts.Total);
+            Assert.Equal(3, records.Total);
+            Assert.Equal(expected[index], Assert.Single(impacts.Items).ImpactId);
+            Assert.Equal(expected[index], Assert.Single(records.Items).QualityItemId);
+        }
     }
 
     [Theory]

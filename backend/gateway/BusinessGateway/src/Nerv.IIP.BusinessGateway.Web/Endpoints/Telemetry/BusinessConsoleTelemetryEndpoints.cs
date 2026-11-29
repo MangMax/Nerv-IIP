@@ -19,12 +19,36 @@ public abstract class AuthorizedBusinessTelemetryRuntimeProxyEndpoint<TRequest, 
     protected override JsonSerializerOptions? ResponseJsonOptions => EquipmentRuntimeJson.Options;
 }
 
+internal static class TelemetryConfigurationDeviceReference
+{
+    public static async Task<string?> ResolveAliasAsync(IBusinessMasterDataClient masterData, string token,
+        IBusinessGatewayAuthorizationClient auth, string bearerToken, string permission, string organizationId, string environmentId, string? reference, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(reference)) return null;
+        var resolved = await masterData.ResolveReferencesAsync(token, new BusinessMasterDataResolveReferencesRequest(
+            organizationId, environmentId, [new("device-asset", reference)]), cancellationToken);
+        var device = resolved.References is { Count: 1 } ? resolved.References.First() : null;
+        if (device is not { Exists: true, ResourceType: "device-asset" } || device.Code != reference ||
+            device.OrganizationId != organizationId || device.EnvironmentId != environmentId ||
+            string.IsNullOrWhiteSpace(device.SnapshotVersion) || string.IsNullOrWhiteSpace(device.CanonicalCode) ||
+            !Guid.TryParseExact(device.DeviceAssetId, "D", out var publicId) || publicId == Guid.Empty) return null;
+        var alias = device.CanonicalCode == reference ? publicId.ToString("D") :
+            Guid.TryParseExact(reference, "D", out var requestedId) && requestedId == publicId ? device.CanonicalCode : null;
+        if (string.IsNullOrWhiteSpace(alias) || alias == reference) return null;
+        var authorization = await auth.CheckAsync(bearerToken,
+            new BusinessGatewayPermissionRequirement(permission, organizationId, environmentId, "device-asset", alias),
+            cancellationToken);
+        return authorization.IsAllowed ? alias : null;
+    }
+}
+
 [Tags("Business Console Telemetry")]
 [HttpGet("/api/business-console/v1/telemetry/tags")]
 [BusinessGatewayOperationId("listBusinessConsoleTelemetryTags")]
 public sealed class ListBusinessConsoleTelemetryTagsEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessIndustrialTelemetryClient telemetry,
+    IBusinessMasterDataClient masterData,
     IInternalServiceTokenProvider tokenProvider)
     : AuthorizedBusinessProxyEndpoint<BusinessConsoleTelemetryTagListRequest, BusinessConsoleTelemetryTagListResponse>(
         auth,
@@ -38,11 +62,15 @@ public sealed class ListBusinessConsoleTelemetryTagsEndpoint(
 
     protected override string? ResourceId(BusinessConsoleTelemetryTagListRequest request) => request.DeviceAssetId;
 
-    protected override Task<BusinessConsoleTelemetryTagListResponse> ForwardAsync(
+    protected override async Task<BusinessConsoleTelemetryTagListResponse> ForwardAsync(
         BusinessConsoleTelemetryTagListRequest request,
         string bearerToken,
-        CancellationToken cancellationToken) =>
-        telemetry.ListTagsAsync(tokenProvider.BearerToken, request, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var alias = await TelemetryConfigurationDeviceReference.ResolveAliasAsync(masterData, tokenProvider.BearerToken,
+            AuthorizationClient, bearerToken, BusinessGatewayPermissions.IiotTelemetryRead, request.OrganizationId, request.EnvironmentId, request.DeviceAssetId, cancellationToken);
+        return await telemetry.ListTagsAsync(tokenProvider.BearerToken, request with { DeviceAlias = alias }, cancellationToken);
+    }
 }
 
 [Tags("Business Console Telemetry")]
@@ -129,6 +157,7 @@ public sealed class GetBusinessConsoleTelemetryTagCurrentValueEndpoint(
 public sealed class ListBusinessConsoleTelemetryAlarmRulesEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessIndustrialTelemetryClient telemetry,
+    IBusinessMasterDataClient masterData,
     IInternalServiceTokenProvider tokenProvider)
     : AuthorizedBusinessProxyEndpoint<BusinessConsoleTelemetryAlarmRuleListRequest, BusinessConsoleTelemetryAlarmRuleListResponse>(
         auth,
@@ -142,11 +171,15 @@ public sealed class ListBusinessConsoleTelemetryAlarmRulesEndpoint(
 
     protected override string? ResourceId(BusinessConsoleTelemetryAlarmRuleListRequest request) => request.DeviceAssetId;
 
-    protected override Task<BusinessConsoleTelemetryAlarmRuleListResponse> ForwardAsync(
+    protected override async Task<BusinessConsoleTelemetryAlarmRuleListResponse> ForwardAsync(
         BusinessConsoleTelemetryAlarmRuleListRequest request,
         string bearerToken,
-        CancellationToken cancellationToken) =>
-        telemetry.ListAlarmRulesAsync(tokenProvider.BearerToken, request, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var alias = await TelemetryConfigurationDeviceReference.ResolveAliasAsync(masterData, tokenProvider.BearerToken,
+            AuthorizationClient, bearerToken, BusinessGatewayPermissions.IiotAlarmsRead, request.OrganizationId, request.EnvironmentId, request.DeviceAssetId, cancellationToken);
+        return await telemetry.ListAlarmRulesAsync(tokenProvider.BearerToken, request with { DeviceAlias = alias }, cancellationToken);
+    }
 }
 
 [Tags("Business Console Telemetry")]
@@ -264,6 +297,7 @@ public sealed class ListBusinessConsoleTelemetryDeviceControlCommandsEndpoint(
 public sealed class ListBusinessConsoleTelemetryDeviceControlBindingsEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessIndustrialTelemetryClient telemetry,
+    IBusinessMasterDataClient masterData,
     IInternalServiceTokenProvider tokenProvider)
     : AuthorizedBusinessProxyEndpoint<BusinessConsoleTelemetryDeviceControlBindingListRequest, BusinessConsoleTelemetryDeviceControlBindingListResponse>(
         auth,
@@ -277,11 +311,15 @@ public sealed class ListBusinessConsoleTelemetryDeviceControlBindingsEndpoint(
 
     protected override string? ResourceId(BusinessConsoleTelemetryDeviceControlBindingListRequest request) => request.DeviceAssetId;
 
-    protected override Task<BusinessConsoleTelemetryDeviceControlBindingListResponse> ForwardAsync(
+    protected override async Task<BusinessConsoleTelemetryDeviceControlBindingListResponse> ForwardAsync(
         BusinessConsoleTelemetryDeviceControlBindingListRequest request,
         string bearerToken,
-        CancellationToken cancellationToken) =>
-        telemetry.ListDeviceControlBindingsAsync(tokenProvider.BearerToken, request, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var alias = await TelemetryConfigurationDeviceReference.ResolveAliasAsync(masterData, tokenProvider.BearerToken,
+            AuthorizationClient, bearerToken, BusinessGatewayPermissions.IiotDeviceControlRead, request.OrganizationId, request.EnvironmentId, request.DeviceAssetId, cancellationToken);
+        return await telemetry.ListDeviceControlBindingsAsync(tokenProvider.BearerToken, request with { DeviceAlias = alias }, cancellationToken);
+    }
 }
 
 [Tags("Business Console Telemetry")]
@@ -553,6 +591,7 @@ public sealed class BusinessConsoleTelemetryTagListRequestValidator : Validator<
 {
     public BusinessConsoleTelemetryTagListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.TelemetryConfigurationSortKeys.Tags, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.DeviceAssetId).MaximumLength(150);
@@ -611,6 +650,7 @@ public sealed class BusinessConsoleTelemetryAlarmListRequestValidator : Validato
 {
     public BusinessConsoleTelemetryAlarmListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.AlarmListSortKeys.Event, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.DeviceAssetId).MaximumLength(150);
@@ -624,6 +664,7 @@ public sealed class BusinessConsoleTelemetryAlarmRuleListRequestValidator : Vali
 {
     public BusinessConsoleTelemetryAlarmRuleListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.TelemetryConfigurationSortKeys.Rules, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.DeviceAssetId).MaximumLength(150);
@@ -762,6 +803,7 @@ public sealed class BusinessConsoleTelemetryDeviceControlBindingListRequestValid
 {
     public BusinessConsoleTelemetryDeviceControlBindingListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.TelemetryConfigurationSortKeys.Bindings, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.DeviceAssetId).MaximumLength(150);

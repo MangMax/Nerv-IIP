@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { readFaceText } from '@/utils/readFace'
+import { queryFilterField, includeDisabledField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleTelemetryTagItem } from '@nerv-iip/api-client'
+import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
 import DeviceTelemetryPointsSheet from '@/components/equipment/DeviceTelemetryPointsSheet.vue'
 import { formatCompactTelemetryDateTime } from '@/components/equipment/telemetryHistoryPresentation'
 import { useAuthStore } from '@/stores/auth'
@@ -24,7 +27,7 @@ import {
   NvToolbar,
 } from '@nerv-iip/ui'
 import { EyeIcon, GaugeIcon, LineChartIcon, RefreshCwIcon, Settings2Icon } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { inlineErrorMessage } from '@/utils/notify'
 
@@ -36,12 +39,22 @@ definePage({
   },
 })
 
-const { filters, refreshTags, tags, tagsError, tagsPending, tagsTotal } = useBusinessTelemetryTags(
-  {},
-  5_000,
-)
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+const { sorts, filters, refreshTags, tags, tagsError, tagsPending, tagsTotal } =
+  useBusinessTelemetryTags({ includeDisabled: false }, 5_000)
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.deviceAssetId, () => filters.includeDisabled, sorts],
+})
 const { deviceOptions, devicesPending } = useEquipmentDeviceCatalog()
+const includeDisabled = computed({
+  get: () => filters.includeDisabled ?? false,
+  set: (next: boolean) => {
+    filters.includeDisabled = next
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField('device', '设备', toRef(filters, 'deviceAssetId'), '', deviceOptions.value),
+  includeDisabledField(includeDisabled),
+])
 
 const auth = useAuthStore()
 const canManage = computed(
@@ -60,24 +73,25 @@ function openPoint(action: typeof pointAction.value, point?: BusinessConsoleTele
 
 const errorMessage = computed(() => inlineErrorMessage(tagsError.value))
 
-// 采集点位读面只回设备编号（DEV-CNC-01），设备名在主数据里，按编号 join 出中文名。
-const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
+const { resolveDevice, resolveDeviceCode } = useMasterDataDisplayNames({ devices: true })
 /** 设备展示串：名称优先，名录查不到就只显编号，不编名字。 */
 function deviceLabel(code?: string | null, fallback = '无设备') {
   if (!code) return fallback
-  return resolveDevice(code) ?? code
+  return resolveDevice(code) ?? readFaceText(code, '设备名称待核对')
 }
 
 const columns: NvDataTableColumn<BusinessConsoleTelemetryTagItem>[] = [
   // 点位名称可空（#3870 新增）；没填名称的点位用编码代替，编码列照常显示。
   {
     key: 'displayName',
+    sortable: true,
     header: '点位名称',
     cellClass: 'font-medium',
     accessor: (r) => r.displayName?.trim() || r.tagKey || '—',
   },
   {
     key: 'tagKey',
+    sortable: true,
     header: '点位编码',
     accessor: (r) => r.tagKey ?? '—',
   },
@@ -85,12 +99,11 @@ const columns: NvDataTableColumn<BusinessConsoleTelemetryTagItem>[] = [
     key: 'deviceAssetId',
     header: '设备',
     accessor: (r) =>
-      resolveDevice(r.deviceAssetId)
-        ? `${resolveDevice(r.deviceAssetId)} ${r.deviceAssetId}`
-        : (r.deviceAssetId ?? '无设备'),
+      [deviceLabel(r.deviceAssetId), resolveDeviceCode(r.deviceAssetId)].filter(Boolean).join(' '),
   },
   {
     key: 'valueType',
+    sortable: true,
     header: '数据类型',
     width: 'w-36',
     accessor: (r) => formatTelemetryValueType(r.valueType),
@@ -98,6 +111,7 @@ const columns: NvDataTableColumn<BusinessConsoleTelemetryTagItem>[] = [
   // 单位是设备侧工程单位（degC / mm/s），与主数据计量单位不同，走独立词表。
   {
     key: 'unitCode',
+    sortable: true,
     header: '单位',
     width: 'w-16',
     accessor: (r) => formatCompactTelemetryUnit(r.unitCode, '无'),
@@ -105,6 +119,7 @@ const columns: NvDataTableColumn<BusinessConsoleTelemetryTagItem>[] = [
   // 采集周期是配置串（sample-2s / bucket=30s;raw=7d），翻成「每 2 秒采样」。
   {
     key: 'samplingPolicy',
+    sortable: true,
     header: '采集周期',
     accessor: (r) => formatSamplingPolicy(r.samplingPolicy),
   },
@@ -165,26 +180,13 @@ function rowKey(row: BusinessConsoleTelemetryTagItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvEntityPicker
-          v-model="filters.deviceAssetId"
-          class="w-72"
-          :options="deviceOptions"
-          title="选择设备"
-          placeholder="全部设备"
-          empty-text="暂无设备资产，请先在基础数据登记设备"
-          :loading="devicesPending"
-          clearable
-          aria-label="设备"
-        />
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
       manual
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       :page="page"
       :page-size="pageSize"
       :total-items="tagsTotal"
@@ -198,15 +200,38 @@ function rowKey(row: BusinessConsoleTelemetryTagItem) {
       preference-key="business-console.equipment.telemetry.tags"
       empty-message="暂无采集点位。请在设备详情的「采集点位」里为设备添加点位。"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvEntityPicker
+              v-model="filters.deviceAssetId"
+              class="w-72"
+              :options="deviceOptions"
+              title="选择设备"
+              placeholder="全部设备"
+              empty-text="暂无设备资产，请先在基础数据登记设备"
+              :loading="devicesPending"
+              clearable
+              aria-label="设备"
+            />
+            <IncludeDisabledFilter v-model="includeDisabled" />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-deviceAssetId="{ row }">
         <RouterLink
           :to="`/equipment/${row.deviceAssetId}`"
           class="grid leading-tight text-brand underline-offset-4 hover:underline"
         >
           <span>{{ deviceLabel(row.deviceAssetId) }}</span>
-          <span v-if="resolveDevice(row.deviceAssetId)" class="text-xs text-muted-foreground">{{
-            row.deviceAssetId
-          }}</span>
+          <span
+            v-if="
+              resolveDeviceCode(row.deviceAssetId) &&
+              resolveDeviceCode(row.deviceAssetId) !== deviceLabel(row.deviceAssetId)
+            "
+            class="text-xs text-muted-foreground"
+            >{{ resolveDeviceCode(row.deviceAssetId) }}</span
+          >
         </RouterLink>
       </template>
       <template #cell-actions="{ row }">

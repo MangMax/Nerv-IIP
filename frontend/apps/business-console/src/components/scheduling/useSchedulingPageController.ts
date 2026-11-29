@@ -25,7 +25,10 @@ import {
   type UrgencyDisplayMode,
 } from '@/composables/urgency/useUrgencyDisplayMode'
 import { describeScheduleInvalidationReason } from '@/composables/scheduling/useScheduleInvalidation'
-import { schedulingPlanTerminalReleaseReason } from '@/utils/schedulingPlanPresentation'
+import {
+  incompletePlanReleaseReason,
+  schedulingPlanTerminalReleaseReason,
+} from '@/utils/schedulingPlanPresentation'
 import {
   createSchedulingHorizonInput,
   describeSchedulingHorizon,
@@ -59,6 +62,7 @@ import { useSchedulingPlanDetails } from './useSchedulingPlanDetails'
 
 export function useSchedulingPageController() {
   const {
+    sorts: historySorts,
     detailSelection,
     filters: schedulingFilters,
     planDetail,
@@ -370,12 +374,13 @@ export function useSchedulingPageController() {
   const columns: NvDataTableColumn<BusinessConsoleSchedulingPlanSummaryResponse>[] = [
     {
       key: 'planId',
+      sortable: true,
       header: '排程方案',
       width: '14rem',
       cellClass: 'font-medium',
       accessor: (row) => row.planId ?? '未命名方案',
     },
-    { key: 'status', header: '状态', width: 'w-40' },
+    { key: 'status', sortable: true, header: '状态', width: 'w-40' },
     {
       key: 'range',
       header: '时间范围',
@@ -388,6 +393,7 @@ export function useSchedulingPageController() {
     { key: 'invalidation', header: '失效原因', width: '14rem', accessor: invalidationSummary },
     {
       key: 'operationCount',
+      sortable: true,
       header: '工序数',
       width: '7rem',
       accessor: (row) => `${row.assignmentCount ?? 0} 道工序`,
@@ -395,11 +401,12 @@ export function useSchedulingPageController() {
     { key: 'conflicts', header: '约束摘要', width: '12rem', accessor: conflictSummary },
     {
       key: 'releasedAtUtc',
+      sortable: true,
       header: '发布时间',
       width: 'w-44',
       accessor: (row) => (row.releasedAtUtc ? formatDateTime(row.releasedAtUtc) : '未发布'),
     },
-    { key: 'generatedAtUtc', header: '创建时间', width: 'w-44' },
+    { key: 'generatedAtUtc', sortable: true, header: '创建时间', width: 'w-44' },
     { key: 'actions', header: '操作', width: '16rem', align: 'end' },
   ]
 
@@ -800,6 +807,7 @@ export function useSchedulingPageController() {
     schedulingPlanTerminalReleaseReason(draftPlanSummary.value?.status),
   )
 
+  const incompleteReason = computed(() => incompletePlanReleaseReason(persistedDraftPlan.value))
   const publishCandidateBlockedReason = computed(() =>
     firstBlockingReason([
       { blocked: !canPublish.value, reason: '当前账号没有排程发布权限' },
@@ -826,6 +834,7 @@ export function useSchedulingPageController() {
         reason: draftInvalidationReason.value ?? '',
       },
       { blocked: Boolean(draftTerminalReason.value), reason: draftTerminalReason.value ?? '' },
+      { blocked: Boolean(incompleteReason.value), reason: incompleteReason.value ?? '' },
       {
         blocked: draftPlacementChanged.value,
         reason: '草稿有未生成修订的修改，请先锁定重预览，再确认发布新版本',
@@ -847,6 +856,7 @@ export function useSchedulingPageController() {
   }
 
   return {
+    historySorts,
     actionablePlans,
     activeView,
     assignmentTask,

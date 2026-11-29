@@ -5,6 +5,7 @@ import type {
   BusinessConsoleMrpRunItem,
   BusinessConsolePlanningSuggestionItem,
 } from '@nerv-iip/api-client'
+import { sortDataTableRows, type NvDataTableSort } from '@nerv-iip/ui'
 import type { NvDataTableColumn, NvMetricSegment, StatusTone } from '@nerv-iip/ui'
 import { useBusinessSkus, useBusinessMasterDataResources } from '@/composables/master-data'
 import {
@@ -473,6 +474,7 @@ export function usePlanningWorkbenchController() {
   }
 
   // 计划建议分型筛选后的可见行。
+  const suggestionSorts = shallowRef<NvDataTableSort[]>([])
   const visibleSuggestions = computed(() => {
     const t = suggestionTypeFilter.type
     // 'all' 哨兵 = 不过滤（reka 的 SelectItem 不允许空串 value，故用 'all' 代替原空串）。
@@ -481,6 +483,8 @@ export function usePlanningWorkbenchController() {
         ? scopedSuggestions.value
         : scopedSuggestions.value.filter((s) => s.suggestionType === t)
     // 表格默认分页；将定位行放到首屏，不改变其它建议的相对次序。
+    if (suggestionSorts.value.length)
+      return sortDataTableRows(rows, suggestionColumns, suggestionSorts.value)
     const focused = rows.find((row) => row.suggestionId === focusedSuggestionId.value)
     return focused ? [focused, ...rows.filter((row) => row !== focused)] : rows
   })
@@ -555,13 +559,19 @@ export function usePlanningWorkbenchController() {
   ]
   const suggestionColumns: NvDataTableColumn<BusinessConsolePlanningSuggestionItem>[] = [
     // suggestionId 是 GUID 且无人读号；不显裸 GUID，行由「类型 + SKU + 数量 + 原因」自识别。
-    { key: 'suggestionType', header: '类型', width: 'w-28', cellClass: 'font-medium' },
-    { key: 'skuCode', header: 'SKU', width: 'w-32' },
-    { key: 'quantity', header: '数量', align: 'end', width: 'w-28' },
-    { key: 'requiredDate', header: '需求日', width: 'w-28' },
-    { key: 'reasonCode', header: '来源与原因', width: 'w-44' },
+    {
+      key: 'suggestionType',
+      sortable: true,
+      header: '类型',
+      width: 'w-28',
+      cellClass: 'font-medium',
+    },
+    { key: 'skuCode', sortable: true, header: 'SKU', width: 'w-32' },
+    { key: 'quantity', sortable: true, header: '数量', align: 'end', width: 'w-28' },
+    { key: 'requiredDate', sortable: true, header: '需求日', width: 'w-28' },
+    { key: 'reasonCode', sortable: true, header: '来源与原因', width: 'w-44' },
     { key: 'downstream', header: '承接单据', width: 'w-40' },
-    { key: 'status', header: '状态', width: 'w-24' },
+    { key: 'status', sortable: true, header: '状态', width: 'w-24' },
     {
       key: 'actions',
       header: '操作',
@@ -906,6 +916,7 @@ export function usePlanningWorkbenchController() {
     submitMrpRun,
     submitRejectSuggestion,
     successorRunLabel,
+    suggestionSorts,
     suggestionColumns,
     suggestionFilters,
     suggestionPage,

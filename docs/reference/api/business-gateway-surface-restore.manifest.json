@@ -29,7 +29,7 @@
     },
     {
       "path": "backend/gateway/BusinessGateway/src/Nerv.IIP.BusinessGateway.Web/Nerv.IIP.BusinessGateway.Web.csproj",
-      "sha256": "6b10ddb2c51be3e9944d7450d381dedf0771404d407db6b0b89271ee63c6a88d"
+      "sha256": "60c7de6e47b05a7d90adef07c767ccbf42781785b330f0e4857249158977a50c"
     },
     {
       "path": "backend/common/Caching/Nerv.IIP.Caching/Nerv.IIP.Caching.csproj",
@@ -177,7 +177,7 @@
     },
     {
       "path": "backend/gateway/BusinessGateway/src/Nerv.IIP.BusinessGateway.Web/packages.lock.json",
-      "sha256": "d404a3e1ce4b86d09c18aecef9100841c297c16d13cb6e4d35da0c65517ecf50"
+      "sha256": "14caeb11ce6370ae8f0c134d360f6f44324a36856bcefbf7717b9d16ee12af27"
     },
     {
       "path": "backend/common/Contracts/Nerv.IIP.Contracts.MasterData/Nerv.IIP.Contracts.MasterData.csproj",
@@ -185,6 +185,14 @@
     },
     {
       "path": "backend/common/Contracts/Nerv.IIP.Contracts.MasterData/packages.lock.json",
+      "sha256": "5a36c7a4adea509e76abe5afa166113303b9af6a73765524dac894f02236bbd6"
+    },
+    {
+      "path": "backend/common/Contracts/Nerv.IIP.Contracts.Maintenance/Nerv.IIP.Contracts.Maintenance.csproj",
+      "sha256": "9af97168cf2d6b56c8222905afa6c6eab21c7d7d1f0aaf1a439c35e261bfdbec"
+    },
+    {
+      "path": "backend/common/Contracts/Nerv.IIP.Contracts.Maintenance/packages.lock.json",
       "sha256": "5a36c7a4adea509e76abe5afa166113303b9af6a73765524dac894f02236bbd6"
     },
     {
@@ -225,6 +233,7 @@
       "backend/common/Contracts/Nerv.IIP.Contracts.IndustrialTelemetry/packages.lock.json",
       "backend/common/Contracts/Nerv.IIP.Contracts.IntegrationEvents/packages.lock.json",
       "backend/common/Contracts/Nerv.IIP.Contracts.Inventory/packages.lock.json",
+      "backend/common/Contracts/Nerv.IIP.Contracts.Maintenance/packages.lock.json",
       "backend/common/Contracts/Nerv.IIP.Contracts.MasterData/packages.lock.json",
       "backend/common/Contracts/Nerv.IIP.Contracts.Mes/packages.lock.json",
       "backend/common/Contracts/Nerv.IIP.Contracts.Notification/packages.lock.json",

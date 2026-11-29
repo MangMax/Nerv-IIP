@@ -998,6 +998,14 @@
               "type": "string",
               "nullable": true
             }
+          },
+          {
+            "name": "filterPermission",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
           }
         ],
         "responses": {
@@ -1401,6 +1409,14 @@
               "type": "string",
               "nullable": true
             }
+          },
+          {
+            "name": "filterPermission",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
           }
         ],
         "responses": {
@@ -1618,6 +1634,14 @@
           },
           {
             "name": "filterStatus",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "filterPermission",
             "in": "query",
             "schema": {
               "type": "string",

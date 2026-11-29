@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Quality;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.CorrectiveActionAggregate;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.NonconformanceReportAggregate;
@@ -70,7 +72,9 @@ public sealed record ListCorrectiveActionsQuery(
     bool? OverdueOnly = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListCorrectiveActionsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListCorrectiveActionsResponse>;
 
 /// <summary>
 /// 按 id 取单条 CAPA（含明细项）。<paramref name="OrganizationId"/> / <paramref name="EnvironmentId"/>
@@ -95,6 +99,7 @@ public sealed class ListCorrectiveActionsQueryValidator : AbstractValidator<List
 {
     public ListCorrectiveActionsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, QualityLedgerSortKeys.Capa, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Status).MaximumLength(50);
@@ -109,6 +114,11 @@ public sealed class ListCorrectiveActionsQueryValidator : AbstractValidator<List
 public sealed class ListCorrectiveActionsQueryHandler(ApplicationDbContext dbContext, TimeProvider timeProvider)
     : IQueryHandler<ListCorrectiveActionsQuery, ListCorrectiveActionsResponse>
 {
+    private static readonly ListSortColumns<CorrectiveAction> SortColumns = new ListSortColumns<CorrectiveAction>()
+        .Add("capaCode", x => x.CapaCode)
+        .Add("dueAtUtc", x => x.DueAtUtc)
+        .Add("status", x => x.Status);
+
     public async Task<ListCorrectiveActionsResponse> Handle(
         ListCorrectiveActionsQuery request,
         CancellationToken cancellationToken)
@@ -160,9 +170,9 @@ public sealed class ListCorrectiveActionsQueryHandler(ApplicationDbContext dbCon
         }
 
         var total = await filtered.CountAsync(cancellationToken);
-        var rows = await filtered
-            .Include(x => x.Actions)
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var withActions = filtered.Include(x => x.Actions);
+        var ordered = SortColumns.Apply(withActions, request.SortBy, request.SortOrder) ?? withActions.OrderByDescending(x => x.CreatedAtUtc);
+        var rows = await ordered
             .ThenBy(x => x.CapaCode)
             .Skip(request.Skip)
             .Take(take)

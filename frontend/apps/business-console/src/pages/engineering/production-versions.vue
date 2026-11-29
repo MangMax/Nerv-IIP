@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { ArchiveIcon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
 import type {
@@ -75,6 +76,7 @@ definePage({
 })
 
 const {
+  sorts,
   archiveProductionVersion,
   archivePending,
   createProductionVersion,
@@ -161,13 +163,13 @@ function formatValidRange(from?: string | null, to?: string | null) {
 }
 
 const columns: NvDataTableColumn<BusinessConsoleProductionVersionItem>[] = [
-  { key: 'skuCode', header: '物料', cellClass: 'font-medium', width: 'w-48' },
+  { key: 'skuCode', sortable: true, header: '物料', cellClass: 'font-medium', width: 'w-48' },
   { key: 'binding', header: 'MBOM / 工艺路线', width: 'w-56' },
-  { key: 'valid', header: '有效期', width: 'w-52' },
+  { key: 'valid', sortable: true, header: '有效期', width: 'w-52' },
   { key: 'lotSize', header: '批量区间', width: 'w-32' },
-  { key: 'priority', header: '优先级', width: 'w-20', align: 'end' },
-  { key: 'isDefault', header: '默认', width: 'w-20' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'priority', sortable: true, header: '优先级', width: 'w-20', align: 'end' },
+  { key: 'isDefault', sortable: true, header: '默认', width: 'w-20' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
@@ -456,6 +458,10 @@ async function runResolve() {
     notifyOperationFailure('解析生产版本失败', error, '解析生产版本失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('sku', '物料', skuSearch),
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_FILTER_OPTIONS),
+])
 </script>
 
 <template>
@@ -755,21 +761,6 @@ async function runResolve() {
       </NvCardContent>
     </NvCard>
 
-    <NvToolbar v-model:search="skuSearch" search-placeholder="按物料编码筛选生产版本">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -781,6 +772,10 @@ async function runResolve() {
       :total-items="productionVersionsTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="productionVersions"
       row-key="productionVersionId"
@@ -789,6 +784,22 @@ async function runResolve() {
       :searchable="false"
       preference-key="business-console.engineering.production-versions"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="skuSearch" search-placeholder="按物料编码筛选生产版本">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-skuCode="{ row }">
         <div class="flex flex-col gap-0.5">
           <span>{{ skuLabel(row.skuCode) }}</span>

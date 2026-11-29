@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import { statusActionGate } from '@nerv-iip/business-core'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import {
@@ -48,6 +49,8 @@ export function useAlarmPage() {
 
   // View + pagination are the controlled source of truth and round-trip through the URL
   // (§5.3 双向同步:view / page / pageSize).
+  const { sorts, sortQuery } = useListSort()
+  const severity = ref('all')
   const activeView = ref<AlarmView>(queryView())
   const deviceAssetId = ref(
     typeof route.query.deviceAssetId === 'string' ? route.query.deviceAssetId : '',
@@ -65,6 +68,8 @@ export function useAlarmPage() {
     shelveAlarm,
     unshelveAlarm,
   } = useBusinessEquipmentAlarms(() => ({
+    ...sortQuery.value,
+    ...(severity.value === 'all' ? {} : { severity: severity.value }),
     deviceAssetId: deviceAssetId.value || undefined,
     status:
       activeView.value === 'all'
@@ -75,26 +80,6 @@ export function useAlarmPage() {
     skip: Math.min((page.value - 1) * pageSize.value, 2147483647),
     take: pageSize.value,
   }))
-
-  const alarmSummary = useBusinessEquipmentAlarms(() => ({
-    deviceAssetId: deviceAssetId.value || undefined,
-    status: 'active',
-    skip: 0,
-    take: 500,
-  }))
-  const kpis = computed(() => {
-    const items = alarmSummary.alarms.value
-    const count = (predicate: (row: (typeof items)[number]) => boolean) => {
-      if (alarmSummary.alarmsPending.value || alarmSummary.alarmsError.value) return '—'
-      const visible = items.filter(predicate).length
-      return (alarmSummary.alarmsTotal.value ?? 0) > items.length ? `${visible}+` : visible
-    }
-    return [
-      { key: 'raised', label: '待确认', value: count((row) => !row.acknowledgedAtUtc) },
-      { key: 'critical', label: '严重级别', value: count((row) => row.severity === 'critical') },
-      { key: 'shelved', label: '搁置中', value: count((row) => row.status === 'shelved') },
-    ]
-  })
 
   const errorMessage = computed(() => inlineErrorMessage(alarmsError.value))
   const permissionCodes = computed(() => auth.principal?.permissionCodes ?? [])
@@ -168,11 +153,16 @@ export function useAlarmPage() {
           ? `${resolveDevice(r.deviceAssetId)} ${r.deviceAssetId}`
           : (r.deviceAssetId ?? '无设备'),
     },
-    { key: 'alarmCode', header: '报警代码', accessor: (r) => r.alarmCode ?? '未设报警代码' },
-    { key: 'severity', header: '级别', width: 'w-24' },
-    { key: 'status', header: '状态', width: 'w-24' },
+    {
+      key: 'alarmCode',
+      sortable: true,
+      header: '报警代码',
+      accessor: (r) => r.alarmCode ?? '未设报警代码',
+    },
+    { key: 'severity', sortable: true, header: '级别', width: 'w-24' },
+    { key: 'status', sortable: true, header: '状态', width: 'w-24' },
     { key: 'lifecycle', header: '处置', width: 'w-64' },
-    { key: 'raisedAtUtc', header: '发生时间', width: 'w-44' },
+    { key: 'raisedAtUtc', sortable: true, header: '发生时间', width: 'w-44' },
     { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
   ]
 
@@ -182,6 +172,10 @@ export function useAlarmPage() {
     activeView.value = view
     page.value = 1
   }
+  watch([sorts, severity], () => {
+    page.value = 1
+    selectedKeys.value = []
+  })
   watch([activeView, page, pageSize, deviceAssetId], () => {
     selectedKeys.value = []
   })
@@ -646,8 +640,9 @@ export function useAlarmPage() {
   }
 
   return {
+    sorts,
+    severity,
     deviceAssetId,
-    kpis,
     DURATION_PRESETS,
     MAX_SHELVE_MINUTES,
     VIEW_TABS,

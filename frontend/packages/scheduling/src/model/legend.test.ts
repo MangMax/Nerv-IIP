@@ -48,6 +48,7 @@ describe('deriveLegendSemantics', () => {
     const s = deriveLegendSemantics(toModel(samplePlan))
     expect(s.status).toEqual({
       conflict: true,
+      overdue: false,
       locked: true,
       materialRisk: false,
       equipmentRisk: false,
@@ -57,6 +58,7 @@ describe('deriveLegendSemantics', () => {
     for (const task of clean.tasks) task.locked = false
     expect(deriveLegendSemantics(clean).status).toEqual({
       conflict: false,
+      overdue: false,
       locked: false,
       materialRisk: false,
       equipmentRisk: false,

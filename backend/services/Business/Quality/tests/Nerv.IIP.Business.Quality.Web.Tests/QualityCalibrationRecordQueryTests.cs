@@ -152,6 +152,13 @@ public sealed class QualityCalibrationRecordQueryTests
         Assert.Equal(3, paged.Total);
         Assert.Equal($"{tag}-002", Assert.Single(paged.Items).CalibrationNo);
 
+        var sorted = await handler.Handle(
+            new ListCalibrationRecordsQuery(OrganizationId, EnvironmentId, MeasuringDeviceId: device.Id,
+                Skip: 2, Take: 1, SortBy: "deviceCode,calibrationNo", SortOrder: "desc,asc"),
+            CancellationToken.None);
+        Assert.Equal(3, sorted.Total);
+        Assert.Equal($"{tag}-003", Assert.Single(sorted.Items).CalibrationNo);
+
         // 组织/环境隔离：另一租户的器具不得泄漏。
         var scoped = await handler.Handle(
             new ListCalibrationRecordsQuery(OrganizationId, EnvironmentId, Keyword: tag.ToLowerInvariant()),

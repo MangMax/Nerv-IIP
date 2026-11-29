@@ -109,6 +109,7 @@ export interface RuntimeRemainingPlan {
 export type RuntimeRemainingEntry =
   | { status: 'ok'; hours: number }
   | { status: 'no-samples' }
+  | { status: 'not-started' }
   | { status: 'error' }
   | { status: 'loading' }
   // A runtime-hour plan whose runtime cursor / device / window is missing can never yield a remaining; it
@@ -220,13 +221,15 @@ export function useMaintenancePlanRuntimeRemaining(plans: Ref<RuntimeRemainingPl
         fetchable,
         RUNTIME_REMAINING_CONCURRENCY,
         async (p): Promise<readonly [string, RuntimeRemainingEntry]> => {
+          const windowStartUtc = `${p.startsOn}T00:00:00.000Z`
+          if (windowStartUtc >= nowUtc) return [p.planId!, { status: 'not-started' }] as const
           try {
             const result = await queryBusinessConsoleTelemetryRuntimeHours({
               query: {
                 organizationId,
                 environmentId,
                 deviceAssetId: p.deviceAssetId!,
-                windowStartUtc: `${p.startsOn}T00:00:00.000Z`,
+                windowStartUtc,
                 windowEndUtc: nowUtc,
               },
               signal: controller.signal,

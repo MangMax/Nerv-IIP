@@ -1,3 +1,4 @@
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleAuthorizedWorkScope,
@@ -39,6 +40,11 @@ import { useRoute, useRouter } from 'vue-router'
 
 export function useMaintenanceWorkOrdersPage() {
   const {
+    sorts,
+    keyword,
+    priority,
+    status,
+    overdue,
     workOrders,
     workOrdersError,
     workOrdersPending,
@@ -54,7 +60,15 @@ export function useMaintenanceWorkOrdersPage() {
     filters,
   } = useMaintenanceWorkOrders()
   const { page, pageSize } = usePagedList(filters, {
-    resetOn: [() => filters.deviceAssetId, () => filters.workOrderId],
+    resetOn: [
+      () => filters.deviceAssetId,
+      () => filters.workOrderId,
+      sorts,
+      keyword,
+      priority,
+      status,
+      overdue,
+    ],
   })
   const route = useRoute()
   const router = useRouter()
@@ -128,6 +142,11 @@ export function useMaintenanceWorkOrdersPage() {
     { label: '中', value: 'medium' },
     { label: '低', value: 'low' },
   ]
+  const filterPriorityOptions = [
+    { label: '紧急', value: 'urgent' },
+    ...priorityOptions,
+    { label: '计划保养', value: 'planned' },
+  ]
   const resultOptions = [
     { label: '已修复', value: 'repaired' },
     { label: '已更换部件', value: 'replaced' },
@@ -137,19 +156,31 @@ export function useMaintenanceWorkOrdersPage() {
   // 建单写 assignedTechnicianUserId、完工写 actualTechnicianUserId（#897 已补契约）。
   // 可靠性汇总按技师聚合。
 
-  // 待执行 / 已完成基于本页可见行的语义统计（可行动数，非机械总数）。
-  const OPEN_STATUSES = new Set(['open', 'opened', 'scheduled', 'inprogress', 'in-progress'])
-  const pendingCount = computed(
-    () => workOrders.value.filter((w) => OPEN_STATUSES.has((w.status ?? '').toLowerCase())).length,
-  )
-  const highPriorityPending = computed(
-    () =>
-      workOrders.value.filter(
-        (w) =>
-          OPEN_STATUSES.has((w.status ?? '').toLowerCase()) &&
-          (w.priority ?? '').toLowerCase() === 'high',
-      ).length,
-  )
+  const statusOptions = [
+    { value: 'Open', label: '待受理' },
+    { value: 'Accepted', label: '已受理' },
+    { value: 'InProgress', label: '维修中' },
+    { value: 'Paused', label: '已暂停' },
+    { value: 'WaitingForParts', label: '待备件' },
+    { value: 'Completed', label: '已完工' },
+    { value: 'Verified', label: '已验证' },
+    { value: 'Closed', label: '已关闭' },
+    { value: 'Cancelled', label: '已取消' },
+  ]
+  const queryFilters = computed(() => [
+    queryFilterField('keyword', '搜索', keyword),
+    queryFilterField('priority', '优先级', priority, 'all', filterPriorityOptions),
+    queryFilterField('status', '状态', status, 'all', statusOptions),
+    {
+      key: 'overdue',
+      header: '恢复时限',
+      value: overdue.value ? 'true' : '',
+      text: '已超预计恢复时间',
+      set: (value: string) => {
+        overdue.value = value === 'true'
+      },
+    },
+  ])
 
   const createOpen = shallowRef(false)
   const createForm = reactive({
@@ -327,6 +358,7 @@ export function useMaintenanceWorkOrdersPage() {
   const columns = computed<NvDataTableColumn<WorkOrderRow>[]>(() => [
     {
       key: 'workOrderNo',
+      sortable: true,
       header: '工单号',
       // 正式单号形如 MWO-yyyyMMdd-NNNNNN，固定列宽避免与设备列重叠（#3852）
       width: 'w-48',
@@ -359,8 +391,8 @@ export function useMaintenanceWorkOrdersPage() {
           ? (resolvePartner(r.supplierPartnerCode) ?? r.supplierPartnerCode)
           : '—',
     },
-    { key: 'priority', header: '优先级', width: 'w-16' },
-    { key: 'status', header: '状态', width: 'w-20' },
+    { key: 'priority', sortable: true, header: '优先级', width: 'w-16' },
+    { key: 'status', sortable: true, header: '状态', width: 'w-20' },
     {
       key: 'inventoryPostingFailureReason',
       header: '备件过账',
@@ -376,12 +408,14 @@ export function useMaintenanceWorkOrdersPage() {
     },
     {
       key: 'expectedRestoreAtUtc',
+      sortable: true,
       header: '预计恢复',
       width: 'w-32',
       accessor: (r) => formatDateTime(r.expectedRestoreAtUtc),
     },
     {
       key: 'openedAtUtc',
+      sortable: true,
       header: '开单时间',
       width: 'w-32',
       accessor: (r) => formatOpenedAt(r.openedAtUtc),
@@ -796,7 +830,7 @@ export function useMaintenanceWorkOrdersPage() {
     expectedRestoreScopeOptions,
     expectedRestoreScopes,
     expectedRestoreTarget,
-    highPriorityPending,
+
     knownReasonCodes,
     listErrorMessage,
     onReasonSaved,
@@ -806,9 +840,16 @@ export function useMaintenanceWorkOrdersPage() {
     openReasonCreate,
     page,
     pageSize,
-    pendingCount,
+    sorts,
+    keyword,
+    priority,
+    status,
+    overdue,
+    queryFilters,
+    statusOptions,
     priorityLabel,
     priorityOptions,
+    filterPriorityOptions,
     reasonFormOpen,
     reasonFormSession,
     reasonKeyword,

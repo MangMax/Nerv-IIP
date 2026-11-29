@@ -216,6 +216,8 @@ public sealed class HttpBusinessIndustrialTelemetryClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/iiot/tags?" + Query(
+                ("deviceAlias", request.DeviceAlias),
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("deviceAssetId", request.DeviceAssetId),
@@ -296,6 +298,8 @@ public sealed class HttpBusinessIndustrialTelemetryClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/iiot/alarm-rules?" + Query(
+                ("deviceAlias", request.DeviceAlias),
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("deviceAssetId", request.DeviceAssetId),
@@ -415,6 +419,8 @@ public sealed class HttpBusinessIndustrialTelemetryClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/iiot/device-control-bindings?" + Query(
+                ("deviceAlias", request.DeviceAlias),
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("deviceAssetId", request.DeviceAssetId),
@@ -511,7 +517,8 @@ public sealed class HttpBusinessIndustrialTelemetryClient(HttpClient httpClient)
                 ("status", request.Status),
                 ("skip", request.Skip),
                 ("take", request.Take),
-                ("alarmEventId", request.AlarmEventId)),
+                ("alarmEventId", request.AlarmEventId), ("severity", request.Severity),
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
         return new BusinessConsoleTelemetryAlarmEventListResponse(page.Items.Select(alarm =>
@@ -952,7 +959,7 @@ public sealed class HttpBusinessIndustrialTelemetryClient(HttpClient httpClient)
                 request.Skip,
                 request.Take,
                 request.DeviceAssetIds,
-                request.AlarmEventId),
+                request.AlarmEventId, request.SortBy, request.SortOrder, request.Severity),
             cancellationToken);
         return new BusinessConsoleEquipmentAlarmListPageResponse(
             alarms.Items,

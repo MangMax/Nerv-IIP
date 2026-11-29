@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
@@ -104,6 +106,11 @@ const {
   toggleWeekday,
   workingDaySet,
 } = useShiftCalendarPage()
+const { sorts } = shifts
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', shiftKeyword),
+  includeDisabledField(includeDisabled),
+])
 </script>
 
 <template>
@@ -135,24 +142,12 @@ const {
 
       <!-- 班次 -->
       <NvTabsContent value="shift" class="grid gap-3">
-        <NvToolbar v-model:search="shiftKeyword" search-placeholder="搜索班次编码、名称">
-          <template #filters>
-            <IncludeDisabledFilter v-model="includeDisabled" />
-          </template>
-          <template #actions>
-            <NvButton
-              v-if="can(P.masterDataResourcesManage)"
-              size="sm"
-              type="button"
-              @click="openShiftForm()"
-              ><PlusIcon aria-hidden="true" />新建班次</NvButton
-            >
-          </template>
-        </NvToolbar>
         <p v-if="shiftListError" class="text-sm text-destructive" role="alert">
           {{ shiftListError }}
         </p>
         <NvDataTable
+          :query-filters="queryFilters"
+          v-model:sorts="sorts"
           manual
           :page="shiftPage"
           :page-size="shiftPageSize"
@@ -167,6 +162,22 @@ const {
           :loading="shifts.pending.value"
           empty-message="暂无班次。可清空筛选或新建班次。"
         >
+          <template #toolbar-start>
+            <NvToolbar v-model:search="shiftKeyword" search-placeholder="搜索班次编码、名称">
+              <template #filters>
+                <IncludeDisabledFilter v-model="includeDisabled" />
+              </template>
+              <template #actions>
+                <NvButton
+                  v-if="can(P.masterDataResourcesManage)"
+                  size="sm"
+                  type="button"
+                  @click="openShiftForm()"
+                  ><PlusIcon aria-hidden="true" />新建班次</NvButton
+                >
+              </template>
+            </NvToolbar>
+          </template>
           <template #cell-active="{ row }"
             ><NvStatusBadge :value="row.active === false ? 'disabled' : 'active'"
           /></template>

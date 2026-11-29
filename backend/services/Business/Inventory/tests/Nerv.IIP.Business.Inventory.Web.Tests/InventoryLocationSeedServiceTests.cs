@@ -129,6 +129,26 @@ public sealed class InventoryLocationSeedServiceTests
         Assert.Equal("inactive", item.Status);
     }
 
+    [Fact]
+    public async Task Location_list_sorts_the_filtered_result_before_paging()
+    {
+        await using var db = CreateDbContext();
+        foreach (var (code, type) in new[] { ("LOC-A", "storage"), ("LOC-C", "bin"), ("LOC-B", "bin") })
+        {
+            db.StockLocations.Add(StockLocation.CreateOrUpdate(null, "org-001", "env-dev", code, type, "SITE-001", null, "active"));
+        }
+        await db.SaveChangesAsync();
+
+        var handler = new ListStockLocationsQueryHandler(db);
+        var query = new ListStockLocationsQuery("org-001", "env-dev", PageSize: 1, SortBy: "locationType,locationCode", SortOrder: "asc,desc");
+        var first = await handler.Handle(query, CancellationToken.None);
+        var second = await handler.Handle(query with { Page = 2 }, CancellationToken.None);
+
+        Assert.Equal(3, first.TotalCount);
+        Assert.Equal("LOC-C", Assert.Single(first.Items).LocationCode);
+        Assert.Equal("LOC-B", Assert.Single(second.Items).LocationCode);
+    }
+
     private static ApplicationDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()

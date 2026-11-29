@@ -69,6 +69,71 @@ describe('NvDataTable 服务端分页 + 受控排序（公共契约回归）', (
     expect(wrapper.text()).not.toContain('/ 10 条') // 若 totalItems 未绑定 → 回退 rows.length=10
   })
 
+  it('受控服务端排序保留数据库返回的顺序，即使显示值与排序字段不同', () => {
+    const wrapper = mount(NvDataTable, {
+      props: {
+        ...base,
+        rows: [
+          { id: 'B', name: 'b' },
+          { id: 'A', name: 'a' },
+        ],
+        manual: true,
+        totalItems: 95,
+        sorts: [{ key: 'id', direction: 'asc' }],
+      },
+    })
+    expect(wrapper.get('tbody tr td').text()).toBe('B')
+  })
+
+  it('完整的服务端结果允许本地排序，出现跨页记录后恢复服务端顺序', async () => {
+    const rows = [
+      { id: 'B', name: '乙' },
+      { id: 'A', name: '甲' },
+    ]
+    const wrapper = mount(NvDataTable, {
+      props: { ...base, rows, manual: true, sortCompleteResult: true, totalItems: 2 },
+    })
+    const firstId = () => wrapper.get('tbody tr td').text()
+    await wrapper.get('th button.nv-dt-sort').trigger('click')
+    expect(firstId()).toBe('A')
+    await wrapper.setProps({ totalItems: 30 })
+    expect(wrapper.find('th button.nv-dt-sort').exists()).toBe(false)
+    expect(firstId()).toBe('B')
+    await wrapper.setProps({ totalItems: 2 })
+    expect(firstId()).toBe('B')
+  })
+
+  it('组合排序保持首列优先级，同值按第二列降序，移除第二列后恢复原同值顺序', async () => {
+    const rows = [
+      { id: 'B', name: '乙' },
+      { id: 'A', name: '乙' },
+      { id: 'C', name: '甲' },
+    ]
+    const wrapper = mount(NvDataTable, {
+      props: {
+        ...base,
+        columns: columns.map((col) => ({ ...col, sortable: true })),
+        rows,
+      },
+    })
+    const [id, name] = wrapper.findAll('thead button.nv-dt-sort')
+    await name.trigger('click')
+    await id.trigger('click', { shiftKey: true })
+    const ids = () => wrapper.findAll('tbody tr').map((row) => row.get('td').text())
+    expect(ids()).toEqual(['C', 'A', 'B'])
+    await id.trigger('click', { shiftKey: true })
+    expect(ids()).toEqual(['C', 'B', 'A'])
+    expect(wrapper.emitted('update:sorts')?.at(-1)?.[0]).toEqual([
+      { key: 'name', direction: 'asc' },
+      { key: 'id', direction: 'desc' },
+    ])
+    await id.trigger('click', { shiftKey: true })
+    expect(ids()).toEqual(['C', 'B', 'A'])
+    expect(wrapper.emitted('update:sorts')?.at(-1)?.[0]).toEqual([
+      { key: 'name', direction: 'asc' },
+    ])
+  })
+
   // P1#2：页面用 `:client-sort="false"` + `v-model:sort`。关掉客户端排序时，点表头只发 update:sort
   // 交给父级受控，NvDataTable 不得擅自重排父级已分页好的整页。
   it('clientSort=false：点表头发 update:sort 且不内部重排', async () => {
@@ -388,6 +453,38 @@ describe('NvDataTable 台账操作', () => {
       .trigger('click')
     expect(names()).toEqual(['轴 A', '轴 B', '齿轮'])
     wrapper.unmount()
+  })
+
+  it('可命名保存组合，重新打开台账后应用组合并删除', async () => {
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    })
+    async function openFields(wrapper: ReturnType<typeof ledger>) {
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text().startsWith('筛选'))!
+        .trigger('click')
+      return popover()
+    }
+    const first = ledger('preset')
+    let panel = await openFields(first)
+    await panel.get('[aria-label="按物料筛选"]').setValue('轴')
+    await panel.get('[role="checkbox"][aria-label="在途"]').trigger('click')
+    await panel.get('[aria-label="组合名称"]').setValue('在途轴件')
+    await panel
+      .findAll('button')
+      .find((button) => button.text() === '保存')!
+      .trigger('click')
+    first.unmount()
+    const second = ledger('preset')
+    panel = await openFields(second)
+    await panel.get('[aria-label="应用筛选组合：在途轴件"]').trigger('click')
+    expect(second.findAll('tbody tr').map((row) => row.get('td').text())).toEqual(['轴 A'])
+    await panel.get('[aria-label="删除筛选组合：在途轴件"]').trigger('click')
+    expect(panel.find('[aria-label="应用筛选组合：在途轴件"]').exists()).toBe(false)
+    second.unmount()
   })
 
   it('列顺序、显隐和密度跨挂载恢复，切换台账恢复独立配置', async () => {

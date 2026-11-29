@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/composables/quality/useBusinessQuality', () => ({
   useQualityFirstArticleInspections: () => ({
+    sorts: shallowRef([]),
     firstArticleRecords: shallowRef([
       {
         id: 'record-1',
@@ -63,7 +64,7 @@ const stubs = {
   NvDataTable: {
     props: ['rows'],
     template:
-      '<div><div v-for="row in rows" :key="row.id"><slot name="cell-code" :row="row" /><slot name="cell-status" :row="row" /><slot name="cell-batchNo" :row="row" /></div></div>',
+      '<div><slot name="toolbar-start" /><div v-for="row in rows" :key="row.id"><slot name="cell-code" :row="row" /><slot name="cell-status" :row="row" /><slot name="cell-batchNo" :row="row" /></div></div>',
   },
 }
 

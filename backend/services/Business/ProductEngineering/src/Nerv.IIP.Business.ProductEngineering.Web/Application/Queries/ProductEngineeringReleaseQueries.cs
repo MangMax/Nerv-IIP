@@ -1,3 +1,10 @@
+using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.EngineeringChangeAggregate;
+using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.EngineeringDocumentAggregate;
+using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.EngineeringItemAggregate;
+using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.RoutingAggregate;
+using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.ManufacturingBomAggregate;
+using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.EngineeringBomAggregate;
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.ProductEngineering.Domain.AggregatesModel.ProductionVersionAggregate;
 
@@ -55,11 +62,20 @@ public sealed record ListEngineeringBomsQuery(
     string? ParentItemCode,
     string? Status,
     int Skip = 0,
-    int Take = 100) : IQuery<ListEngineeringBomsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListEngineeringBomsResponse>;
 
 public sealed class ListEngineeringBomsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListEngineeringBomsQuery, ListEngineeringBomsResponse>
 {
+    private static readonly ListSortColumns<EngineeringBom> SortColumns = new ListSortColumns<EngineeringBom>()
+        .Add("bomCode", x => x.BomCode)
+        .Add("revision", x => x.Revision)
+        .Add("parentItemCode", x => x.ParentItemCode)
+        .Add("status", x => x.Status)
+        .Add("effectiveDate", x => x.EffectiveDate);
+
     public async Task<ListEngineeringBomsResponse> Handle(ListEngineeringBomsQuery request, CancellationToken cancellationToken)
     {
         var query = dbContext.EngineeringBoms
@@ -79,9 +95,13 @@ public sealed class ListEngineeringBomsQueryHandler(ApplicationDbContext dbConte
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.BomCode)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var explicitOrder))
+            throw new KnownException("排序字段、方向或数量无效。");
+        var ordered = explicitOrder is null
+            ? query.OrderBy(x => x.BomCode)
             .ThenBy(x => x.Revision)
+            : explicitOrder.ThenBy(x => x.BomCode).ThenBy(x => x.Revision);
+        var items = await ordered
             .Skip(EngineeringQueryParameters.NormalizeSkip(request.Skip))
             .Take(EngineeringQueryParameters.NormalizeTake(request.Take))
             .Select(x => new EngineeringBomListItem(
@@ -182,11 +202,21 @@ public sealed record ListManufacturingBomsQuery(
     string? SkuCode,
     string? Status,
     int Skip = 0,
-    int Take = 100) : IQuery<ListManufacturingBomsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListManufacturingBomsResponse>;
 
 public sealed class ListManufacturingBomsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListManufacturingBomsQuery, ListManufacturingBomsResponse>
 {
+    private static readonly ListSortColumns<ManufacturingBom> SortColumns = new ListSortColumns<ManufacturingBom>()
+        .Add("bomCode", x => x.BomCode)
+        .Add("revision", x => x.Revision)
+        .Add("skuCode", x => x.SkuCode)
+        .Add("status", x => x.Status)
+        .Add("effectiveDate", x => x.EffectiveDate)
+        .Add("materialCount", x => x.MaterialLines.Count);
+
     public async Task<ListManufacturingBomsResponse> Handle(ListManufacturingBomsQuery request, CancellationToken cancellationToken)
     {
         var query = dbContext.ManufacturingBoms
@@ -206,10 +236,14 @@ public sealed class ListManufacturingBomsQueryHandler(ApplicationDbContext dbCon
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.SkuCode)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var explicitOrder))
+            throw new KnownException("排序字段、方向或数量无效。");
+        var ordered = explicitOrder is null
+            ? query.OrderBy(x => x.SkuCode)
             .ThenBy(x => x.BomCode)
             .ThenBy(x => x.Revision)
+            : explicitOrder.ThenBy(x => x.SkuCode).ThenBy(x => x.BomCode).ThenBy(x => x.Revision);
+        var items = await ordered
             .Skip(EngineeringQueryParameters.NormalizeSkip(request.Skip))
             .Take(EngineeringQueryParameters.NormalizeTake(request.Take))
             .Select(x => new ManufacturingBomListItem(
@@ -324,11 +358,20 @@ public sealed record ListRoutingsQuery(
     string? SkuCode,
     string? Status,
     int Skip = 0,
-    int Take = 100) : IQuery<ListRoutingsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListRoutingsResponse>;
 
 public sealed class ListRoutingsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListRoutingsQuery, ListRoutingsResponse>
 {
+    private static readonly ListSortColumns<Routing> SortColumns = new ListSortColumns<Routing>()
+        .Add("routingCode", x => x.RoutingCode)
+        .Add("revision", x => x.Revision)
+        .Add("skuCode", x => x.SkuCode)
+        .Add("status", x => x.Status)
+        .Add("effectiveDate", x => x.EffectiveDate);
+
     public async Task<ListRoutingsResponse> Handle(ListRoutingsQuery request, CancellationToken cancellationToken)
     {
         var query = dbContext.Routings
@@ -348,9 +391,13 @@ public sealed class ListRoutingsQueryHandler(ApplicationDbContext dbContext)
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.RoutingCode)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var explicitOrder))
+            throw new KnownException("排序字段、方向或数量无效。");
+        var ordered = explicitOrder is null
+            ? query.OrderBy(x => x.RoutingCode)
             .ThenBy(x => x.Revision)
+            : explicitOrder.ThenBy(x => x.RoutingCode).ThenBy(x => x.Revision);
+        var items = await ordered
             .Skip(EngineeringQueryParameters.NormalizeSkip(request.Skip))
             .Take(EngineeringQueryParameters.NormalizeTake(request.Take))
             .Select(x => new RoutingListItem(
@@ -492,11 +539,21 @@ public sealed record ListEngineeringDocumentsQuery(
     string? ItemCode,
     string? DocumentType,
     int Skip = 0,
-    int Take = 100) : IQuery<ListEngineeringDocumentsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListEngineeringDocumentsResponse>;
 
 public sealed class ListEngineeringDocumentsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListEngineeringDocumentsQuery, ListEngineeringDocumentsResponse>
 {
+    private static readonly ListSortColumns<EngineeringDocument> SortColumns = new ListSortColumns<EngineeringDocument>()
+        .Add("documentNumber", x => x.DocumentNumber)
+        .Add("revision", x => x.Revision)
+        .Add("fileName", x => x.FileName)
+        .Add("documentType", x => x.DocumentType)
+        .Add("itemCode", x => x.ItemCode)
+        .Add("registeredAtUtc", x => x.RegisteredAtUtc);
+
     public async Task<ListEngineeringDocumentsResponse> Handle(ListEngineeringDocumentsQuery request, CancellationToken cancellationToken)
     {
         var query = dbContext.EngineeringDocuments
@@ -516,9 +573,13 @@ public sealed class ListEngineeringDocumentsQueryHandler(ApplicationDbContext db
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.DocumentNumber)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var explicitOrder))
+            throw new KnownException("排序字段、方向或数量无效。");
+        var ordered = explicitOrder is null
+            ? query.OrderBy(x => x.DocumentNumber)
             .ThenBy(x => x.Revision)
+            : explicitOrder.ThenBy(x => x.DocumentNumber).ThenBy(x => x.Revision);
+        var items = await ordered
             .Skip(EngineeringQueryParameters.NormalizeSkip(request.Skip))
             .Take(EngineeringQueryParameters.NormalizeTake(request.Take))
             .Select(x => new EngineeringDocumentItem(
@@ -727,11 +788,20 @@ public sealed record ListEngineeringItemsQuery(
     string? ItemCode,
     string? Status,
     int Skip = 0,
-    int Take = 100) : IQuery<ListEngineeringItemsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListEngineeringItemsResponse>;
 
 public sealed class ListEngineeringItemsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListEngineeringItemsQuery, ListEngineeringItemsResponse>
 {
+    private static readonly ListSortColumns<EngineeringItem> SortColumns = new ListSortColumns<EngineeringItem>()
+        .Add("itemCode", x => x.ItemCode)
+        .Add("revision", x => x.Revision)
+        .Add("name", x => x.Name)
+        .Add("status", x => x.Status)
+        .Add("updatedAtUtc", x => x.UpdatedAtUtc);
+
     public async Task<ListEngineeringItemsResponse> Handle(ListEngineeringItemsQuery request, CancellationToken cancellationToken)
     {
         var query = dbContext.EngineeringItems
@@ -751,9 +821,13 @@ public sealed class ListEngineeringItemsQueryHandler(ApplicationDbContext dbCont
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.ItemCode)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var explicitOrder))
+            throw new KnownException("排序字段、方向或数量无效。");
+        var ordered = explicitOrder is null
+            ? query.OrderBy(x => x.ItemCode)
             .ThenBy(x => x.Revision)
+            : explicitOrder.ThenBy(x => x.ItemCode).ThenBy(x => x.Revision);
+        var items = await ordered
             .Skip(EngineeringQueryParameters.NormalizeSkip(request.Skip))
             .Take(EngineeringQueryParameters.NormalizeTake(request.Take))
             .Select(x => new EngineeringItemRevisionItem(x.ItemCode, x.Revision, x.Name, x.Status.ToString(), x.CreatedAtUtc, x.UpdatedAtUtc))
@@ -802,11 +876,19 @@ public sealed record ListEngineeringChangesQuery(
     string EnvironmentId,
     string? Status,
     int Skip = 0,
-    int Take = 100) : IQuery<ListEngineeringChangesResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListEngineeringChangesResponse>;
 
 public sealed class ListEngineeringChangesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListEngineeringChangesQuery, ListEngineeringChangesResponse>
 {
+    private static readonly ListSortColumns<EngineeringChange> SortColumns = new ListSortColumns<EngineeringChange>()
+        .Add("changeNumber", x => x.ChangeNumber)
+        .Add("reason", x => x.Reason)
+        .Add("status", x => x.Status)
+        .Add("effectiveDate", x => x.EffectiveDate);
+
     public async Task<ListEngineeringChangesResponse> Handle(ListEngineeringChangesQuery request, CancellationToken cancellationToken)
     {
         var query = dbContext.EngineeringChanges
@@ -820,9 +902,13 @@ public sealed class ListEngineeringChangesQueryHandler(ApplicationDbContext dbCo
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var explicitOrder))
+            throw new KnownException("排序字段、方向或数量无效。");
+        var ordered = explicitOrder is null
+            ? query.OrderByDescending(x => x.CreatedAtUtc)
             .ThenBy(x => x.ChangeNumber)
+            : explicitOrder.ThenBy(x => x.ChangeNumber);
+        var items = await ordered
             .Skip(EngineeringQueryParameters.NormalizeSkip(request.Skip))
             .Take(EngineeringQueryParameters.NormalizeTake(request.Take))
             .Select(x => new EngineeringChangeItem(

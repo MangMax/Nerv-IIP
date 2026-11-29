@@ -28,6 +28,37 @@ export const APPROVAL_DOCUMENT_TYPE_OPTIONS: RefOption[] = [
   { value: 'purchase-order', label: '采购订单' },
 ]
 
+export const APPROVAL_FILTER_DOCUMENT_TYPES = [
+  ...APPROVAL_DOCUMENT_TYPE_OPTIONS,
+  { value: 'corrective-action-closure', label: '纠正措施关闭' },
+  { value: 'inventory-count-variance', label: '库存盘点差异' },
+  { value: 'mes-operation-task-start-authorization', label: '工序开工授权' },
+  { value: 'sales-order-credit-release', label: '销售订单信用解冻' },
+]
+
+export const APPROVAL_FILTER_STATES = {
+  chain: [
+    { value: 'pending', label: '审批中' },
+    { value: 'approved', label: '已通过' },
+    { value: 'rejected', label: '已驳回' },
+    { value: 'returned', label: '已退回' },
+    { value: 'withdrawn', label: '已撤回' },
+  ],
+  decision: [
+    { value: 'approve', label: '通过' },
+    { value: 'reject', label: '驳回' },
+    { value: 'return', label: '退回' },
+  ],
+  delegation: [
+    { value: 'active', label: '生效' },
+    { value: 'revoked', label: '已撤销' },
+  ],
+  template: [
+    { value: 'true', label: '启用' },
+    { value: 'false', label: '停用' },
+  ],
+}
+
 /**
  * 裁决动作的**唯一权威取值**（小写），与后端契约
  * `Nerv.IIP.Contracts.Approval/ApprovalDecisions.cs` 的

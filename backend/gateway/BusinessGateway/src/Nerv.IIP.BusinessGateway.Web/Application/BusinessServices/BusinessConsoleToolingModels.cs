@@ -15,7 +15,9 @@ public sealed record BusinessConsoleListToolingAssetsRequest(
     string? Keyword = null,
     BusinessConsoleToolingAssetStatus? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleToolingAssetItem(
     [property: JsonRequired] string Code,

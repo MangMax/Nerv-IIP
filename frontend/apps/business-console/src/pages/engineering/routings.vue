@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleReleaseRoutingRequest,
@@ -67,6 +68,7 @@ definePage({
 })
 
 const {
+  sorts,
   routings,
   routingsError,
   routingsPending,
@@ -204,11 +206,11 @@ function engStatus(status?: string | null): { label: string; tone: StatusTone } 
 const listErrorMessage = computed(() => inlineErrorMessage(routingsError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleRoutingItem>[] = [
-  { key: 'routingCode', header: '路线号', cellClass: 'font-medium' },
-  { key: 'revision', header: '修订', width: 'w-20' },
-  { key: 'skuCode', header: '产出物料' },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'effectiveDate', header: '生效日', width: 'w-28' },
+  { key: 'routingCode', sortable: true, header: '路线号', cellClass: 'font-medium' },
+  { key: 'revision', sortable: true, header: '修订', width: 'w-20' },
+  { key: 'skuCode', sortable: true, header: '产出物料' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'effectiveDate', sortable: true, header: '生效日', width: 'w-28' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
@@ -375,6 +377,10 @@ async function openView(row: BusinessConsoleRoutingItem) {
     detailPending.value = false
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('sku', '产出物料', skuSearch),
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_FILTER_OPTIONS),
+])
 </script>
 
 <template>
@@ -623,21 +629,6 @@ async function openView(row: BusinessConsoleRoutingItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="skuSearch" search-placeholder="按产出物料编码筛选">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -649,6 +640,10 @@ async function openView(row: BusinessConsoleRoutingItem) {
       :total-items="routingsTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="routings"
       :row-key="(r) => `${r.routingCode}:${r.revision}`"
@@ -657,6 +652,22 @@ async function openView(row: BusinessConsoleRoutingItem) {
       preference-key="business-console.engineering.routings"
       empty-message="当前范围没有工艺路线。可发布新版本，按顺序编排工序并指派工作中心。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="skuSearch" search-placeholder="按产出物料编码筛选">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-skuCode="{ row }">
         <div class="flex flex-col gap-0.5">
           <span>{{ skuLabel(row.skuCode) }}</span>

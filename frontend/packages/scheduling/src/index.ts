@@ -50,6 +50,7 @@ export type {
   ThemeBinding,
   EngineSnapshot,
 } from './engine/engine'
+export { SCALE_ORDER } from './engine/engine'
 export { runEngineConformance } from './engine/conformance'
 
 export { taskFactRows, withWorkOrderFacts } from './model/task-facts'

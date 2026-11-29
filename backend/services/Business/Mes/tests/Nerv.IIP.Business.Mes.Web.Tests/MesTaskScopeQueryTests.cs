@@ -18,6 +18,30 @@ namespace Nerv.IIP.Business.Mes.Web.Tests;
 
 public sealed class MesTaskScopeQueryTests
 {
+    [Fact]
+    public async Task Andon_queue_sorts_matching_calls_before_paging_within_authorized_centers()
+    {
+        await using var provider = MesTestProvider.CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Infrastructure.ApplicationDbContext>();
+        var now = Utc("2026-01-01T00:00:00Z");
+        foreach (var (order, center) in new[] { ("WO-A", "WC-1"), ("WO-B", "WC-1"), ("WO-C", "WC-2") })
+        {
+            var op = $"OP-{order}";
+            SeedTask(db, order, op, center, "user-1", "TEAM-1", now);
+            db.AndonCalls.Add(Domain.AggregatesModel.AndonCallAggregate.AndonCall.Raise(
+                "org-001", "env-dev", $"raise-{order}", Domain.AggregatesModel.AndonCallAggregate.AndonCallCategory.Quality,
+                order, op, center, "user-1", now));
+        }
+        await db.SaveChangesAsync();
+        var request = new Application.Queries.Andon.ListAndonCallsQuery(
+            new("org-001", "env-dev", WorkCenterIds: "WC-1"), Category: Domain.AggregatesModel.AndonCallAggregate.AndonCallCategory.Quality,
+            Skip: 1, Take: 1, SortBy: "raisedAtUtc,workOrderId", SortOrder: "asc,desc");
+        var result = await new Application.Queries.Andon.ListAndonCallsQueryHandler(db).Handle(request, CancellationToken.None);
+        Assert.Equal(2, result.Total);
+        Assert.Equal("WO-A", Assert.Single(result.Items).WorkOrderId);
+    }
+
     // DomainInvariant：#4256 / #3825 r1，授权维度满足任一，业务筛选仍取交集。
     [Fact]
     public async Task Work_order_authorization_union_deduplicates_before_paging_and_hides_other_operations()
@@ -56,6 +80,8 @@ public sealed class MesTaskScopeQueryTests
             new ListMesWorkOrdersQuery("org-001", "env-dev", null, Skip: 2, Take: 2,
                 Keyword: "WO-", AuthorizedAssignedUserIds: "user-a", AuthorizedTeamIds: "TEAM-A",
                 AuthorizedWorkCenterIds: "WC-A,WC-A"), CancellationToken.None);
+        var sorted = await handler.Handle(query with { SortBy = "operationCount,workOrderId", SortOrder = "desc,desc" }, CancellationToken.None);
+        Assert.Equal(["WO-04", "WO-03"], sorted.Items.Select(order => order.WorkOrderId));
         Assert.Equal(4, first.Total);
         Assert.Equal(4, second.Total);
         Assert.Equal(["WO-01", "WO-02", "WO-03", "WO-04"],
@@ -102,6 +128,18 @@ public sealed class MesTaskScopeQueryTests
 
         Assert.Equal(1, result.Total);
         Assert.Equal("OP-01", Assert.Single(result.Items).OperationTaskId);
+
+        var sortedScoped = await new ListOperationTasksQueryHandler(dbContext).Handle(
+            new ListOperationTasksQuery("org-001", "env-dev", null, Take: 1, TeamIds: "TEAM-A",
+                SortBy: "workCenterId,workOrderId", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal(2, sortedScoped.Total);
+        Assert.Equal("OP-02", Assert.Single(sortedScoped.Items).OperationTaskId);
+
+        var sortedDispatch = await new ListDispatchTasksQueryHandler(dbContext).Handle(
+            new ListDispatchTasksQuery("org-001", "env-dev", null, Take: 1, WorkCenterId: "WC-01",
+                SortBy: "workCenterId,workOrderId", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal(2, sortedDispatch.Total);
+        Assert.Equal("OP-02", Assert.Single(sortedDispatch.Items).OperationTaskId);
 
         var self = await new ListOperationTasksQueryHandler(dbContext).Handle(
             new ListOperationTasksQuery(

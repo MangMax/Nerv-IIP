@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ApprovalDocumentFilters from './ApprovalDocumentFilters.vue'
 import { NvDataTable, NvDropdownMenuItem, NvRowActions, NvTabsContent } from '@nerv-iip/ui'
 import { CheckCircle2Icon, EyeIcon, RotateCcwIcon, XCircleIcon } from '@lucide/vue'
 import type { ShallowUnwrapRef } from 'vue'
@@ -25,6 +26,9 @@ defineProps<{
   <NvTabsContent value="tasks" class="grid gap-3">
     <NvDataTable
       manual
+      v-model:sorts="approval.taskSorts.value"
+      :client-sort="false"
+      :query-filters="approval.taskQueryFilters.value"
       :page="taskPager.page.value"
       :page-size="taskPager.pageSize.value"
       :total-items="approval.tasksTotal.value"
@@ -43,6 +47,12 @@ defineProps<{
       @update:page="taskPager.page.value = $event"
       @update:page-size="(v) => (taskPager.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <ApprovalDocumentFilters
+          v-model:document-id="approval.taskFilters.documentId"
+          v-model:document-type="approval.taskFilters.documentType"
+        />
+      </template>
       <template #cell-actions="{ row }">
         <NvRowActions :label="`审批任务 ${documentLabel(row)}`">
           <NvDropdownMenuItem @click="viewChain(row)">

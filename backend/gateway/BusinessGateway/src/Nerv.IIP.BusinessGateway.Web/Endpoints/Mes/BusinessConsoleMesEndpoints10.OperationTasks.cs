@@ -342,7 +342,9 @@ public sealed class ListBusinessConsoleMesOperationTasksEndpoint(
                 request.Take,
                 request.ScopeKind,
                 request.ScopeId,
-                request.OperationTaskId),
+                request.OperationTaskId,
+                request.SortBy,
+                request.SortOrder),
             permissionCode,
             cancellationToken);
 
@@ -401,7 +403,9 @@ public sealed class ListBusinessConsoleMesOperationTasksEndpoint(
             Join(scope.AssignedUserIds),
             Join(scope.TeamIds),
             Join(scope.WorkCenterIds),
-            request.OperationTaskId);
+            request.OperationTaskId,
+            request.SortBy,
+            request.SortOrder);
     }
 
     private sealed record OperationTaskListInput(
@@ -417,7 +421,9 @@ public sealed class ListBusinessConsoleMesOperationTasksEndpoint(
         int Take,
         string? ScopeKind,
         string? ScopeId,
-        string? OperationTaskId);
+        string? OperationTaskId,
+        string? SortBy = null,
+        string? SortOrder = null);
 
     private static string? Join(IReadOnlyCollection<string> values) =>
         values.Count == 0 ? null : string.Join(',', values.Order(StringComparer.Ordinal));

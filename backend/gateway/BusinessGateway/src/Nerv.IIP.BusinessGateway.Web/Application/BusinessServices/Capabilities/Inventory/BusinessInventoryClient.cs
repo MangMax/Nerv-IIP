@@ -117,7 +117,9 @@ public sealed class HttpBusinessInventoryClient(
                 ("skuCode", request.SkuCode),
                 ("asOfDate", request.AsOfDate),
                 ("page", request.Page),
-                ("pageSize", request.PageSize)),
+                ("pageSize", request.PageSize),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -199,7 +201,9 @@ public sealed class HttpBusinessInventoryClient(
                 ("nearExpiryThresholdDays", request.NearExpiryThresholdDays),
                 ("includeZeroAvailable", TrueFlag(request.IncludeZeroAvailable)),
                 ("page", request.Page),
-                ("pageSize", request.PageSize)),
+                ("pageSize", request.PageSize),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -223,7 +227,9 @@ public sealed class HttpBusinessInventoryClient(
                 ("fromDate", request.FromDate),
                 ("toDate", request.ToDate),
                 ("page", request.Page),
-                ("pageSize", request.PageSize)),
+                ("pageSize", request.PageSize),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -239,7 +245,9 @@ public sealed class HttpBusinessInventoryClient(
                 ("environmentId", request.EnvironmentId),
                 ("keyword", request.Keyword),
                 ("page", request.Page),
-                ("pageSize", request.PageSize)),
+                ("pageSize", request.PageSize),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -270,7 +278,9 @@ public sealed class HttpBusinessInventoryClient(
                 ("locationCode", request.LocationCode),
                 ("countTaskCode", request.CountTaskCode),
                 ("page", request.Page),
-                ("pageSize", request.PageSize)),
+                ("pageSize", request.PageSize),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 

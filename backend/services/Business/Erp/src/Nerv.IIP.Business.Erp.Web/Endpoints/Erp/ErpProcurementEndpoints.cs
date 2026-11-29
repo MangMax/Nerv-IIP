@@ -184,7 +184,9 @@ public sealed record ListRequestsForQuotationRequest(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListSupplierQuotationsRequest(
     string OrganizationId,
@@ -193,7 +195,9 @@ public sealed record ListSupplierQuotationsRequest(
     string? SupplierCode = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListPurchaseRequisitionsRequest(
     string OrganizationId,
@@ -201,7 +205,9 @@ public sealed record ListPurchaseRequisitionsRequest(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class CreatePurchaseRequisitionFromSuggestionEndpoint(ISender sender)
     : ErpEndpoint<CreatePurchaseRequisitionFromSuggestionRequest, ResponseData<CreatePurchaseRequisitionFromSuggestionResponse>>
@@ -298,7 +304,7 @@ public sealed class ListRequestsForQuotationEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListRequestsForQuotationRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListRequestsForQuotationQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListRequestsForQuotationQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -320,7 +326,7 @@ public sealed class ListSupplierQuotationsEndpoint(ISender sender)
             req.SupplierCode,
             req.Keyword,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -335,7 +341,7 @@ public sealed class ListPurchaseRequisitionsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListPurchaseRequisitionsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListPurchaseRequisitionsQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListPurchaseRequisitionsQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Keyword, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }

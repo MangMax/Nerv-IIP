@@ -9,7 +9,10 @@ public sealed record BusinessConsoleTelemetryTagListRequest(
     string? DeviceAssetId,
     int Skip = 0,
     int Take = 100,
-    bool IncludeDisabled = false);
+    bool IncludeDisabled = false, string? SortBy = null, string? SortOrder = null)
+{
+    internal string? DeviceAlias { get; init; }
+}
 
 public sealed record BusinessConsoleTelemetryTagListResponse(
     IReadOnlyCollection<BusinessConsoleTelemetryTagItem> Items,
@@ -82,7 +85,10 @@ public sealed record BusinessConsoleTelemetryAlarmRuleListRequest(
     string? DeviceAssetId,
     bool? IsEnabled,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100, string? SortBy = null, string? SortOrder = null)
+{
+    internal string? DeviceAlias { get; init; }
+}
 
 public sealed record BusinessConsoleTelemetryAlarmRuleListResponse(
     IReadOnlyCollection<BusinessConsoleTelemetryAlarmRuleItem> Items,
@@ -229,7 +235,10 @@ public sealed record BusinessConsoleTelemetryDeviceControlBindingListRequest(
     string? DeviceAssetId,
     bool? IsActive,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100, string? SortBy = null, string? SortOrder = null)
+{
+    internal string? DeviceAlias { get; init; }
+}
 
 public sealed record BusinessConsoleTelemetryDeviceControlBindingListResponse(
     IReadOnlyCollection<BusinessConsoleTelemetryDeviceControlBindingItem> Items,
@@ -272,7 +281,10 @@ public sealed record BusinessConsoleTelemetryAlarmListRequest(
     int Skip = 0,
     int Take = 100,
     string? DeviceAssetIds = null,
-    string? AlarmEventId = null);
+    string? AlarmEventId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Severity = null);
 
 public sealed record BusinessConsoleTelemetryAlarmEventListResponse(
     IReadOnlyCollection<BusinessConsoleTelemetryAlarmEventItem> Items,
@@ -307,7 +319,10 @@ public sealed record BusinessConsoleEquipmentAlarmListRequest(
     int Skip = 0,
     int Take = 100,
     string? DeviceAssetIds = null,
-    string? AlarmEventId = null);
+    string? AlarmEventId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Severity = null);
 
 public sealed record BusinessConsoleEquipmentAlarmListPageResponse(
     IReadOnlyCollection<BusinessConsoleTelemetryAlarmEventItem> Items,

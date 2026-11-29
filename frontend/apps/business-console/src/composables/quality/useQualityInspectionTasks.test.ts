@@ -13,7 +13,6 @@ import { useBusinessContextStore } from '@/stores/businessContext'
 import {
   isInspectionTaskOverdue,
   locateInspectionTasks,
-  sortInspectionTasks,
   useQualityInspectionTasks,
 } from './useQualityInspectionTasks'
 
@@ -99,6 +98,7 @@ describe('quality inspection task workbench', () => {
         environmentId: 'env-dev',
         skip: 0,
         take: 20,
+        sourceType: 'receiving',
       },
     })
     expect(filters.take).toBe(20)
@@ -131,38 +131,11 @@ describe('quality inspection task workbench', () => {
     expect(tasks.value).toEqual([{ inspectionTaskId: 'TASK-1', status: 'pending' }])
   })
 
-  it('filters the visible page by平级来源类型 without inventing a second data source', () => {
-    state.data = {
-      success: true,
-      data: {
-        total: 2,
-        items: [
-          { inspectionTaskId: 'TASK-IN', sourceType: 'receiving' },
-          { inspectionTaskId: 'TASK-OP', sourceType: 'operation' },
-        ],
-      },
-    }
-
-    const { filters, tasks } = useQualityInspectionTasks()
-    filters.sourceType = 'receiving'
-
-    expect(tasks.value.map((task) => task.inspectionTaskId)).toEqual(['TASK-IN'])
-  })
-
-  it('sorts overdue tasks ahead of due tasks without hiding the status text', () => {
+  it('distinguishes a pending overdue task from a completed one', () => {
+    const dueAtUtc = '2026-07-18T10:00:00Z'
     const now = new Date('2026-07-19T10:00:00Z')
-    const overdue = {
-      inspectionTaskId: 'late',
-      status: 'pending',
-      dueAtUtc: '2026-07-18T10:00:00Z',
-    }
-    const due = { inspectionTaskId: 'due', status: 'pending', dueAtUtc: '2026-07-20T10:00:00Z' }
-
-    expect(isInspectionTaskOverdue(overdue, now)).toBe(true)
-    expect(sortInspectionTasks([due, overdue], now).map((task) => task.inspectionTaskId)).toEqual([
-      'late',
-      'due',
-    ])
+    expect(isInspectionTaskOverdue({ status: 'pending', dueAtUtc }, now)).toBe(true)
+    expect(isInspectionTaskOverdue({ status: 'completed', dueAtUtc }, now)).toBe(false)
   })
 
   it('scans every facade page and locates a WMS receiving task by exact source document number', async () => {

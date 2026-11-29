@@ -1,3 +1,6 @@
+import { queryFilterField } from '../shared/documentFilterFields'
+import { useListSort } from '../shared/useListSort'
+import { APPROVAL_FILTER_DOCUMENT_TYPES, APPROVAL_FILTER_STATES } from '@/data/approvalReference'
 import {
   createBusinessConsoleApprovalDelegationMutationOptions,
   createOrUpdateBusinessConsoleApprovalTemplateMutationOptions,
@@ -178,9 +181,98 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
 
   const templateFilters = defaultPaged<ApprovalTemplateFilters>()
   const chainFilters = defaultPaged<ApprovalChainFilters>()
-  const taskFilters = defaultPaged<ApprovalPagedFilters>()
+  const taskFilters = defaultPaged<
+    ApprovalPagedFilters & { documentId?: string; documentType?: string }
+  >()
+  const chainOrder = useListSort()
+  const taskOrder = useListSort()
+  function documentFilters(
+    filters: { documentId?: string; documentType?: string },
+    withDocumentId = true,
+  ) {
+    return computed(() =>
+      (['documentId', 'documentType'] as const)
+        .filter((key) => key !== 'documentId' || withDocumentId)
+        .map((key) => {
+          const value = filters[key] || ''
+          return {
+            key,
+            value,
+            header: key === 'documentId' ? '单据号' : '单据类型',
+            text:
+              key === 'documentType'
+                ? (APPROVAL_FILTER_DOCUMENT_TYPES.find((x) => x.value === value)?.label ?? value)
+                : value,
+            set(next: string) {
+              filters[key] = next || undefined
+            },
+          }
+        }),
+    )
+  }
+  const chainDocuments = documentFilters(chainFilters)
+  const chainStateFilter = computed({
+    get: () => chainFilters.status || '',
+    set: (next: string) => {
+      chainFilters.status = next || undefined
+    },
+  })
+  const sourceFilter = computed({
+    get: () => chainFilters.sourceService || '',
+    set: (next: string) => {
+      chainFilters.sourceService = next || undefined
+    },
+  })
+  const chainQueryFilters = computed(() => [
+    ...chainDocuments.value,
+    queryFilterField('status', '状态', chainStateFilter, '', APPROVAL_FILTER_STATES.chain),
+    queryFilterField('sourceService', '来源服务', sourceFilter),
+  ])
+  const taskQueryFilters = documentFilters(taskFilters)
   const decisionFilters = defaultPaged<ApprovalDecisionFilters>()
-  const delegationFilters = defaultPaged<ApprovalDelegationFilters>({ status: 'Active' })
+  const delegationFilters = defaultPaged<ApprovalDelegationFilters>({ status: 'active' })
+  const decisionOrder = useListSort()
+  const decisionStateFilter = computed({
+    get: () => String(decisionFilters.decision ?? ''),
+    set: (value: string) => {
+      decisionFilters.decision = value || undefined
+    },
+  })
+  const decisionDocuments = documentFilters(decisionFilters)
+  const decisionQueryFilters = computed(() => [
+    ...decisionDocuments.value,
+    queryFilterField('decision', '决策', decisionStateFilter, '', APPROVAL_FILTER_STATES.decision),
+  ])
+  const templateOrder = useListSort()
+  const templateStateFilter = computed({
+    get: () => String(templateFilters.isActive ?? ''),
+    set: (value: string) => {
+      templateFilters.isActive = value ? value === 'true' : undefined
+    },
+  })
+  const templateDocuments = documentFilters(templateFilters, false)
+  const templateQueryFilters = computed(() => [
+    ...templateDocuments.value,
+    queryFilterField('isActive', '状态', templateStateFilter, '', APPROVAL_FILTER_STATES.template),
+  ])
+  const delegationOrder = useListSort()
+  const delegationStateFilter = computed({
+    get: () => String(delegationFilters.status ?? ''),
+    set: (value: string) => {
+      delegationFilters.status = value || undefined
+    },
+  })
+  const delegationDocuments = documentFilters(delegationFilters, false)
+  const delegationQueryFilters = computed(() => [
+    ...delegationDocuments.value,
+    queryFilterField(
+      'status',
+      '状态',
+      delegationStateFilter,
+      '',
+      APPROVAL_FILTER_STATES.delegation,
+    ),
+  ])
   const chainDetailSelection = reactive({ chainId: '' })
 
   const templateQuery = useQuery(() => ({
@@ -190,6 +282,7 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
         environmentId: businessContext.environmentId,
         documentType: optionalText(templateFilters.documentType),
         isActive: templateFilters.isActive,
+        ...templateOrder.sortQuery.value,
         skip: templateFilters.skip,
         take: templateFilters.take,
       },
@@ -207,6 +300,7 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
         sourceService: optionalText(chainFilters.sourceService),
         documentType: optionalText(chainFilters.documentType),
         documentId: optionalText(chainFilters.documentId),
+        ...chainOrder.sortQuery.value,
         skip: chainFilters.skip,
         take: chainFilters.take,
       },
@@ -234,6 +328,9 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
         environmentId: businessContext.environmentId,
         actorType: actor.value.actorType,
         actorRef: actor.value.actorRef,
+        ...taskOrder.sortQuery.value,
+        documentId: optionalText(taskFilters.documentId),
+        documentType: optionalText(taskFilters.documentType),
         skip: taskFilters.skip,
         take: taskFilters.take,
       },
@@ -252,6 +349,7 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
         decision: optionalText(decisionFilters.decision),
         documentType: optionalText(decisionFilters.documentType),
         documentId: optionalText(decisionFilters.documentId),
+        ...decisionOrder.sortQuery.value,
         skip: decisionFilters.skip,
         take: decisionFilters.take,
       },
@@ -268,6 +366,7 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
         delegatorActorRef: optionalText(delegationFilters.delegatorActorRef),
         delegateActorRef: optionalText(delegationFilters.delegateActorRef),
         documentType: optionalText(delegationFilters.documentType),
+        ...delegationOrder.sortQuery.value,
         skip: delegationFilters.skip,
         take: delegationFilters.take,
       },
@@ -334,6 +433,9 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
     chainDetailPending: chainDetailQuery.isLoading,
     chainDetailSelection,
     chainFilters,
+    chainSorts: chainOrder.sorts,
+    chainQueryFilters,
+    chainStateFilter,
     chains: computed<BusinessConsoleApprovalChainItem[]>(() =>
       unwrapItems(chainQuery.data.value as BusinessConsoleApprovalChainListEnvelope | undefined),
     ),
@@ -368,6 +470,9 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
     createDelegationError: createDelegationMutation.error,
     createDelegationPending: createDelegationMutation.isLoading,
     decisionFilters,
+    decisionSorts: decisionOrder.sorts,
+    decisionStateFilter,
+    decisionQueryFilters,
     decisions: computed<BusinessConsoleApprovalDecisionListItem[]>(() =>
       unwrapItems(
         decisionQuery.data.value as BusinessConsoleApprovalDecisionListEnvelope | undefined,
@@ -381,6 +486,9 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
       ),
     ),
     delegationFilters,
+    delegationSorts: delegationOrder.sorts,
+    delegationStateFilter,
+    delegationQueryFilters,
     delegations: computed<BusinessConsoleApprovalDelegationItem[]>(() =>
       unwrapItems(
         delegationQuery.data.value as BusinessConsoleApprovalDelegationListEnvelope | undefined,
@@ -465,6 +573,8 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
     saveTemplateError: templateMutation.error,
     saveTemplatePending: templateMutation.isLoading,
     taskFilters,
+    taskSorts: taskOrder.sorts,
+    taskQueryFilters,
     tasks: computed<BusinessConsoleApprovalTaskItem[]>(() =>
       unwrapItems(taskQuery.data.value as BusinessConsoleApprovalTaskListEnvelope | undefined),
     ),
@@ -474,6 +584,9 @@ export function useBusinessApproval(actorInput: MaybeRefOrGetter<ApprovalActor>)
       unwrapTotal(taskQuery.data.value as BusinessConsoleApprovalTaskListEnvelope | undefined),
     ),
     templateFilters,
+    templateSorts: templateOrder.sorts,
+    templateStateFilter,
+    templateQueryFilters,
     templates: computed<BusinessConsoleApprovalTemplateItem[]>(() =>
       unwrapItems(
         templateQuery.data.value as BusinessConsoleApprovalTemplateListEnvelope | undefined,

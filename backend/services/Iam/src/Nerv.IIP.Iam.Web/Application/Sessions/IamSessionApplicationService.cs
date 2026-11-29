@@ -66,7 +66,8 @@ public sealed class PostgreSqlIamSessionApplicationService(
     {
         var now = DateTimeOffset.UtcNow;
         var (total, page) = await repository.ListPageAsync(new UserSessionListFilter(
-            options.FilterStatus, options.FilterSearch, options.SortBy, options.IsDescending, options.Skip, options.PageSize),
+            options.FilterStatus, options.FilterSearch, options.Skip, options.PageSize,
+            options.SortRules("sessionid", "userid", "issuedatutc", "expiresatutc", "permissionversion")),
             now, cancellationToken);
         var items = page.Select(x => new SessionResponse(
             x.SessionId.Id, x.UserId.Id, x.IssuedAtUtc, x.ExpiresAtUtc,
@@ -86,21 +87,20 @@ public sealed class PostgreSqlIamSessionApplicationService(
 
 internal static class SessionListSorting
 {
+    private static readonly Dictionary<string, Func<SessionResponse, IComparable?>> Keys = new()
+    {
+        ["sessionid"] = x => x.SessionId,
+        ["userid"] = x => x.UserId,
+        ["issuedatutc"] = x => x.IssuedAtUtc,
+        ["expiresatutc"] = x => x.ExpiresAtUtc,
+        ["permissionversion"] = x => x.PermissionVersion,
+    };
+
     public static string GetStatus(DateTimeOffset? revokedAt, DateTimeOffset expiresAt, DateTimeOffset now) =>
         revokedAt is not null ? "revoked" : expiresAt <= now ? "expired" : "active";
 
     public static IOrderedEnumerable<SessionResponse> ApplySessionSort(this IEnumerable<SessionResponse> sessions, IamListQueryOptions options)
     {
-        return (options.SortBy?.ToLowerInvariant(), options.IsDescending) switch
-        {
-            ("sessionid", true) => sessions.OrderByDescending(x => x.SessionId, StringComparer.Ordinal),
-            ("sessionid", false) => sessions.OrderBy(x => x.SessionId, StringComparer.Ordinal),
-            ("userid", true) => sessions.OrderByDescending(x => x.UserId, StringComparer.Ordinal),
-            ("userid", false) => sessions.OrderBy(x => x.UserId, StringComparer.Ordinal),
-            ("expiresatutc", true) => sessions.OrderByDescending(x => x.ExpiresAtUtc),
-            ("expiresatutc", false) => sessions.OrderBy(x => x.ExpiresAtUtc),
-            ("issuedatutc", false) => sessions.OrderBy(x => x.IssuedAtUtc),
-            _ => sessions.OrderByDescending(x => x.IssuedAtUtc)
-        };
+        return options.OrderRows(sessions, Keys, "issuedatutc", true);
     }
 }

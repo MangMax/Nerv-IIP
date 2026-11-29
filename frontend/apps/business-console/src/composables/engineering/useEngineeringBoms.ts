@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   getBusinessConsoleEngineeringBomQueryOptions,
   getBusinessConsoleEngineeringManufacturingBomQueryOptions,
@@ -100,6 +101,7 @@ export function usePublishedMboms(skuScope?: () => string) {
  * release 后失效 EBOM 列表查询，即时刷新。
  */
 export function useEngineeringEboms() {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -117,6 +119,7 @@ export function useEngineeringEboms() {
     withBusinessContextEnabled(
       listBusinessConsoleEngineeringBomsQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('parentItemCode', filters.parentItemCode),
@@ -141,6 +144,7 @@ export function useEngineeringEboms() {
   } as unknown as UseMutationOptions)
 
   return {
+    sorts,
     filters,
     eboms: computed<BusinessConsoleEngineeringBomItem[]>(() =>
       unwrapItems(listQuery.data.value as BusinessConsoleEngineeringBomListEnvelope | undefined),
@@ -225,6 +229,7 @@ export function usePublishedEboms() {
  * 拉 get-by-id，补齐物料行 + 配方行（#389 已交付）。
  */
 export function useEngineeringMboms() {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -242,6 +247,7 @@ export function useEngineeringMboms() {
     withBusinessContextEnabled(
       listBusinessConsoleEngineeringManufacturingBomsQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('skuCode', filters.skuCode),
@@ -268,6 +274,7 @@ export function useEngineeringMboms() {
   } as unknown as UseMutationOptions)
 
   return {
+    sorts,
     filters,
     mboms: computed<BusinessConsoleManufacturingBomItem[]>(() =>
       unwrapItems(listQuery.data.value as BusinessConsoleManufacturingBomListEnvelope | undefined),

@@ -292,7 +292,7 @@ const planOne = {
   generatedAtUtc: '2026-07-01T09:30:00Z',
   metrics: {
     scheduledOperationCount: 6,
-    unscheduledOperationCount: 1,
+    unscheduledOperationCount: 0,
     assignedMinutes: 480,
     makespanMinutes: 720,
   },
@@ -374,14 +374,12 @@ const planOne = {
       message: '关键物料到货晚于计划开工',
     },
   ],
-  unscheduledOperations: [
-    {
-      orderId: 'WO-20260701-002',
-      operationId: 'OP-30',
-      reasonCode: 'capacity',
-      message: '瓶颈资源产能不足',
-    },
-  ],
+  unscheduledOperations: [] as {
+    orderId: string
+    operationId: string
+    reasonCode: string
+    message: string
+  }[],
 }
 
 const detail = computed(() => {
@@ -478,7 +476,7 @@ vi.mock('@/composables/scheduling/useBusinessScheduling', () => ({
               generatedAtUtc: '2026-07-01T09:30:00Z',
               assignmentCount: 8,
               conflictCount: 1,
-              unscheduledOperationCount: 2,
+              unscheduledOperationCount: planOne.metrics.unscheduledOperationCount,
             },
             {
               planId: 'plan-empty',
@@ -589,6 +587,8 @@ beforeEach(() => {
   historyFilters.status = undefined
   historyFilters.releasedOn = ''
   historyFilters.isInvalidated = undefined
+  planOne.unscheduledOperations = []
+  planOne.metrics.unscheduledOperationCount = 0
   planOne.materialShortageSummary = []
   routeStub.query = {}
   detailSelection.planId = ''

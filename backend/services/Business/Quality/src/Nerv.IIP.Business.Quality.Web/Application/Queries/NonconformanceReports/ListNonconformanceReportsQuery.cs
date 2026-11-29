@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Quality;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.NonconformanceReportAggregate;
 
@@ -40,12 +42,15 @@ public sealed record ListNonconformanceReportsQuery(
     string? SkuCode,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListNonconformanceReportsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListNonconformanceReportsResponse>;
 
 public sealed class ListNonconformanceReportsQueryValidator : AbstractValidator<ListNonconformanceReportsQuery>
 {
     public ListNonconformanceReportsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, QualityLedgerSortKeys.Ncr, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Keyword).MaximumLength(200);
@@ -57,6 +62,10 @@ public sealed class ListNonconformanceReportsQueryValidator : AbstractValidator<
 public sealed class ListNonconformanceReportsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListNonconformanceReportsQuery, ListNonconformanceReportsResponse>
 {
+    private static readonly ListSortColumns<NonconformanceReport> SortColumns = new ListSortColumns<NonconformanceReport>()
+        .Add("code", x => x.NcrCode)
+        .Add("status", x => x.Status);
+
     public async Task<ListNonconformanceReportsResponse> Handle(ListNonconformanceReportsQuery request, CancellationToken cancellationToken)
     {
         var take = Math.Clamp(request.Take, 1, 500);
@@ -91,8 +100,9 @@ public sealed class ListNonconformanceReportsQueryHandler(ApplicationDbContext d
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered
+            .ThenBy(x => x.NcrCode)
             .Skip(request.Skip)
             .Take(take)
             .Select(x => ToResponse(x))

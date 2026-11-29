@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useMutation } from '@pinia/colada'
 import {
   approveBusinessConsoleErpPaymentExecutionMutationOptions,
@@ -87,10 +88,18 @@ const { payableSourceOptions, payableSourcesPending } = useErpPayableSourceCatal
 // 列表侧另需 code→name 反查（目录只给下拉选项，不做反查）；底层同一份查询，不会重复请求。
 const { resolvePartner } = useBusinessPartnerNames()
 const receivablesPaged = usePagedList(receivables.filters, {
-  resetOn: [() => receivables.filters.status, () => receivables.filters.keyword],
+  resetOn: [
+    () => receivables.sorts.value,
+    () => receivables.filters.status,
+    () => receivables.filters.keyword,
+  ],
 })
 const payablesPaged = usePagedList(payables.filters, {
-  resetOn: [() => payables.filters.status, () => payables.filters.keyword],
+  resetOn: [
+    () => payables.sorts.value,
+    () => payables.filters.status,
+    () => payables.filters.keyword,
+  ],
 })
 
 const receivableStatus = computed({
@@ -109,49 +118,79 @@ const payableStatus = computed({
 const receivableColumns: NvDataTableColumn<BusinessConsoleErpReceivableItem>[] = [
   {
     key: 'receivableNo',
+    sortable: true,
     header: '应收单号',
     cellClass: 'font-medium',
     accessor: (r) => r.receivableNo ?? '-',
   },
-  { key: 'sourceDocumentNo', header: '来源单据', accessor: (r) => r.sourceDocumentNo ?? '-' },
+  {
+    key: 'sourceDocumentNo',
+    sortable: true,
+    header: '来源单据',
+    accessor: (r) => r.sourceDocumentNo ?? '-',
+  },
   {
     key: 'customerCode',
+    sortable: true,
     header: '客户',
     accessor: (r) => resolvePartner(r.customerCode) ?? r.customerCode ?? '-',
   },
-  { key: 'amount', header: '金额', align: 'end', width: 'w-32', accessor: (r) => r.amount ?? 0 },
+  {
+    key: 'amount',
+    sortable: true,
+    header: '金额',
+    align: 'end',
+    width: 'w-32',
+    accessor: (r) => r.amount ?? 0,
+  },
   {
     key: 'openAmount',
+    sortable: true,
     header: '未结',
     align: 'end',
     width: 'w-32',
     accessor: (r) => r.openAmount ?? 0,
   },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'settlement', header: '操作' },
 ]
 const payableColumns: NvDataTableColumn<BusinessConsoleErpPayableItem>[] = [
   {
     key: 'payableNo',
+    sortable: true,
     header: '应付单号',
     cellClass: 'font-medium',
     accessor: (r) => r.payableNo ?? '-',
   },
-  { key: 'sourceDocumentNo', header: '来源单据', accessor: (r) => r.sourceDocumentNo ?? '-' },
+  {
+    key: 'sourceDocumentNo',
+    sortable: true,
+    header: '来源单据',
+    accessor: (r) => r.sourceDocumentNo ?? '-',
+  },
   {
     key: 'supplierCode',
+    sortable: true,
     header: '供应商',
     accessor: (r) => resolvePartner(r.supplierCode) ?? r.supplierCode ?? '-',
   },
-  { key: 'amount', header: '金额', align: 'end', width: 'w-32', accessor: (r) => r.amount ?? 0 },
+  {
+    key: 'amount',
+    sortable: true,
+    header: '金额',
+    align: 'end',
+    width: 'w-32',
+    accessor: (r) => r.amount ?? 0,
+  },
   {
     key: 'openAmount',
+    sortable: true,
     header: '未结',
     align: 'end',
     width: 'w-32',
     accessor: (r) => r.openAmount ?? 0,
   },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'settlement', header: '操作' },
 ]
 
@@ -468,28 +507,13 @@ async function submitPayable() {
     </div>
     <NvMetricStrip v-else :cells="settlementCells" />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="receivables.filters.keyword"
-          class="h-9 w-48"
-          placeholder="应收单号 / 来源单据 / 客户"
-          aria-label="应收关键字"
-        />
-        <NvSelect v-model="receivableStatus">
-          <NvSelectTrigger class="h-9 w-32" aria-label="应收状态"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent
-            ><NvSelectItem value="all">全部应收</NvSelectItem
-            ><NvSelectItem value="open">未结</NvSelectItem
-            ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
-          >
-        </NvSelect>
-      </template>
-    </NvToolbar>
     <NvDataTable
+      :query-filters="
+        documentFilterFields(receivables.filters, { open: '未结', settled: '已结清' })
+      "
       manual
+      :client-sort="false"
+      v-model:sorts="receivables.sorts.value"
       :page="receivablesPaged.page.value"
       :page-size="receivablesPaged.pageSize.value"
       :total-items="receivables.total.value"
@@ -510,6 +534,28 @@ async function submitPayable() {
       @update:page="receivablesPaged.page.value = $event"
       @update:page-size="(v) => (receivablesPaged.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="receivables.filters.keyword"
+              class="h-9 w-48"
+              placeholder="应收单号 / 来源单据 / 客户"
+              aria-label="应收关键字"
+            />
+            <NvSelect v-model="receivableStatus">
+              <NvSelectTrigger class="h-9 w-32" aria-label="应收状态"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部应收</NvSelectItem
+                ><NvSelectItem value="open">未结</NvSelectItem
+                ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
+              >
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template v-if="receivableState.kind === 'filtered'" #empty>
         <p>{{ receivableState.emptyMessage }}</p>
         <NvButton size="sm" variant="outline" @click="clearReceivableFilters"
@@ -542,28 +588,11 @@ async function submitPayable() {
       </template>
     </NvDataTable>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="payables.filters.keyword"
-          class="h-9 w-48"
-          placeholder="应付单号 / 供应商"
-          aria-label="应付关键字"
-        />
-        <NvSelect v-model="payableStatus">
-          <NvSelectTrigger class="h-9 w-32" aria-label="应付状态"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent
-            ><NvSelectItem value="all">全部应付</NvSelectItem
-            ><NvSelectItem value="open">未结</NvSelectItem
-            ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
-          >
-        </NvSelect>
-      </template>
-    </NvToolbar>
     <NvDataTable
+      :query-filters="documentFilterFields(payables.filters, { open: '未结', settled: '已结清' })"
       manual
+      :client-sort="false"
+      v-model:sorts="payables.sorts.value"
       :page="payablesPaged.page.value"
       :page-size="payablesPaged.pageSize.value"
       :total-items="payables.total.value"
@@ -582,6 +611,28 @@ async function submitPayable() {
       @update:page="payablesPaged.page.value = $event"
       @update:page-size="(v) => (payablesPaged.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="payables.filters.keyword"
+              class="h-9 w-48"
+              placeholder="应付单号 / 供应商"
+              aria-label="应付关键字"
+            />
+            <NvSelect v-model="payableStatus">
+              <NvSelectTrigger class="h-9 w-32" aria-label="应付状态"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部应付</NvSelectItem
+                ><NvSelectItem value="open">未结</NvSelectItem
+                ><NvSelectItem value="settled">已结清</NvSelectItem></NvSelectContent
+              >
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-supplierCode="{ row }">
         <PartnerNameCell :code="row.supplierCode" />
       </template>

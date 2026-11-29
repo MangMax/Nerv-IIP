@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { useRoute, useRouter } from 'vue-router'
+import { readFaceText } from '@/utils/readFace'
 import { usePermission } from '@/composables/usePermission'
 import { i18n } from '@/i18n'
 import type {
@@ -8,6 +10,7 @@ import type {
   BusinessConsoleUpdateMaintenancePlanRequest,
 } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
+import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import MaintenancePlanFormDialog from '@/components/maintenance/MaintenancePlanFormDialog.vue'
 import { useMaintenancePlans } from '@/composables/maintenance/useBusinessMaintenance'
@@ -43,6 +46,11 @@ import {
   NvFieldLabel,
   NvPageHeader,
   NvRowActions,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
   NvSpinner,
 } from '@nerv-iip/ui'
 import { CalendarClockIcon, PencilIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
@@ -51,6 +59,7 @@ import { computed, reactive, shallowRef, watch } from 'vue'
 const locale = i18n.global.locale
 
 const route = useRoute()
+const router = useRouter()
 
 definePage({
   meta: {
@@ -68,6 +77,8 @@ const {
   plans,
   plansError,
   plansPending,
+  sorts,
+  triggerMode,
   plansTotal,
   refreshPlans,
   createPlan,
@@ -78,7 +89,9 @@ const {
   generateDuePending,
   filters,
 } = useMaintenancePlans()
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.deviceAssetId, sorts, triggerMode],
+})
 watch(
   () => route.query.deviceAssetId,
   (id) => {
@@ -138,13 +151,35 @@ const generateContextItems = computed(() => [{ label: '发起人', value: genera
 const MISSING_PLAN_CODE = '无计划编号'
 
 // 计划读面只回设备编号（DEV-CNC-01），设备名在主数据里，按编号 join 出中文名。
-const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
+const { resolveDevice, resolveDeviceCode } = useMasterDataDisplayNames({ devices: true })
+
+const triggerModes = [
+  { value: 'all', label: '全部触发模式' },
+  { value: 'calendar', label: '日历周期' },
+  { value: 'runtime', label: '运行小时' },
+  { value: 'both', label: '两者组合' },
+]
+function setDevice(value: string) {
+  void router.replace({ query: { ...route.query, deviceAssetId: value || undefined } })
+}
+const queryFilters = computed(() => [
+  {
+    key: 'device',
+    header: '设备',
+    value: filters.deviceAssetId ?? '',
+    text:
+      resolveDevice(filters.deviceAssetId) ?? readFaceText(filters.deviceAssetId, '设备名称待核对'),
+    set: setDevice,
+  },
+  queryFilterField('trigger', '触发模式', triggerMode, 'all', triggerModes),
+])
 
 type PlanRow = BusinessConsoleMaintenancePlanItem
 // 没有可用操作的角色不渲染「操作」列，免得只剩表头、整列空白。
 const columns = computed<NvDataTableColumn<PlanRow>[]>(() => [
   {
     key: 'planCode',
+    sortable: true,
     header: '计划编号',
     cellClass: 'font-medium',
     accessor: (r) => r.planCode ?? MISSING_PLAN_CODE,
@@ -153,11 +188,15 @@ const columns = computed<NvDataTableColumn<PlanRow>[]>(() => [
     key: 'deviceAssetId',
     header: '设备',
     accessor: (r) =>
-      resolveDevice(r.deviceAssetId)
-        ? `${resolveDevice(r.deviceAssetId)} ${r.deviceAssetId}`
-        : (r.deviceAssetId ?? '—'),
+      [
+        resolveDevice(r.deviceAssetId),
+        resolveDeviceCode(r.deviceAssetId) ?? readFaceText(r.deviceAssetId, ''),
+      ]
+        .filter(Boolean)
+        .join(' ') || '设备名称待核对',
   },
-  { key: 'triggerMode', header: '触发模式', accessor: (r) => triggerModeLabel(r) },
+  { key: 'startsOn', header: '起始日期', sortable: true, accessor: (row) => row.startsOn ?? '—' },
+  { key: 'triggerMode', sortable: true, header: '触发模式', accessor: (r) => triggerModeLabel(r) },
   { key: 'interval', header: '保养周期', accessor: (r) => intervalLabel(r.interval) },
   { key: 'nextDue', header: '下次到期', accessor: (r) => nextDueLabel(r) },
   ...(canManagePlans.value
@@ -191,6 +230,11 @@ function nextDueLabel(row: PlanRow) {
     // In flight (including a refresh that superseded a prior settled value) never shows the stale value.
     if (entry?.status === 'loading' || (!entry && remainingPending.value))
       return '运行小时（读取中…）'
+    if (entry?.status === 'not-started') {
+      return row.interval && row.nextDueOn
+        ? `${row.nextDueOn}（运行小时尚未起算）`
+        : '运行小时（尚未起算）'
+    }
     if (entry?.status === 'ok') return `剩余 ${formatHours(entry.hours)}`
     // Runtime remaining unknown (read failed / no samples / inconsistent cursor — settled, not loading).
     // A combined plan still has a valid calendar due — keep showing it (with the runtime state noted),
@@ -315,6 +359,9 @@ async function submitGenerate() {
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -329,11 +376,32 @@ async function submitGenerate() {
       preference-key="business-console.maintenance.plans"
       empty-message="暂无保养计划。为关键设备登记周期保养，再用「生成到期工单」批量开单。"
     >
+      <template #toolbar-start>
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+          <div class="w-60 max-w-full">
+            <DirectoryPicker
+              directory-type="equipment"
+              :model-value="filters.deviceAssetId ?? ''"
+              placeholder="全部设备"
+              clearable
+              @update:model-value="setDevice"
+            />
+          </div>
+          <NvSelect v-model="triggerMode">
+            <NvSelectTrigger aria-label="触发模式" class="w-36"><NvSelectValue /></NvSelectTrigger>
+            <NvSelectContent
+              ><NvSelectItem v-for="mode in triggerModes" :key="mode.value" :value="mode.value">{{
+                mode.label
+              }}</NvSelectItem></NvSelectContent
+            >
+          </NvSelect>
+        </div>
+      </template>
       <template #cell-deviceAssetId="{ row }">
         <CodeWithNameCell
-          :code="row.deviceAssetId"
+          :code="resolveDeviceCode(row.deviceAssetId) ?? readFaceText(row.deviceAssetId, '')"
           :name="resolveDevice(row.deviceAssetId)"
-          fallback="—"
+          fallback="设备名称待核对"
         />
       </template>
       <template #cell-actions="{ row }">

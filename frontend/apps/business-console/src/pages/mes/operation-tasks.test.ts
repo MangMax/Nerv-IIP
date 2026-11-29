@@ -259,6 +259,7 @@ function mountPage(realQuickView = false) {
           ],
           template: `
             <div data-testid="table">
+              <slot name="toolbar-start" />
               <p v-if="error" role="alert">{{ errorMessage }}<button @click="$emit('retry')">重新加载</button></p>
               <p v-else-if="!loading && !rows.length">{{ emptyMessage }}</p>
               <span v-for="column in columns" :key="column.key">{{ column.header }}</span>

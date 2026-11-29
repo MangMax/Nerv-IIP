@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ClipboardListIcon } from '@lucide/vue'
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useFirstInvalidField } from '@/components/masterData/useFirstInvalidField'
 import type {
   BusinessConsoleRegisterToolingAssetRequest,
@@ -72,8 +74,9 @@ definePage({
 })
 
 const tooling = useBusinessTooling()
+const { sorts } = tooling
 const paging = usePagedList(tooling.filters, {
-  resetOn: [() => tooling.filters.keyword, () => tooling.filters.status],
+  resetOn: [() => sorts?.value, () => tooling.filters.keyword, () => tooling.filters.status],
 })
 const auth = useAuthStore()
 const canManage = computed(() =>
@@ -133,10 +136,10 @@ const statusFilter = computed({
 })
 
 const columns: NvDataTableColumn<BusinessConsoleToolingAssetItem>[] = [
-  { key: 'code', header: '工装编码', cellClass: 'font-medium' },
-  { key: 'name', header: '工装名称', accessor: (row) => row.name ?? '—' },
-  { key: 'type', header: '类型', width: 'w-24' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'code', sortable: true, header: '工装编码', cellClass: 'font-medium' },
+  { key: 'name', sortable: true, header: '工装名称', accessor: (row) => row.name ?? '—' },
+  { key: 'type', sortable: true, header: '类型', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'life', header: '使用寿命', width: 'w-44' },
   { key: 'schedulable', header: '排程资格', width: 'w-28' },
   { key: 'scope', header: '适用范围', width: 'w-44' },
@@ -373,6 +376,7 @@ async function submitUsage() {
 const listErrorMessage = computed(() =>
   inlineErrorMessage(tooling.toolingError.value, '工装列表加载失败，请稍后重试。'),
 )
+const queryFilters = computed(() => documentFilterFields(tooling.filters, statusOptions))
 </script>
 
 <template>
@@ -424,6 +428,8 @@ const listErrorMessage = computed(() =>
     </p>
     <NvDataTable
       v-else
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="paging.page.value"
       :page-size="paging.pageSize.value"
@@ -475,12 +481,12 @@ const listErrorMessage = computed(() =>
           <NvButton
             v-if="canManage && row.status !== 'retired'"
             type="button"
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             @click="openUsage(row)"
+            title="登记使用"
+            ><ClipboardListIcon aria-hidden="true" /><span class="sr-only">登记使用</span></NvButton
           >
-            登记使用
-          </NvButton>
           <NvRowActions
             v-if="canManage && row.status !== 'retired'"
             :label="`工装操作 ${row.code ?? ''}`"

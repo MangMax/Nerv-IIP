@@ -336,9 +336,6 @@ describe('BusinessLayout (T-shaped)', () => {
     })
 
     const text = wrapper.text()
-    // 驾驶舱三段式：英雄指标区 + 三条行动路径 + 业务域磁贴。链接数量不再是判据——
-    // 快捷入口已经从"每页一条文字链接"收纳成域级磁贴，堆链接反而是要避免的形态。
-    expect(text).toContain('今日待处理构成')
     expect(wrapper.findAll('[data-focus]').length).toBe(3)
     expect(text).toContain('业务域入口')
     expect(wrapper.findAll('a').length).toBeGreaterThanOrEqual(3)

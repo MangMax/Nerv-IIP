@@ -285,7 +285,9 @@ public sealed class HttpBusinessSchedulingClient(HttpClient httpClient)
                 ("pageSize", request.PageSize.ToString(CultureInfo.InvariantCulture)),
                 ("status", request.Status is { } status ? System.Text.Json.JsonSerializer.SerializeToElement(status, SchedulingJson.Options).GetString() : null),
                 ("releasedOn", request.ReleasedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                ("isInvalidated", request.IsInvalidated?.ToString().ToLowerInvariant())),
+                ("isInvalidated", request.IsInvalidated?.ToString().ToLowerInvariant()),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken,
             SchedulingJson.Options);

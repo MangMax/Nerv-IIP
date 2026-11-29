@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePermission } from '@/composables/usePermission'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleTelemetryAlarmRuleItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import {
@@ -44,9 +45,10 @@ import {
   NvToolbar,
 } from '@nerv-iip/ui'
 import { EditIcon, LineChartIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, reactive, shallowRef, watch } from 'vue'
+import { computed, reactive, shallowRef, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
+import { readFaceText } from '@/utils/readFace'
 import { inlineErrorMessage, notifyOperationFailure, notifySuccess } from '@/utils/notify'
 
 const { can } = usePermission()
@@ -65,13 +67,24 @@ const {
   alarmRulesError,
   alarmRulesPending,
   alarmRulesTotal,
+  sorts,
   filters,
   refreshAlarmRules,
   saveAlarmRule,
   saveAlarmRulePending,
 } = useBusinessTelemetryAlarmRules()
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.deviceAssetId, () => filters.isEnabled, sorts],
+})
 const { deviceOptions, devicesPending } = useEquipmentDeviceCatalog()
+const statusOptions = [
+  { value: 'enabled', label: '启用' },
+  { value: 'disabled', label: '停用' },
+]
+const queryFilters = computed(() => [
+  queryFilterField('device', '设备', toRef(filters, 'deviceAssetId'), '', deviceOptions.value),
+  queryFilterField('status', '状态', toRef(filters, 'isEnabled'), 'all', statusOptions),
+])
 const { uomOptions, uomsPending } = useEquipmentUomCatalog()
 
 const formOpen = shallowRef(false)
@@ -90,7 +103,9 @@ const form = reactive<SaveTelemetryAlarmRuleInput>({
 })
 
 // 弹窗里的采集标签跟随所选设备：换设备就只列那台设备的测点，旧测点同时清空。
-const { tagOptions, tagsPending, unitByTagKey } = useTelemetryTagCatalog(() => form.deviceAssetId)
+const { tagOptions, tagsPending, unitByTagKey, pointDeviceForKey } = useTelemetryTagCatalog(
+  () => form.deviceAssetId,
+)
 watch(
   () => form.deviceAssetId,
   () => {
@@ -120,7 +135,7 @@ const errorMessage = computed(() => inlineErrorMessage(alarmRulesError.value))
 const formErrorMessage = computed(() => formError.value)
 // 编辑态：规则身份（设备 / 采集标签 / 规则编号 / 报警编号）由所选行带出，只读呈现。
 const ruleContextItems = computed(() => [
-  { label: '设备', value: form.deviceAssetId },
+  { label: '设备', value: deviceLabel(form.deviceAssetId) },
   { label: '采集标签', value: form.tagKey },
   { label: '规则编号', value: form.ruleCode },
   { label: '报警编号', value: form.alarmCode },
@@ -132,17 +147,15 @@ const formEnabledValue = computed({
   },
 })
 
-// 规则读面只回设备编号（DEV-CNC-01），设备名在主数据里，按编号 join 出中文名。
-const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
-/** 设备展示串：名称优先，名录查不到就只显编号，不编名字。 */
-function deviceLabel(code?: string | null, fallback = '无设备') {
-  if (!code) return fallback
-  return resolveDevice(code) ?? code
+const { resolveDevice, resolveDeviceCode } = useMasterDataDisplayNames({ devices: true })
+function deviceLabel(reference?: string | null) {
+  return resolveDevice(reference) ?? readFaceText(reference, '设备名称待核对')
 }
 
 const columns: NvDataTableColumn<BusinessConsoleTelemetryAlarmRuleItem>[] = [
   {
     key: 'ruleCode',
+    sortable: true,
     header: '规则',
     cellClass: 'font-medium',
     accessor: (r) => r.ruleCode ?? '无规则',
@@ -151,15 +164,13 @@ const columns: NvDataTableColumn<BusinessConsoleTelemetryAlarmRuleItem>[] = [
     key: 'deviceAssetId',
     header: '设备',
     accessor: (r) =>
-      resolveDevice(r.deviceAssetId)
-        ? `${resolveDevice(r.deviceAssetId)} ${r.deviceAssetId}`
-        : (r.deviceAssetId ?? '无设备'),
+      [deviceLabel(r.deviceAssetId), resolveDeviceCode(r.deviceAssetId)].filter(Boolean).join(' '),
   },
-  { key: 'tagKey', header: '采集标签', accessor: (r) => r.tagKey ?? '无标签' },
+  { key: 'tagKey', sortable: true, header: '采集标签', accessor: (r) => r.tagKey ?? '无标签' },
   { key: 'condition', header: '触发条件', accessor: (r) => conditionLabel(r) },
-  { key: 'severity', header: '级别', width: 'w-24' },
-  { key: 'isEnabled', header: '状态', width: 'w-24' },
-  { key: 'updatedAtUtc', header: '更新时间', width: 'w-44' },
+  { key: 'severity', sortable: true, header: '级别', width: 'w-24' },
+  { key: 'isEnabled', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'updatedAtUtc', sortable: true, header: '更新时间', width: 'w-44' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
@@ -271,7 +282,10 @@ async function submitRule() {
   try {
     await saveAlarmRule({
       ...form,
-      deviceAssetId: form.deviceAssetId.trim(),
+      deviceAssetId: (formEditing.value
+        ? form.deviceAssetId
+        : (pointDeviceForKey(form.tagKey.trim()) ?? form.deviceAssetId)
+      ).trim(),
       ruleCode: form.ruleCode.trim(),
       alarmCode: form.alarmCode.trim(),
       tagKey: form.tagKey.trim(),
@@ -339,36 +353,13 @@ function rowKey(row: BusinessConsoleTelemetryAlarmRuleItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvEntityPicker
-          v-model="filters.deviceAssetId"
-          class="w-64"
-          :options="deviceOptions"
-          title="选择设备"
-          placeholder="全部设备"
-          empty-text="暂无设备资产，请先在基础数据登记设备"
-          :loading="devicesPending"
-          clearable
-          aria-label="设备"
-        />
-        <NvSelect v-model="filters.isEnabled">
-          <NvSelectTrigger class="h-9 w-36" aria-label="规则状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部状态</NvSelectItem>
-            <NvSelectItem value="enabled">启用</NvSelectItem>
-            <NvSelectItem value="disabled">停用</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
       manual
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       :page="page"
       :page-size="pageSize"
       :total-items="alarmRulesTotal"
@@ -382,15 +373,47 @@ function rowKey(row: BusinessConsoleTelemetryAlarmRuleItem) {
       preference-key="business-console.equipment.telemetry.alarm-rules"
       empty-message="暂无报警规则。为关键设备的采集标签配置阈值后，系统会按真实采样事实触发报警。"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvEntityPicker
+              v-model="filters.deviceAssetId"
+              class="w-64"
+              :options="deviceOptions"
+              title="选择设备"
+              placeholder="全部设备"
+              empty-text="暂无设备资产，请先在基础数据登记设备"
+              :loading="devicesPending"
+              clearable
+              aria-label="设备"
+            />
+            <NvSelect v-model="filters.isEnabled">
+              <NvSelectTrigger class="h-9 w-36" aria-label="规则状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem value="enabled">启用</NvSelectItem>
+                <NvSelectItem value="disabled">停用</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-deviceAssetId="{ row }">
         <RouterLink
           :to="`/equipment/${row.deviceAssetId}`"
           class="grid leading-tight text-brand underline-offset-4 hover:underline"
         >
           <span>{{ deviceLabel(row.deviceAssetId) }}</span>
-          <span v-if="resolveDevice(row.deviceAssetId)" class="text-xs text-muted-foreground">{{
-            row.deviceAssetId
-          }}</span>
+          <span
+            v-if="
+              resolveDeviceCode(row.deviceAssetId) &&
+              resolveDeviceCode(row.deviceAssetId) !== deviceLabel(row.deviceAssetId)
+            "
+            class="text-xs text-muted-foreground"
+            >{{ resolveDeviceCode(row.deviceAssetId) }}</span
+          >
         </RouterLink>
       </template>
       <template #cell-severity="{ row }">

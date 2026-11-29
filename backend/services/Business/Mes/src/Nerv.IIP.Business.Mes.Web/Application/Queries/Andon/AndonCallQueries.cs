@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using Nerv.IIP.Business.Mes.Domain.AggregatesModel.AndonCallAggregate;
@@ -28,7 +29,7 @@ public sealed record AndonCallResponse(string Id, string OrganizationId, string 
 
 public sealed record GetAndonCallQuery(AndonCallScope Scope, AndonCallId Id) : IQuery<AndonCallResponse>;
 public sealed record ListAndonCallsQuery(AndonCallScope Scope, AndonCallQueue Queue = AndonCallQueue.Unclosed,
-    AndonCallCategory? Category = null, string? WorkCenterId = null, int Skip = 0, int Take = 50)
+    AndonCallCategory? Category = null, string? WorkCenterId = null, int Skip = 0, int Take = 50, string? SortBy = null, string? SortOrder = null)
     : IQuery<AndonCallListResponse>;
 public sealed record AndonCallListResponse(IReadOnlyCollection<AndonCallResponse> Items, int Total);
 
@@ -43,8 +44,18 @@ public sealed class GetAndonCallQueryHandler(ApplicationDbContext db)
 public sealed class ListAndonCallsQueryHandler(ApplicationDbContext db)
     : IQueryHandler<ListAndonCallsQuery, AndonCallListResponse>
 {
+    private static readonly ListSortColumns<AndonCall> SortColumns = new ListSortColumns<AndonCall>()
+        .Add("category", call => call.Category)
+        .Add("workOrderId", call => call.WorkOrderId)
+        .Add("workCenterId", call => call.WorkCenterId)
+        .Add("status", call => call.Status)
+        .Add("raisedAtUtc", call => call.RaisedAtUtc)
+        .Add("responderId", call => call.ResponderId);
+
     public async Task<AndonCallListResponse> Handle(ListAndonCallsQuery request, CancellationToken ct)
     {
+        if (!ListSort.TryParse(request.SortBy, request.SortOrder, AndonCallSort.Fields, out _))
+            throw new KnownException("安灯队列的排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
         var page = OffsetPage.From(request.Skip, request.Take);
         var query = AndonCallAccess.Query(db, request.Scope).AsNoTracking();
         query = request.Queue switch
@@ -57,7 +68,7 @@ public sealed class ListAndonCallsQueryHandler(ApplicationDbContext db)
         if (request.Category is { } category) query = query.Where(x => x.Category == category);
         if (request.WorkCenterId is not null) query = query.Where(x => x.WorkCenterId == request.WorkCenterId);
         var total = await query.CountAsync(ct);
-        var calls = await query.OrderBy(x => x.RaisedAtUtc).ThenBy(x => x.Id)
+        var calls = await (SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderBy(x => x.RaisedAtUtc)).ThenBy(x => x.Id)
             .Skip(page.Skip).Take(page.Take).ToArrayAsync(ct);
         return new(calls.Select(AndonCallResponse.From).ToArray(), total);
     }

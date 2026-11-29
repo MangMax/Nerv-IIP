@@ -178,6 +178,16 @@ public sealed class QualityEndpointContractTests
         Assert.Equal("QR-SCRATCH", item.ReasonCode);
         Assert.Equal("minor", item.Severity);
 
+        await create.Handle(
+            new CreateQualityReasonCommand("org-001", "env-dev", "QR-DENT", "Dent", "Appearance", "critical", "rework"),
+            CancellationToken.None);
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+        var ranked = await new ListQualityReasonsQueryHandler(dbContext).Handle(
+            new ListQualityReasonsQuery("org-001", "env-dev", Enabled: true, GroupName: "Appearance", Skip: 1, Take: 1,
+                SortBy: "severity,reasonCode", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(2, ranked.Total);
+        Assert.Equal("QR-SCRATCH", Assert.Single(ranked.Items).ReasonCode);
+
         var scrap = await new ListQualityReasonsQueryHandler(dbContext).Handle(
             new ListQualityReasonsQuery("org-001", "env-dev", Enabled: true, DefaultDisposition: "scrap"),
             CancellationToken.None);

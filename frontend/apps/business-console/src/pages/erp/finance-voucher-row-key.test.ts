@@ -41,6 +41,7 @@ vi.mock('@/composables/erp/useBusinessErp', async () => {
       refreshSummary: vi.fn(),
     }),
     useErpJournalVouchers: () => ({
+      sorts: shallowRef([]),
       filters: reactive({ status: undefined, keyword: undefined, skip: 0, take: 10 }),
       items: computed(() => rows.value),
       total: computed(() => 60),

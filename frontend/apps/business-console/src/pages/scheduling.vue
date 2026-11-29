@@ -72,6 +72,7 @@ const {
   historyInvalidated,
   historyStatus,
   historyStatuses,
+  historySorts,
   horizonInput,
   includeWorkbenchOrders,
   insertion,
@@ -200,6 +201,7 @@ const {
       />
 
       <SchedulingPlanHistorySection
+        v-model:sorts="historySorts"
         v-model:history-status="historyStatus"
         v-model:history-invalidated="historyInvalidated"
         v-model:page="page"
@@ -236,6 +238,7 @@ const {
           !hasHistoryFilters
         "
         :can-read-production-suggestions="permissionCodes.includes(P.planningMrpRead)"
+        :release-forbidden="!permissionCodes.includes(P.schedulingPlansRelease)"
         @open-workbench="activeView = 'workbench'"
         v-model:detail-open="detailOpen"
         :actionable-plans="actionablePlans"

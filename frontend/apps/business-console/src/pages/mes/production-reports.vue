@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleMesProductionReportRow } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { RouterLink } from 'vue-router'
@@ -29,6 +30,7 @@ import {
   NvAlertDialogTitle,
   NvButton,
   NvDataTable,
+  NvToolbar,
   NvEntityPicker,
   NvField,
   NvFieldGroup,
@@ -61,6 +63,7 @@ definePage({
 })
 
 const {
+  sorts,
   filters,
   productionReports,
   productionReportsError,
@@ -76,7 +79,9 @@ const {
   reverseProductionReportPending,
 } = useMesProductionReports()
 const { detailReportNo, detailSource, reportReturnTo } = useProductionReportDetailSelection()
-const { page, pageSize } = usePagedList(filters)
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.keyword, () => filters.source],
+})
 const candidateQueue = useMesTelemetryProductionReportCandidates()
 // 候选卡上只有设备标识，设备名在主数据里；查不到就只显标识，不编名字。
 const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
@@ -171,6 +176,7 @@ function isFocused(row: ReportRow) {
 }
 // 跨页定位:对方记录在其它服务端分页时,scrollTo 找不到 DOM。此时按对方报工单号过滤列表(keyword 匹配
 // reportNo)并回到第一页,拉取到后由 watch 滚动高亮。pendingLocateReportNo 记录待定位目标。
+const locatedReportNo = ref<string | null>(null)
 const pendingLocateReportNo = ref<string | null>(null)
 function scrollToReport(reportNo: string) {
   // 用属性遍历匹配,避免依赖 CSS.escape(测试环境无该 API),reportNo 亦无需转义
@@ -187,12 +193,15 @@ function linkToCounterpart(row: ReportRow) {
   // 对方已在当前页:直接滚动高亮
   if (scrollToReport(counterpart)) return
   // 对方在别的分页:按其报工单号筛选并回第一页,等结果返回后再定位(见下方 watch)
+  filters.source = undefined
+  locatedReportNo.value = counterpart
   pendingLocateReportNo.value = counterpart
   filters.keyword = counterpart
   page.value = 1
 }
 function clearLocateFilter() {
   pendingLocateReportNo.value = null
+  locatedReportNo.value = null
   filters.keyword = ''
   page.value = 1
   clearFocus()
@@ -378,17 +387,45 @@ function reReport(row: ReportRow) {
   reportOpen.value = true
 }
 
+const keyword = computed({
+  get: () => filters.keyword ?? '',
+  set: (value: string) => {
+    filters.keyword = value || undefined
+  },
+})
+const sourceOptions = [
+  { value: 'all', label: '全部来源' },
+  { value: 'manual', label: '手工报工' },
+  { value: 'telemetry', label: '设备采集' },
+]
+const sourceFilter = computed({
+  get: () => filters.source ?? 'all',
+  set: (value: string) => {
+    filters.source = value === 'all' ? undefined : value
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('source', '来源', sourceFilter, 'all', sourceOptions),
+])
 const columns: NvDataTableColumn<ReportRow>[] = [
-  { key: 'reportNo', header: '报工单', cellClass: 'font-medium whitespace-normal break-all' },
+  {
+    key: 'reportNo',
+    sortable: true,
+    header: '报工单',
+    cellClass: 'font-medium whitespace-normal break-all',
+  },
   {
     key: 'workOrderId',
+    sortable: true,
     header: '工单',
     cellClass: 'whitespace-normal break-all',
     accessor: (r) => r.workOrderNo?.trim() || '—',
   },
-  { key: 'output', header: '产量', accessor: (r) => r.goodQuantity ?? 0 },
+  { key: 'output', sortable: true, header: '产量', accessor: (r) => r.goodQuantity ?? 0 },
   {
     key: 'operationTaskId',
+    sortable: true,
     header: '工序任务',
     cellClass: 'whitespace-normal break-all',
     accessor: (r) => r.operationTaskNo?.trim() || '—',
@@ -399,7 +436,7 @@ const columns: NvDataTableColumn<ReportRow>[] = [
     header: '操作人',
     accessor: (r) => r.reportedByDisplayName?.trim() || '姓名不可用',
   },
-  { key: 'reportedAtUtc', header: '报工时间', width: 'w-44' },
+  { key: 'reportedAtUtc', sortable: true, header: '报工时间', width: 'w-44' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-40' },
 ]
 
@@ -442,7 +479,7 @@ function openWorkOrder(workOrderId?: string | null) {
 
     <!-- 跨页互链定位:点击「查看冲销单/冲销自」时若对方在别页,按其单号筛选定位;给出可清除的说明 -->
     <div
-      v-if="filters.keyword"
+      v-if="locatedReportNo && filters.keyword === locatedReportNo"
       class="flex items-center justify-between gap-3 rounded-md border bg-muted/40 px-3 py-2 text-sm"
     >
       <span class="text-muted-foreground">
@@ -455,6 +492,10 @@ function openWorkOrder(workOrderId?: string | null) {
     </div>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      @update:sorts="page = 1"
+      :client-sort="false"
+      :query-filters="queryFilters"
       manual
       :page="page"
       :page-size="pageSize"
@@ -472,9 +513,35 @@ function openWorkOrder(workOrderId?: string | null) {
       preference-key="business-console.mes.production-reports"
       @retry="refreshProductionReports"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索报工单、工单或工序任务">
+          <template #filters>
+            <NvSelect v-model="sourceFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="报工来源"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in sourceOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #empty>
-        <p class="text-sm text-muted-foreground">暂无报工记录。</p>
-        <NvButton v-if="canReadOperations" size="sm" variant="outline" as-child>
+        <p class="text-sm text-muted-foreground">
+          {{ filters.keyword || filters.source ? '没有符合条件的报工记录。' : '暂无报工记录。' }}
+        </p>
+        <NvButton
+          v-if="canReadOperations && !filters.keyword && !filters.source"
+          size="sm"
+          variant="outline"
+          as-child
+        >
           <RouterLink to="/mes/operation-tasks">去工序执行</RouterLink>
         </NvButton>
       </template>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { RouterLink, useRoute } from 'vue-router'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
+
+import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleMaintenanceInspectionItem,
@@ -31,6 +34,7 @@ import {
 import {
   NvButton,
   NvDataTable,
+  NvToolbar,
   NvEntityPicker,
   NvField,
   NvFieldError,
@@ -64,7 +68,9 @@ import {
 import { storeToRefs } from 'pinia'
 import { computed, reactive, shallowRef, watch } from 'vue'
 
+const { resolveDevice, formatUom } = useMasterDataDisplayNames({ devices: true, uoms: true })
 const route = useRoute()
+const router = useRouter()
 
 definePage({
   meta: {
@@ -76,6 +82,8 @@ definePage({
 
 const {
   filters,
+  sorts,
+  keyword,
   inspections,
   inspectionsError,
   inspectionsPending,
@@ -84,7 +92,27 @@ const {
   recordInspection,
   recordInspectionPending,
 } = useMaintenanceInspections()
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+const deviceFilter = computed({
+  get: () => filters.deviceAssetId ?? '',
+  set: (value: string) => {
+    void router.replace({ query: { ...route.query, deviceAssetId: value || undefined } })
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '搜索', keyword),
+  {
+    key: 'device',
+    header: '设备',
+    value: deviceFilter.value,
+    text: resolveDevice(deviceFilter.value) ?? deviceFilter.value,
+    set: (value: string) => {
+      deviceFilter.value = value
+    },
+  },
+])
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.deviceAssetId, sorts, keyword],
+})
 watch(
   () => route.query.deviceAssetId,
   (id) => {
@@ -176,7 +204,6 @@ const listErrorMessage = computed(() => inlineErrorMessage(inspectionsError.valu
 const recordErrorMessage = computed(() => recordError.value)
 
 // 测量值只回单位编码（mm / EA），中文名在主数据计量单位里。
-const { formatUom } = useMasterDataDisplayNames({ uoms: true })
 
 type InspectionRow = BusinessConsoleMaintenanceInspectionItem
 type MeasurementItem = BusinessConsoleMaintenanceInspectionMeasurementItem
@@ -184,6 +211,7 @@ const columns: NvDataTableColumn<InspectionRow>[] = [
   // 点检记录没有人读单号（inspectionId 是 GUID），以「点检时间」作主列。
   {
     key: 'inspectedAt',
+    sortable: true,
     header: '点检时间',
     cellClass: 'font-medium',
     accessor: (r) => formatDateTime(r.inspectedAtUtc),
@@ -194,8 +222,8 @@ const columns: NvDataTableColumn<InspectionRow>[] = [
     accessor: (r) => (r.planId ? (r.planCode ?? '已关联') : '未关联'),
   },
   { key: 'workOrderId', header: '维修工单', accessor: (r) => r.workOrderNo ?? '未关联' },
-  { key: 'inspector', header: '点检人', accessor: (r) => r.inspector ?? '未记录' },
-  { key: 'result', header: '结果', width: 'w-24' },
+  { key: 'inspector', sortable: true, header: '点检人', accessor: (r) => r.inspector ?? '未记录' },
+  { key: 'result', sortable: true, header: '结果', width: 'w-24' },
   { key: 'measurements', header: '测量值', width: 'w-40' },
 ]
 
@@ -338,6 +366,9 @@ function formatDateTime(value?: string | null) {
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -352,6 +383,19 @@ function formatDateTime(value?: string | null) {
       preference-key="business-console.maintenance.inspections"
       empty-message="暂无点检记录。可从保养计划或维修工单补录点检结果。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索点检人">
+          <template #filters
+            ><div class="w-60 max-w-full">
+              <DirectoryPicker
+                v-model="deviceFilter"
+                directory-type="equipment"
+                placeholder="全部设备"
+                clearable
+              /></div
+          ></template>
+        </NvToolbar>
+      </template>
       <template #cell-workOrderId="{ row }">
         <RouterLink
           v-if="row.workOrderId && can(P.maintenanceWorkOrdersRead)"

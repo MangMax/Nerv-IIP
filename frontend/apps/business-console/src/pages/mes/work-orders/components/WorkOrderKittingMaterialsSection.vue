@@ -73,7 +73,7 @@ defineProps<{
       :error-message="materialReadinessErrorMessage"
       empty-message="暂无用料行。先到「制造 BOM」发布物料清单；还需工单已下达/排产、且有生效生产版本，三者缺一不可。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.work-order.kitting"
       @retry="refreshMaterialReadiness"
     >
       <template #cell-requiredQuantity="{ row }"

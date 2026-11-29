@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { CheckIcon, PlayIcon, PlusIcon, RefreshCwIcon, UsersIcon } from '@lucide/vue'
 import type {
   BusinessConsoleCreateWmsPickingTaskRequest,
@@ -70,6 +71,7 @@ definePage({
 
 const {
   filters,
+  sorts,
   pickingTasks,
   pickingTasksError,
   pickingTasksPending,
@@ -122,6 +124,7 @@ const operationalCandidates = useWmsOperationalCandidates('shipment', filters)
 const route = useRoute()
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [
+    () => sorts?.value,
     () => filters.status,
     () => filters.locationCode,
     () => filters.lotNo,
@@ -459,13 +462,14 @@ type PickingRow = BusinessConsoleWmsWarehouseTaskItem
 const columns: NvDataTableColumn<PickingRow>[] = [
   {
     key: 'taskNo',
+    sortable: true,
     header: '任务号',
     width: 'w-30',
     cellClass: 'font-medium',
     // warehouseTaskId 是系统 GUID，不上屏；没有人读任务号就如实留空。
     accessor: (r) => r.taskNo ?? '无任务号',
   },
-  { key: 'status', header: '状态', width: 'w-20' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-20' },
   {
     key: 'sourceOrderNo',
     header: '来源单据',
@@ -554,49 +558,10 @@ function firstQuery(value: unknown) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvSearchSelect
-          v-model="scopeKey"
-          class="w-56"
-          :options="scopeOptions"
-          :loading="workScopePending"
-          placeholder="选择作业范围"
-          aria-label="作业范围"
-        />
-        <NvInput
-          v-model="filters.keyword"
-          class="h-9 w-40"
-          placeholder="任务号/物料"
-          aria-label="关键字"
-        />
-        <WmsOperationalCandidateFilters
-          v-model:location-code="filters.locationCode"
-          v-model:lot-no="filters.lotNo"
-          :location-options="operationalCandidates.locationOptions.value"
-          :lot-options="operationalCandidates.lotOptions.value"
-          :pending="operationalCandidates.pending.value"
-          :ready="operationalCandidates.ready.value"
-          :error="operationalCandidates.error.value"
-          v-model:search-keyword="operationalCandidates.searchKeyword.value"
-          :source-label="operationalCandidates.sourceLabel.value"
-          :as-of-utc="operationalCandidates.asOfUtc.value"
-          :freshness-utc="operationalCandidates.freshnessUtc.value"
-          :truncated="operationalCandidates.truncated.value"
-          @retry="operationalCandidates.refresh"
-        />
-        <NvSearchSelect
-          v-model="statusFilter"
-          class="w-32"
-          :options="wmsWarehouseTaskStatusFilterOptions"
-          placeholder="全部状态"
-          aria-label="拣货任务状态"
-        />
-      </template>
-    </NvToolbar>
-
     <!-- 读失败 / 未选组织环境都由表格自己的三态呈现，绝不退化成「暂无拣货任务」。 -->
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -614,10 +579,58 @@ function firstQuery(value: unknown) {
         workScopeUnreadyMessage || '请先在顶部选择业务范围，再查看拣货任务。'
       "
       :searchable="false"
+      :query-filters="
+        documentFilterFields(filters, wmsWarehouseTaskStatusFilterOptions, [
+          'locationCode',
+          'lotNo',
+        ])
+      "
       preference-key="business-console.wms.picking"
       empty-message="当前范围暂无拣货任务。"
       @retry="refreshPickingTasks"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvSearchSelect
+              v-model="scopeKey"
+              class="w-56"
+              :options="scopeOptions"
+              :loading="workScopePending"
+              placeholder="选择作业范围"
+              aria-label="作业范围"
+            />
+            <NvInput
+              v-model="filters.keyword"
+              class="h-9 w-40"
+              placeholder="任务号/物料"
+              aria-label="关键字"
+            />
+            <WmsOperationalCandidateFilters
+              v-model:location-code="filters.locationCode"
+              v-model:lot-no="filters.lotNo"
+              :location-options="operationalCandidates.locationOptions.value"
+              :lot-options="operationalCandidates.lotOptions.value"
+              :pending="operationalCandidates.pending.value"
+              :ready="operationalCandidates.ready.value"
+              :error="operationalCandidates.error.value"
+              v-model:search-keyword="operationalCandidates.searchKeyword.value"
+              :source-label="operationalCandidates.sourceLabel.value"
+              :as-of-utc="operationalCandidates.asOfUtc.value"
+              :freshness-utc="operationalCandidates.freshnessUtc.value"
+              :truncated="operationalCandidates.truncated.value"
+              @retry="operationalCandidates.refresh"
+            />
+            <NvSearchSelect
+              v-model="statusFilter"
+              class="w-32"
+              :options="wmsWarehouseTaskStatusFilterOptions"
+              placeholder="全部状态"
+              aria-label="拣货任务状态"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #empty>
         <p>当前筛选范围暂无拣货任务。</p>
         <NvButton as-child size="sm">

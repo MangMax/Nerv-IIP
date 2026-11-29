@@ -1,4 +1,4 @@
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { beforeEach, vi } from 'vitest'
 import { computed, reactive, shallowRef } from 'vue'
@@ -66,6 +66,11 @@ vi.mock('vue-router', async (importOriginal) => {
 
 vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
   useMaintenanceWorkOrders: () => ({
+    sorts: shallowRef([]),
+    keyword: shallowRef(''),
+    priority: shallowRef('all'),
+    status: shallowRef('all'),
+    overdue: shallowRef(false),
     filters: state.maintenanceFilters,
     workOrders: computed(() => state.workOrders),
     workOrdersError: shallowRef(),
@@ -83,6 +88,8 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
     completeWorkOrderError: shallowRef(),
   }),
   useMaintenanceInspections: () => ({
+    sorts: shallowRef([]),
+    keyword: shallowRef(''),
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 100 }),
     inspections: computed(() => state.inspections),
     inspectionsError: shallowRef(),
@@ -94,6 +101,8 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
     recordInspectionError: shallowRef(),
   }),
   useMaintenancePlans: () => ({
+    triggerMode: shallowRef('all'),
+    sorts: shallowRef([]),
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 100 }),
     plans: computed(() => state.plans),
     plansError: shallowRef(),
@@ -234,6 +243,7 @@ vi.mock('@/composables/equipment/useEquipmentPickerCatalog', () => ({
 }))
 
 const stubs = {
+  RouterLink: RouterLinkStub,
   BusinessLayout: { template: '<main><slot /></main>' },
   // 实体选择弹窗是 reka portal；单测只关心取值，替成同 id 的输入位。
   NvEntityPicker: {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleBarcodeRuleItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
@@ -91,6 +92,7 @@ const CHECKSUM_RULE_OPTIONS = [
 ]
 
 const {
+  sorts,
   filters,
   refreshRules,
   rules,
@@ -125,21 +127,35 @@ const form = reactive({
 const columns: NvDataTableColumn<BusinessConsoleBarcodeRuleItem>[] = [
   {
     key: 'ruleCode',
+    sortable: true,
     header: '规则编码',
     cellClass: 'font-medium',
     accessor: (r) => r.ruleCode ?? '无',
   },
   {
     key: 'barcodeType',
+    sortable: true,
     header: '条码类型',
     width: 'w-28',
     accessor: (r) => typeLabel(r.barcodeType),
   },
-  { key: 'prefix', header: '前缀', width: 'w-32', accessor: (r) => r.prefix ?? '无' },
-  { key: 'length', header: '长度', width: 'w-20', accessor: (r) => String(r.length ?? '无') },
-  { key: 'gs1CompanyPrefixLength', header: 'GS1 前缀', width: 'w-32' },
+  {
+    key: 'prefix',
+    sortable: true,
+    header: '前缀',
+    width: 'w-32',
+    accessor: (r) => r.prefix ?? '无',
+  },
+  {
+    key: 'length',
+    sortable: true,
+    header: '长度',
+    width: 'w-20',
+    accessor: (r) => String(r.length ?? '无'),
+  },
+  { key: 'gs1CompanyPrefixLength', sortable: true, header: 'GS1 前缀', width: 'w-32' },
   { key: 'allowedSourceDocumentTypes', header: '适用场景' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'skuLink', header: '物料使用', width: 'w-52' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
@@ -171,7 +187,7 @@ watch(
   { immediate: true },
 )
 
-watch(pageSize, () => {
+watch([pageSize, () => sorts?.value], () => {
   page.value = 1
 })
 
@@ -290,6 +306,10 @@ async function submitRule() {
     notifyOperationFailure('保存条码规则失败', error, '保存条码规则失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '规则编码', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_OPTIONS),
+])
 </script>
 
 <template>
@@ -455,28 +475,11 @@ async function submitRule() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="按规则编码筛选">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-28" aria-label="状态筛选"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部状态</NvSelectItem>
-            <NvSelectItem
-              v-for="option in STATUS_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"
@@ -491,6 +494,26 @@ async function submitRule() {
       :searchable="false"
       preference-key="business-console.barcode.rules"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="按规则编码筛选">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-28" aria-label="状态筛选"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in STATUS_OPTIONS"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-gs1CompanyPrefixLength="{ row }">
         <span class="text-muted-foreground">{{
           row.gs1CompanyPrefixLength ? `GS1 公司前缀 ${row.gs1CompanyPrefixLength} 位` : '不适用'
@@ -514,15 +537,14 @@ async function submitRule() {
       </template>
       <template #cell-actions="{ row }">
         <NvButton
-          size="sm"
+          size="icon-sm"
           variant="ghost"
           type="button"
           :disabled="!row.ruleCode"
           @click="openEdit(row)"
+          title="编辑"
+          ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
         >
-          <PencilIcon aria-hidden="true" />
-          编辑
-        </NvButton>
       </template>
     </NvDataTable>
   </BusinessLayout>

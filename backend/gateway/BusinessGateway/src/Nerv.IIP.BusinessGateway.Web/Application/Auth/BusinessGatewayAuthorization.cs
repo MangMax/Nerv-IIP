@@ -419,6 +419,17 @@ public static class BusinessGatewayAuthorization
                 context.Items[PrincipalItemKey] = result;
                 return bearerToken;
             }
+
+            if (result.DenialReason == "unauthorized")
+            {
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                await ResponseDataEndpointResults.WriteErrorAsync(
+                    context,
+                    StatusCodes.Status401Unauthorized,
+                    "Unauthorized.",
+                    cancellationToken);
+                return null;
+            }
         }
 
         await ResponseDataEndpointResults.WriteErrorAsync(

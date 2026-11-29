@@ -528,7 +528,9 @@ public sealed record BusinessConsoleWmsInboundOrderListRequest(
     string? Keyword = null,
     string? InboundOrderId = null,
     string? ScopeKind = null,
-    string? ScopeId = null);
+    string? ScopeId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleWmsInboundOrderListResponse(
     IReadOnlyCollection<BusinessConsoleWmsInboundOrderItem> Items,
@@ -595,7 +597,9 @@ public sealed record BusinessConsoleWmsOutboundOrderListRequest(
     string? Keyword = null,
     string? OutboundOrderId = null,
     string? ScopeKind = null,
-    string? ScopeId = null);
+    string? ScopeId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleWmsOutboundOrderItem(
     string OutboundOrderId,
@@ -639,7 +643,9 @@ public sealed record BusinessConsoleWmsWarehouseTaskListRequest(
     string? Status = null,
     string? Keyword = null,
     string? ScopeKind = null,
-    string? ScopeId = null);
+    string? ScopeId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessWmsWarehouseTaskListRequest(
     string OrganizationId,
@@ -654,7 +660,9 @@ public sealed record BusinessWmsWarehouseTaskListRequest(
     int Skip = 0,
     int Take = 100,
     string? Status = null,
-    string? Keyword = null);
+    string? Keyword = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleWmsWarehouseTaskListResponse(
     IReadOnlyCollection<BusinessConsoleWmsWarehouseTaskItem> Items,
@@ -696,7 +704,9 @@ public sealed record BusinessConsoleWmsCountExecutionListRequest(
     string? Keyword = null,
     string? CountExecutionId = null,
     string? ScopeKind = null,
-    string? ScopeId = null);
+    string? ScopeId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessWmsScopedListRequest(
     string OrganizationId,
@@ -711,7 +721,9 @@ public sealed record BusinessWmsScopedListRequest(
     int Skip = 0,
     int Take = 100,
     string? Status = null,
-    string? Keyword = null);
+    string? Keyword = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessWmsCountExecutionListRequest(
     string OrganizationId,
@@ -726,7 +738,9 @@ public sealed record BusinessWmsCountExecutionListRequest(
     int Take = 100,
     string? Status = null,
     string? Keyword = null,
-    string? CountExecutionId = null);
+    string? CountExecutionId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleWmsCountExecutionListResponse(
     IReadOnlyCollection<BusinessConsoleWmsCountExecutionItem> Items,
@@ -765,7 +779,9 @@ public sealed record BusinessConsoleWmsWcsTaskListRequest(
     int Take = 100,
     string? Status = null,
     bool? Failed = null,
-    string? Keyword = null);
+    string? Keyword = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleWmsWcsTaskListResponse(
     IReadOnlyCollection<BusinessConsoleWmsWcsTaskItem> Items,

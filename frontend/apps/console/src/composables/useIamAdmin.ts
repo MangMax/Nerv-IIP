@@ -29,6 +29,7 @@ const ROLE_OPTIONS_PAGE_SIZE = 200
 const ignoreBackgroundError = (_error: unknown) => {}
 
 export interface IamListFilters {
+  filterPermission?: string
   filterEnabled?: boolean
   filterStatus?: string
   filterSearch?: string
@@ -39,6 +40,7 @@ export interface IamListFilters {
 }
 
 type IamListQuery = {
+  filterPermission?: string
   filterEnabled?: boolean | null
   filterStatus?: string | null
   filterSearch?: string | null
@@ -60,6 +62,7 @@ function createDefaultFilters(): IamListFilters {
 
 function toListQuery(filters: IamListFilters): IamListQuery {
   return {
+    ...optionalQuery('filterPermission', filters.filterPermission),
     ...optionalQuery('filterEnabled', filters.filterEnabled),
     ...optionalQuery('filterStatus', filters.filterStatus),
     ...optionalQuery('filterSearch', filters.filterSearch),

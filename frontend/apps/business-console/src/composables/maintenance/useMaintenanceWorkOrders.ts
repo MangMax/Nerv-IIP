@@ -1,3 +1,4 @@
+import { useListSort } from '../shared/useListSort'
 import {
   completeBusinessConsoleMaintenanceWorkOrderMutationOptions,
   confirmBusinessConsoleOperation,
@@ -20,7 +21,7 @@ import {
 } from '@nerv-iip/business-core'
 import { useAuthStore } from '@/stores/auth'
 import { useMutation, useQuery } from '@pinia/colada'
-import { computed, shallowRef } from 'vue'
+import { ref, computed, shallowRef } from 'vue'
 import {
   hasBusinessContext,
   refetchWithBusinessContext,
@@ -83,6 +84,11 @@ function intentFingerprint(value: object) {
 
 export function useMaintenanceWorkOrders(initialFilters: Partial<MaintenanceListFilters> = {}) {
   const auth = useAuthStore()
+  const { sorts, sortQuery } = useListSort()
+  const keyword = ref('')
+  const priority = ref('all')
+  const status = ref('all')
+  const overdue = ref(false)
   const filters = defaultFilters(initialFilters)
   const workOrdersQuery = useQuery(() =>
     withBusinessContextEnabled(
@@ -90,6 +96,11 @@ export function useMaintenanceWorkOrders(initialFilters: Partial<MaintenanceList
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
+          ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
+          ...(priority.value !== 'all' ? { priority: priority.value } : {}),
+          ...(status.value !== 'all' ? { status: status.value } : {}),
+          ...(overdue.value ? { overdue: true } : {}),
           skip: filters.skip,
           take: filters.take,
           deviceAssetId: filters.deviceAssetId,
@@ -314,6 +325,11 @@ export function useMaintenanceWorkOrders(initialFilters: Partial<MaintenanceList
   }
 
   return {
+    sorts,
+    keyword,
+    priority,
+    status,
+    overdue,
     filters,
     workOrders: computed<BusinessConsoleMaintenanceWorkOrderItem[]>(() =>
       listItems<BusinessConsoleMaintenanceWorkOrderItem>(

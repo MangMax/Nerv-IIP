@@ -290,12 +290,12 @@ public interface IBusinessMesClient
 
     Task<BusinessConsoleMesRelatedQualityItemListResponse> ListRelatedQualityItemsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleMesReceiptRequestListResponse> ListFinishedGoodsReceiptRequestsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesReceiptListRequest request,
         CancellationToken cancellationToken,
         string? exactRequestNo = null);
 
@@ -329,7 +329,7 @@ public interface IBusinessMesClient
 
     Task<BusinessConsoleMesShiftHandoverListResponse> ListShiftHandoversAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleMesShiftHandoverDetail> GetShiftHandoverAsync(
@@ -369,7 +369,7 @@ public interface IBusinessMesClient
 
     Task<BusinessConsoleMesCapacityImpactListResponse> ListCapacityImpactsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken);
 }
 
@@ -922,7 +922,7 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
         SendAsync<BusinessConsoleMesWipSummaryResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/mes/wip?" + ListQuery(request, request.OperationTaskId),
+            "/api/business/v1/mes/wip?" + JoinQuery(ListQuery(request, request.OperationTaskId), Query(("sortBy", request.SortBy), ("sortOrder", request.SortOrder))),
             null,
             cancellationToken);
 
@@ -1148,18 +1148,18 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
 
     public Task<BusinessConsoleMesRelatedQualityItemListResponse> ListRelatedQualityItemsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleMesRelatedQualityItemListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/mes/related-quality-items?" + ListQuery(request),
+            "/api/business/v1/mes/related-quality-items?" + JoinQuery(ListQuery(request), Query(("sortBy", request.SortBy), ("sortOrder", request.SortOrder))),
             null,
             cancellationToken);
 
     public Task<BusinessConsoleMesReceiptRequestListResponse> ListFinishedGoodsReceiptRequestsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesReceiptListRequest request,
         CancellationToken cancellationToken,
         string? exactRequestNo = null) =>
         SendAsync<BusinessConsoleMesReceiptRequestListResponse>(
@@ -1258,12 +1258,12 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
 
     public Task<BusinessConsoleMesShiftHandoverListResponse> ListShiftHandoversAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleMesShiftHandoverListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/mes/shift-handovers?" + ListQuery(request),
+            "/api/business/v1/mes/shift-handovers?" + JoinQuery(ListQuery(request), Query(("sortBy", request.SortBy), ("sortOrder", request.SortOrder))),
             null,
             cancellationToken);
 
@@ -1341,12 +1341,12 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
 
     public Task<BusinessConsoleMesCapacityImpactListResponse> ListCapacityImpactsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleMesCapacityImpactListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/mes/capacity-impacts?" + ListQuery(request),
+            "/api/business/v1/mes/capacity-impacts?" + JoinQuery(ListQuery(request), Query(("sortBy", request.SortBy), ("sortOrder", request.SortOrder))),
             null,
             cancellationToken);
 
@@ -1440,7 +1440,7 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("windowStartUtc", request.WindowStartUtc),
             ("windowEndUtc", request.WindowEndUtc),
             ("skip", request.Skip),
-            ("take", request.Take));
+            ("take", request.Take), ("sortBy", request.SortBy), ("sortOrder", request.SortOrder));
 
     private static string MaterialIssueRequestListQuery(BusinessConsoleMesMaterialIssueRequestListRequest request) =>
         Query(
@@ -1452,6 +1452,8 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("shiftId", request.ShiftId),
             ("deviceAssetId", request.DeviceAssetId),
             ("workOrderId", request.WorkOrderId),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
             ("skip", request.Skip),
             ("take", request.Take),
             ("operationTaskId", request.OperationTaskId));
@@ -1466,10 +1468,12 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("shiftId", request.ShiftId),
             ("deviceAssetId", request.DeviceAssetId),
             ("assignedUserId", request.AssignedUserId),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
             ("skip", request.Skip),
             ("take", request.Take));
 
-    private static string ReceiptListQuery(BusinessConsoleMesListRequest request, string? exactRequestNo) =>
+    private static string ReceiptListQuery(BusinessConsoleMesReceiptListRequest request, string? exactRequestNo) =>
         Query(
             ("organizationId", request.OrganizationId),
             ("environmentId", request.EnvironmentId),
@@ -1480,6 +1484,8 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("deviceAssetId", request.DeviceAssetId),
             ("workOrderId", request.WorkOrderId),
             ("requestNo", exactRequestNo),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
             ("skip", request.Skip),
             ("take", request.Take));
 
@@ -1497,6 +1503,8 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("teamIds", request.TeamIds),
             ("workCenterIds", request.WorkCenterIds),
             ("operationTaskId", request.OperationTaskId),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
             ("skip", request.Skip),
             ("take", request.Take));
 
@@ -1518,6 +1526,8 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("authorizedAssignedUserIds", request.AuthorizedAssignedUserIds),
             ("authorizedTeamIds", request.AuthorizedTeamIds),
             ("authorizedWorkCenterIds", request.AuthorizedWorkCenterIds),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
             ("skip", request.Skip),
             ("take", request.Take));
 
@@ -1529,6 +1539,9 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("workCenterId", request.WorkCenterId),
             ("shiftId", request.ShiftId),
             ("deviceAssetId", request.DeviceAssetId),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
+            ("source", request.Source),
             ("skip", request.Skip),
             ("take", request.Take));
 
@@ -1557,6 +1570,8 @@ public sealed class HttpBusinessMesClient(HttpClient httpClient)
             ("deviceAssetId", request.DeviceAssetId),
             ("source", request.Source),
             ("readinessStatus", request.ReadinessStatus),
+            ("sortBy", request.SortBy),
+            ("sortOrder", request.SortOrder),
             ("skip", request.Skip),
             ("take", request.Take));
 

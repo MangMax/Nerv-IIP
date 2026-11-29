@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { iamTableFilter, useIamTableSort } from '@/composables/useIamTable'
 import { consolePagePermissions } from '@/router/access'
 import type { ConsoleIamSessionResponse } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -21,7 +22,7 @@ import {
   NvToolbar,
   toast,
 } from '@nerv-iip/ui'
-import { RefreshCwIcon } from '@lucide/vue'
+import { BanIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, shallowRef, unref, watch } from 'vue'
 
 definePage({
@@ -72,13 +73,34 @@ const statusModel = computed({
   },
 })
 
+const sorts = useIamTableSort(sessions.filters)
+const queryFilters = computed(() => [
+  iamTableFilter('keyword', '关键字', search),
+  iamTableFilter('status', '状态', statusModel, {
+    active: '有效',
+    expired: '已过期',
+    revoked: '已吊销',
+  }),
+])
+
 const columns: NvDataTableColumn<SessionRow>[] = [
   { key: 'sessionContext', header: '会话', accessor: sessionLabel },
-  { key: 'issuedAtUtc', header: '签发时间', accessor: (r) => formatDate(r.issuedAtUtc) },
-  { key: 'expiresAtUtc', header: '过期时间', accessor: (r) => formatDate(r.expiresAtUtc) },
+  {
+    key: 'issuedAtUtc',
+    sortable: true,
+    header: '签发时间',
+    accessor: (r) => formatDate(r.issuedAtUtc),
+  },
+  {
+    key: 'expiresAtUtc',
+    sortable: true,
+    header: '过期时间',
+    accessor: (r) => formatDate(r.expiresAtUtc),
+  },
   { key: 'status', header: '状态', width: 'w-24' },
   {
     key: 'permissionVersion',
+    sortable: true,
     header: '权限版本',
     align: 'end',
     width: 'w-24',
@@ -160,31 +182,12 @@ async function confirmRevoke(sessionId: string) {
         </template>
       </NvPageHeader>
 
-      <NvToolbar
-        :search="search"
-        search-label="搜索会话"
-        search-placeholder="搜索会话"
-        @update:search="search = $event"
-      >
-        <template #filters>
-          <Select v-model="statusModel">
-            <SelectTrigger class="h-9 w-36" aria-label="按状态筛选">
-              <SelectValue placeholder="状态" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="active">有效</SelectItem>
-              <SelectItem value="expired">已过期</SelectItem>
-              <SelectItem value="revoked">已吊销</SelectItem>
-            </SelectContent>
-          </Select>
-        </template>
-      </NvToolbar>
-
       <p v-if="pageError" class="text-sm text-destructive" role="alert">{{ pageError.message }}</p>
 
       <NvDataTable
         :pagination="false"
+        v-model:sorts="sorts"
+        :query-filters="queryFilters"
         :searchable="false"
         :client-sort="false"
         preference-key="console.iam.sessions"
@@ -194,6 +197,28 @@ async function confirmRevoke(sessionId: string) {
         :loading="tablePending"
         empty-message="没有符合当前条件的会话。"
       >
+        <template #toolbar-start>
+          <NvToolbar
+            :search="search"
+            search-label="搜索会话"
+            search-placeholder="搜索会话"
+            @update:search="search = $event"
+          >
+            <template #filters>
+              <Select v-model="statusModel">
+                <SelectTrigger class="h-9 w-36" aria-label="按状态筛选">
+                  <SelectValue placeholder="状态" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部状态</SelectItem>
+                  <SelectItem value="active">有效</SelectItem>
+                  <SelectItem value="expired">已过期</SelectItem>
+                  <SelectItem value="revoked">已吊销</SelectItem>
+                </SelectContent>
+              </Select>
+            </template>
+          </NvToolbar>
+        </template>
         <template #cell-sessionContext="{ row }">
           <div class="flex flex-col gap-1">
             <details v-if="row.sessionId">
@@ -222,14 +247,16 @@ async function confirmRevoke(sessionId: string) {
         <template #cell-actions="{ row }">
           <div class="flex items-center justify-end">
             <Button
-              size="sm"
+              size="icon-sm"
               type="button"
-              variant="destructive"
+              variant="ghost"
+              class="text-destructive"
+              title="吊销会话"
               :aria-label="`吊销会话 ${sessionLabel(row)}`"
               v-if="canRevoke(row)"
               @click="openRevokeDialog(row)"
             >
-              吊销
+              <BanIcon aria-hidden="true" />
             </Button>
           </div>
         </template>

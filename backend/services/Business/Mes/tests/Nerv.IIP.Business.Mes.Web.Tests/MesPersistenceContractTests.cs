@@ -582,6 +582,7 @@ public sealed class MesPersistenceContractTests
             new ReleaseWorkOrderCommandHandler(dbContext).Handle(
                 new ReleaseWorkOrderCommand("org-001", "env-dev", "WO-BLOCKED-001", now.AddMinutes(30)),
                 CancellationToken.None));
+        Assert.Equal(409, releaseException.ErrorCode);
         Assert.Contains("物料齐套未满足", releaseException.Message);
 
         var exception = await Assert.ThrowsAsync<KnownException>(() =>

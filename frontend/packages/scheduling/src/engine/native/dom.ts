@@ -120,6 +120,8 @@ export function renderTask(
     ['cut', 'bend', 'weld', 'mach', 'paint', 'pack', 'assy', 'insp'].includes(task.colorKey)
   )
     bar.style.setProperty('--category', `var(--nv-scheduling-category-${task.colorKey})`)
+  const overdue = task.dueUtc && end > Date.parse(task.dueUtc)
+  if (overdue) bar.dataset.overdue = ''
   if (task.hasConflict) bar.dataset.conflict = 'true'
   if (task.downtimeRisk) bar.dataset.downtimeRisk = ''
   if (task.locked) bar.dataset.locked = 'true'
@@ -131,6 +133,7 @@ export function renderTask(
   const rows = facts(task)
   const risk = task.materialRisk ? (materialReadyLabel(task.materialRisk) ?? '缺料待备') : ''
   const meta = [
+    overdue && '预计延期',
     task.locked && '锁定',
     task.downtimeRisk && '停机风险',
     risk,

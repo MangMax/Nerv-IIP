@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inspectionRecordResultLabel } from '@nerv-iip/business-core'
 import { openBusinessConsoleQualityNcrFromInspection } from '@nerv-iip/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { RouterLink } from 'vue-router'
@@ -65,7 +66,7 @@ const openingNcr = ref(false)
 const canOpenNcr = computed(
   () =>
     auth.principal?.permissionCodes?.includes('business.quality.ncr.manage') &&
-    record.value?.result === 'failed' &&
+    (record.value?.result === 'rejected' || record.value?.result === 'conditional-release') &&
     !record.value.nonconformanceReportId &&
     !openedNcrId.value,
 )
@@ -160,7 +161,12 @@ function printRecord() {
         <div v-else-if="record" class="grid gap-4">
           <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <dt class="text-muted-foreground">判定结论</dt>
-            <dd><NvStatusBadge :value="record.result" /></dd>
+            <dd>
+              <NvStatusBadge
+                :value="record.result"
+                :label="inspectionRecordResultLabel(record.result)"
+              />
+            </dd>
             <dt class="text-muted-foreground">成品</dt>
             <dd>
               <template v-if="resolveSkuName(record.skuCode)">

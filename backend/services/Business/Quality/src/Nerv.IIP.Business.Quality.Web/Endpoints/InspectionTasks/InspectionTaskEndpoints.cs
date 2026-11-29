@@ -25,7 +25,9 @@ public sealed record ListInspectionTasksRequest(
     string? SourceType = null,
     string? SourceService = null,
     string? Keyword = null,
-    bool? Overdue = null);
+    bool? Overdue = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListInspectionTasksEndpointResponse(IReadOnlyCollection<InspectionTaskResponse> Items, int Total);
 
@@ -116,7 +118,9 @@ public sealed class ListInspectionTasksEndpoint(ISender sender)
             req.SourceType,
             req.SourceService,
             req.Keyword,
-            req.Overdue), ct);
+            req.Overdue,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(new ListInspectionTasksEndpointResponse(response.Items, response.Total).AsResponseData(), cancellation: ct);
     }
 }

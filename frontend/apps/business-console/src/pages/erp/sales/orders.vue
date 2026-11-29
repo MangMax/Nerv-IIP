@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpSalesOrderItem } from '@nerv-iip/api-client'
@@ -36,6 +37,11 @@ import {
   NvFieldLabel,
   NvInput,
   NvPageHeader,
+  NvSelect,
+  NvSelectTrigger,
+  NvSelectValue,
+  NvSelectContent,
+  NvSelectItem,
   NvSpinner,
   NvStatusBadge,
   NvToolbar,
@@ -65,25 +71,35 @@ const orders = useErpSalesOrders()
 const { siteOptions, sitesPending } = useErpSiteCatalog()
 // 客户列显名称：读面只回 customerCode，中文名在主数据业务伙伴里，前端按编码 join。
 const { resolvePartner } = useBusinessPartnerNames()
+const statusLabels = { released: '已下达', 'credit-held': '信用冻结', cancelled: '已取消' }
+const status = computed({
+  get: () => orders.filters.status || 'all',
+  set: (value: string) => {
+    orders.filters.status = value === 'all' ? undefined : value
+  },
+})
 const orderUrgencies = useOrderUrgencies(
   computed(() => orders.salesOrders.value.map((order) => order.salesOrderNo)),
 )
 const displayMode = shallowRef<UrgencyDisplayMode>(DEFAULT_URGENCY_DISPLAY_MODE)
-// 排序独立于显示模式：默认按统一紧急度排序（等级→CR→预计延迟→due→等待）。
-// 后端分页下仅对当前页行生效；跨页排序需后端支持（已知契约限制，本 PR 不实现）。
+// 未指定表头顺序时，当前页优先呈现紧急订单。选择排序列后采用服务器的跨页顺序。
 const orderedSalesOrders = computed(() =>
-  orderRowsByUrgency(
-    orders.salesOrders.value,
-    (order) => order.salesOrderNo,
-    orderUrgencies.byReference.value,
-  ),
+  orders.sorts?.value.length
+    ? orders.salesOrders.value
+    : orderRowsByUrgency(
+        orders.salesOrders.value,
+        (order) => order.salesOrderNo,
+        orderUrgencies.byReference.value,
+      ),
 )
 function refreshUrgency() {
   void orderUrgencies.refresh()
   orders.refreshSalesOrders()
 }
 const route = useRoute()
-const { page, pageSize } = usePagedList(orders.filters, { resetOn: [() => orders.filters.keyword] })
+const { page, pageSize } = usePagedList(orders.filters, {
+  resetOn: [() => orders.sorts?.value, () => orders.filters.keyword, () => orders.filters.status],
+})
 
 watch(
   () => route.query.keyword,
@@ -111,6 +127,7 @@ function isOverdue(row: BusinessConsoleErpSalesOrderItem) {
 const columns: NvDataTableColumn<BusinessConsoleErpSalesOrderItem>[] = [
   {
     key: 'salesOrderNo',
+    sortable: true,
     header: '销售单号',
     width: 'w-40',
     cellClass: 'font-medium',
@@ -118,11 +135,12 @@ const columns: NvDataTableColumn<BusinessConsoleErpSalesOrderItem>[] = [
   },
   {
     key: 'customerCode',
+    sortable: true,
     header: '客户',
     width: 'w-40',
     accessor: (r) => resolvePartner(r.customerCode) ?? r.customerCode ?? '-',
   },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   // 交期是销售员看订单的第一眼信息，此前整列缺失（GH#1292 第 1 项）。
   // 销售订单读面本身不带交期，但紧急度读面（本页已在取）带 timeCriticality.dueUtc，
   // 正是这张订单的承诺交期——直接用它，不新增契约。
@@ -135,6 +153,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpSalesOrderItem>[] = [
   { key: 'urgency', header: '紧急度', width: 'w-24' },
   {
     key: 'totalAmount',
+    sortable: true,
     header: '金额',
     align: 'end',
     width: 'w-24',
@@ -376,22 +395,11 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="orders.filters.keyword"
-          class="h-9 w-64"
-          placeholder="销售单号 / 客户"
-          aria-label="销售订单关键字"
-        />
-      </template>
-      <template #actions>
-        <UrgencyDisplayModeSelect v-model="displayMode" />
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(orders.filters, statusLabels)"
       manual
+      :client-sort="false"
+      v-model:sorts="orders.sorts.value"
       :page="page"
       :page-size="pageSize"
       :total-items="orders.salesOrdersTotal.value"
@@ -410,6 +418,32 @@ async function submit() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="orders.filters.keyword"
+              class="h-9 w-64"
+              placeholder="销售单号 / 客户"
+              aria-label="销售订单关键字"
+            />
+            <NvSelect v-model="status">
+              <NvSelectTrigger class="h-9 w-32" aria-label="销售订单状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem v-for="(label, value) in statusLabels" :key="value" :value="value">{{
+                  label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+          <template #actions>
+            <UrgencyDisplayModeSelect v-model="displayMode" />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-customerCode="{ row }">
         <PartnerNameCell
           :code="row.customerCode"

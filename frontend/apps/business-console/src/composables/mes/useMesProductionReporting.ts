@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   confirmBusinessConsoleOperation,
   getBusinessConsoleMesProductionReportQueryOptions,
@@ -456,6 +457,7 @@ export function useMesProductionReportDetail(reportNo: MaybeRefOrGetter<string |
 }
 
 export function useMesProductionReports() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters()
   const queryCache = useQueryCache()
   const reverseDetailReportNo = shallowRef('')
@@ -463,7 +465,7 @@ export function useMesProductionReports() {
   const reportsQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMesProductionReportsQueryOptions({
-        query: toListQueryWithoutStatus(filters),
+        query: { ...toListQueryWithoutStatus(filters), ...sortQuery.value, source: filters.source },
       }),
       filters,
     ),
@@ -503,6 +505,7 @@ export function useMesProductionReports() {
 
   return {
     filters,
+    sorts,
     productionReports: computed<BusinessConsoleMesProductionReportRow[]>(() =>
       envelopeItems<
         BusinessConsoleMesProductionReportRow,

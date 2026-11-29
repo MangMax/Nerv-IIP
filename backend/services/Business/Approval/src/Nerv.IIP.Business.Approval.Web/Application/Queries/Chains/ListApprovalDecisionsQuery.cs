@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Approval.Domain.AggregatesModel.ApprovalChainAggregate;
 using Nerv.IIP.Business.Approval.Web.Application.Validation;
@@ -14,7 +15,9 @@ public sealed record ListApprovalDecisionsQuery(
     string? DocumentType,
     string? DocumentId,
     int Skip,
-    int Take) : IQuery<ApprovalDecisionListResponse>;
+    int Take,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ApprovalDecisionListResponse>;
 
 public sealed record ApprovalDecisionListResponse(
     IReadOnlyCollection<ApprovalDecisionListItem> Items,
@@ -34,10 +37,27 @@ public sealed record ApprovalDecisionListItem(
     string DocumentId,
     string? DocumentLineId);
 
+internal sealed class ApprovalDecisionRow
+{
+    public required ApprovalChain Chain { get; init; }
+    public required ApprovalDecision Decision { get; init; }
+}
+
+internal static class ApprovalDecisionOrdering
+{
+    public static readonly ListSortColumns<ApprovalDecisionRow> Columns = new ListSortColumns<ApprovalDecisionRow>()
+        .Add("documentId", x => x.Chain.DocumentReference.DocumentId)
+        .Add("decision", x => x.Decision.Decision)
+        .Add("actorRef", x => x.Decision.ActorRef)
+        .Add("decidedAtUtc", x => x.Decision.DecidedAtUtc);
+}
+
 public sealed class ListApprovalDecisionsQueryValidator : AbstractValidator<ListApprovalDecisionsQuery>
 {
     public ListApprovalDecisionsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) =>
+            ListSort.TryParse(keys, request.SortOrder, ApprovalDecisionOrdering.Columns.Fields, out _));
         RuleFor(x => x.OrganizationId).RequiredApprovalCode(100);
         RuleFor(x => x.EnvironmentId).RequiredApprovalCode(100);
         RuleFor(x => x.ChainId)
@@ -81,7 +101,7 @@ public sealed class ListApprovalDecisionsQueryHandler(ApplicationDbContext dbCon
 
         var decisions = query.SelectMany(
             chain => chain.Decisions,
-            (chain, decision) => new
+            (chain, decision) => new ApprovalDecisionRow
             {
                 Chain = chain,
                 Decision = decision,
@@ -103,8 +123,9 @@ public sealed class ListApprovalDecisionsQueryHandler(ApplicationDbContext dbCon
         }
 
         var total = await decisions.CountAsync(cancellationToken);
-        var items = await decisions
-            .OrderByDescending(x => x.Decision.DecidedAtUtc)
+        var ordered = ApprovalDecisionOrdering.Columns.Apply(decisions, request.SortBy, request.SortOrder)
+            ?? decisions.OrderByDescending(x => x.Decision.DecidedAtUtc);
+        var items = await ordered
             .ThenByDescending(x => x.Decision.Id)
             .Skip(request.Skip)
             .Take(request.Take)

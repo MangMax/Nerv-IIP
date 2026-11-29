@@ -941,23 +941,31 @@ public sealed class WmsEndpointContractTests
             CreateInboundOrder("IN-PAGE-CLOSED", assignedPoolCode: "POOL-TEST"));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
-        var result = await new ListInboundOrdersQueryHandler(dbContext).Handle(
-            new ListInboundOrdersQuery(
-                " org-001 ",
-                " env-dev ",
-                1,
-                1,
-                "Open",
-                "  PaGe ",
-                AssignedPoolCodes: ["POOL-TEST"],
-                SiteCodes: ["SITE-01"]),
-            CancellationToken.None);
+        var handler = new ListInboundOrdersQueryHandler(dbContext);
+        var request = new ListInboundOrdersQuery(
+            " org-001 ",
+            " env-dev ",
+            1,
+            1,
+            "Open",
+            "  PaGe ",
+            AssignedPoolCodes: ["POOL-TEST"],
+            SiteCodes: ["SITE-01"]);
+        var result = await handler.Handle(request, CancellationToken.None);
 
         Assert.Equal(2, result.Total);
         var item = Assert.Single(result.Items);
         Assert.Equal("IN-PAGE-001", item.InboundOrderNo);
         Assert.Equal("Open", item.Status);
         Assert.True(item.Version > 0);
+
+        var sorted = await handler.Handle(request with
+        {
+            SortBy = "status,inboundOrderNo",
+            SortOrder = "desc,asc",
+        }, CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("IN-PAGE-002", Assert.Single(sorted.Items).InboundOrderNo);
     }
 
     [Fact]
@@ -1143,22 +1151,30 @@ public sealed class WmsEndpointContractTests
             CreateOutboundOrder("OUT-PAGE-CLOSED", assignedPoolCode: "POOL-TEST"));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
-        var result = await new ListOutboundOrdersQueryHandler(dbContext).Handle(
-            new ListOutboundOrdersQuery(
-                " org-001 ",
-                " env-dev ",
-                1,
-                1,
-                "Open",
-                "  PaGe ",
-                AssignedPoolCodes: ["POOL-TEST"],
-                SiteCodes: ["SITE-01"]),
-            CancellationToken.None);
+        var handler = new ListOutboundOrdersQueryHandler(dbContext);
+        var request = new ListOutboundOrdersQuery(
+            " org-001 ",
+            " env-dev ",
+            1,
+            1,
+            "Open",
+            "  PaGe ",
+            AssignedPoolCodes: ["POOL-TEST"],
+            SiteCodes: ["SITE-01"]);
+        var result = await handler.Handle(request, CancellationToken.None);
 
         Assert.Equal(2, result.Total);
         var item = Assert.Single(result.Items);
         Assert.Equal("OUT-PAGE-001", item.OutboundOrderNo);
         Assert.Equal("Open", item.Status);
+
+        var sorted = await handler.Handle(request with
+        {
+            SortBy = "status,outboundOrderNo",
+            SortOrder = "desc,asc",
+        }, CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("OUT-PAGE-002", Assert.Single(sorted.Items).OutboundOrderNo);
     }
 
     [Fact]
@@ -1273,15 +1289,23 @@ public sealed class WmsEndpointContractTests
         dbContext.WcsTasks.AddRange(failedA, failedB, completed);
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
-        var result = await new ListWcsTasksQueryHandler(dbContext).Handle(
-            new ListWcsTasksQuery(" org-001 ", " env-dev ", null, null, 1, 1, "Failed", true, "  PaGe "),
-            CancellationToken.None);
+        var handler = new ListWcsTasksQueryHandler(dbContext);
+        var request = new ListWcsTasksQuery(" org-001 ", " env-dev ", null, null, 1, 1, "Failed", true, "  PaGe ");
+        var result = await handler.Handle(request, CancellationToken.None);
 
         Assert.Equal(2, result.Total);
         var item = Assert.Single(result.Items);
         Assert.Equal("EXT-PAGE-001", item.ExternalTaskId);
         Assert.Equal("Failed", item.Status);
         Assert.NotNull(item.FailedAtUtc);
+
+        var sorted = await handler.Handle(request with
+        {
+            SortBy = "status,externalTaskId",
+            SortOrder = "desc,asc",
+        }, CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("EXT-PAGE-002", Assert.Single(sorted.Items).ExternalTaskId);
     }
 
     [Fact]
@@ -1298,19 +1322,19 @@ public sealed class WmsEndpointContractTests
             WarehouseTask.CreatePutaway("org-002", "env-dev", "PUT-PAGE-003", "IN-004", "10", "SKU-001", "pcs", "SITE-01", "RECV-01", "BIN-A", 3m, assignedPoolCode: "POOL-TEST"));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
-        var result = await new ListWarehouseTasksQueryHandler(dbContext).Handle(
-            new ListWarehouseTasksQuery(
-                " org-001 ",
-                " env-dev ",
-                WarehouseTaskType.Putaway,
-                1,
-                1,
-                "Open",
-                "BIN-A",
-                "  PaGe ",
-                AssignedPoolCodes: ["POOL-TEST"],
-                SiteCodes: ["SITE-01"]),
-            CancellationToken.None);
+        var handler = new ListWarehouseTasksQueryHandler(dbContext);
+        var request = new ListWarehouseTasksQuery(
+            " org-001 ",
+            " env-dev ",
+            WarehouseTaskType.Putaway,
+            1,
+            1,
+            "Open",
+            "BIN-A",
+            "  PaGe ",
+            AssignedPoolCodes: ["POOL-TEST"],
+            SiteCodes: ["SITE-01"]);
+        var result = await handler.Handle(request, CancellationToken.None);
 
         Assert.Equal(2, result.Total);
         var item = Assert.Single(result.Items);
@@ -1318,6 +1342,14 @@ public sealed class WmsEndpointContractTests
         Assert.Equal("Putaway", item.TaskType);
         Assert.Equal("Open", item.Status);
         Assert.Equal("BIN-A", item.ToLocationCode);
+
+        var sorted = await handler.Handle(request with
+        {
+            SortBy = "status,taskNo",
+            SortOrder = "desc,asc",
+        }, CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("PUT-PAGE-002", Assert.Single(sorted.Items).TaskNo);
     }
 
     [Fact]
@@ -1379,18 +1411,18 @@ public sealed class WmsEndpointContractTests
             CountExecution.Create("org-002", "env-dev", "COUNT-PAGE-003", "SKU-001", "pcs", "SITE-01", "BIN-A", 3m, assignedPoolCode: "POOL-TEST"));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
-        var result = await new ListCountExecutionsQueryHandler(dbContext).Handle(
-            new ListCountExecutionsQuery(
-                " org-001 ",
-                " env-dev ",
-                1,
-                1,
-                "Open",
-                "BIN-A",
-                "  PaGe ",
-                AssignedPoolCodes: ["POOL-TEST"],
-                SiteCodes: ["SITE-01"]),
-            CancellationToken.None);
+        var handler = new ListCountExecutionsQueryHandler(dbContext);
+        var request = new ListCountExecutionsQuery(
+            " org-001 ",
+            " env-dev ",
+            1,
+            1,
+            "Open",
+            "BIN-A",
+            "  PaGe ",
+            AssignedPoolCodes: ["POOL-TEST"],
+            SiteCodes: ["SITE-01"]);
+        var result = await handler.Handle(request, CancellationToken.None);
 
         Assert.Equal(2, result.Total);
         var item = Assert.Single(result.Items);
@@ -1399,6 +1431,14 @@ public sealed class WmsEndpointContractTests
         Assert.Equal("BIN-A", item.LocationCode);
         Assert.Null(item.CountedQuantity);
         Assert.True(item.Version > 0);
+
+        var sorted = await handler.Handle(request with
+        {
+            SortBy = "status,countNo",
+            SortOrder = "desc,asc",
+        }, CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("COUNT-PAGE-002", Assert.Single(sorted.Items).CountNo);
     }
 
     [Fact]

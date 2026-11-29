@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   acceptBusinessConsoleMesShiftHandoverMutationOptions,
   confirmBusinessConsoleMesDowntimeRecoveryMutationOptions,
@@ -40,7 +41,8 @@ import { useMesPrincipalWorkScope } from './useMesWorkScope'
 
 export function useMesDowntimeEvents() {
   const filters = defaultFilters()
-  let usesCurrentWindow = true
+  const { sorts, sortQuery } = useListSort()
+  const usesCurrentWindow = shallowRef(true)
   function updateCurrentWindow() {
     const windowEnd = new Date()
     filters.windowStartUtc = new Date(windowEnd.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString()
@@ -54,6 +56,7 @@ export function useMesDowntimeEvents() {
       listBusinessConsoleMesDowntimeEventsQueryOptions({
         query: {
           ...toListQuery(filters),
+          ...sortQuery.value,
           ...optionalQuery('reasonCode', filters.reasonCode),
           ...optionalQuery('windowStartUtc', filters.windowStartUtc),
           ...optionalQuery('windowEndUtc', filters.windowEndUtc),
@@ -101,6 +104,7 @@ export function useMesDowntimeEvents() {
   })
 
   return {
+    sorts,
     downtimeEvents: computed<BusinessConsoleMesDowntimeEventRow[]>(() =>
       envelopeItems<
         BusinessConsoleMesDowntimeEventRow,
@@ -183,12 +187,17 @@ export function useMesDowntimeEvents() {
       }),
     recoverDowntimeEventPending: recoverMutation.isLoading,
     refreshDowntimeWriteScope: downtimeWriteScope.refreshScope,
+    usesCurrentWindow,
+    resetDowntimeWindow: () => {
+      usesCurrentWindow.value = true
+      updateCurrentWindow()
+    },
     setDowntimeWindow: (window: Pick<MesListFilters, 'windowStartUtc' | 'windowEndUtc'>) => {
-      usesCurrentWindow = false
+      usesCurrentWindow.value = false
       Object.assign(filters, window)
     },
     refreshDowntimeEvents: () => {
-      if (usesCurrentWindow) updateCurrentWindow()
+      if (usesCurrentWindow.value) updateCurrentWindow()
       return refetchWithBusinessContext(filters, downtimeQuery)
     },
   }
@@ -196,11 +205,12 @@ export function useMesDowntimeEvents() {
 
 export function useMesShiftHandovers() {
   const filters = defaultFilters()
+  const { sorts, sortQuery } = useListSort()
   const queryCache = useQueryCache()
   const handoversQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMesShiftHandoversQueryOptions({
-        query: toListQuery(filters),
+        query: { ...toListQuery(filters), ...sortQuery.value },
       }),
       filters,
     ),
@@ -235,6 +245,7 @@ export function useMesShiftHandovers() {
   }))
 
   return {
+    sorts,
     detailHandoverId,
     handoverDetail: computed<BusinessConsoleMesShiftHandoverDetail | undefined>(() =>
       unwrapData<

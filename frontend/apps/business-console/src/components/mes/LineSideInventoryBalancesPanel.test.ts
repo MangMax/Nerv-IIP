@@ -19,6 +19,7 @@ describe('LineSideInventoryBalancesPanel', () => {
     }))
     const wrapper = mount(LineSideInventoryBalancesPanel, {
       props: {
+        filters: { siteCode: '', locationCode: '', skuCode: '' },
         error: null,
         items,
         page: 1,
@@ -49,6 +50,7 @@ describe('LineSideInventoryBalancesPanel', () => {
     async (message) => {
       const wrapper = mount(LineSideInventoryBalancesPanel, {
         props: {
+          filters: { siteCode: '', locationCode: '', skuCode: '' },
           error: new Error(message),
           items: [],
           page: 2,
@@ -80,6 +82,7 @@ describe('LineSideInventoryBalancesPanel', () => {
     }))
     const wrapper = mount(LineSideInventoryBalancesPanel, {
       props: {
+        filters: { siteCode: '', locationCode: '', skuCode: '' },
         error: null,
         items,
         page: 1,

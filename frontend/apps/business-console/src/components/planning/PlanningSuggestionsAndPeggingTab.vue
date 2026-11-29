@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed, toRef } from 'vue'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { CalendarClockIcon, CheckIcon, XIcon } from '@lucide/vue'
 import PlanningSuggestionRejectDialog from './PlanningSuggestionRejectDialog.vue'
 import {
@@ -51,7 +53,7 @@ import type { usePlanningWorkbenchController } from './usePlanningWorkbenchContr
 
 type View = ShallowUnwrapRef<ReturnType<typeof usePlanningWorkbenchController>>
 
-defineProps<{
+const props = defineProps<{
   acceptPlanningSuggestion: View['acceptPlanningSuggestion']
   acceptSuggestionPending: View['acceptSuggestionPending']
   acceptingSuggestionId: View['acceptingSuggestionId']
@@ -96,6 +98,7 @@ const suggestionRunChoice = defineModel<View['suggestionRunChoice']>('suggestion
   required: true,
 })
 
+const suggestionSorts = defineModel<View['suggestionSorts']>('suggestionSorts', { required: true })
 const suggestionPage = defineModel<View['suggestionPage']>('suggestionPage', { required: true })
 
 const suggestionPageSize = defineModel<View['suggestionPageSize']>('suggestionPageSize', {
@@ -125,6 +128,12 @@ function restoreEvidenceFocus(event: Event) {
   evidenceTrigger?.focus()
   evidenceTrigger = null
 }
+const typeFilter = toRef(props.suggestionTypeFilter, 'type')
+const statusFilter = toRef(props.suggestionFilters, 'status')
+const queryFilters = computed(() => [
+  queryFilterField('type', '建议分型', typeFilter, 'all', props.suggestionTypeFilterOptions),
+  queryFilterField('status', '建议状态', statusFilter, 'all', props.suggestionStatusOptions),
+])
 </script>
 
 <template>
@@ -193,6 +202,9 @@ function restoreEvidenceFocus(event: Event) {
       :key="focusedSuggestionId"
       :columns="suggestionColumns"
       :rows="suggestionPageRows"
+      v-model:sorts="suggestionSorts"
+      :client-sort="false"
+      :query-filters="queryFilters"
       manual
       v-model:page="suggestionPage"
       :page-size="suggestionPageSize"

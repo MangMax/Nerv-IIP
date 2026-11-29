@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inventoryFilterFields } from '@/composables/inventory/inventoryFilterFields'
 import type { NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 import CodeWithNameCell from '@/components/business/CodeWithNameCell.vue'
@@ -79,6 +80,7 @@ const {
   expiryAlertsPending,
   expiryAlertsPage,
   expiryAlertsPageSize,
+  expirySorts,
   expiryAlertsSuccessful,
   expiryAlertsTotal,
   expirySummary,
@@ -166,6 +168,15 @@ const qualityStatusOptions = [
   { label: '冻结', value: 'blocked' },
   { label: '不合格', value: 'rejected' },
 ]
+const ledgerQueryFilters = computed(() =>
+  inventoryFilterFields(
+    filters,
+    nearExpiryOnly.value
+      ? ['skuCode', 'locationCode']
+      : ['skuCode', 'locationCode', 'lotNo', 'serialNo', 'qualityStatus', 'ownerType'],
+    qualityStatusOptions,
+  ),
+)
 const qualityStatusFilter = computed({
   get: () => filters.qualityStatus || 'all',
   set: (value: string) => {
@@ -309,10 +320,17 @@ const siteStockCoverageText = computed(() => {
  * 主要列只留下仓管真正据以决策的字段；单位、生产日期、保质期、效期来源
  * 收进对应单元格的第二行；窄屏沿用表格横向滚动，保留各列可读宽度。
  */
+const canSortLoadedStock = computed(
+  () =>
+    hasSkuSelection.value ||
+    (!siteStockHasMore.value && !siteStockScanning.value && !siteStockFailedCount.value),
+)
 const columns: NvDataTableColumn<DisplayLine>[] = [
   {
     key: 'skuCode',
+    sortable: true,
     header: '物料',
+    headerTitle: '按物料编码排序',
     width: 'w-52',
     cellClass: 'whitespace-normal break-all',
     // 排序/导出取「名称 编码」，界面上名称在上、编码在下。
@@ -320,7 +338,9 @@ const columns: NvDataTableColumn<DisplayLine>[] = [
   },
   {
     key: 'locationCode',
+    sortable: true,
     header: '库位',
+    headerTitle: '按库位编码排序',
     width: 'w-40',
     cellClass: 'font-medium whitespace-normal break-all',
     accessor: (r) => locationLabelOf(r),
@@ -328,6 +348,7 @@ const columns: NvDataTableColumn<DisplayLine>[] = [
   { key: 'lot', header: '批次/序列号', width: 'w-44', cellClass: 'whitespace-normal break-all' },
   {
     key: 'expiryDate',
+    sortable: true,
     header: '效期',
     width: 'w-52',
     cellClass: 'whitespace-normal break-all',
@@ -343,8 +364,8 @@ const columns: NvDataTableColumn<DisplayLine>[] = [
     cellClass: 'whitespace-normal break-all',
     accessor: (r) => ownerLabel(r.ownerType, r.ownerId),
   },
-  { key: 'onHandQuantity', header: '账面量', align: 'end', width: 'w-24' },
-  { key: 'availableQuantity', header: '可用量', align: 'end', width: 'w-24' },
+  { key: 'onHandQuantity', sortable: true, header: '账面量', align: 'end', width: 'w-24' },
+  { key: 'availableQuantity', sortable: true, header: '可用量', align: 'end', width: 'w-24' },
   {
     key: 'frozen',
     header: '冻结/其他',
@@ -354,6 +375,11 @@ const columns: NvDataTableColumn<DisplayLine>[] = [
   },
   { key: 'actions', header: '操作', align: 'end', width: 'w-56', cellClass: 'whitespace-normal' },
 ]
+const visibleColumns = computed(() =>
+  nearExpiryOnly.value || canSortLoadedStock.value
+    ? columns
+    : columns.map((column) => ({ ...column, sortable: false })),
+)
 
 function lineKey(line: DisplayLine) {
   return inventoryExpiryRowKey(line, filters.skuCode)
@@ -721,12 +747,20 @@ async function refreshCurrentView() {
 
     <NvDataTable
       v-else
-      :columns="columns"
       :rows="rows"
       :row-key="lineKey"
       :loading="tablePending"
       :searchable="false"
       preference-key="business-console.inventory.availability.by-location"
+      :sorts="nearExpiryOnly ? expirySorts : undefined"
+      :client-sort="!nearExpiryOnly"
+      :query-filters="ledgerQueryFilters"
+      :columns="visibleColumns"
+      @update:sorts="
+        (value) => {
+          if (nearExpiryOnly) expirySorts = value
+        }
+      "
       :manual="nearExpiryOnly"
       :page="expiryAlertsPage"
       :page-size="expiryAlertsPageSize"

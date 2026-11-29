@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.QualityReasonAggregate;
 using Nerv.IIP.Contracts.Quality;
@@ -23,7 +24,9 @@ public sealed record ListQualityReasonsQuery(
     string? GroupName = null,
     int Skip = 0,
     int Take = 100,
-    string? DefaultDisposition = null) : IQuery<QualityReasonListResponse>;
+    string? DefaultDisposition = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<QualityReasonListResponse>;
 
 public sealed record ListScrapQualityReasonCodesQuery(
     string OrganizationId,
@@ -41,6 +44,7 @@ public sealed class ListQualityReasonsQueryValidator : AbstractValidator<ListQua
 {
     public ListQualityReasonsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.Reason, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Search).MaximumLength(200);
@@ -88,7 +92,7 @@ public sealed class ListQualityReasonsQueryHandler(ApplicationDbContext dbContex
             request.DefaultDisposition,
             request.Skip,
             request.Take,
-            cancellationToken);
+            cancellationToken, request.SortBy, request.SortOrder);
     }
 }
 
@@ -115,6 +119,14 @@ public sealed class ListScrapQualityReasonCodesQueryHandler(ApplicationDbContext
 
 internal static class QualityReasonCatalogQuery
 {
+    private static readonly ListSortColumns<QualityReason> SortColumns = new ListSortColumns<QualityReason>()
+        .Add("reasonCode", x => x.ReasonCode)
+        .Add("reasonName", x => x.ReasonName)
+        .Add("groupName", x => x.GroupName)
+        .Add("severity", x => x.Severity == "critical" ? 3 : x.Severity == "major" ? 2 : x.Severity == "minor" ? 1 : 0)
+        .Add("defaultDisposition", x => x.DefaultDisposition)
+        .Add("status", x => x.Enabled);
+
     public static async Task<QualityReasonListResponse> ListAsync(
         ApplicationDbContext dbContext,
         string organizationId,
@@ -125,7 +137,7 @@ internal static class QualityReasonCatalogQuery
         string? defaultDisposition,
         int skip,
         int take,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortOrder = null)
     {
         var keyword = NormalizeKeyword(search);
         var query = dbContext.QualityReasons
@@ -136,8 +148,8 @@ internal static class QualityReasonCatalogQuery
             .Where(x => string.IsNullOrWhiteSpace(defaultDisposition) || x.DefaultDisposition == defaultDisposition)
             .Where(x => keyword == null || x.ReasonCode.ToLower().Contains(keyword) || x.ReasonName.ToLower().Contains(keyword));
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.GroupName)
+        var ordered = SortColumns.Apply(query, sortBy, sortOrder) ?? query.OrderBy(x => x.GroupName);
+        var items = await ordered
             .ThenBy(x => x.ReasonCode)
             .Skip(Math.Max(0, skip))
             .Take(Math.Clamp(take, 1, 500))

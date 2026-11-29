@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   addBusinessConsoleTeamMemberMutationOptions,
   assignBusinessConsolePersonnelSkillMutationOptions,
@@ -104,6 +105,7 @@ export function useBusinessWorkers(
   all = false,
   enabled = () => true,
 ) {
+  const { sorts, sortQuery } = useListSort()
   const filters = bindBusinessContext(
     reactive<WorkerDirectoryFilters>({
       organizationId: '',
@@ -124,6 +126,7 @@ export function useBusinessWorkers(
 
   const workersQuery = useQuery(() => {
     const query = {
+      ...sortQuery.value,
       organizationId: filters.organizationId,
       environmentId: filters.environmentId,
       ...optionalQuery('keyword', filters.keyword),
@@ -171,6 +174,7 @@ export function useBusinessWorkers(
   })
 
   return {
+    sorts,
     filters,
     refresh: () => refetchWithBusinessContext(filters, workersQuery),
     workersState: businessReadState(workersQuery, () => hasBusinessContext(filters) && enabled()),

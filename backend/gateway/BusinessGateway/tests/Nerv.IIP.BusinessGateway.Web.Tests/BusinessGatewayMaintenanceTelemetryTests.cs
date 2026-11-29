@@ -2885,6 +2885,8 @@ public sealed class BusinessGatewayMaintenanceTelemetryTests
         var telemetry = new RecordingTelemetryFacadeClient();
         await using var lease = LeaseHost(auth, services =>
         {
+            services.RemoveAll<IBusinessMasterDataClient>();
+            services.AddSingleton<IBusinessMasterDataClient>(new RecordingMasterDataClient());
             services.RemoveAll<IBusinessIndustrialTelemetryClient>();
             services.AddSingleton<IBusinessIndustrialTelemetryClient>(telemetry);
             services.RemoveAll<IInternalServiceTokenProvider>();
@@ -3083,6 +3085,8 @@ public sealed class BusinessGatewayMaintenanceTelemetryTests
         var telemetry = new RecordingTelemetryFacadeClient();
         await using var lease = LeaseHost(FakeBusinessGatewayAuthorizationClient.Allowed(), services =>
         {
+            services.RemoveAll<IBusinessMasterDataClient>();
+            services.AddSingleton<IBusinessMasterDataClient>(new RecordingMasterDataClient());
             services.RemoveAll<IBusinessIndustrialTelemetryClient>();
             services.AddSingleton<IBusinessIndustrialTelemetryClient>(telemetry);
             services.RemoveAll<IInternalServiceTokenProvider>();

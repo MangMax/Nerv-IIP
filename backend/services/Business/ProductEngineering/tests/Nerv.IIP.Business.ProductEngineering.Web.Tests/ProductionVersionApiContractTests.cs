@@ -449,6 +449,11 @@ public sealed class ProductionVersionApiContractTests
         var item = Assert.Single(response.Items);
         Assert.Equal("SKU-FG-2000", item.SkuCode);
 
+        var sorted = await new ListProductionVersionsQueryHandler(dbContext).Handle(
+            new ListProductionVersionsQuery("org-001", "env-dev", null, null, Take: 1, SortBy: "priority,skuCode", SortOrder: "desc,asc"),
+            CancellationToken.None);
+        Assert.Equal("SKU-FG-3000", Assert.Single(sorted.Items).SkuCode);
+
         var firstPage = await new ListProductionVersionsQueryHandler(dbContext).Handle(
             new ListProductionVersionsQuery("org-001", "env-dev", null, null, Skip: -10, Take: 1),
             CancellationToken.None);

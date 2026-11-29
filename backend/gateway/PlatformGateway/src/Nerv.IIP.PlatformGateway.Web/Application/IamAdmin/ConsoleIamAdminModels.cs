@@ -1,7 +1,7 @@
 namespace Nerv.IIP.PlatformGateway.Web.Application.IamAdmin;
 
 public sealed record PagedListResponse<T>(int PageIndex, int PageSize, int TotalCount, IReadOnlyList<T> Items);
-public sealed record ConsoleIamListRequest(int? PageIndex, int? PageSize, string? SortBy, string? SortOrder, string? FilterSearch, bool? FilterEnabled, string? FilterStatus);
+public sealed record ConsoleIamListRequest(int? PageIndex, int? PageSize, string? SortBy, string? SortOrder, string? FilterSearch, bool? FilterEnabled, string? FilterStatus, string? FilterPermission = null);
 public sealed record ConsoleIamUserResponse(
     string UserId,
     string LoginName,

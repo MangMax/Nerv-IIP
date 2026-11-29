@@ -203,6 +203,11 @@ public sealed class ErpProcurementEndpointContractTests
         Assert.Equal("SKU-RM-2000", item.SkuCode);
         Assert.Equal(0, unknownStatus.Total);
         Assert.Empty(unknownStatus.Items);
+
+        var sorted = await new ListPurchaseRequisitionsQueryHandler(dbContext).Handle(
+            new ListPurchaseRequisitionsQuery("org-001", "env-dev", Take: 1, SortBy: "status,quantity", SortOrder: "desc,asc"),
+            CancellationToken.None);
+        Assert.Equal("PR-001", Assert.Single(sorted.Items).RequisitionNo);
     }
 
     [Fact]
@@ -302,6 +307,9 @@ public sealed class ErpProcurementEndpointContractTests
 
         // 租户隔离：另一个 organization 的报价不得串过来。
         Assert.DoesNotContain(paged.Items, item => item.QuotationNo == "SQ-004");
+        var sorted = await new ListSupplierQuotationsQueryHandler(dbContext).Handle(
+            new ListSupplierQuotationsQuery("org-001", "env-dev", Take: 1, SortBy: "totalAmount,quotationNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal("SQ-002", Assert.Single(sorted.Items).QuotationNo);
     }
 
     private static void AddSupplierQuotation(
@@ -391,6 +399,9 @@ public sealed class ErpProcurementEndpointContractTests
 
         Assert.Equal(3, response.Total);
         Assert.Equal("RFQ-002", Assert.Single(response.Items).RfqNo);
+        var sorted = await new ListRequestsForQuotationQueryHandler(dbContext).Handle(
+            new ListRequestsForQuotationQuery("org-001", "env-dev", Take: 1, SortBy: "lineCount,rfqNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal("RFQ-001", Assert.Single(sorted.Items).RfqNo);
     }
 
     [Fact]
@@ -685,6 +696,9 @@ public sealed class ErpProcurementEndpointContractTests
         var next = await list.Handle(Page(2, 2, "desc"), CancellationToken.None);
         var ascending = await list.Handle(Page(0, 1, "asc"), CancellationToken.None);
 
+        var secondary = await list.Handle(new ListPurchaseOrdersQuery("org", "env",
+            Skip: 1, Take: 1, SortBy: "supplierCode,purchaseOrderNo", SortOrder: "desc,desc"), CancellationToken.None);
+        Assert.Equal("PO-01", Assert.Single(secondary.Items).PurchaseOrderNo);
         Assert.Equal(3, first.Total);
         Assert.Equal(["PO-01", "PO-02"], first.Items.Select(order => order.PurchaseOrderNo));
         Assert.All(first.Items, order => Assert.Equal(["10", "20"], order.Lines.Select(line => line.LineNo)));

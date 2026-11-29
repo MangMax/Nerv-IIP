@@ -1,3 +1,8 @@
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.AccountPayableAggregate;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.CostCandidateAggregate;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.AccountReceivableAggregate;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.QuotationAggregate;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.SalesOrderAggregate;
 using Nerv.IIP.Business.Erp.Infrastructure;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.JournalVoucherAggregate;
 using Nerv.IIP.Business.Erp.Web.Application.Auth;
@@ -22,6 +27,75 @@ namespace Nerv.IIP.Business.Erp.Web.Tests;
 
 public sealed class ErpSalesFinanceEndpointContractTests
 {
+    [Fact]
+    public async Task Cost_candidates_apply_amount_then_document_sort_before_paging()
+    {
+        await using var provider = ErpTestProvider.CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        foreach (var (number, doc, amount) in new[] { ("C-1", "DOC-A", 20m), ("C-2", "DOC-B", 20m), ("C-3", "DOC-C", 10m) })
+        {
+            db.CostCandidates.Add(CostCandidate.Create("org-001", "env-dev", number, "production", doc, amount, "CNY"));
+        }
+        await db.SaveChangesAsync();
+        var query = new ListCostCandidatesQuery("org-001", "env-dev", Status: "pending", Keyword: "DOC-", Skip: 1, Take: 1, SortBy: "amount,sourceDocumentNo", SortOrder: "desc,desc");
+        var result = await new ListCostCandidatesQueryHandler(db).Handle(query, CancellationToken.None);
+        Assert.Equal(3, result.Total);
+        Assert.Equal("DOC-A", Assert.Single(result.Items).SourceDocumentNo);
+    }
+
+    [Fact]
+    public async Task Financial_balances_sort_currency_then_remaining_amount_before_paging()
+    {
+        await using var provider = ErpTestProvider.CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        foreach (var (suffix, currency, amount) in new[] { ("A", "CNY", 2m), ("B", "USD", 1m), ("C", "CNY", 5m) })
+        {
+            db.AccountPayables.Add(AccountPayable.Create("org-001", "env-dev", $"AP-{suffix}", $"INV-{suffix}", "SUP", amount, currency));
+            db.AccountReceivables.Add(AccountReceivable.Create("org-001", "env-dev", $"AR-{suffix}", $"SO-{suffix}", "CUST", amount, currency));
+        }
+        await db.SaveChangesAsync(CancellationToken.None);
+
+        var payables = await new ListAccountPayablesQueryHandler(db).Handle(
+            new("org-001", "env-dev", Skip: 1, Take: 1, SortBy: "currencyCode,openAmount", SortOrder: "asc,desc"), CancellationToken.None);
+        var receivables = await new ListAccountReceivablesQueryHandler(db).Handle(
+            new("org-001", "env-dev", Skip: 1, Take: 1, SortBy: "currencyCode,openAmount", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal(3, payables.Total);
+        Assert.Equal("AP-A", Assert.Single(payables.Items).PayableNo);
+        Assert.Equal(3, receivables.Total);
+        Assert.Equal("AR-A", Assert.Single(receivables.Items).ReceivableNo);
+    }
+
+    [Fact]
+    public async Task Sales_and_voucher_ledgers_apply_secondary_sort_before_paging()
+    {
+        await using var provider = ErpTestProvider.CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var postingDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(7);
+        foreach (var (suffix, amount) in new[] { ("A", 2m), ("B", 2m), ("C", 5m) })
+        {
+            var quotation = Quotation.Create("org-001", "env-dev", $"QUO-{suffix}", "CUST", postingDate,
+                [new QuotationLineDraft("10", "PART", "ea", 1m, amount, postingDate)]);
+            quotation.Approve();
+            db.Quotations.Add(quotation);
+            db.SalesOrders.Add(SalesOrder.CreateFromQuotation($"SO-{suffix}", "SITE", quotation));
+            db.JournalVouchers.Add(JournalVoucher.Post("org-001", "env-dev", $"JV-{suffix}", postingDate,
+                [new JournalVoucherLineDraft("1001", amount, 0, "debit"), new JournalVoucherLineDraft("2001", 0, amount, "credit")], JournalVoucherSourceType.Manual, $"JV-{suffix}"));
+        }
+        await db.SaveChangesAsync(CancellationToken.None);
+
+        var orders = await new ListSalesOrdersQueryHandler(db).Handle(
+            new("org-001", "env-dev", Skip: 1, Take: 1, SortBy: "totalAmount,salesOrderNo", SortOrder: "asc,desc"),
+            CancellationToken.None);
+        var vouchers = await new ListJournalVouchersQueryHandler(db).Handle(
+            new("org-001", "env-dev", Skip: 1, Take: 1, SortBy: "totalDebitAmount,voucherNo", SortOrder: "asc,desc"),
+            CancellationToken.None);
+        Assert.Equal("SO-A", Assert.Single(orders.Items).SalesOrderNo);
+        Assert.Equal("JV-A", Assert.Single(vouchers.Items).VoucherNo);
+    }
+
     [Fact]
     public async Task Create_quotation_returns_its_opportunity_and_rejects_an_unrelated_opportunity()
     {
@@ -157,6 +231,9 @@ public sealed class ErpSalesFinanceEndpointContractTests
         Assert.Equal("OPP-002", item.OpportunityNo);
         Assert.Equal("CUST-002", item.CustomerCode);
         Assert.Equal("open", item.Status);
+        var sorted = await new ListOpportunitiesQueryHandler(dbContext).Handle(
+            new ListOpportunitiesQuery("org-001", "env-dev", Take: 1, SortBy: "customerCode,openedAtUtc", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal("OPP-001", Assert.Single(sorted.Items).OpportunityNo);
     }
 
     [Fact]
@@ -214,6 +291,9 @@ public sealed class ErpSalesFinanceEndpointContractTests
         Assert.Equal("receiving", line.LocationCode);
         Assert.Equal("LOT-FG-002", line.LotNo);
         Assert.Equal(1m, line.Quantity);
+        var sorted = await new ListDeliveryOrdersQueryHandler(dbContext).Handle(
+            new ListDeliveryOrdersQuery("org-001", "env-dev", Take: 1, SortBy: "customerCode,releasedAtUtc", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal("DO-001", Assert.Single(sorted.Items).DeliveryOrderNo);
     }
 
     [Fact]
@@ -396,6 +476,12 @@ public sealed class ErpSalesFinanceEndpointContractTests
 
         Assert.Equal(3, response.Total);
         Assert.Equal("QUO-002", Assert.Single(response.Items).QuotationNo);
+
+        var ascending = await new ListQuotationsQueryHandler(dbContext).Handle(
+            new ListQuotationsQuery("org-001", "env-dev", Take: 1, SortBy: "customerCode,quotationNo", SortOrder: "desc,asc"),
+            CancellationToken.None);
+        Assert.Equal(3, ascending.Total);
+        Assert.Equal("QUO-001", Assert.Single(ascending.Items).QuotationNo);
     }
 
     [Fact]

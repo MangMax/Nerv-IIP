@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields, queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleBarcodePrintBatchItem,
   BusinessConsoleBarcodePrintItemDetail,
@@ -110,6 +111,7 @@ const {
   dispatchPrintBatchPending,
   createPrintBatch,
   createPrintBatchPending,
+  sorts,
   filters,
   printBatchDetail,
   printBatchDetailError,
@@ -122,7 +124,12 @@ const {
   refreshPrintBatches,
 } = useBarcodePrintBatches()
 const { page, pageSize } = usePagedList(filters, {
-  resetOn: [() => filters.sourceDocumentType, () => filters.sourceDocumentId, () => filters.status],
+  resetOn: [
+    () => sorts?.value,
+    () => filters.sourceDocumentType,
+    () => filters.sourceDocumentId,
+    () => filters.status,
+  ],
 })
 
 const { printers, printersPending, printersError } = useBarcodePrinters()
@@ -220,22 +227,31 @@ const batchColumns: NvDataTableColumn<BusinessConsoleBarcodePrintBatchItem>[] = 
   // 来源单号保留在同一行，过长时可悬停查看完整编号。
   {
     key: 'sourceDocumentId',
+    sortable: true,
     header: '来源单据',
     width: 'w-48',
     cellClass: 'font-medium',
     accessor: (r) => r.sourceDocumentId ?? '未关联单据',
   },
-  { key: 'source', header: '业务来源', width: 'w-20', cellClass: 'whitespace-normal' },
+  {
+    key: 'source',
+    sortable: true,
+    header: '业务来源',
+    width: 'w-20',
+    cellClass: 'whitespace-normal',
+  },
   {
     key: 'requestedQuantity',
+    sortable: true,
     header: '数量',
     align: 'end',
     width: 'w-16',
     accessor: (r) => formatQuantity(r.requestedQuantity),
   },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   {
     key: 'createdAtUtc',
+    sortable: true,
     header: '创建时间',
     width: 'w-32',
     cellClass: 'whitespace-normal',
@@ -523,6 +539,13 @@ function firstQuery(value: unknown) {
   if (Array.isArray(value)) return typeof value[0] === 'string' ? value[0] : ''
   return typeof value === 'string' ? value : ''
 }
+const queryFilters = computed(() => [
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_OPTIONS),
+  queryFilterField('sourceDocumentType', '业务来源', sourceFilter, 'all', SOURCE_OPTIONS),
+  ...documentFilterFields(filters, undefined, ['sourceDocumentId']).filter(
+    (field) => field.key !== 'keyword',
+  ),
+])
 </script>
 
 <template>
@@ -735,6 +758,8 @@ function firstQuery(value: unknown) {
 
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(24rem,0.8fr)]">
       <NvDataTable
+        :query-filters="queryFilters"
+        v-model:sorts="sorts"
         manual
         :page="page"
         :page-size="pageSize"
@@ -770,15 +795,14 @@ function firstQuery(value: unknown) {
         </template>
         <template #cell-actions="{ row }">
           <NvButton
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             type="button"
             :disabled="!row.printBatchId"
             @click="selectBatch(row)"
+            title="详情"
+            ><EyeIcon aria-hidden="true" /><span class="sr-only">详情</span></NvButton
           >
-            <EyeIcon aria-hidden="true" />
-            详情
-          </NvButton>
         </template>
       </NvDataTable>
 

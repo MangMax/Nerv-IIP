@@ -145,7 +145,9 @@ public sealed record ListProductionVersionsRequest(
     string? SkuCode,
     string? Status,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListProductionVersionsEndpoint(ISender sender)
     : ProductionVersionEndpoint<ListProductionVersionsRequest, ResponseData<ListProductionVersionsResponse>>
@@ -158,7 +160,7 @@ public sealed class ListProductionVersionsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListProductionVersionsRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListProductionVersionsQuery(req.OrganizationId, req.EnvironmentId, req.SkuCode, req.Status, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListProductionVersionsQuery(req.OrganizationId, req.EnvironmentId, req.SkuCode, req.Status, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }

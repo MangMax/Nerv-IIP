@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleWmsWcsTaskItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
@@ -55,6 +56,7 @@ definePage({
 
 const {
   filters,
+  sorts,
   wcsTasks,
   wcsTasksError,
   wcsTasksPending,
@@ -68,7 +70,12 @@ const {
   completeWcsPending,
 } = useWmsWcsTasks()
 const { page, pageSize } = usePagedList(filters, {
-  resetOn: [() => filters.status, () => filters.externalTaskId, () => filters.warehouseTaskId],
+  resetOn: [
+    () => sorts?.value,
+    () => filters.status,
+    () => filters.externalTaskId,
+    () => filters.warehouseTaskId,
+  ],
 })
 
 /**
@@ -246,6 +253,7 @@ type WcsRow = BusinessConsoleWmsWcsTaskItem
 const columns: NvDataTableColumn<WcsRow>[] = [
   {
     key: 'externalTaskId',
+    sortable: true,
     header: '外部任务号',
     cellClass: 'font-medium',
     accessor: (r) => r.externalTaskId ?? '无',
@@ -255,7 +263,7 @@ const columns: NvDataTableColumn<WcsRow>[] = [
     header: '设备类型',
     accessor: (r) => adapterTypeLabel(r.adapterType),
   },
-  { key: 'status', header: '状态', width: 'w-28' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
   {
     key: 'attemptCount',
     header: '尝试次数',
@@ -266,6 +274,7 @@ const columns: NvDataTableColumn<WcsRow>[] = [
   { key: 'failure', header: '失败原因' },
   {
     key: 'dispatchedAtUtc',
+    sortable: true,
     header: '派发时间',
     accessor: (r) => formatDateTime(r.dispatchedAtUtc),
   },
@@ -325,34 +334,16 @@ function formatDateTime(value?: string | null) {
 
     <NvMetricStrip :cells="metricCells" />
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="filters.externalTaskId"
-          class="h-9 w-40"
-          placeholder="外部任务号"
-          aria-label="外部任务号"
-        />
-        <NvInput
-          v-model="filters.warehouseTaskId"
-          class="h-9 w-40"
-          placeholder="仓库任务"
-          aria-label="仓库任务"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="w-32" aria-label="任务状态"><NvSelectValue /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部状态</NvSelectItem>
-            <NvSelectItem v-for="status in taskStatuses" :key="status" :value="status">
-              {{ statusLabel(status) }}
-            </NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <!-- 读失败 / 未选组织环境都由表格自己的三态呈现，绝不退化成「暂无设备任务」。 -->
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
+      :query-filters="
+        documentFilterFields(
+          filters,
+          taskStatuses.map((value) => ({ value, label: statusLabel(value) })),
+        )
+      "
       manual
       :page="page"
       :page-size="pageSize"
@@ -372,6 +363,35 @@ function formatDateTime(value?: string | null) {
       empty-message="当前范围暂无设备任务。"
       @retry="refreshWcsTasks"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="filters.externalTaskId"
+              class="h-9 w-40"
+              placeholder="外部任务号"
+              aria-label="外部任务号"
+            />
+            <NvInput
+              v-model="filters.warehouseTaskId"
+              class="h-9 w-40"
+              placeholder="仓库任务"
+              aria-label="仓库任务"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="w-32" aria-label="任务状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem v-for="status in taskStatuses" :key="status" :value="status">
+                  {{ statusLabel(status) }}
+                </NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #empty>
         <p class="text-sm font-medium">当前范围暂无设备任务</p>
         <p class="max-w-md text-sm text-muted-foreground">

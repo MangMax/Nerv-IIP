@@ -158,6 +158,8 @@ vi.mock('@/composables/mes', () => ({
     recoverDowntimeEventPending: ref(false),
     refreshDowntimeWriteScope,
     refreshDowntimeEvents,
+    usesCurrentWindow: ref(true),
+    resetDowntimeWindow: vi.fn(),
     setDowntimeWindow: (window: Partial<typeof filters>) => Object.assign(filters, window),
   }),
   useMesOperationTasks: () => ({
@@ -234,7 +236,7 @@ const stubs = {
   NvDataTable: {
     props: ['rows', 'columns'],
     template:
-      '<section><div v-for="(row, index) in rows" :key="index" data-row>' +
+      '<section><slot name="toolbar-start" /><div v-for="(row, index) in rows" :key="index" data-row>' +
       '<slot name="cell-actions" :row="row" /></div></section>',
   },
   NvDialog: { props: ['open'], template: '<div v-if="open"><slot /></div>' },
@@ -255,7 +257,7 @@ function mountPage(stubOverrides: Record<string, unknown> = {}) {
 const cellRenderingTable = {
   props: ['rows', 'columns'],
   template:
-    '<section><div v-for="(row, index) in rows" :key="index" data-row>' +
+    '<section><slot name="toolbar-start" /><div v-for="(row, index) in rows" :key="index" data-row>' +
     '<span v-for="column in columns" :key="column.key" :data-cell="column.key">' +
     '{{ column.accessor ? column.accessor(row) : row[column.key] }}</span>' +
     '</div></section>',

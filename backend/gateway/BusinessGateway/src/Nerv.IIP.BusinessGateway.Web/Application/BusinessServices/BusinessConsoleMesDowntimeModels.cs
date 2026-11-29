@@ -16,7 +16,9 @@ public sealed record BusinessConsoleMesDowntimeEventListRequest(
     DateTimeOffset? WindowStartUtc = null,
     DateTimeOffset? WindowEndUtc = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesDowntimeEventListResponse(
     IReadOnlyCollection<BusinessConsoleMesDowntimeEventRow> Items,

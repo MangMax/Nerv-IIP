@@ -5987,6 +5987,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleM
     operationTaskId?: string | null;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesSortedListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesListRequest & {};
+
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleMesReceiptRequestListResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesReceiptRequestListResponse | null;
 };
@@ -6026,6 +6028,10 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleM
     receivedMaterialMovementCount?: number;
     expectedMaterialMovementCount?: number;
     capitalizationPublished?: boolean;
+};
+
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesReceiptListRequest = {
+    [key: string]: never;
 };
 
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleMesFinishedGoodsInventoryLinkResponse = NetCorePalExtensionsDtoResponseData & {
@@ -8679,6 +8685,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     requiredDate?: string;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpSortedListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
+
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleErpSupplierQuotationListResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpSupplierQuotationListResponse | null;
 };
@@ -8961,6 +8969,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     shippedQuantity?: number;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpSalesOrderListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
+
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleErpOpportunityListResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpOpportunityListResponse | null;
 };
@@ -9026,6 +9036,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     unitPrice?: number;
     requiredDate?: string;
 };
+
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpQuotationListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
 
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleErpQuotationItem = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpQuotationItem | null;
@@ -9331,6 +9343,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     memo?: string;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpJournalVoucherListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
+
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleErpTrialBalanceResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpTrialBalanceResponse | null;
 };
@@ -9427,6 +9441,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     createdAtUtc?: string;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpPayableListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
+
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleErpReceivableListResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpReceivableListResponse | null;
 };
@@ -9447,6 +9463,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     createdAtUtc?: string;
 };
 
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpReceivableListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
+
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleErpCostCandidateListResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpCostCandidateListResponse | null;
 };
@@ -9466,6 +9484,8 @@ export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleE
     createdAtUtc?: string;
     voucherNo?: string | null;
 };
+
+export type NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpCostCandidateListRequest = NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest & {};
 
 export type NetCorePalExtensionsDtoResponseDataOfBusinessConsoleErpPayableSourceDocumentResponse = NetCorePalExtensionsDtoResponseData & {
     data?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpPayableSourceDocumentResponse | null;
@@ -10645,6 +10665,8 @@ export type ListBusinessConsoleWmsInboundOrdersData = {
         inboundOrderId?: string | null;
         scopeKind?: string | null;
         scopeId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/wms/inbound-orders';
 };
@@ -11185,6 +11207,8 @@ export type ListBusinessConsoleWmsPutawayTasksData = {
         keyword?: string | null;
         scopeKind?: string | null;
         scopeId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/wms/putaway-tasks';
 };
@@ -11444,6 +11468,8 @@ export type ListBusinessConsoleWmsOutboundOrdersData = {
         outboundOrderId?: string | null;
         scopeKind?: string | null;
         scopeId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/wms/outbound-orders';
 };
@@ -11559,6 +11585,8 @@ export type ListBusinessConsoleWmsPickingTasksData = {
         keyword?: string | null;
         scopeKind?: string | null;
         scopeId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/wms/picking-tasks';
 };
@@ -11893,6 +11921,8 @@ export type ListBusinessConsoleWmsCountExecutionsData = {
         countExecutionId?: string | null;
         scopeKind?: string | null;
         scopeId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/wms/count-executions';
 };
@@ -12131,6 +12161,8 @@ export type ListBusinessConsoleWmsWcsTasksData = {
         status?: string | null;
         failed?: boolean | null;
         keyword?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/wms/wcs-tasks';
 };
@@ -12654,6 +12686,8 @@ export type ListBusinessConsoleTelemetryTagsData = {
         skip?: number;
         take?: number;
         includeDisabled?: boolean;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/telemetry/tags';
 };
@@ -12798,6 +12832,8 @@ export type ListBusinessConsoleTelemetryAlarmRulesData = {
         isEnabled?: boolean | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/telemetry/alarm-rules';
 };
@@ -12985,6 +13021,8 @@ export type ListBusinessConsoleTelemetryDeviceControlBindingsData = {
         isActive?: boolean | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/telemetry/device-control-bindings';
 };
@@ -13128,6 +13166,9 @@ export type ListBusinessConsoleTelemetryAlarmsData = {
         take?: number;
         deviceAssetIds?: string | null;
         alarmEventId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
+        severity?: string | null;
     };
     url: '/api/business-console/v1/telemetry/alarms';
 };
@@ -13744,6 +13785,8 @@ export type ListBusinessConsoleSchedulingPlanHistoryData = {
         status?: NervIipContractsSchedulingSchedulePlanStatusContract | null;
         releasedOn?: string | null;
         isInvalidated?: boolean | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/scheduling/plans/history';
 };
@@ -14407,6 +14450,8 @@ export type ListBusinessConsoleQualityInspectionPlansData = {
         category?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/inspection-plans';
 };
@@ -14518,6 +14563,8 @@ export type ListBusinessConsoleQualityInspectionRecordsData = {
         take?: number;
         capaId?: string | null;
         ncrId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/inspection-records';
 };
@@ -14668,6 +14715,8 @@ export type ListBusinessConsoleQualityInspectionTasksData = {
         sourceService?: string | null;
         keyword?: string | null;
         overdue?: boolean | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/inspection-tasks';
 };
@@ -14915,11 +14964,17 @@ export type ListBusinessConsoleQualityNcrsData = {
         keyword?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/ncrs';
 };
 
 export type ListBusinessConsoleQualityNcrsErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -14929,6 +14984,8 @@ export type ListBusinessConsoleQualityNcrsErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleQualityNcrsError = ListBusinessConsoleQualityNcrsErrors[keyof ListBusinessConsoleQualityNcrsErrors];
 
 export type ListBusinessConsoleQualityNcrsResponses = {
     /**
@@ -15137,11 +15194,17 @@ export type ListBusinessConsoleQualitySpcControlChartsData = {
         keyword?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/spc/control-charts';
 };
 
 export type ListBusinessConsoleQualitySpcControlChartsErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -15151,6 +15214,8 @@ export type ListBusinessConsoleQualitySpcControlChartsErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleQualitySpcControlChartsError = ListBusinessConsoleQualitySpcControlChartsErrors[keyof ListBusinessConsoleQualitySpcControlChartsErrors];
 
 export type ListBusinessConsoleQualitySpcControlChartsResponses = {
     /**
@@ -15174,6 +15239,8 @@ export type ListBusinessConsoleQualityMeasuringDevicesData = {
         warningDays?: number;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/measuring-devices';
 };
@@ -15272,11 +15339,17 @@ export type ListBusinessConsoleQualityCalibrationRecordsData = {
         calibratedToUtc?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/calibration-records';
 };
 
 export type ListBusinessConsoleQualityCalibrationRecordsErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -15286,6 +15359,8 @@ export type ListBusinessConsoleQualityCalibrationRecordsErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleQualityCalibrationRecordsError = ListBusinessConsoleQualityCalibrationRecordsErrors[keyof ListBusinessConsoleQualityCalibrationRecordsErrors];
 
 export type ListBusinessConsoleQualityCalibrationRecordsResponses = {
     /**
@@ -15309,11 +15384,17 @@ export type ListBusinessConsoleQualityCapasData = {
         keyword?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/capas';
 };
 
 export type ListBusinessConsoleQualityCapasErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -15323,6 +15404,8 @@ export type ListBusinessConsoleQualityCapasErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleQualityCapasError = ListBusinessConsoleQualityCapasErrors[keyof ListBusinessConsoleQualityCapasErrors];
 
 export type ListBusinessConsoleQualityCapasResponses = {
     /**
@@ -15377,6 +15460,8 @@ export type ListBusinessConsoleQualityReasonCodesData = {
         skip?: number;
         take?: number;
         defaultDisposition?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/quality/reason-codes';
 };
@@ -15784,6 +15869,8 @@ export type ListBusinessConsoleEngineeringDocumentsData = {
         documentType?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/documents';
 };
@@ -15952,6 +16039,8 @@ export type ListBusinessConsoleEngineeringItemsData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/items';
 };
@@ -16085,6 +16174,8 @@ export type ListBusinessConsoleEngineeringBomsData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/engineering-boms';
 };
@@ -16272,6 +16363,8 @@ export type ListBusinessConsoleEngineeringManufacturingBomsData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/manufacturing-boms';
 };
@@ -16451,6 +16544,8 @@ export type ListBusinessConsoleEngineeringRoutingsData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/routings';
 };
@@ -16551,6 +16646,8 @@ export type ListBusinessConsoleEngineeringStandardOperationsData = {
         search?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/standard-operations';
 };
@@ -16851,6 +16948,8 @@ export type ListBusinessConsoleEngineeringChangesData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/engineering-changes';
 };
@@ -16917,6 +17016,8 @@ export type ListBusinessConsoleEngineeringProductionVersionsData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/engineering/production-versions';
 };
@@ -17833,6 +17934,8 @@ export type ListBusinessConsoleMesAndonCallsData = {
         queue: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesAndonQueue;
         category?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleMesAndonCategory | null;
         workCenterId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
         skip: number;
         take: number;
     };
@@ -18315,6 +18418,8 @@ export type ListBusinessConsoleMesProductionPlansData = {
         readinessStatus?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/production-plans';
 };
@@ -18427,11 +18532,17 @@ export type ListBusinessConsoleMesWorkOrdersData = {
         statuses?: string | null;
         scopeKind?: string | null;
         scopeId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/work-orders';
 };
 
 export type ListBusinessConsoleMesWorkOrdersErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -18441,6 +18552,8 @@ export type ListBusinessConsoleMesWorkOrdersErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleMesWorkOrdersError = ListBusinessConsoleMesWorkOrdersErrors[keyof ListBusinessConsoleMesWorkOrdersErrors];
 
 export type ListBusinessConsoleMesWorkOrdersResponses = {
     /**
@@ -19005,6 +19118,8 @@ export type ListBusinessConsoleMesMaterialIssueRequestsData = {
         skip?: number;
         take?: number;
         operationTaskId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/material-issue-requests';
 };
@@ -19225,6 +19340,8 @@ export type ListBusinessConsoleMesDispatchTasksData = {
         assignedUserId?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/dispatch-tasks';
 };
@@ -19345,6 +19462,8 @@ export type ListBusinessConsoleMesOperationTasksData = {
         scopeId?: string | null;
         operationTaskId?: string | null;
         includeFirstArticle?: boolean;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/operation-tasks';
 };
@@ -19637,6 +19756,8 @@ export type GetBusinessConsoleMesWipSummaryData = {
     path?: never;
     query: {
         operationTaskId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: 'Queued' | 'InProgress' | 'Paused' | 'ScheduleInvalidated' | 'Completed' | 'Cancelled';
@@ -19683,6 +19804,9 @@ export type ListBusinessConsoleMesProductionReportsData = {
         deviceAssetId?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
+        source?: string | null;
     };
     url: '/api/business-console/v1/mes/production-reports';
 };
@@ -20028,6 +20152,8 @@ export type ListBusinessConsoleMesRelatedQualityItemsData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: 'Open' | 'ReworkPending' | 'ScrapAccepted' | 'ReturnAccepted' | 'DispositionAccepted';
@@ -20076,6 +20202,8 @@ export type ListBusinessConsoleMesFinishedGoodsReceiptRequestsData = {
         workOrderId?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/finished-goods-receipt-requests';
 };
@@ -20183,6 +20311,8 @@ export type ListBusinessConsoleMesDowntimeEventsData = {
         windowEndUtc?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/downtime-events';
 };
@@ -20309,6 +20439,8 @@ export type ListBusinessConsoleMesShiftHandoversData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: 'Open' | 'Accepted';
@@ -20540,6 +20672,8 @@ export type ListBusinessConsoleMesCapacityImpactsData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: 'Open' | 'Recovered';
@@ -20631,6 +20765,8 @@ export type ListBusinessConsoleMesLineSideInventoryBalancesData = {
         asOfDate?: string | null;
         page?: number;
         pageSize?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/mes/line-side-inventory-balances';
 };
@@ -20847,6 +20983,8 @@ export type ListBusinessConsoleMasterDataResourcesData = {
         skillCode?: string | null;
         workshopCode?: string | null;
         deviceAssetId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/master-data/resources';
 };
@@ -20950,6 +21088,9 @@ export type ListBusinessConsoleSkusData = {
         skip?: number;
         take?: number;
         keyword?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
+        category?: string | null;
     };
     url: '/api/business-console/v1/master-data/skus';
 };
@@ -21018,6 +21159,8 @@ export type ListBusinessConsoleProductCategoriesData = {
         parentCode?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/master-data/product-categories';
 };
@@ -21206,6 +21349,8 @@ export type ListBusinessConsoleSkillsData = {
         groupName?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/master-data/skills';
 };
@@ -21721,6 +21866,8 @@ export type ListBusinessConsoleWorkersData = {
         pageSize?: number;
         includeDisabled?: boolean;
         includeLoginNames?: boolean;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/master-data/workers';
 };
@@ -22411,6 +22558,8 @@ export type ListBusinessConsoleToolingAssetsData = {
         status?: NervIipBusinessGatewayWebApplicationBusinessServicesBusinessConsoleToolingAssetStatus | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/master-data/tooling-assets';
 };
@@ -22579,6 +22728,10 @@ export type ListBusinessConsoleMaintenanceWorkOrdersData = {
         assignedTeamIds?: string | null;
         workOrderId?: string | null;
         deviceAssetReferences?: Array<string> | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
+        priority?: string | null;
+        overdue?: boolean | null;
     };
     url: '/api/business-console/v1/maintenance/work-orders';
 };
@@ -22850,6 +23003,9 @@ export type ListBusinessConsoleMaintenancePlansData = {
         skip?: number;
         take?: number;
         deviceAssetId?: string | null;
+        triggerMode?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/maintenance/plans';
 };
@@ -22990,6 +23146,9 @@ export type ListBusinessConsoleMaintenanceInspectionsData = {
         skip?: number;
         take?: number;
         deviceAssetId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
+        keyword?: string | null;
     };
     url: '/api/business-console/v1/maintenance/inspections';
 };
@@ -23102,6 +23261,9 @@ export type ListBusinessConsoleMaintenanceSparePartsData = {
         skip?: number;
         take?: number;
         deviceAssetId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
+        keyword?: string | null;
     };
     url: '/api/business-console/v1/maintenance/spare-parts';
 };
@@ -23443,11 +23605,17 @@ export type ListBusinessConsoleInventoryExpiryAlertsData = {
         includeZeroAvailable?: boolean;
         page?: number;
         pageSize?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/inventory/expiry-alerts';
 };
 
 export type ListBusinessConsoleInventoryExpiryAlertsErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -23457,6 +23625,8 @@ export type ListBusinessConsoleInventoryExpiryAlertsErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleInventoryExpiryAlertsError = ListBusinessConsoleInventoryExpiryAlertsErrors[keyof ListBusinessConsoleInventoryExpiryAlertsErrors];
 
 export type ListBusinessConsoleInventoryExpiryAlertsResponses = {
     /**
@@ -23484,6 +23654,8 @@ export type ListBusinessConsoleInventoryMovementsData = {
         toDate?: string | null;
         page?: number;
         pageSize?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/inventory/movements';
 };
@@ -23550,6 +23722,8 @@ export type ListBusinessConsoleInventoryLocationsData = {
         keyword?: string | null;
         page?: number;
         pageSize?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/inventory/locations';
 };
@@ -23614,11 +23788,17 @@ export type ListBusinessConsoleInventoryCountTasksData = {
         countTaskCode?: string | null;
         page?: number;
         pageSize?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/inventory/count-tasks';
 };
 
 export type ListBusinessConsoleInventoryCountTasksErrors = {
+    /**
+     * Bad Request
+     */
+    400: NetCorePalExtensionsDtoResponseData;
     /**
      * Unauthorized
      */
@@ -23628,6 +23808,8 @@ export type ListBusinessConsoleInventoryCountTasksErrors = {
      */
     403: unknown;
 };
+
+export type ListBusinessConsoleInventoryCountTasksError = ListBusinessConsoleInventoryCountTasksErrors[keyof ListBusinessConsoleInventoryCountTasksErrors];
 
 export type ListBusinessConsoleInventoryCountTasksResponses = {
     /**
@@ -24697,6 +24879,8 @@ export type ListBusinessConsoleErpRequestsForQuotationData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -24777,6 +24961,8 @@ export type ListBusinessConsoleErpSupplierQuotationsData = {
         keyword?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/erp/procurement/supplier-quotations';
 };
@@ -24838,6 +25024,8 @@ export type ListBusinessConsoleErpPurchaseRequisitionsData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25012,6 +25200,8 @@ export type ListBusinessConsoleErpSalesOrdersData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25085,6 +25275,8 @@ export type ListBusinessConsoleErpOpportunitiesData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25158,6 +25350,8 @@ export type ListBusinessConsoleErpQuotationsData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25321,6 +25515,8 @@ export type ListBusinessConsoleErpDeliveryOrdersData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25394,6 +25590,8 @@ export type ListBusinessConsoleErpPayablesData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25467,6 +25665,8 @@ export type ListBusinessConsoleErpReceivablesData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25540,6 +25740,8 @@ export type ListBusinessConsoleErpCostCandidatesData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -25613,6 +25815,8 @@ export type ListBusinessConsoleErpJournalVouchersData = {
     body?: never;
     path?: never;
     query: {
+        sortBy?: string | null;
+        sortOrder?: string | null;
         organizationId: string;
         environmentId: string;
         status?: string | null;
@@ -26355,6 +26559,9 @@ export type ListBusinessConsoleEquipmentAlarmsData = {
         take?: number;
         deviceAssetIds?: string | null;
         alarmEventId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
+        severity?: string | null;
     };
     url: '/api/business-console/v1/equipment/alarms';
 };
@@ -26798,6 +27005,8 @@ export type ListBusinessConsoleBarcodeRulesData = {
         keyword?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/barcode/rules';
 };
@@ -26864,6 +27073,8 @@ export type ListBusinessConsoleBarcodeTemplatesData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/barcode/templates';
 };
@@ -26932,6 +27143,8 @@ export type ListBusinessConsoleBarcodePrintBatchesData = {
         status?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/barcode/print-batches';
 };
@@ -27190,6 +27403,8 @@ export type ListBusinessConsoleBarcodeScansData = {
         sourceDocumentId?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/barcode/scans';
 };
@@ -27442,6 +27657,8 @@ export type ListBusinessConsoleApprovalTemplatesData = {
         isActive?: boolean | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/approval/templates';
 };
@@ -27512,6 +27729,8 @@ export type ListBusinessConsoleApprovalChainsData = {
         documentId?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/approval/chains';
 };
@@ -27611,6 +27830,10 @@ export type ListBusinessConsoleApprovalTasksData = {
         actorRef: string;
         skip?: number;
         take?: number;
+        documentType?: string | null;
+        documentId?: string | null;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/approval/tasks';
 };
@@ -27655,6 +27878,8 @@ export type ListBusinessConsoleApprovalDecisionsData = {
         documentId?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/approval/decisions';
 };
@@ -27727,6 +27952,8 @@ export type ListBusinessConsoleApprovalDelegationsData = {
         documentType?: string | null;
         skip?: number;
         take?: number;
+        sortBy?: string | null;
+        sortOrder?: string | null;
     };
     url: '/api/business-console/v1/approval/delegations';
 };

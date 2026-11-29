@@ -1,4 +1,7 @@
 using FastEndpoints;
+using FluentValidation;
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Mes;
 using Nerv.IIP.BusinessGateway.Web.Application.Auth;
 using Nerv.IIP.BusinessGateway.Web.Application.BusinessServices;
 using Nerv.IIP.BusinessGateway.Web.Application.OpenApi;
@@ -61,7 +64,9 @@ public sealed class ListBusinessConsoleMesWorkOrdersEndpoint(
                 request.Statuses,
                 AuthorizedAssignedUserIds: Join(scope.AssignedUserIds),
                 AuthorizedTeamIds: Join(scope.TeamIds),
-                AuthorizedWorkCenterIds: Join(scope.WorkCenterIds)),
+                AuthorizedWorkCenterIds: Join(scope.WorkCenterIds),
+                SortBy: request.SortBy,
+                SortOrder: request.SortOrder),
             cancellationToken);
         var facts = await commercialSources.ReadAsync(request.OrganizationId, request.EnvironmentId, bearerToken,
             response.Items.Select(x => (x.WorkOrderId, x.SourcePlanReference)).ToArray(), cancellationToken);
@@ -372,5 +377,13 @@ public sealed class RecordBusinessConsoleMesEngineeringChangeDecisionEndpoint(
             request,
             RequireAuthorizedPrincipalActorReference(),
             cancellationToken);
+    }
+}
+
+public sealed class BusinessConsoleMesWorkOrderListRequestValidator : Validator<BusinessConsoleMesWorkOrderListRequest>
+{
+    public BusinessConsoleMesWorkOrderListRequestValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, WorkOrderSort.Fields, out _));
     }
 }

@@ -557,6 +557,31 @@ public sealed class MaintenanceEndpointContractTests
     }
 
     [Fact]
+    public async Task Plan_list_applies_device_and_trigger_filters_then_mixed_sort_before_paging()
+    {
+        await using var dbContext = CreateDbContext();
+        var start = new DateOnly(2026, 6, 1);
+        dbContext.MaintenancePlans.AddRange(
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-B", "P30D", start, "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-C", "P30D", start.AddDays(-1), "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-A", "P30D", start, "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-B", "PM-OTHER", "P30D", start.AddDays(2), "team"),
+            MaintenancePlan.Create("org-001", "env-dev", "DEV-A", "PM-BOTH", "P30D", start.AddDays(1), "team", runtimeHourInterval: 100m));
+        await dbContext.SaveChangesAsync();
+        var handler = new ListMaintenancePlansQueryHandler(dbContext);
+        var codes = new List<string>();
+        for (var page = 0; page < 3; page++)
+        {
+            var query = new ListMaintenancePlansQuery("org-001", "env-dev", Skip: page, Take: 1,
+                DeviceAssetId: "DEV-A", TriggerMode: "calendar", SortBy: "startsOn,planCode", SortOrder: "desc,asc");
+            var result = await handler.Handle(query, CancellationToken.None);
+            Assert.Equal(3, result.Total);
+            codes.Add(Assert.Single(result.Items).PlanCode);
+        }
+        Assert.Equal(["PM-A", "PM-B", "PM-C"], codes);
+    }
+
+    [Fact]
     public void Runtime_only_plan_has_no_calendar_due_and_never_generates_calendar_occurrences()
     {
         var plan = MaintenancePlan.Create("org-001", "env-dev", "DEV-RUN", "PM-RUN", null, new DateOnly(2026, 6, 1), "maintenance", runtimeHourInterval: 1000m);
@@ -597,6 +622,39 @@ public sealed class MaintenanceEndpointContractTests
     }
 
     [Fact]
+    public async Task Overdue_work_orders_exclude_closed_and_match_priority_before_paging()
+    {
+        await using var dbContext = CreateDbContext();
+        var old = DateTimeOffset.UtcNow.AddDays(-2);
+        MaintenanceWorkOrder Order(string code, string priority, DateTimeOffset? deadline)
+        {
+            var order = MaintenanceWorkOrder.OpenManual("org-001", "env-dev", code, "DEV-A", priority, "operator");
+            order.MarkAssetUnavailable(old, "repair", deadline);
+            return order;
+        }
+        var cancelled = Order("MWO-X", "high", old.AddHours(1));
+        cancelled.Cancel();
+        dbContext.MaintenanceWorkOrders.AddRange(
+            Order("MWO-A", "high", old.AddHours(1)), Order("MWO-B", "high", old.AddHours(1)),
+            Order("MWO-C", "medium", old.AddHours(1)), Order("MWO-D", "high", old.AddDays(3)),
+            Order("MWO-Y", "critical", old.AddHours(1)), Order("MWO-Z", "urgent", old.AddHours(1)), cancelled);
+        await dbContext.SaveChangesAsync();
+        var result = await new ListMaintenanceWorkOrdersQueryHandler(dbContext).Handle(
+            new ListMaintenanceWorkOrdersQuery("org-001", "env-dev", Skip: 1, Take: 1, Priority: "high",
+                Overdue: true, SortBy: "priority,workOrderNo", SortOrder: "desc,desc"), CancellationToken.None);
+        Assert.Equal(2, result.Total);
+        Assert.Equal("MWO-A", Assert.Single(result.Items).WorkOrderNo);
+        var urgent = await new ListMaintenanceWorkOrdersQueryHandler(dbContext).Handle(
+            new ListMaintenanceWorkOrdersQuery("org-001", "env-dev", Priority: "urgent", Overdue: true,
+                SortBy: "priority,workOrderNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(["MWO-Y", "MWO-Z"], urgent.Items.Select(order => order.WorkOrderNo));
+        var ranked = await new ListMaintenanceWorkOrdersQueryHandler(dbContext).Handle(
+            new ListMaintenanceWorkOrdersQuery("org-001", "env-dev", Take: 3, Overdue: true,
+                SortBy: "priority,workOrderNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(["MWO-Y", "MWO-Z", "MWO-A"], ranked.Items.Select(order => order.WorkOrderNo));
+    }
+
+    [Fact]
     public async Task Maintenance_inspection_list_returns_paged_inspection_facts()
     {
         await using var dbContext = CreateDbContext();
@@ -618,6 +676,12 @@ public sealed class MaintenanceEndpointContractTests
         Assert.Equal("failed", item.Result);
         Assert.Equal(plan.Id, item.PlanId);
         Assert.Equal("PM-INSPECT", item.PlanCode);
+        var sorted = await new ListMaintenanceInspectionsQueryHandler(dbContext).Handle(
+            new ListMaintenanceInspectionsQuery("org-001", "env-dev", 1, 1, "DEV-CNC-01", "result,inspector", "desc,asc", "INSPECTOR"),
+            CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("inspector-002", Assert.Single(sorted.Items).Inspector);
+
     }
 
     [Fact]
@@ -948,6 +1012,12 @@ public sealed class MaintenanceEndpointContractTests
         Assert.Equal("DEV-CNC-01", item.DeviceAssetId);
         Assert.Equal("SITE-001", item.SiteCode);
         Assert.Equal("loc-spare-01", item.LocationCode);
+        var second = await new ListMaintenanceSparePartsQueryHandler(dbContext).Handle(
+            new ListMaintenanceSparePartsQuery("org-001", "env-dev", 1, 1, SortBy: "quantity,skuCode", SortOrder: "desc,asc", Keyword: "SpArE"),
+            CancellationToken.None);
+        Assert.Equal(2, second.Total);
+        Assert.Equal("SPARE-000", Assert.Single(second.Items).SkuCode);
+
     }
 
     [Fact]

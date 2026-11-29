@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleCreateUnitOfMeasureRequest,
@@ -129,6 +130,7 @@ const UOM_DEFAULTS = {
 }
 
 const {
+  sorts,
   createUom,
   createUomPending,
   filters,
@@ -141,6 +143,7 @@ const {
 const uomActions = useMasterDataResourceActions('unit-of-measure')
 
 const {
+  sorts: conversionSorts,
   conversions,
   conversionsError,
   conversionsPending,
@@ -199,17 +202,25 @@ const conversionForm = reactive({
 })
 
 const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
-  { key: 'code', header: '编码', cellClass: 'font-medium', accessor: (r) => r.code ?? '无' },
-  { key: 'displayName', header: '名称', accessor: (r) => r.displayName ?? '无' },
+  {
+    key: 'code',
+    sortable: true,
+    header: '编码',
+    cellClass: 'font-medium',
+    accessor: (r) => r.code ?? '无',
+  },
+  { key: 'displayName', sortable: true, header: '名称', accessor: (r) => r.displayName ?? '无' },
   {
     key: 'dimensionType',
+    sortable: true,
     header: '量纲',
     width: 'w-28',
     accessor: (r) => labelOf(dimensionOptions.value, asUom(r).dimensionType) || '无',
   },
-  { key: 'active', header: '状态', width: 'w-24' },
+  { key: 'active', sortable: true, header: '状态', width: 'w-24' },
   {
     key: 'snapshotVersion',
+    sortable: true,
     header: '更新时间',
     width: 'w-40',
     accessor: (r) => formatDateTime(r.snapshotVersion),
@@ -259,19 +270,22 @@ const conversionColumns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
   },
   {
     key: 'fromUom',
+    sortable: true,
     header: '源单位',
     width: 'w-28',
     accessor: (r) => uomName(asConversion(r).fromUomCode) || '无',
   },
   {
     key: 'toUom',
+    sortable: true,
     header: '目标单位',
     width: 'w-28',
     accessor: (r) => uomName(asConversion(r).toUomCode) || '无',
   },
-  { key: 'active', header: '状态', width: 'w-24' },
+  { key: 'active', sortable: true, header: '状态', width: 'w-24' },
   {
     key: 'snapshotVersion',
+    sortable: true,
     header: '更新时间',
     width: 'w-40',
     accessor: (r) => formatDateTime(r.snapshotVersion),
@@ -487,6 +501,14 @@ async function submitConversion() {
     notifyOperationFailure('创建换算关系失败', error, '创建换算关系失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  includeDisabledField(includeDisabled),
+])
+const conversionQueryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', conversionKeyword),
+  includeDisabledField(includeDisabled),
+])
 </script>
 
 <template>
@@ -522,131 +544,6 @@ async function submitConversion() {
 
       <!-- 计量单位 -->
       <NvTabsContent value="units" class="grid gap-3">
-        <NvToolbar v-model:search="keyword" search-placeholder="搜索编码、名称">
-          <template #filters>
-            <IncludeDisabledFilter v-model="includeDisabled" />
-          </template>
-          <template #actions>
-            <NvDialog v-if="canManage" v-model:open="createOpen">
-              <NvDialogTrigger as-child>
-                <NvButton size="sm" type="button" @click="openCreate">
-                  <PlusIcon aria-hidden="true" />
-                  新建计量单位
-                </NvButton>
-              </NvDialogTrigger>
-              <NvDialogContent class="sm:max-w-2xl">
-                <NvDialogHeader>
-                  <NvDialogTitle>{{
-                    editingCode ? `编辑计量单位 · ${editingCode}` : '新建计量单位'
-                  }}</NvDialogTitle>
-                  <NvDialogDescription class="sr-only">{{
-                    editingCode ? `计量单位 ${editingCode}` : '新建计量单位'
-                  }}</NvDialogDescription>
-                </NvDialogHeader>
-                <form class="grid gap-4" @submit.prevent="submitUom">
-                  <CarriedContextSummary
-                    v-if="editingCode"
-                    label="单位标识"
-                    :items="[{ label: '单位编码', value: createForm.code }]"
-                  />
-                  <p
-                    v-if="createShowErrors && !canCreateUom"
-                    class="text-sm text-destructive"
-                    role="alert"
-                  >
-                    请完整填写带 * 的必填项（已标红）。
-                  </p>
-                  <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
-                    <NvField :data-invalid="createShowErrors && !isNonEmpty(createForm.name)">
-                      <NvFieldLabel for="uom-name"
-                        >名称 <span class="text-destructive">*</span></NvFieldLabel
-                      >
-                      <NvInput
-                        id="uom-name"
-                        v-model="createForm.name"
-                        autocomplete="off"
-                        required
-                      />
-                    </NvField>
-                    <NvField
-                      :data-invalid="
-                        createShowErrors && !inOptions(dimensionOptions, createForm.dimensionType)
-                      "
-                    >
-                      <NvFieldLabel for="uom-dimension"
-                        >量纲 <span class="text-destructive">*</span></NvFieldLabel
-                      >
-                      <NvSelect v-model="createForm.dimensionType">
-                        <NvSelectTrigger id="uom-dimension"
-                          ><NvSelectValue placeholder="请选择量纲"
-                        /></NvSelectTrigger>
-                        <NvSelectContent>
-                          <NvSelectItem
-                            v-for="o in dimensionOptions"
-                            :key="o.value"
-                            :value="o.value"
-                            >{{ o.label }}</NvSelectItem
-                          >
-                        </NvSelectContent>
-                      </NvSelect>
-                      <NvFieldDescription>同一量纲内的单位才可互相换算。</NvFieldDescription>
-                    </NvField>
-                    <NvField
-                      :data-invalid="
-                        createShowErrors && !inOptions(ROUNDING_OPTIONS, createForm.roundingMode)
-                      "
-                    >
-                      <NvFieldLabel for="uom-rounding"
-                        >取整方式 <span class="text-destructive">*</span></NvFieldLabel
-                      >
-                      <NvSelect v-model="createForm.roundingMode">
-                        <NvSelectTrigger id="uom-rounding"><NvSelectValue /></NvSelectTrigger>
-                        <NvSelectContent>
-                          <NvSelectItem
-                            v-for="o in ROUNDING_OPTIONS"
-                            :key="o.value"
-                            :value="o.value"
-                            >{{ o.label }}</NvSelectItem
-                          >
-                        </NvSelectContent>
-                      </NvSelect>
-                    </NvField>
-                    <NvField
-                      :data-invalid="createShowErrors && !isPrecisionValid(createForm.precision)"
-                    >
-                      <NvFieldLabel for="uom-precision">小数精度</NvFieldLabel>
-                      <NvInput
-                        id="uom-precision"
-                        v-model="createForm.precision"
-                        type="number"
-                        min="0"
-                        step="1"
-                        autocomplete="off"
-                        placeholder="可留空"
-                      />
-                    </NvField>
-                  </NvFieldGroup>
-                  <NvDialogFooter>
-                    <NvButton type="button" variant="outline" @click="createOpen = false"
-                      >取消</NvButton
-                    >
-                    <NvButton
-                      type="submit"
-                      :disabled="createUomPending || uomActions.updatePending.value || editLoading"
-                    >
-                      <NvSpinner
-                        v-if="createUomPending || uomActions.updatePending.value"
-                        aria-hidden="true"
-                      />
-                      {{ editingCode ? '保存修改' : '保存计量单位' }}
-                    </NvButton>
-                  </NvDialogFooter>
-                </form>
-              </NvDialogContent>
-            </NvDialog>
-          </template>
-        </NvToolbar>
-
         <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
           {{ listErrorMessage }}
         </p>
@@ -658,6 +555,10 @@ async function submitConversion() {
           :total-items="uomsTotal"
           @update:page="page = $event"
           @update:page-size="(v) => (pageSize = String(v))"
+          :query-filters="queryFilters"
+          v-model:sorts="sorts"
+          :client-sort="false"
+          @update:sorts="page = 1"
           :columns="columns"
           :rows="listRows"
           :row-key="rowKey"
@@ -666,6 +567,138 @@ async function submitConversion() {
           preference-key="business-console.master-data.units"
           empty-message="还没有计量单位，点击「新建计量单位」创建第一条。"
         >
+          <template #toolbar-start>
+            <NvToolbar v-model:search="keyword" search-placeholder="搜索编码、名称">
+              <template #filters>
+                <IncludeDisabledFilter v-model="includeDisabled" />
+              </template>
+              <template #actions>
+                <NvDialog v-if="canManage" v-model:open="createOpen">
+                  <NvDialogTrigger as-child>
+                    <NvButton size="sm" type="button" @click="openCreate">
+                      <PlusIcon aria-hidden="true" />
+                      新建计量单位
+                    </NvButton>
+                  </NvDialogTrigger>
+                  <NvDialogContent class="sm:max-w-2xl">
+                    <NvDialogHeader>
+                      <NvDialogTitle>{{
+                        editingCode ? `编辑计量单位 · ${editingCode}` : '新建计量单位'
+                      }}</NvDialogTitle>
+                      <NvDialogDescription class="sr-only">{{
+                        editingCode ? `计量单位 ${editingCode}` : '新建计量单位'
+                      }}</NvDialogDescription>
+                    </NvDialogHeader>
+                    <form class="grid gap-4" @submit.prevent="submitUom">
+                      <CarriedContextSummary
+                        v-if="editingCode"
+                        label="单位标识"
+                        :items="[{ label: '单位编码', value: createForm.code }]"
+                      />
+                      <p
+                        v-if="createShowErrors && !canCreateUom"
+                        class="text-sm text-destructive"
+                        role="alert"
+                      >
+                        请完整填写带 * 的必填项（已标红）。
+                      </p>
+                      <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
+                        <NvField :data-invalid="createShowErrors && !isNonEmpty(createForm.name)">
+                          <NvFieldLabel for="uom-name"
+                            >名称 <span class="text-destructive">*</span></NvFieldLabel
+                          >
+                          <NvInput
+                            id="uom-name"
+                            v-model="createForm.name"
+                            autocomplete="off"
+                            required
+                          />
+                        </NvField>
+                        <NvField
+                          :data-invalid="
+                            createShowErrors &&
+                            !inOptions(dimensionOptions, createForm.dimensionType)
+                          "
+                        >
+                          <NvFieldLabel for="uom-dimension"
+                            >量纲 <span class="text-destructive">*</span></NvFieldLabel
+                          >
+                          <NvSelect v-model="createForm.dimensionType">
+                            <NvSelectTrigger id="uom-dimension"
+                              ><NvSelectValue placeholder="请选择量纲"
+                            /></NvSelectTrigger>
+                            <NvSelectContent>
+                              <NvSelectItem
+                                v-for="o in dimensionOptions"
+                                :key="o.value"
+                                :value="o.value"
+                                >{{ o.label }}</NvSelectItem
+                              >
+                            </NvSelectContent>
+                          </NvSelect>
+                          <NvFieldDescription>同一量纲内的单位才可互相换算。</NvFieldDescription>
+                        </NvField>
+                        <NvField
+                          :data-invalid="
+                            createShowErrors &&
+                            !inOptions(ROUNDING_OPTIONS, createForm.roundingMode)
+                          "
+                        >
+                          <NvFieldLabel for="uom-rounding"
+                            >取整方式 <span class="text-destructive">*</span></NvFieldLabel
+                          >
+                          <NvSelect v-model="createForm.roundingMode">
+                            <NvSelectTrigger id="uom-rounding"><NvSelectValue /></NvSelectTrigger>
+                            <NvSelectContent>
+                              <NvSelectItem
+                                v-for="o in ROUNDING_OPTIONS"
+                                :key="o.value"
+                                :value="o.value"
+                                >{{ o.label }}</NvSelectItem
+                              >
+                            </NvSelectContent>
+                          </NvSelect>
+                        </NvField>
+                        <NvField
+                          :data-invalid="
+                            createShowErrors && !isPrecisionValid(createForm.precision)
+                          "
+                        >
+                          <NvFieldLabel for="uom-precision">小数精度</NvFieldLabel>
+                          <NvInput
+                            id="uom-precision"
+                            v-model="createForm.precision"
+                            type="number"
+                            min="0"
+                            step="1"
+                            autocomplete="off"
+                            placeholder="可留空"
+                          />
+                        </NvField>
+                      </NvFieldGroup>
+                      <NvDialogFooter>
+                        <NvButton type="button" variant="outline" @click="createOpen = false"
+                          >取消</NvButton
+                        >
+                        <NvButton
+                          type="submit"
+                          :disabled="
+                            createUomPending || uomActions.updatePending.value || editLoading
+                          "
+                        >
+                          <NvSpinner
+                            v-if="createUomPending || uomActions.updatePending.value"
+                            aria-hidden="true"
+                          />
+                          {{ editingCode ? '保存修改' : '保存计量单位' }}
+                        </NvButton>
+                      </NvDialogFooter>
+                    </form>
+                  </NvDialogContent>
+                </NvDialog>
+              </template>
+            </NvToolbar>
+          </template>
           <template #cell-active="{ row }">
             <NvStatusBadge :value="row.active === false ? 'disabled' : 'active'" />
           </template>
@@ -688,30 +721,6 @@ async function submitConversion() {
           换算关系定义两个单位间的折算：1 源单位 = 系数 ×
           目标单位（可带偏移量）。源单位与目标单位显示其单位名称。
         </p>
-        <NvToolbar v-model:search="conversionKeyword" search-placeholder="搜索源 / 目标单位">
-          <template #filters>
-            <IncludeDisabledFilter v-model="includeDisabled" />
-          </template>
-          <template #actions>
-            <UnitConversionDialog
-              v-if="canManage"
-              v-model:conversion-open="conversionOpen"
-              v-model:from-uom="conversionForm.fromUom"
-              v-model:to-uom="conversionForm.toUom"
-              v-model:factor="conversionForm.factor"
-              v-model:offset="conversionForm.offset"
-              v-model:rounding-mode="conversionForm.roundingMode"
-              v-model:precision="conversionForm.precision"
-              :conversion-show-errors="conversionShowErrors"
-              :can-create-conversion="canCreateConversion"
-              :uom-select-options="uomSelectOptions"
-              :rounding-options="ROUNDING_OPTIONS"
-              :create-uom-conversion-pending="createUomConversionPending"
-              @prepare="openCreateConversion"
-              @submit="submitConversion"
-            />
-          </template>
-        </NvToolbar>
 
         <p v-if="conversionListError" class="text-sm text-destructive" role="alert">
           {{ conversionListError }}
@@ -724,6 +733,10 @@ async function submitConversion() {
           :total-items="conversionsTotal"
           @update:page="conversionPage = $event"
           @update:page-size="(v) => (conversionPageSize = String(v))"
+          :query-filters="conversionQueryFilters"
+          v-model:sorts="conversionSorts"
+          :client-sort="false"
+          @update:sorts="conversionPage = 1"
           :columns="conversionColumns"
           :rows="conversionRows"
           :row-key="rowKey"
@@ -732,6 +745,32 @@ async function submitConversion() {
           preference-key="business-console.master-data.units.conversions"
           empty-message="还没有换算关系，点击「新建换算关系」创建第一条。"
         >
+          <template #toolbar-start>
+            <NvToolbar v-model:search="conversionKeyword" search-placeholder="搜索源 / 目标单位">
+              <template #filters>
+                <IncludeDisabledFilter v-model="includeDisabled" />
+              </template>
+              <template #actions>
+                <UnitConversionDialog
+                  v-if="canManage"
+                  v-model:conversion-open="conversionOpen"
+                  v-model:from-uom="conversionForm.fromUom"
+                  v-model:to-uom="conversionForm.toUom"
+                  v-model:factor="conversionForm.factor"
+                  v-model:offset="conversionForm.offset"
+                  v-model:rounding-mode="conversionForm.roundingMode"
+                  v-model:precision="conversionForm.precision"
+                  :conversion-show-errors="conversionShowErrors"
+                  :can-create-conversion="canCreateConversion"
+                  :uom-select-options="uomSelectOptions"
+                  :rounding-options="ROUNDING_OPTIONS"
+                  :create-uom-conversion-pending="createUomConversionPending"
+                  @prepare="openCreateConversion"
+                  @submit="submitConversion"
+                />
+              </template>
+            </NvToolbar>
+          </template>
           <template #cell-active="{ row }">
             <NvStatusBadge :value="row.active === false ? 'disabled' : 'active'" />
           </template>

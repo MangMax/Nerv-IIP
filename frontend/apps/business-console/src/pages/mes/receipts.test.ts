@@ -153,6 +153,7 @@ const tableStub = {
   props: ['columns', 'rows'],
   template: `
     <section data-testid="table">
+      <slot name="toolbar-start" />
       <div v-for="row in rows" :key="row.receiptRequestId" data-testid="row">
         <span v-for="column in columns" :key="column.key">
           {{ column.accessor ? column.accessor(row) : '' }}

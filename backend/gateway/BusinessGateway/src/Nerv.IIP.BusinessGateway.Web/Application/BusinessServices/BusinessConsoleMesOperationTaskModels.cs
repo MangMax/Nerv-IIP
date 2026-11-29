@@ -14,7 +14,9 @@ public sealed record BusinessConsoleMesWipSummaryRequest(
     string? WorkOrderId = null,
     int Skip = 0,
     int Take = 100,
-    string? OperationTaskId = null)
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null)
     : BusinessConsoleMesListRequest(OrganizationId, EnvironmentId, Status, Keyword,
         WorkCenterId, ShiftId, DeviceAssetId, WorkOrderId, Skip, Take);
 
@@ -29,7 +31,9 @@ public sealed record BusinessConsoleMesDispatchTaskListRequest(
     string? DeviceAssetId = null,
     string? AssignedUserId = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesOperationTaskListRequest(
     string OrganizationId,
@@ -45,7 +49,9 @@ public sealed record BusinessConsoleMesOperationTaskListRequest(
     string? ScopeKind = null,
     string? ScopeId = null,
     string? OperationTaskId = null,
-    bool IncludeFirstArticle = false);
+    bool IncludeFirstArticle = false,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesReportableOperationTaskListRequest(
     string OrganizationId,
@@ -75,7 +81,9 @@ public sealed record BusinessMesOperationTaskListRequest(
     string? AssignedUserIds = null,
     string? TeamIds = null,
     string? WorkCenterIds = null,
-    string? OperationTaskId = null);
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesOperationTaskItem(
     string OperationTaskId,

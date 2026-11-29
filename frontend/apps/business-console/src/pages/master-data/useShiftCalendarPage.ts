@@ -32,11 +32,18 @@ export function useShiftCalendarPage() {
   const lifecycle = useMasterDataLifecycleConfirm()
 
   const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
-    { key: 'code', header: '编码', cellClass: 'font-medium', accessor: (r) => r.code ?? '无' },
-    { key: 'displayName', header: '名称', accessor: (r) => r.displayName ?? '无' },
-    { key: 'active', header: '状态', width: 'w-24' },
+    {
+      key: 'code',
+      sortable: true,
+      header: '编码',
+      cellClass: 'font-medium',
+      accessor: (r) => r.code ?? '无',
+    },
+    { key: 'displayName', sortable: true, header: '名称', accessor: (r) => r.displayName ?? '无' },
+    { key: 'active', sortable: true, header: '状态', width: 'w-24' },
     {
       key: 'snapshotVersion',
+      sortable: true,
       header: '更新时间',
       width: 'w-40',
       accessor: (r) => formatDateTime(r.snapshotVersion),
@@ -78,7 +85,7 @@ export function useShiftCalendarPage() {
   const shiftEditing = shallowRef<BusinessConsoleResourceItem>()
   const shiftRows = shifts.items
   const shiftListError = computed(() => inlineErrorMessage(shifts.error.value))
-  watch([shiftKeyword, shiftPageSize], () => {
+  watch([shiftKeyword, shiftPageSize, () => shifts.sorts?.value], () => {
     shifts.filters.skip = 0
     shifts.filters.keyword = shiftKeyword.value.trim() || undefined
     shiftPage.value = 1

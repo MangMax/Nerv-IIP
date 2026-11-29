@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   EntityPickerOption,
   NvDataTableColumn,
@@ -86,6 +87,7 @@ const spc = useQualitySpcAnalysis()
  * 两块口径不同，所以台账独立取数、独立筛选，不跟随上面的范围选择。
  */
 const {
+  sorts: chartSorts,
   filters: controlChartFilters,
   spcControlCharts,
   spcControlChartsError,
@@ -95,7 +97,7 @@ const {
 } = useQualitySpcControlCharts()
 const controlChartPaging = usePagedList(controlChartFilters, {
   initialPageSize: '20',
-  resetOn: [() => controlChartFilters.locked, () => controlChartFilters.keyword],
+  resetOn: [chartSorts, () => controlChartFilters.locked, () => controlChartFilters.keyword],
 })
 const controlChartLockedOptions = [
   { label: '全部控制图', value: 'all' },
@@ -124,20 +126,32 @@ const controlChartErrorMessage = computed(() =>
     ? friendlyErrorMessage(spcControlChartsError.value, '控制图台账加载失败，请稍后重试。')
     : '',
 )
+const chartQueryFilters = computed(() => [
+  queryFilterField('keyword', '搜索', controlChartKeyword),
+  queryFilterField(
+    'locked',
+    '控制限状态',
+    controlChartLockedFilter,
+    'all',
+    controlChartLockedOptions,
+  ),
+])
 const controlChartColumns: NvDataTableColumn<QualitySpcControlChartItem>[] = [
-  { key: 'skuCode', header: 'SKU', cellClass: 'font-medium' },
+  { key: 'skuCode', sortable: true, header: 'SKU', cellClass: 'font-medium' },
   {
     key: 'characteristicCode',
+    sortable: true,
     header: '特性',
     // SPC 读面只带特性码不带 name，靠 business-core 的特性词表说人话；未收录才回吐原码。
     accessor: (row) => qualityCharacteristicLabel(row.characteristicCode) || '未登记',
   },
   {
     key: 'workCenterId',
+    sortable: true,
     header: '工作中心',
     accessor: (row) => row.workCenterId?.trim() || '未登记',
   },
-  { key: 'subgroupSize', header: '子组容量', align: 'end', width: 'w-24' },
+  { key: 'subgroupSize', sortable: true, header: '子组容量', align: 'end', width: 'w-24' },
   {
     key: 'centerLine',
     header: '中心线',
@@ -173,9 +187,10 @@ const controlChartColumns: NvDataTableColumn<QualitySpcControlChartItem>[] = [
     width: 'w-24',
     accessor: (row) => formatMetric(row.rangeUpperControlLimit),
   },
-  { key: 'locked', header: '锁定', width: 'w-24' },
+  { key: 'locked', sortable: true, header: '锁定', width: 'w-24' },
   {
     key: 'limitsCalculatedAtUtc',
+    sortable: true,
     header: '控制限计算时间',
     accessor: (row) => formatDateTime(row.limitsCalculatedAtUtc),
   },
@@ -716,6 +731,9 @@ function spcViolationKey(row: QualitySpcViolation) {
       <NvDataTable
         v-else
         manual
+        v-model:sorts="chartSorts"
+        :client-sort="false"
+        :query-filters="chartQueryFilters"
         :page="controlChartPaging.page.value"
         :page-size="controlChartPaging.pageSize.value"
         :total-items="spcControlChartsTotal"

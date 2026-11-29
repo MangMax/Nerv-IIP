@@ -22,6 +22,7 @@ defineProps<{
   associatedWorkOrders: View['associatedWorkOrders']
   noPlans: boolean
   canReadProductionSuggestions: boolean
+  releaseForbidden: boolean
   canRevoke: View['canRevoke']
   csv: View['csv']
   detailSelection: View['detailSelection']
@@ -102,6 +103,7 @@ const detailOpen = defineModel<View['detailOpen']>('detailOpen', { required: tru
         :loading="planDetailPending"
         :error="planDetailError"
         :release-pending="releasePlanPending"
+        :release-forbidden="releaseForbidden"
         @open-detail="detailOpen = true"
         @release="publish(selectedPlanSummary)"
       />

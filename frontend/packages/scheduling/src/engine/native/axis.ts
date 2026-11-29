@@ -1,11 +1,34 @@
 import type { ResolvedTimeScale } from '../../model/scale'
-import type { Span } from './layout'
+import type { ScheduleCalendar } from '../../model/types'
+import { TimeIndex, type Span } from './layout'
 
 export const HOUR = 3_600_000
 export const DAY = 24 * HOUR
-export const STEPS = { hour: HOUR, day: DAY, week: DAY, month: 7 * DAY }
-export const SNAP = { hour: HOUR / 4, day: HOUR / 2, week: HOUR, month: HOUR }
-const WIDTHS = { hour: 64, day: 120, week: 55, month: 76 }
+export const STEPS = { hour: HOUR, shift: 2 * HOUR, day: DAY, week: DAY, month: 7 * DAY }
+export const SNAP = { hour: HOUR / 4, shift: HOUR / 2, day: HOUR / 2, week: HOUR, month: HOUR }
+const WIDTHS = { hour: 64, shift: 48, day: 120, week: 55, month: 76 }
+
+export function indexShifts(calendars: ScheduleCalendar[]) {
+  const starts = new Map<number, { end: number; codes: Set<string> }>()
+  for (const calendar of calendars) {
+    for (const window of calendar.shiftWindows) {
+      const start = Date.parse(window.startUtc)
+      const end = Date.parse(window.endUtc)
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue
+      const shift = starts.get(start) ?? { end, codes: new Set<string>() }
+      shift.codes.add(window.shiftCode)
+      shift.end = Math.max(shift.end, end)
+      starts.set(start, shift)
+    }
+  }
+  const shifts = Array.from(starts, ([start, shift]) => ({ start, ...shift })).sort(
+    (a, b) => a.start - b.start,
+  )
+  for (let i = 1; i < shifts.length; i++) {
+    shifts[i - 1].end = Math.min(shifts[i - 1].end, shifts[i].start)
+  }
+  return new TimeIndex(shifts)
+}
 
 export class Axis {
   readonly start: number

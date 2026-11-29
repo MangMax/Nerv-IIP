@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleMesProductionPlanRow } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvDataTableSort } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useMesProductionPlans } from '@/composables/mes'
 import { useMesDisplayNames } from '@/composables/mes/useMesDisplayNames'
 import { usePagedList } from '@/composables/shared/usePagedList'
@@ -33,6 +34,7 @@ definePage({
 })
 
 const {
+  sorts,
   filters,
   productionPlans,
   productionPlansError,
@@ -45,7 +47,6 @@ const { resolveSkuLabel } = useMesDisplayNames()
 
 const keyword = ref('')
 const sourceFilter = ref(normalizeSourceQuery(route.query.source))
-const sort = ref<NvDataTableSort | null>(null)
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [keyword, sourceFilter],
 })
@@ -73,19 +74,6 @@ watch(
 )
 const visiblePlans = computed(() => productionPlans.value)
 
-const sortedPlans = computed(() => {
-  if (!sort.value) return visiblePlans.value
-  const { key, direction } = sort.value
-  const factor = direction === 'asc' ? 1 : -1
-  return [...visiblePlans.value].sort((a, b) => {
-    const av = sortValue(a, key)
-    const bv = sortValue(b, key)
-    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor
-    return String(av).localeCompare(String(bv), 'zh-Hans-CN') * factor
-  })
-})
-const pagedPlans = computed(() => sortedPlans.value)
-
 const errorMessage = computed(() => inlineErrorMessage(productionPlansError.value))
 const hasActiveFilters = computed(
   () => Boolean(keyword.value.trim()) || sourceFilter.value !== 'all',
@@ -95,23 +83,25 @@ const emptyMessage = computed(() =>
 )
 
 const columns: NvDataTableColumn<BusinessConsoleMesProductionPlanRow>[] = [
-  { key: 'sourceDemandReference', header: '来源需求号', cellClass: 'font-medium' },
-  { key: 'sourceSystem', header: '来源' },
-  { key: 'skuId', header: '物料' },
+  { key: 'sourceDemandReference', sortable: true, header: '来源需求号', cellClass: 'font-medium' },
+  { key: 'sourceSystem', sortable: true, header: '来源' },
+  { key: 'skuId', sortable: true, header: '物料' },
   {
     key: 'plannedQuantity',
+    sortable: true,
     header: '数量',
     align: 'end',
     width: 'w-24',
     accessor: (r) => r.plannedQuantity ?? 0,
   },
   {
-    key: 'plannedStartUtc',
-    header: '计划开始',
+    key: 'plannedEndUtc',
+    sortable: true,
+    header: '计划完成',
     width: 'w-44',
-    accessor: (r) => (r.plannedStartUtc ? new Date(r.plannedStartUtc).getTime() : 0),
+    accessor: (r) => (r.plannedEndUtc ? new Date(r.plannedEndUtc).getTime() : 0),
   },
-  { key: 'status', header: '工单状态', width: 'w-28' },
+  { key: 'status', sortable: true, header: '工单状态', width: 'w-28' },
 ]
 
 function resetFilters() {
@@ -123,12 +113,6 @@ function workOrderStatus(plan: BusinessConsoleMesProductionPlanRow) {
   return plan.status === 'completed'
     ? { label: '已完工', tone: 'neutral' as const }
     : { label: '已转工单', tone: 'neutral' as const }
-}
-function sortValue(plan: BusinessConsoleMesProductionPlanRow, key: string) {
-  if (key === 'plannedQuantity') return plan.plannedQuantity ?? 0
-  if (key === 'plannedStartUtc')
-    return plan.plannedStartUtc ? new Date(plan.plannedStartUtc).getTime() : 0
-  return (plan[key as keyof BusinessConsoleMesProductionPlanRow] as string | null) ?? ''
 }
 function formatDateTime(value?: string | null) {
   if (!value) return '未指定'
@@ -169,6 +153,10 @@ function normalizeSourceQuery(value: unknown): string {
   const allowed = ['sales', 'stock', 'safety', 'forecast']
   return typeof text === 'string' && allowed.includes(text) ? text : 'all'
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('source', '来源', sourceFilter, 'all', sourceOptions),
+])
 </script>
 
 <template>
@@ -192,32 +180,18 @@ function normalizeSourceQuery(value: unknown): string {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="搜索需求号、来源、物料">
-      <template #filters>
-        <NvSelect v-model="sourceFilter">
-          <NvSelectTrigger class="h-9 w-36" aria-label="来源"><NvSelectValue /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in sourceOptions" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-      <template #actions>
-        <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      v-model:sorts="sorts"
+      @update:sorts="page = 1"
+      :query-filters="queryFilters"
       manual
       :page="page"
       :page-size="pageSize"
       :total-items="productionPlansTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-      v-model:sort="sort"
       :columns="columns"
-      :rows="pagedPlans"
+      :rows="visiblePlans"
       row-key="productionPlanId"
       :client-sort="false"
       :loading="productionPlansPending"
@@ -228,6 +202,25 @@ function normalizeSourceQuery(value: unknown): string {
       :empty-message="emptyMessage"
       @retry="refreshProductionPlans"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索需求号、来源、物料">
+          <template #filters>
+            <NvSelect v-model="sourceFilter">
+              <NvSelectTrigger class="h-9 w-36" aria-label="来源"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in sourceOptions" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+          <template #actions>
+            <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
+          </template>
+        </NvToolbar>
+      </template>
       <template #empty>
         <p class="text-sm text-muted-foreground">{{ emptyMessage }}</p>
         <NvButton
@@ -257,7 +250,7 @@ function normalizeSourceQuery(value: unknown): string {
         <span class="tabular-nums">{{ formatQuantity(row.plannedQuantity) }}</span>
         <span v-if="row.uomCode" class="ml-1 text-xs text-muted-foreground">{{ row.uomCode }}</span>
       </template>
-      <template #cell-plannedStartUtc="{ row }">{{ formatDateTime(row.plannedStartUtc) }}</template>
+      <template #cell-plannedEndUtc="{ row }">{{ formatDateTime(row.plannedEndUtc) }}</template>
       <template #cell-status="{ row }">
         <NvStatusBadge :label="workOrderStatus(row).label" :tone="workOrderStatus(row).tone" />
       </template>

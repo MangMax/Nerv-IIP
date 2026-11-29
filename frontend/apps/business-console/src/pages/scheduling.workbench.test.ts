@@ -42,10 +42,10 @@ describe('APS scheduling workbench page', () => {
       global: { plugins: [createPinia()], stubs: layoutStub },
     })
     await flushPromises()
-    expect(wrapper.text()).not.toContain('MES 已下达且未完工')
+    expect(wrapper.text()).not.toContain('MES 已关联生产版本且仍可排程')
     candidatesState.value = 'ready'
     await flushPromises()
-    expect(wrapper.text()).toContain('MES 已下达且未完工')
+    expect(wrapper.text()).toContain('MES 已关联生产版本且仍可排程')
     expect(wrapper.find('[data-testid="mes-work-scope-select"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="scheduling-horizon-fields"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="scheduling-draft-board"]').exists()).toBe(false)
@@ -344,6 +344,7 @@ describe('APS scheduling workbench page', () => {
   })
 
   it('renders the official scheduling entry with plan summary columns from facade data', async () => {
+    planOne.metrics.unscheduledOperationCount = 2
     const wrapper = mount(SchedulingPage, {
       global: { plugins: [createPinia()], stubs: layoutStub },
     })

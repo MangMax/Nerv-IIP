@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../../../common/Web/Nerv.IIP.Web/Nerv.IIP.Web.csproj" />
     <ProjectReference Include="../../../../../common/Sdk/Nerv.IIP.Sdk.FileStorage/Nerv.IIP.Sdk.FileStorage.csproj" />
     <ProjectReference Include="..\..\..\..\..\common\DistributedLocking\Nerv.IIP.DistributedLocking\Nerv.IIP.DistributedLocking.csproj" />
     <PackageReference Include="DotNetCore.CAP.Dashboard" />

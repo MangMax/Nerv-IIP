@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
-import type { NvDataTableColumn, NvMetricFacet } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import type { BusinessConsoleQualityInspectionTaskItem } from '@nerv-iip/api-client'
 import InspectionRecordDetailSheet from '@/components/quality/InspectionRecordDetailSheet.vue'
 import CodeWithNameCell from '@/components/business/CodeWithNameCell.vue'
@@ -28,7 +29,6 @@ import {
   NvField,
   NvFieldLabel,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvRadioGroup,
   NvRadioGroupItem,
@@ -63,6 +63,7 @@ const initialSourceDocumentNo = firstQuery(route.query.sourceDocumentNo)
 const initialInspectionTaskId = firstQuery(route.query.inspectionTaskId)
 const {
   filters,
+  sorts,
   hasLocator,
   tasks,
   total,
@@ -88,12 +89,10 @@ const workerByUserId = computed(
 )
 const { page, pageSize } = usePagedList(filters, {
   initialPageSize: '200',
-  resetOn: [() => filters.status, () => filters.sourceType, () => filters.skuCode],
+  resetOn: [sorts, () => filters.status, () => filters.sourceType, () => filters.skuCode],
 })
 
 const inProgress = computed(() => filters.status === 'in-progress')
-const taskStatusLabel = computed(() => (inProgress.value ? '检验中' : '待检任务'))
-
 const sourceTabs = [
   { label: '全部来源', value: 'all' as const },
   { label: '来料', value: 'receiving' as const },
@@ -111,30 +110,27 @@ const skuModel = computed({
 })
 
 const listErrorMessage = computed(() => formatError(error.value))
-const today = new Date()
-const overdueCount = computed(
-  () => tasks.value.filter((task) => isInspectionTaskOverdue(task, today)).length,
-)
-/** 待检堆在哪个环节，是班组长决定先派谁去检的依据。 */
-const sourceFacets = computed<NvMetricFacet[]>(() =>
-  sourceTabs
-    .filter((tab) => tab.value !== 'all')
-    .map((tab) => ({
-      key: tab.value,
-      label: tab.label,
-      value: tasks.value.filter((task) => task.sourceType === tab.value).length,
-    })),
-)
-/**
- * 按时率＝当前待检任务里未超期的占比，目标 100%。
- * 没有待检任务时分母为 0，不存在"按时率"这回事——返回 null 走无样本态，
- * 绝不把空集合画成 100% 满绿（那会让人误以为刚刚检完一批）。
- */
-const onTimeRate = computed(() => {
-  const loaded = tasks.value.length
-  if (loaded === 0) return null
-  return Math.round(((loaded - overdueCount.value) / loaded) * 100)
-})
+const queryFilters = computed(() => [
+  {
+    key: 'source',
+    header: '来源',
+    value: filters.sourceType === 'all' ? '' : filters.sourceType,
+    text: sourceTabs.find((tab) => tab.value === filters.sourceType)?.label ?? '',
+    set: (next: string) => {
+      filters.sourceType = sourceTabs.find((tab) => tab.value === next)?.value ?? 'all'
+    },
+  },
+  queryFilterField('sku', '物料', skuModel, '', skuCatalog.skuOptions.value),
+  {
+    key: 'status',
+    header: '状态',
+    value: inProgress.value ? 'in-progress' : '',
+    text: '检验中',
+    set: (next: string) => {
+      filters.status = next === 'in-progress' ? 'in-progress' : 'pending'
+    },
+  },
+])
 const locatorMessage = computed(() => {
   if (filters.sourceDocumentNo) return `正在定位收货单 ${filters.sourceDocumentNo} 的待检任务`
   if (filters.inspectionTaskId) return `正在定位待检任务 ${filters.inspectionTaskId}`
@@ -147,11 +143,6 @@ const emptyMessage = computed(() =>
       ? '当前没有检验中的任务。'
       : '当前没有待检任务。免检 SKU 不会生成任务；若刚完成收货或报工，请刷新后再查看。',
 )
-// 任务总数已在页头；这里只提醒来源筛选的真实限制。
-const scopeHint = computed(() =>
-  filters.sourceType === 'all' ? '' : '来源筛选只在当前页内生效，其它页可能还有匹配的任务。',
-)
-
 const openingTaskId = shallowRef('')
 const assignmentDialogOpen = ref(false)
 const assignmentTask = shallowRef<BusinessConsoleQualityInspectionTaskItem>()
@@ -226,11 +217,12 @@ const columns: NvDataTableColumn<BusinessConsoleQualityInspectionTaskItem>[] = [
   },
   {
     key: 'sourceType',
+    sortable: true,
     header: '来源类型',
     width: 'w-24',
     accessor: (row) => sourceLabel(row.sourceType),
   },
-  { key: 'skuCode', header: '物料', width: 'w-44' },
+  { key: 'skuCode', sortable: true, header: '物料', width: 'w-44' },
   {
     key: 'assignedInspectorUserId',
     header: '当前持有人',
@@ -239,12 +231,14 @@ const columns: NvDataTableColumn<BusinessConsoleQualityInspectionTaskItem>[] = [
   },
   {
     key: 'createdAtUtc',
+    sortable: true,
     header: '生成时间',
     width: 'w-40',
     accessor: (row) => formatDateTime(row.createdAtUtc),
   },
   {
     key: 'dueAtUtc',
+    sortable: true,
     header: '时限',
     width: 'w-36',
     accessor: (row) => formatDateTime(row.dueAtUtc),
@@ -361,57 +355,7 @@ async function goToInspectionForm(task: BusinessConsoleQualityInspectionTaskItem
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <NvMetricCard
-        variant="facets"
-        :label="taskStatusLabel"
-        :value="total"
-        unit="个"
-        :facets="sourceFacets"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="已超期"
-        :value="overdueCount"
-        unit="个"
-        :tone="overdueCount > 0 ? 'danger' : 'neutral'"
-        :status="
-          overdueCount > 0
-            ? { label: '需优先处理', tone: 'danger' }
-            : { label: '无超期', tone: 'success' }
-        "
-        :foot-start="
-          overdueCount > 0
-            ? '超期任务已在下方列表置顶，先检完再看其余任务。'
-            : '当前任务都还在检验时限内。'
-        "
-      />
-      <NvMetricCard
-        v-if="onTimeRate !== null"
-        variant="target"
-        label="时限内完成率"
-        :value="onTimeRate"
-        unit="%"
-        :progress="onTimeRate"
-        target-label="目标 100%"
-        :progress-tone="onTimeRate >= 100 ? 'success' : onTimeRate >= 90 ? 'warning' : 'danger'"
-        :foot-start="`${overdueCount} 个已超期`"
-        :foot-end="`共 ${tasks.length} 个在检`"
-      />
-      <NvMetricCard
-        v-else
-        variant="alert"
-        label="时限内完成率"
-        value="—"
-        tone="neutral"
-        :status="{ label: '暂无样本', tone: 'neutral' }"
-        foot-start="当前没有任务，暂不计算时限内完成率。"
-      />
-    </div>
-
-    <div class="grid gap-4 rounded-xl border bg-card p-4 shadow-sm">
-      <h2 class="text-base font-semibold">先处理最紧急的任务</h2>
-
+    <div class="grid gap-3">
       <div v-if="locatorMessage" class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-sm font-medium" role="status">{{ locatorMessage }}</p>
         <NvButton size="sm" variant="ghost" @click="router.replace('/quality/inspection-tasks')">
@@ -451,7 +395,6 @@ async function goToInspectionForm(task: BusinessConsoleQualityInspectionTaskItem
             aria-label="按 SKU 查找"
           />
         </NvField>
-        <p v-if="scopeHint" class="text-sm text-muted-foreground">{{ scopeHint }}</p>
       </div>
     </div>
 
@@ -466,6 +409,9 @@ async function goToInspectionForm(task: BusinessConsoleQualityInspectionTaskItem
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       v-if="!listErrorMessage"
       :manual="!hasLocator"
       :page="page"

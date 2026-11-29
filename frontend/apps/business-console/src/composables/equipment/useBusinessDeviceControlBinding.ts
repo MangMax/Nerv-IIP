@@ -1,3 +1,5 @@
+import { useListSort } from '../shared/useListSort'
+import { enabledQuery, type TelemetryEnabledFilter } from './telemetryShared'
 import {
   createOrUpdateBusinessConsoleTelemetryDeviceControlBindingMutationOptions,
   disableBusinessConsoleTelemetryDeviceControlBindingMutationOptions,
@@ -14,6 +16,7 @@ const DEFAULT_TAKE = 100
 
 export interface DeviceControlBindingFilters {
   deviceAssetId: string
+  status: TelemetryEnabledFilter
   skip: number
   take: number
 }
@@ -55,16 +58,20 @@ export function useBusinessDeviceControlBindings(
   const queryCache = useQueryCache()
   const filters = reactive<DeviceControlBindingFilters>({
     deviceAssetId: '',
+    status: 'all',
     skip: 0,
     take: DEFAULT_TAKE,
     ...initialFilters,
   })
 
+  const { sorts, sortQuery } = useListSort()
   const bindingsQuery = useQuery(() => ({
     ...listBusinessConsoleTelemetryDeviceControlBindingsQueryOptions({
       query: {
         ...toContextQuery(businessContext),
         deviceAssetId: filters.deviceAssetId.trim() ? filters.deviceAssetId.trim() : undefined,
+        ...sortQuery.value,
+        isActive: enabledQuery(filters.status),
         skip: filters.skip,
         take: filters.take,
       },
@@ -98,6 +105,7 @@ export function useBusinessDeviceControlBindings(
   })
 
   return {
+    sorts,
     bindings: computed<BusinessConsoleTelemetryDeviceControlBindingItem[]>(
       () => envelope.value?.data?.items ?? [],
     ),

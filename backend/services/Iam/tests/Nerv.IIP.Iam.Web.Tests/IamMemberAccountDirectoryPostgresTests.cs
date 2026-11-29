@@ -68,6 +68,10 @@ public sealed class IamMemberAccountDirectoryPostgresTests
         var expiredSession = Assert.Single(expired.Items);
         Assert.Equal("expired-02", expiredSession.SessionId);
         Assert.Equal("expired", expiredSession.Status);
+        var sorted = await ReadAsync<SessionPage>(await client.GetAsync(path +
+            "?filterStatus=expired&filterSearch=admin&pageIndex=2&pageSize=1&sortBy=issuedAtUtc,sessionId&sortOrder=asc,desc"));
+        Assert.Equal(2, sorted.TotalCount);
+        Assert.Equal("expired-01", Assert.Single(sorted.Items).SessionId);
         var original = await ReadAsync<SessionPage>(await client.GetAsync(path + "?filterSearch=expired-01"));
         Assert.Null(Assert.Single(original.Items).RevokedAtUtc);
     }

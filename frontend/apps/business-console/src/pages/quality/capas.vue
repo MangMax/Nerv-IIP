@@ -10,6 +10,7 @@ import {
   verifyBusinessConsoleQualityCapaEffectiveness,
 } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import {
   capaActionTypeLabel,
@@ -28,7 +29,6 @@ import {
   NvButton,
   NvInput,
   NvDataTable,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -44,14 +44,7 @@ import {
   NvToolbar,
   NvSpinner,
 } from '@nerv-iip/ui'
-import {
-  CheckCircle2Icon,
-  ClipboardListIcon,
-  RefreshCwIcon,
-  ShieldAlertIcon,
-  ShieldCheckIcon,
-  TriangleAlertIcon,
-} from '@lucide/vue'
+import { RefreshCwIcon, ShieldAlertIcon } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
@@ -63,18 +56,8 @@ definePage({
   },
 })
 
-const {
-  filters,
-  capas,
-  capasError,
-  capasPending,
-  capasTotal,
-  capaOpenCount,
-  capaEffectivenessVerifiedCount,
-  capaClosedCount,
-  capaOverdueCount,
-  refreshCapas,
-} = useQualityCapas()
+const { filters, capas, sorts, capasError, capasPending, capasTotal, refreshCapas } =
+  useQualityCapas()
 
 const route = useRoute()
 watch(
@@ -87,7 +70,12 @@ watch(
 
 const paging = usePagedList(filters, {
   initialPageSize: '20',
-  resetOn: [() => filters.status, () => filters.overdueOnly, () => filters.keyword],
+  resetOn: [
+    () => sorts?.value,
+    () => filters.status,
+    () => filters.overdueOnly,
+    () => filters.keyword,
+  ],
 })
 
 const statusOptions = [
@@ -101,6 +89,20 @@ const overdueOptions = [
   { label: '仅看逾期', value: 'overdue' },
 ]
 
+const appliedFilters = computed(() => [
+  ...documentFilterFields(filters, statusOptions),
+  ...[
+    {
+      key: 'overdueOnly',
+      header: '逾期范围',
+      value: filters.overdueOnly ? 'overdue' : '',
+      text: '仅看逾期',
+      set: (value: string) => {
+        filters.overdueOnly = value === 'overdue' || undefined
+      },
+    },
+  ],
+])
 const statusFilter = computed({
   get: () => filters.status || 'all',
   set: (value: string) => {
@@ -268,6 +270,7 @@ function workerLabel(userId: string | null | undefined, fallback = '未指派') 
 const columns: NvDataTableColumn<QualityCapaItem>[] = [
   {
     key: 'capaCode',
+    sortable: true,
     header: 'CAPA 单号',
     cellClass: 'font-medium',
     accessor: (row) => row.capaCode?.trim() || '未编号',
@@ -275,8 +278,14 @@ const columns: NvDataTableColumn<QualityCapaItem>[] = [
   { key: 'sourceNcrId', header: '来源 NCR', accessor: sourceNcrLabel },
   { key: 'rootCause', header: '根本原因', accessor: (row) => row.rootCause?.trim() || '待分析' },
   { key: 'ownerUserId', header: '负责人', accessor: (row) => workerLabel(row.ownerUserId) },
-  { key: 'dueAtUtc', header: '到期', width: 'w-32', accessor: (row) => formatDate(row.dueAtUtc) },
-  { key: 'status', header: '状态', width: 'w-32' },
+  {
+    key: 'dueAtUtc',
+    sortable: true,
+    header: '到期',
+    width: 'w-32',
+    accessor: (row) => formatDate(row.dueAtUtc),
+  },
+  { key: 'status', sortable: true, header: '状态', width: 'w-32' },
   { key: 'progress', header: '措施进度', align: 'end', width: 'w-28', accessor: actionProgress },
   { key: 'overdue', header: '逾期', width: 'w-24' },
 ]
@@ -330,76 +339,6 @@ function actionRowKey(row: QualityCapaActionItem) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <NvMetricCard
-        variant="icon"
-        label="进行中"
-        :value="capaOpenCount"
-        unit="张"
-        tone="warning"
-        :icon="ClipboardListIcon"
-      />
-      <NvMetricCard
-        variant="icon"
-        label="待关单"
-        :value="capaEffectivenessVerifiedCount"
-        unit="张"
-        tone="brand"
-        :icon="ShieldCheckIcon"
-      />
-      <NvMetricCard
-        variant="icon"
-        label="已关闭"
-        :value="capaClosedCount"
-        unit="张"
-        tone="success"
-        :icon="CheckCircle2Icon"
-      />
-      <NvMetricCard
-        variant="icon"
-        label="逾期"
-        :value="capaOverdueCount"
-        unit="张"
-        tone="danger"
-        :icon="TriangleAlertIcon"
-      />
-    </div>
-
-    <NvToolbar
-      v-model:search="keyword"
-      search-placeholder="搜索 CAPA 单号 / 根本原因"
-      search-label="搜索纠正措施"
-    >
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-36" aria-label="CAPA 状态">
-            <NvSelectValue />
-          </NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in statusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvSelect v-model="overdueFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="逾期范围">
-            <NvSelectValue />
-          </NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in overdueOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p
       v-if="listErrorMessage"
       class="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
@@ -411,6 +350,9 @@ function actionRowKey(row: QualityCapaActionItem) {
     <NvDataTable
       v-else
       manual
+      :query-filters="appliedFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
       :page="paging.page.value"
       :page-size="paging.pageSize.value"
       :total-items="capasTotal"
@@ -426,6 +368,42 @@ function actionRowKey(row: QualityCapaActionItem) {
       @update:page-size="(value) => (paging.pageSize.value = String(value))"
       @row-click="openCapa"
     >
+      <template #toolbar-start>
+        <NvToolbar
+          v-model:search="keyword"
+          search-placeholder="搜索 CAPA 单号 / 根本原因"
+          search-label="搜索纠正措施"
+        >
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-36" aria-label="CAPA 状态">
+                <NvSelectValue />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvSelect v-model="overdueFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="逾期范围">
+                <NvSelectValue />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in overdueOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-status="{ row }">
         <NvStatusBadge
           :value="row.status"

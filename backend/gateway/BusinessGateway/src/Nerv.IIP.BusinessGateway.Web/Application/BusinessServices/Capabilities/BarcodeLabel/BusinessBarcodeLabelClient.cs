@@ -143,7 +143,9 @@ public sealed class HttpBusinessBarcodeLabelClient(HttpClient httpClient)
                 ("status", request.Status),
                 ("keyword", request.Keyword),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -170,7 +172,9 @@ public sealed class HttpBusinessBarcodeLabelClient(HttpClient httpClient)
                 ("environmentId", request.EnvironmentId),
                 ("status", request.Status),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -288,7 +292,9 @@ public sealed class HttpBusinessBarcodeLabelClient(HttpClient httpClient)
                 ("sourceDocumentId", request.SourceDocumentId),
                 ("status", request.Status),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -318,7 +324,9 @@ public sealed class HttpBusinessBarcodeLabelClient(HttpClient httpClient)
                 ("sourceWorkflow", request.SourceWorkflow),
                 ("sourceDocumentId", request.SourceDocumentId),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 

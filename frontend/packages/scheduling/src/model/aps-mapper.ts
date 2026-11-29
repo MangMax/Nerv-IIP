@@ -21,10 +21,25 @@ const taskId = (a: ScheduleAssignmentContract): string =>
 
 const orderNodeId = (orderId: string): string => `order:${orderId}`
 
+function firstBy<T>(items: T[], key: (item: T) => string) {
+  const result = new Map<string, T>()
+  for (const item of items) {
+    const id = key(item)
+    if (!result.has(id)) result.set(id, item)
+  }
+  return result
+}
+
+const operationKey = (orderId?: string | null, operationId?: string | null) =>
+  JSON.stringify({ orderId, operationId })
+
 /** APS SchedulePlanContract → 引擎无关 ScheduleModel(纯函数)。 */
 export function toModel(plan: SchedulePlanContract): ScheduleModel {
   const assignments = plan.assignments ?? []
   const context = plan.validationContext
+  const validation = firstBy(context?.operations ?? [], (op) =>
+    operationKey(op.orderId, op.operationId),
+  )
 
   const operations: ScheduleTask[] = assignments.map((a) => ({
     id: taskId(a),
@@ -53,9 +68,7 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
           endUtc: segment.endUtc ?? '',
         }))
       : undefined,
-    dueUtc: context?.operations?.find(
-      (operation) => operation.orderId === a.orderId && operation.operationId === a.operationId,
-    )?.dueUtc,
+    dueUtc: validation.get(operationKey(a.orderId, a.operationId))?.dueUtc,
     currentExecution: a.currentExecution,
     executionResourceId: a.resourceId,
     locked: a.isLocked ?? false,
@@ -64,9 +77,12 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
   }))
 
   // 工单分组父节点(order 视图):start=min(子),end=max(子)。
-  const orderIds = [...new Set(operations.map((o) => o.orderId).filter(Boolean))]
+  const groups = Map.groupBy(operations, (op) => op.orderId)
+  const byOperation = firstBy(operations, (op) => operationKey(op.orderId, op.operationId))
+  const byId = firstBy(operations, (op) => op.id)
+  const orderIds = [...groups.keys()].filter(Boolean)
   const orderNodes: ScheduleTask[] = orderIds.map((orderId) => {
-    const kids = operations.filter((o) => o.orderId === orderId)
+    const kids = groups.get(orderId)!
     return {
       id: orderNodeId(orderId),
       orderId,
@@ -84,25 +100,23 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
 
   // 有冻结校验依据时只消费真实前序；旧方案无依据时保留原有顺序契约。
   const links: ScheduleLink[] = []
+  const previous = new Map<ScheduleTask, string[]>()
+  for (const group of groups.values()) {
+    const sequences = Map.groupBy(group, (op) => op.operationSequence)
+    let previousIds: string[] = []
+    for (const [, peers] of [...sequences].sort(([a], [b]) => a - b)) {
+      for (const op of peers) previous.set(op, previousIds)
+      previousIds = [peers[0].operationId]
+    }
+  }
   for (const target of operations) {
-    const operation = context?.operations?.find(
-      (item) => item.orderId === target.orderId && item.operationId === target.operationId,
-    )
+    const operation = validation.get(operationKey(target.orderId, target.operationId))
     const predecessors = operation
       ? (operation.predecessorOperationIds ?? [])
-      : operations
-          .filter(
-            (item) =>
-              item.orderId === target.orderId && item.operationSequence < target.operationSequence,
-          )
-          .sort((a, b) => b.operationSequence - a.operationSequence)
-          .slice(0, 1)
-          .map((item) => item.operationId)
+      : previous.get(target)!
     target.predecessors = predecessors.map((id) => `${target.orderId} · ${id}`)
     for (const id of predecessors) {
-      const source = operations.find(
-        (item) => item.orderId === target.orderId && item.operationId === id,
-      )
+      const source = byOperation.get(operationKey(target.orderId, id))
       if (source)
         links.push({
           id: `${source.id}->${target.id}`,
@@ -115,12 +129,18 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
 
   // 装配前置来自方案快照；子件全部工序完成后，母单首道工序才能开始。
   for (const dependency of plan.assemblyDependencies ?? []) {
-    const child = operations
-      .filter((task) => task.orderId === dependency.childOrderId)
-      .sort((a, b) => Date.parse(b.endUtc) - Date.parse(a.endUtc))[0]
-    const parent = operations
-      .filter((task) => task.orderId === dependency.parentOrderId)
-      .sort((a, b) => a.operationSequence - b.operationSequence)[0]
+    const child =
+      dependency.childOrderId == null
+        ? undefined
+        : groups
+            .get(dependency.childOrderId)
+            ?.toSorted((a, b) => Date.parse(b.endUtc) - Date.parse(a.endUtc))[0]
+    const parent =
+      dependency.parentOrderId == null
+        ? undefined
+        : groups
+            .get(dependency.parentOrderId)
+            ?.toSorted((a, b) => a.operationSequence - b.operationSequence)[0]
     // 未排工单没有可连接的工序条，仍由未排列表呈现其原因。
     if (!child || !parent) continue
     links.push({
@@ -131,26 +151,24 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
     })
   }
 
+  const incomingByTask = Map.groupBy(links, (link) => link.target)
+  const outgoingByTask = Map.groupBy(links, (link) => link.source)
   for (const task of operations) {
-    const incoming = links
-      .filter((link) => link.target === task.id)
-      .map((link) => operations.find((item) => item.id === link.source)!)
+    const incoming = (incomingByTask.get(task.id) ?? []).map((link) => byId.get(link.source)!)
     task.predecessors = [
       ...new Set([
         ...(task.predecessors ?? []),
         ...incoming.map((item) => `${item.orderId} · ${item.operationId}`),
       ]),
     ]
-    task.successors = links
-      .filter((link) => link.source === task.id)
-      .map((link) => {
-        const item = operations.find((item) => item.id === link.target)!
-        return `${item.orderId} · ${item.operationId}`
-      })
+    task.successors = (outgoingByTask.get(task.id) ?? []).map((link) => {
+      const item = byId.get(link.target)!
+      return `${item.orderId} · ${item.operationId}`
+    })
   }
 
   const conflicts: ScheduleConflict[] = (plan.conflicts ?? []).map((c) => {
-    const t = operations.find((o) => o.orderId === c.orderId && o.operationId === c.operationId)
+    const t = byOperation.get(operationKey(c.orderId, c.operationId))
     return {
       id: c.conflictId ?? '',
       reason: (c.reasonCode ?? 'capacity') as ConflictReason,
@@ -164,7 +182,7 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
   })
   // 把冲突标记回对应 task。
   for (const c of conflicts) {
-    const t = operations.find((o) => o.id === c.taskId)
+    const t = c.taskId === undefined ? undefined : byId.get(c.taskId)
     if (t && !(c.reason === 'equipment' && c.severity === 'warning')) {
       t.hasConflict = true
       t.conflictReason = c.reason
@@ -188,9 +206,7 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
     materialReadyUtc: r.materialReadyUtc,
   }))
   for (const risk of materialRisks) {
-    const t = operations.find(
-      (o) => o.orderId === risk.orderId && o.operationId === risk.operationId,
-    )
+    const t = byOperation.get(operationKey(risk.orderId, risk.operationId))
     if (t) t.materialRisk = risk
   }
 
@@ -204,9 +220,7 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
     message: r.message ?? '',
   }))
   for (const risk of equipmentRisks) {
-    const t = operations.find(
-      (o) => o.orderId === risk.orderId && o.operationId === risk.operationId,
-    )
+    const t = byOperation.get(operationKey(risk.orderId, risk.operationId))
     if (t) t.equipmentRisk = risk
   }
 
@@ -218,7 +232,7 @@ export function toModel(plan: SchedulePlanContract): ScheduleModel {
   }))
 
   const changes: ScheduleChange[] = (plan.changeSummary ?? []).map((c) => {
-    const t = operations.find((o) => o.orderId === c.orderId && o.operationId === c.operationId)
+    const t = byOperation.get(operationKey(c.orderId, c.operationId))
     return {
       orderId: c.orderId ?? '',
       operationId: c.operationId ?? '',

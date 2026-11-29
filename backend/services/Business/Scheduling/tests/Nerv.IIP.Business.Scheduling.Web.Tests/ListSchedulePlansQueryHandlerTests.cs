@@ -102,6 +102,10 @@ public sealed class ListSchedulePlansQueryHandlerTests
         var handler = new ListSchedulePlanHistoryQueryHandler(dbContext);
         var invalid = await handler.Handle(new ListSchedulePlanHistoryQuery("org-001", "env-dev", 1, 50,
             SchedulePlanStatusContract.Revoked, new DateOnly(2026, 6, 2), true), CancellationToken.None);
+        var sorted = await handler.Handle(new ListSchedulePlanHistoryQuery("org-001", "env-dev", 1, 50,
+            SchedulePlanStatusContract.Revoked, new DateOnly(2026, 6, 2), true, "operationCount,planId", "desc,asc"), CancellationToken.None);
+        Assert.Equal(53, sorted.Total);
+        Assert.Equal(new[] { "history-100", "history-102", "history-104" }, sorted.Items.Select(x => x.PlanId));
         Assert.Equal(53, invalid.Total);
         Assert.Equal(new[] { "history-004", "history-002", "history-000" }, invalid.Items.Select(x => x.PlanId));
         Assert.All(invalid.Items, item => { Assert.True(item.IsInvalidated); Assert.Equal("latest", item.LatestInvalidationReasonCode); });

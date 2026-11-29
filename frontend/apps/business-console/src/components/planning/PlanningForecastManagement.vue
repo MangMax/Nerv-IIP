@@ -247,61 +247,6 @@ function formatQuantity(row: BusinessConsoleForecastInputItem) {
 
 <template>
   <div class="grid gap-3">
-    <NvToolbar
-      v-model:search="keyword"
-      search-placeholder="搜预测编号 / 物料 / 工厂"
-      search-label="预测关键字"
-    >
-      <template #filters>
-        <NvSearchSelect
-          v-model="filters.skuCode"
-          :options="[{ value: 'all', label: '全部 SKU' }, ...skuOptions]"
-          placeholder="全部 SKU"
-          search-placeholder="搜索 SKU 编码或名称"
-          aria-label="预测 SKU 筛选"
-          class="sm:w-48"
-        />
-        <NvSearchSelect
-          v-model="filters.siteCode"
-          :options="[{ value: 'all', label: '全部工厂' }, ...siteOptions]"
-          placeholder="全部工厂"
-          search-placeholder="搜索工厂编码或名称"
-          aria-label="预测工厂筛选"
-          class="sm:w-48"
-        />
-        <NvDatePicker
-          id="forecast-filter-start"
-          v-model="filters.fromDate"
-          placeholder="开始日期"
-          aria-label="预测开始日期筛选"
-          class="sm:w-40"
-        />
-        <NvDatePicker
-          id="forecast-filter-end"
-          v-model="filters.toDate"
-          placeholder="结束日期"
-          aria-label="预测结束日期筛选"
-          class="sm:w-40"
-        />
-      </template>
-      <template #actions>
-        <NvButton
-          type="button"
-          size="sm"
-          variant="outline"
-          :disabled="forecastsPending"
-          @click="refreshForecasts"
-        >
-          <RefreshCwIcon aria-hidden="true" />
-          刷新预测
-        </NvButton>
-        <NvButton v-if="canManage" type="button" size="sm" @click="openCreate">
-          <PlusIcon aria-hidden="true" />
-          新建预测
-        </NvButton>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
       :columns="columns"
       :rows="visibleForecasts"
@@ -311,6 +256,62 @@ function formatQuantity(row: BusinessConsoleForecastInputItem) {
       preference-key="business-console.planning.planning-forecast-management"
       empty-message="当前范围没有预测。"
     >
+      <template #toolbar-start>
+        <NvToolbar
+          v-model:search="keyword"
+          search-placeholder="搜预测编号 / 物料 / 工厂"
+          search-label="预测关键字"
+        >
+          <template #filters>
+            <NvSearchSelect
+              v-model="filters.skuCode"
+              :options="[{ value: 'all', label: '全部 SKU' }, ...skuOptions]"
+              placeholder="全部 SKU"
+              search-placeholder="搜索 SKU 编码或名称"
+              aria-label="预测 SKU 筛选"
+              class="sm:w-48"
+            />
+            <NvSearchSelect
+              v-model="filters.siteCode"
+              :options="[{ value: 'all', label: '全部工厂' }, ...siteOptions]"
+              placeholder="全部工厂"
+              search-placeholder="搜索工厂编码或名称"
+              aria-label="预测工厂筛选"
+              class="sm:w-48"
+            />
+            <NvDatePicker
+              id="forecast-filter-start"
+              v-model="filters.fromDate"
+              placeholder="开始日期"
+              aria-label="预测开始日期筛选"
+              class="sm:w-40"
+            />
+            <NvDatePicker
+              id="forecast-filter-end"
+              v-model="filters.toDate"
+              placeholder="结束日期"
+              aria-label="预测结束日期筛选"
+              class="sm:w-40"
+            />
+          </template>
+          <template #actions>
+            <NvButton
+              type="button"
+              size="sm"
+              variant="outline"
+              :disabled="forecastsPending"
+              @click="refreshForecasts"
+            >
+              <RefreshCwIcon aria-hidden="true" />
+              刷新预测
+            </NvButton>
+            <NvButton v-if="canManage" type="button" size="sm" @click="openCreate">
+              <PlusIcon aria-hidden="true" />
+              新建预测
+            </NvButton>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-skuCode="{ row }">
         <div class="flex flex-col gap-0.5">
           <span>{{ skuNameByCode.get(row.skuCode ?? '') || row.skuCode || '—' }}</span>

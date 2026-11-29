@@ -63,6 +63,9 @@ vi.mock('@/composables/approval/useBusinessApproval', () => ({
     runningChainsTotal: computed(() => 0),
     runningChainsPending: shallowRef(false),
     runningChainsError: shallowRef(undefined),
+    chainStateFilter: shallowRef(''),
+    chainSorts: shallowRef([]),
+    chainQueryFilters: shallowRef([]),
     chainFilters: reactive({
       status: undefined,
       startedBy: undefined,
@@ -88,6 +91,9 @@ vi.mock('@/composables/approval/useBusinessApproval', () => ({
     decisionsPending: shallowRef(false),
     decisionsTotal: computed(() => 1),
     decisionsError: shallowRef(undefined),
+    decisionSorts: shallowRef([]),
+    decisionStateFilter: shallowRef(''),
+    decisionQueryFilters: shallowRef([]),
     decisionFilters: reactive({
       chainId: undefined,
       actorType: undefined,
@@ -110,6 +116,9 @@ vi.mock('@/composables/approval/useBusinessApproval', () => ({
     delegationsPending: shallowRef(false),
     delegationsTotal: computed(() => 1),
     delegationsError: shallowRef(undefined),
+    delegationSorts: shallowRef([]),
+    delegationStateFilter: shallowRef(''),
+    delegationQueryFilters: shallowRef([]),
     delegationFilters: reactive({
       status: undefined,
       delegatorActorRef: undefined,
@@ -140,6 +149,8 @@ vi.mock('@/composables/approval/useBusinessApproval', () => ({
     tasksPending: shallowRef(false),
     tasksTotal: computed(() => 1),
     tasksError: shallowRef(undefined),
+    taskSorts: shallowRef([]),
+    taskQueryFilters: shallowRef([]),
     taskFilters: reactive({ skip: 0, take: 10 }),
     templates: computed(() => [
       {
@@ -167,6 +178,9 @@ vi.mock('@/composables/approval/useBusinessApproval', () => ({
     templatesPending: shallowRef(false),
     templatesTotal: computed(() => 1),
     templatesError: shallowRef(undefined),
+    templateSorts: shallowRef([]),
+    templateStateFilter: shallowRef(''),
+    templateQueryFilters: shallowRef([]),
     templateFilters: reactive({ documentType: undefined, isActive: undefined, skip: 0, take: 10 }),
   }),
 }))

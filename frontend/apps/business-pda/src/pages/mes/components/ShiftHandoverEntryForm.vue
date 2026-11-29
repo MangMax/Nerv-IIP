@@ -60,6 +60,13 @@ const unfinishedDraft = reactive({
 })
 const issueDraft = reactive({ category: '', severity: '', description: '', referenceId: '' })
 
+const hasDraft = computed(() =>
+  [wipDraft, unfinishedDraft, issueDraft].some((draft) =>
+    Object.values(draft).some((value) => value.trim().length > 0),
+  ),
+)
+defineExpose({ hasDraft })
+
 const wipOpen = ref(true)
 const unfinishedOpen = ref(false)
 const issuesOpen = ref(false)

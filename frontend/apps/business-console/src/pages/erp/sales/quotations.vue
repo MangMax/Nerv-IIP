@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useRoute } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -73,7 +74,11 @@ const { uomOptions, uomsPending, baseUomBySku } = useErpItemCatalog()
 // 列表侧另需 code→name 反查（目录只给下拉选项，不做反查）；底层同一份查询，不会重复请求。
 const { resolvePartner } = useBusinessPartnerNames()
 const { page, pageSize } = usePagedList(quotations.filters, {
-  resetOn: [() => quotations.filters.status, () => quotations.filters.keyword],
+  resetOn: [
+    () => quotations.sorts?.value,
+    () => quotations.filters.status,
+    () => quotations.filters.keyword,
+  ],
 })
 const statusFilter = computed({
   get: () => quotations.filters.status || 'all',
@@ -86,19 +91,28 @@ const columns: NvDataTableColumn<BusinessConsoleErpQuotationItem>[] = [
   { key: 'opportunityNo', header: '来源商机', accessor: (row) => row.opportunityNo ?? '—' },
   {
     key: 'quotationNo',
+    sortable: true,
     header: '报价单号',
     cellClass: 'font-medium',
     accessor: (r) => r.quotationNo ?? '-',
   },
   {
     key: 'customerCode',
+    sortable: true,
     header: '客户',
     accessor: (r) => resolvePartner(r.customerCode) ?? r.customerCode ?? '-',
   },
-  { key: 'status', header: '状态', width: 'w-28' },
-  { key: 'expiresOn', header: '有效期至', width: 'w-32', accessor: (r) => formatDate(r.expiresOn) },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
+  {
+    key: 'expiresOn',
+    sortable: true,
+    header: '有效期至',
+    width: 'w-32',
+    accessor: (r) => formatDate(r.expiresOn),
+  },
   {
     key: 'totalAmount',
+    sortable: true,
     header: '金额',
     align: 'end',
     width: 'w-32',
@@ -264,30 +278,16 @@ async function approve(row: BusinessConsoleErpQuotationItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="quotations.filters.keyword"
-          class="h-9 w-56"
-          placeholder="报价单号 / 客户"
-          aria-label="报价单关键字"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="报价单状态"
-            ><NvSelectValue placeholder="全部状态"
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem value="all">全部状态</NvSelectItem>
-            <NvSelectItem value="Draft">待审</NvSelectItem>
-            <NvSelectItem value="Approved">已批准</NvSelectItem>
-            <NvSelectItem value="Rejected">已拒绝</NvSelectItem>
-            <NvSelectItem value="Expired">已过期</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="
+        documentFilterFields(quotations.filters, {
+          Draft: '待审',
+          Approved: '已批准',
+          Rejected: '已拒绝',
+          Expired: '已过期',
+        })
+      "
+      v-model:sorts="quotations.sorts.value"
       manual
       :page="page"
       :page-size="pageSize"
@@ -307,6 +307,30 @@ async function approve(row: BusinessConsoleErpQuotationItem) {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="quotations.filters.keyword"
+              class="h-9 w-56"
+              placeholder="报价单号 / 客户"
+              aria-label="报价单关键字"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="报价单状态"
+                ><NvSelectValue placeholder="全部状态"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem value="Draft">待审</NvSelectItem>
+                <NvSelectItem value="Approved">已批准</NvSelectItem>
+                <NvSelectItem value="Rejected">已拒绝</NvSelectItem>
+                <NvSelectItem value="Expired">已过期</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-quotationNo="{ row }">
         <NvButton
           type="button"

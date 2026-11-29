@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { useFirstInvalidField } from '@/components/masterData/useFirstInvalidField'
 import type {
@@ -67,6 +68,7 @@ definePage({
 })
 
 const {
+  sorts,
   eboms,
   ebomsError,
   ebomsPending,
@@ -148,11 +150,11 @@ function engStatus(status?: string | null): { label: string; tone: StatusTone } 
 const listErrorMessage = computed(() => inlineErrorMessage(ebomsError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleEngineeringBomItem>[] = [
-  { key: 'bomCode', header: 'BOM 编号', cellClass: 'font-medium' },
-  { key: 'revision', header: '修订', width: 'w-20' },
-  { key: 'parentItemCode', header: '父项' },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'effectiveDate', header: '生效日', width: 'w-28' },
+  { key: 'bomCode', sortable: true, header: 'BOM 编号', cellClass: 'font-medium' },
+  { key: 'revision', sortable: true, header: '修订', width: 'w-20' },
+  { key: 'parentItemCode', sortable: true, header: '父项' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'effectiveDate', sortable: true, header: '生效日', width: 'w-28' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
@@ -349,6 +351,10 @@ function uomLabel(code?: string | null) {
   if (!code) return '—'
   return uomOptions.value.find((o) => o.value === code)?.label ?? code
 }
+const queryFilters = computed(() => [
+  queryFilterField('parent', '父项', parentSearch),
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_FILTER_OPTIONS),
+])
 </script>
 
 <template>
@@ -575,21 +581,6 @@ function uomLabel(code?: string | null) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="parentSearch" search-placeholder="按父项物料编码筛选">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -601,6 +592,10 @@ function uomLabel(code?: string | null) {
       :total-items="ebomsTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="eboms"
       :row-key="(r) => `${r.bomCode}:${r.revision}`"
@@ -609,6 +604,22 @@ function uomLabel(code?: string | null) {
       preference-key="business-console.engineering.ebom"
       empty-message="当前范围没有设计 BOM。可发布新版本，把父项物料与其组件行登记为一个不可变版本。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="parentSearch" search-placeholder="按父项物料编码筛选">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-parentItemCode="{ row }">
         <div class="flex flex-col gap-0.5">
           <span>{{ skuLabel(row.parentItemCode) }}</span>

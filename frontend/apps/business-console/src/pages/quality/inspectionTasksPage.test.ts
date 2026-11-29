@@ -151,6 +151,7 @@ vi.mock('@/composables/quality/useQualityInspectionTasks', () => ({
     )
     return {
       filters,
+      sorts: shallowRef([]),
       hasLocator: computed(() => state.hasLocator),
       tasks,
       total: computed(() => (initial.status === 'completed' ? 0 : state.tasks.length)),
@@ -267,7 +268,6 @@ describe('quality inspection task workbench page', () => {
     expect(wrapper.text()).toContain('GR-001')
     expect(wrapper.text()).toContain('已超期')
     expect(wrapper.text()).toContain('待检任务')
-    expect(wrapper.text()).toContain('时限内完成率')
     expect(state.pagedListOptions?.initialPageSize).toBe('200')
     expect(wrapper.find('[data-to="/wms/inbound"]').exists()).toBe(true)
     expect(wrapper.find('[data-to="/mes/work-orders/WO-001"]').exists()).toBe(true)
@@ -299,13 +299,17 @@ describe('quality inspection task workbench page', () => {
     expect(wrapper.get('[data-testid="task-table"]').attributes('data-manual')).toBe('false')
   })
 
-  it('keeps source-type empty states honest about current-page filtering and service total', async () => {
+  it('shows the selected source as a restorable query filter', async () => {
     const wrapper = mount(InspectionTasksPage, { global: { stubs } })
     const filters = (wrapper.vm as unknown as { filters: { sourceType: string } }).filters
     filters.sourceType = 'operation'
     await nextTick()
 
-    expect(wrapper.text()).toContain('来源筛选只在当前页内生效')
+    expect(
+      (wrapper.vm as unknown as { queryFilters: { key: string; value: string }[] }).queryFilters,
+    ).toEqual(
+      expect.arrayContaining([expect.objectContaining({ key: 'source', value: 'operation' })]),
+    )
   })
 
   it('claims before opening the existing inspection form without inventing a source document number', async () => {

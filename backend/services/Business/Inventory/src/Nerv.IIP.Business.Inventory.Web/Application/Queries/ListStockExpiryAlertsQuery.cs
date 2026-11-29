@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Inventory;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Inventory.Domain.AggregatesModel.StockLedgerAggregate;
@@ -15,7 +17,9 @@ public sealed record ListStockExpiryAlertsQuery(
     int? NearExpiryThresholdDays = null,
     bool IncludeZeroAvailable = false,
     int Page = 1,
-    int PageSize = 50) : IQuery<StockExpiryAlertsResponse>;
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<StockExpiryAlertsResponse>;
 
 public sealed record StockExpiryAlertsResponse(
     IReadOnlyCollection<StockExpiryAlertLineResponse> Items,
@@ -75,6 +79,7 @@ public sealed class ListStockExpiryAlertsQueryValidator : AbstractValidator<List
 
     public ListStockExpiryAlertsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, InventoryLedgerSort.ExpiryAlerts, out _));
         RuleFor(x => x.OrganizationId).RequiredInventoryCode(100);
         RuleFor(x => x.EnvironmentId).RequiredInventoryCode(100);
         RuleFor(x => x.SiteCode).RequiredInventoryCode(100);
@@ -91,6 +96,14 @@ public sealed class ListStockExpiryAlertsQueryHandler(
     IInventorySkuExpiryPolicyProvider? skuExpiryPolicyProvider = null)
     : IQueryHandler<ListStockExpiryAlertsQuery, StockExpiryAlertsResponse>
 {
+    private static readonly ListSortColumns<StockLedger> SortColumns = new ListSortColumns<StockLedger>()
+        .Add("skuCode", x => x.SkuCode)
+        .Add("expiryDate", x => x.ExpiryDate)
+        .Add("locationCode", x => x.LocationCode)
+        .Add("lotNo", x => x.LotNo)
+        .Add("onHandQuantity", x => x.OnHandQuantity)
+        .Add("availableQuantity", x => x.OnHandQuantity - x.ReservedQuantity);
+
     public async Task<StockExpiryAlertsResponse> Handle(ListStockExpiryAlertsQuery request, CancellationToken cancellationToken)
     {
         var asOfDate = request.AsOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
@@ -123,8 +136,8 @@ public sealed class ListStockExpiryAlertsQueryHandler(
         var expiredCount = await query.CountAsync(x => x.ExpiryDate < asOfDate, cancellationToken);
         var nearExpiryCount = await query.CountAsync(x => x.ExpiryDate >= asOfDate, cancellationToken);
         var skuCount = await query.Select(x => x.SkuCode).Distinct().CountAsync(cancellationToken);
-        var ledgers = await query
-            .OrderBy(x => x.ExpiryDate)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderBy(x => x.ExpiryDate);
+        var ledgers = await ordered
             .ThenBy(x => x.SkuCode)
             .ThenBy(x => x.LocationCode)
             .ThenBy(x => x.LotNo)

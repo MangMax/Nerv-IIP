@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -28,12 +29,15 @@ public sealed record ListToolingAssetsQuery(
     string? Keyword = null,
     ToolingAssetStatus? Status = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ToolingAssetListResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ToolingAssetListResponse>;
 
 public sealed class ListToolingAssetsQueryValidator : AbstractValidator<ListToolingAssetsQuery>
 {
     public ListToolingAssetsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListToolingAssetsQueryHandler.SortColumns.Fields, out _));
         RuleFor(request => request.OrganizationId)
             .NotEmpty().WithMessage("组织标识不能为空。")
             .MaximumLength(64).WithMessage("组织标识不能超过 64 个字符。");
@@ -55,6 +59,12 @@ public sealed class ListToolingAssetsQueryValidator : AbstractValidator<ListTool
 public sealed class ListToolingAssetsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListToolingAssetsQuery, ToolingAssetListResponse>
 {
+    internal static readonly ListSortColumns<ToolingAsset> SortColumns = new ListSortColumns<ToolingAsset>()
+        .Add("code", x => x.Code)
+        .Add("name", x => x.Name)
+        .Add("type", x => x.ToolingType)
+        .Add("status", x => x.Status);
+
     public async Task<ToolingAssetListResponse> Handle(
         ListToolingAssetsQuery request,
         CancellationToken cancellationToken)
@@ -74,9 +84,9 @@ public sealed class ListToolingAssetsQueryHandler(ApplicationDbContext dbContext
                 asset.ToolingType.ToLower().Contains(keyword));
 
         var total = await query.CountAsync(cancellationToken);
-        var assets = await query
-            .Include(asset => asset.Applicability)
-            .OrderBy(asset => asset.Code)
+        query = query.Include(asset => asset.Applicability);
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var assets = await (ordered is null ? query.OrderBy(x => x.Code) : ordered.ThenBy(x => x.Code))
             .Skip(request.Skip)
             .Take(request.Take)
             .ToArrayAsync(cancellationToken);

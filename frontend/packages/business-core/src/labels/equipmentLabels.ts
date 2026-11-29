@@ -80,6 +80,7 @@ export function equipmentStateLabel(value: string | null | undefined): string {
 
 /** 维修工单生产优先级（人工建单 + 报警自动开单等来源）。 */
 export const maintenancePriorityLabels: Record<string, string> = {
+  ...alarmSeverityLabels,
   critical: '紧急',
   urgent: '紧急',
   high: '高',

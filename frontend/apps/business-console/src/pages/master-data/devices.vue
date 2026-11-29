@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleResourceItem } from '@nerv-iip/api-client'
@@ -16,7 +17,14 @@ import {
 } from '@/composables/master-data'
 import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPartnerNames'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
-import { NvButton, NvDataTable, NvPageHeader, NvStatusBadge, NvToolbar } from '@nerv-iip/ui'
+import {
+  NvButton,
+  NvDataTable,
+  NvEntityPicker,
+  NvPageHeader,
+  NvStatusBadge,
+  NvToolbar,
+} from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -77,6 +85,12 @@ function wcName(code?: string | null) {
   return code ? (wcNameByCode.value.get(code) ?? code) : '无'
 }
 
+const { sorts } = devices
+const workCenterOptions = computed(() =>
+  workCenters.items.value.flatMap((row) =>
+    row.code ? [{ value: row.code, label: row.displayName ?? row.code }] : [],
+  ),
+)
 const keyword = ref('')
 const page = ref(1)
 const deviceCatalog = useMasterDataResource('device-asset', { all: true })
@@ -93,13 +107,32 @@ watch(
   { immediate: true },
 )
 
-function clearWorkCenter() {
-  void router.replace({ query: { ...route.query, workCenterCode: undefined } })
+function setWorkCenter(code: string) {
+  void router.replace({ query: { ...route.query, workCenterCode: code || undefined } })
 }
 // 停用后的行默认不在列表里，「启用」入口就永远够不到（#1594）。
 const includeDisabled = useIncludeDisabledFilter([devices.filters], () => {
   page.value = 1
 })
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '搜索', keyword),
+  {
+    key: 'workCenter',
+    header: '工作中心',
+    value: workCenterCode.value ?? '',
+    text: wcName(workCenterCode.value),
+    set: setWorkCenter,
+  },
+  {
+    key: 'includeDisabled',
+    header: '状态',
+    value: includeDisabled.value ? 'true' : '',
+    text: '包含停用',
+    set: (value: string) => {
+      includeDisabled.value = value === 'true'
+    },
+  },
+])
 const pageSize = ref('10')
 // 设备弹窗：每次打开递增作 key，拿到全新实例（按 editing 初始化表单）；0 表示还没打开过。
 const formOpen = shallowRef(false)
@@ -109,6 +142,7 @@ const formEditing = shallowRef<BusinessConsoleResourceItem>()
 const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
   {
     key: 'code',
+    sortable: true,
     header: '设备编码',
     width: 'w-24',
     cellClass: 'font-medium whitespace-normal break-all',
@@ -116,6 +150,7 @@ const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
   },
   {
     key: 'displayName',
+    sortable: true,
     header: '设备名称',
     width: 'w-36',
     cellClass: 'whitespace-normal break-all',
@@ -138,6 +173,7 @@ const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
   { key: 'stationCode', header: '工位', width: 'w-20', accessor: (r) => r.stationCode ?? '无' },
   {
     key: 'warrantyExpiresOn',
+    sortable: true,
     header: '保修到期',
     width: 'w-24',
     accessor: (r) => formatDate(r.warrantyExpiresOn),
@@ -148,9 +184,10 @@ const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
     width: 'w-24',
     accessor: (r) => supplierName(r.supplierPartnerCode),
   },
-  { key: 'active', header: '状态', width: 'w-20' },
+  { key: 'active', sortable: true, header: '状态', width: 'w-20' },
   {
     key: 'snapshotVersion',
+    sortable: true,
     header: '更新时间',
     width: 'w-36',
     accessor: (r) => formatDateTime(r.snapshotVersion),
@@ -196,7 +233,7 @@ function deviceDetailFields(row: BusinessConsoleResourceItem) {
 const listRows = devices.items
 const listErrorMessage = computed(() => inlineErrorMessage(devices.error.value))
 
-watch([keyword, pageSize], () => {
+watch([keyword, pageSize, sorts], () => {
   devices.filters.skip = 0
   devices.filters.keyword = keyword.value.trim() || undefined
   page.value = 1
@@ -274,20 +311,14 @@ function openEdit(row: BusinessConsoleResourceItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="搜索设备编码、名称">
-      <template #filters>
-        <NvButton v-if="workCenterCode" variant="outline" @click="clearWorkCenter">
-          工作中心：{{ wcName(workCenterCode) }} · 清除
-        </NvButton>
-        <IncludeDisabledFilter v-model="includeDisabled" />
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -302,6 +333,22 @@ function openEdit(row: BusinessConsoleResourceItem) {
       :loading="devices.pending.value"
       empty-message="暂无设备。可清空筛选或新建设备。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索设备编码、名称">
+          <template #filters>
+            <NvEntityPicker
+              :model-value="workCenterCode ?? ''"
+              :options="workCenterOptions"
+              title="选择工作中心"
+              aria-label="工作中心"
+              placeholder="全部工作中心"
+              clearable
+              @update:model-value="setWorkCenter"
+            />
+            <IncludeDisabledFilter v-model="includeDisabled" />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-siteCode="{ row }">{{ siteName(row.siteCode) }}</template>
       <template #cell-workshopCode="{ row }">{{ workshopName(row.workshopCode) }}</template>
       <template #cell-lineCode="{ row }">{{ lineName(row.lineCode) }}</template>

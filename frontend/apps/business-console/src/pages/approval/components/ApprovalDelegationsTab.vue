@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ApprovalDocumentFilters from './ApprovalDocumentFilters.vue'
 import { NvButton, NvDataTable, NvStatusBadge, NvTabsContent } from '@nerv-iip/ui'
 import { RotateCcwIcon, UserRoundPlusIcon } from '@lucide/vue'
 import type { ShallowUnwrapRef } from 'vue'
@@ -29,6 +30,9 @@ defineProps<{
     </div>
     <NvDataTable
       manual
+      v-model:sorts="approval.delegationSorts.value"
+      :client-sort="false"
+      :query-filters="approval.delegationQueryFilters.value"
       :page="delegationPager.page.value"
       :page-size="delegationPager.pageSize.value"
       :total-items="approval.delegationsTotal.value"
@@ -47,6 +51,13 @@ defineProps<{
       @update:page="delegationPager.page.value = $event"
       @update:page-size="(v) => (delegationPager.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <ApprovalDocumentFilters
+          mode="delegation"
+          v-model:document-type="approval.delegationFilters.documentType"
+          v-model:state="approval.delegationStateFilter.value"
+        />
+      </template>
       <template #cell-status="{ row }"><NvStatusBadge :value="row.status" /></template>
       <template #cell-actions="{ row }">
         <NvButton

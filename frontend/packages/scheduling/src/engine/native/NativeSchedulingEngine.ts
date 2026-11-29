@@ -12,7 +12,7 @@ import {
   type TaskDragPayload,
   type ThemeBinding,
 } from '../engine'
-import { Axis, DAY, SNAP, STEPS } from './axis'
+import { Axis, DAY, SNAP, STEPS, indexShifts } from './axis'
 import { box, HEADER, LABEL, node, renderLinks, renderRow } from './dom'
 import { lowerBound, project, ROW, type TaskPosition } from './layout'
 import './native.css'
@@ -35,6 +35,8 @@ export class NativeSchedulingEngine implements SchedulingEngine {
   private header!: HTMLElement
   private ruler!: HTMLElement
   private body!: HTMLElement
+  private nowLine?: HTMLElement
+  private clockTimer?: number
   private observer?: ResizeObserver
   private lifetime?: AbortController
   private options!: SchedulingEngineOptions
@@ -54,6 +56,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
   private themeKeys: string[] = []
   private rendered?: { left: number; right: number; top: number; bottom: number }
   private range?: { start: number; end: number }
+  private shiftStarts?: ReturnType<typeof indexShifts>
   private viewportWidth = 0
   private formatters = new Map<string, Intl.DateTimeFormat>()
 
@@ -82,12 +85,27 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     // Before the drag threshold the pointer is free to leave the chart.
     window.addEventListener('pointerup', this.cancelReleasedPointer, { signal })
     window.addEventListener('blur', this.cancelDrag, { signal })
+    this.clockTimer = window.setInterval(this.refreshNowLine, 60_000)
+    document.addEventListener('visibilitychange', this.refreshNowLine, { signal })
     this.root.addEventListener('pointercancel', this.cancelReleasedPointer, { signal })
     this.root.addEventListener('lostpointercapture', this.cancelReleasedPointer, { signal })
     this.root.addEventListener('keydown', this.keyDown, { signal })
     if (typeof ResizeObserver !== 'undefined') {
       this.observer = new ResizeObserver(() => {
-        if (this.width() !== this.viewportWidth) this.sizeAxis()
+        if (this.width() !== this.viewportWidth) {
+          this.sizeAxis()
+          const selected = this.selected && this.layout?.positions.get(this.selected)
+          if (selected && this.axis) {
+            const left = this.root.scrollLeft
+            if (
+              this.axis.x(selected.item.start) >= left + this.width() ||
+              this.axis.x(selected.item.end) <= left
+            ) {
+              this.reveal(selected.item.task.id)
+              return
+            }
+          }
+        }
         this.scheduleRender()
       })
       this.observer.observe(this.root)
@@ -96,13 +114,20 @@ export class NativeSchedulingEngine implements SchedulingEngine {
 
   setData(model: ScheduleModel) {
     this.cancelDrag()
+    const firstView = !this.range || this.model?.meta.planId !== model.meta.planId
     this.model = model
+    this.shiftStarts = indexShifts(model.calendars ?? [])
     this.facts = new WeakMap()
+    let firstOperation = Infinity
     let start = Date.parse(model.horizon.startUtc)
     let end = Date.parse(model.horizon.endUtc)
     if (!Number.isFinite(start)) start = Infinity
     if (!Number.isFinite(end)) end = -Infinity
     for (const task of model.tasks) {
+      if (firstView && task.type === 'operation' && !task.blockKind) {
+        const when = Date.parse(task.startUtc)
+        if (Number.isFinite(when)) firstOperation = Math.min(firstOperation, when)
+      }
       for (const instant of [task.startUtc, task.plannedStartUtc]) {
         if (instant && Number.isFinite(Date.parse(instant)))
           start = Math.min(start, Date.parse(instant))
@@ -125,6 +150,12 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       return
     }
     this.rebuild()
+    if (firstView && Number.isFinite(firstOperation) && this.axis) {
+      const x = this.axis.x(firstOperation)
+      if (x < this.root.scrollLeft || x >= this.root.scrollLeft + this.width()) {
+        this.seek(firstOperation, true)
+      }
+    }
   }
 
   getState(): EngineSnapshot {
@@ -145,10 +176,13 @@ export class NativeSchedulingEngine implements SchedulingEngine {
   destroy() {
     this.cancelDrag()
     this.lifetime?.abort()
+    window.clearInterval(this.clockTimer)
+    this.nowLine = undefined
     this.observer?.disconnect()
     if (this.frame != null) cancelAnimationFrame(this.frame)
     this.frame = undefined
     this.root.remove()
+    this.shiftStarts = undefined
     this.model = undefined
     this.layout = undefined
     this.axis = undefined
@@ -390,19 +424,12 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       )
     }
     renderLinks(fragment, layout.links, axis, clip.start, clip.end, top, bottom)
-    const now = Date.now()
-    if (
-      now >= clip.start &&
-      now <= clip.end &&
-      now >= Date.parse(this.model!.horizon.startUtc) &&
-      now <= Date.parse(this.model!.horizon.endUtc)
-    )
-      fragment.append(box(node('div', 'now'), LABEL + axis.x(now), top, 1, bottom - top))
     const focused = this.root.contains(document.activeElement)
       ? (document.activeElement as HTMLElement)
       : undefined
     const id = focused?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId
     this.body.replaceChildren(fragment)
+    this.refreshNowLine()
     if (id) {
       const bar = this.body.querySelector(`[data-task-id="${CSS.escape(id)}"]`)
       if (bar instanceof HTMLButtonElement) bar.focus({ preventScroll: true })
@@ -414,6 +441,24 @@ export class NativeSchedulingEngine implements SchedulingEngine {
           ?.focus({ preventScroll: true })
     }
     this.reportViewport(axis, scrollLeft, right)
+  }
+
+  private refreshNowLine = () => {
+    const { axis, model, rendered } = this
+    if (document.hidden || !axis || !model || !rendered) return
+    const now = Date.now()
+    const x = axis.x(now)
+    if (
+      x < rendered.left ||
+      x > rendered.right ||
+      !(now >= Date.parse(model.horizon.startUtc) && now <= Date.parse(model.horizon.endUtc))
+    ) {
+      this.nowLine?.remove()
+      return
+    }
+    this.nowLine ??= node('div', 'now')
+    box(this.nowLine, LABEL + x, rendered.top, 1, rendered.bottom - rendered.top)
+    if (this.nowLine.parentElement !== this.body) this.body.append(this.nowLine)
   }
 
   private reportViewport(axis: Axis, left: number, right: number) {
@@ -441,7 +486,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     const upper =
       scale === 'month' || DAY * axis.pixelsPerMs < 2
         ? 'year'
-        : scale === 'hour' && DAY * axis.pixelsPerMs >= 48
+        : (scale === 'hour' || scale === 'shift') && DAY * axis.pixelsPerMs >= 48
           ? undefined
           : 'month'
     const add = (major: boolean) => {
@@ -451,7 +496,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
           : upper === 'year'
             ? { year: 'numeric' }
             : { year: 'numeric', month: 'short' }
-        : scale === 'hour'
+        : scale === 'hour' || scale === 'shift'
           ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
           : { month: 'numeric', day: 'numeric' }
       const formats = zones.map((zone) =>
@@ -488,7 +533,28 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       }
     }
     add(true)
-    add(false)
+    const shifts =
+      scale === 'shift' && !this.fit ? [...(this.shiftStarts?.within(start, end) ?? [])] : []
+    if (shifts.length) {
+      const time = this.formatter(`shift:${locale}:${this.zone()}`, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: this.zone(),
+      })
+      for (const shift of shifts) {
+        const left = axis.x(Math.max(start, shift.start))
+        const x = LABEL + left
+        const width = axis.x(Math.min(end, shift.end)) - left
+        const label = `${time.format(shift.start)} · ${[...shift.codes].join(' / ')}`
+        const tick = box(node('div', 'tick', label), x, HEADER / 2, width, HEADER / 2)
+        tick.title = label
+        ruler.append(tick)
+        body.append(box(node('div', 'gridline'), x, top, 1, height))
+      }
+    } else {
+      add(false)
+    }
     this.ruler.replaceChildren(ruler)
   }
 

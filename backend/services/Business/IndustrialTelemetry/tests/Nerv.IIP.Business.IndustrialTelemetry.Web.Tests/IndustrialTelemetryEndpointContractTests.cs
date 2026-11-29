@@ -467,6 +467,19 @@ public sealed class IndustrialTelemetryEndpointContractTests
         AssertPagedResponse(await tagsResponse.Content.ReadAsStringAsync(), expectedTotal: 2, expectedItems: 1);
         AssertPagedResponse(await rulesResponse.Content.ReadAsStringAsync(), expectedTotal: 1, expectedItems: 1);
         AssertPagedResponse(await alarmsResponse.Content.ReadAsStringAsync(), expectedTotal: 1, expectedItems: 1);
+
+        foreach (var (route, keys, field, expected) in new[] {
+            ("tags", "valueType,tagKey", "tagKey", "pressure"),
+            ("alarm-rules", "severity,ruleCode", "ruleCode", "PAGE_RULE_01")
+        })
+        {
+            using var result = await client.GetAsync($"/api/business/v1/iiot/{route}?organizationId=org-001&environmentId=env-dev&deviceAssetId=DEV-PAGE-01&sortBy={keys}&sortOrder=asc,desc&skip=1&take=1");
+            result.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(await result.Content.ReadAsStringAsync());
+            var page = document.RootElement.GetProperty("data");
+            Assert.Equal(2, page.GetProperty("total").GetInt32());
+            Assert.Equal(expected, Assert.Single(page.GetProperty("items").EnumerateArray()).GetProperty(field).GetString());
+        }
     }
 
     [Fact]
@@ -1914,6 +1927,12 @@ public sealed class IndustrialTelemetryEndpointContractTests
         var firstItem = Assert.Single(firstPage.Items);
         Assert.Equal("raised", firstItem.Status);
         Assert.Equal(raisedNew.Id, firstItem.AlarmEventId);
+        var second = await new ListAlarmEventsQueryHandler(dbContext).Handle(
+            new ListAlarmEventsQuery("org-001", "env-dev", null, "raised", 1, 1, Severity: "warning",
+                SortBy: "severity,raisedAtUtc", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(2, second.Total);
+        Assert.Equal(raisedNew.Id, Assert.Single(second.Items).AlarmEventId);
+
     }
 
     [Fact]

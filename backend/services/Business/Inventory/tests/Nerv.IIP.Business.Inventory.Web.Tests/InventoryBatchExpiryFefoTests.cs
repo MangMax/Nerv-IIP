@@ -24,6 +24,28 @@ public sealed class InventoryBatchExpiryFefoTests
     private static readonly DateOnly Today = new(2026, 7, 5);
 
     [Fact]
+    public async Task Expiry_and_count_ledgers_sort_tied_lots_before_paging()
+    {
+        await using var db = CreateContext();
+        foreach (var (lot, date) in new[] { ("LOT-A", Today.AddDays(3)), ("LOT-B", Today.AddDays(3)), ("LOT-C", Today) })
+        {
+            await SeedLedgerAsync(db, lot, date, 1m);
+            var ledger = await db.StockLedgers.SingleAsync(x => x.LotNo == lot);
+            db.StockCountTasks.Add(DomainCountTaskFactory.NewTask(ledger, $"COUNT-{lot}"));
+        }
+        await db.SaveChangesAsync(CancellationToken.None);
+
+        var expiry = await new ListStockExpiryAlertsQueryHandler(db).Handle(
+            new("org-001", "env-dev", "SITE-01", AsOfDate: Today, Page: 2, PageSize: 1, SortBy: "expiryDate,lotNo", SortOrder: "desc,desc"), CancellationToken.None);
+        var counts = await new ListStockCountTasksQueryHandler(db).Handle(
+            new("org-001", "env-dev", Page: 2, PageSize: 1, SortBy: "status,lotNo", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal(3, expiry.TotalCount);
+        Assert.Equal("LOT-A", Assert.Single(expiry.Items).LotNo);
+        Assert.Equal(3, counts.TotalCount);
+        Assert.Equal("LOT-B", Assert.Single(counts.Items).LotNo);
+    }
+
+    [Fact]
     public async Task Inbound_movement_records_production_and_expiry_dates_on_movement_and_ledger()
     {
         await using var dbContext = CreateContext();

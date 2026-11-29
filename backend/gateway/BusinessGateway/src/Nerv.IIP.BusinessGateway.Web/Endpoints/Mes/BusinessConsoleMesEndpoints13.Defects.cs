@@ -130,16 +130,16 @@ public sealed class ListBusinessConsoleMesRelatedQualityItemsEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessMesClient mes,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesListRequest, BusinessConsoleMesRelatedQualityItemListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesSortedListRequest, BusinessConsoleMesRelatedQualityItemListResponse>(
         auth,
         BusinessGatewayPermissions.MesQualityRead)
 {
-    protected override string OrganizationId(BusinessConsoleMesListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleMesSortedListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleMesListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleMesSortedListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleMesRelatedQualityItemListResponse> ForwardAsync(
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         mes.ListRelatedQualityItemsAsync(tokenProvider.BearerToken, request, cancellationToken);

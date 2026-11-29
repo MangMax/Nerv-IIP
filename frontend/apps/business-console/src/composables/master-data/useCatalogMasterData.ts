@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import { useAuthStore } from '@/stores/auth'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import {
@@ -38,14 +39,17 @@ export function useBusinessSkus(enabled = () => true) {
   const auth = useAuthStore()
   const canRead = () =>
     enabled() && auth.principal?.permissionCodes?.includes(P.masterDataProductsRead) === true
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultListFilters()
 
   const skusQuery = useQuery(() => ({
     ...listBusinessConsoleSkusQueryOptions({
       query: {
+        ...sortQuery.value,
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
         ...optionalQuery('includeDisabled', filters.includeDisabled),
+        ...optionalQuery('category', filters.category),
         ...optionalQuery('keyword', filters.keyword),
         skip: filters.skip,
         take: filters.take,
@@ -56,6 +60,7 @@ export function useBusinessSkus(enabled = () => true) {
   const visibleData = computed(() => (canRead() ? skusQuery.data.value : undefined))
 
   return {
+    sorts,
     filters,
     refreshSkus: () =>
       canRead() ? refetchWithBusinessContext(filters, skusQuery) : Promise.resolve(undefined),
@@ -85,6 +90,7 @@ export function useCreateSku() {
  * 角色一律取真实 typed 字段，绝不靠 code 子串推断。
  */
 export function useBusinessPartners() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultResourceFilters('business-partner')
   const queryCache = useQueryCache()
 
@@ -92,6 +98,7 @@ export function useBusinessPartners() {
     withBusinessContextEnabled(
       listBusinessConsoleMasterDataResourcesQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           resourceType: filters.resourceType,
@@ -116,6 +123,7 @@ export function useBusinessPartners() {
   })
 
   return {
+    sorts,
     createPartner: (body: BusinessConsoleCreateBusinessPartnerRequest) =>
       createPartnerMutation.mutateAsync({ body: withCreateIdempotency('business-partner', body) }),
     createPartnerError: createPartnerMutation.error,
@@ -138,6 +146,7 @@ export function useBusinessPartners() {
  * 停用 / 启用 / 改名 / 详情用现成 `useMasterDataResourceActions('unit-of-measure')`。
  */
 export function useBusinessUoms() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultResourceFilters('unit-of-measure')
   const queryCache = useQueryCache()
 
@@ -145,6 +154,7 @@ export function useBusinessUoms() {
     withBusinessContextEnabled(
       listBusinessConsoleMasterDataResourcesQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           resourceType: filters.resourceType,
@@ -168,6 +178,7 @@ export function useBusinessUoms() {
   })
 
   return {
+    sorts,
     createUom: (body: BusinessConsoleCreateUnitOfMeasureRequest) =>
       createUomMutation.mutateAsync({ body }),
     createUomError: createUomMutation.error,
@@ -187,6 +198,7 @@ export function useBusinessUoms() {
  * 新增走 reference-data 专属端点（需 codeSet/code/name + org/env）。
  */
 export function useReferenceDataCodes() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultResourceFilters('reference-data')
   const queryCache = useQueryCache()
 
@@ -194,6 +206,7 @@ export function useReferenceDataCodes() {
     withBusinessContextEnabled(
       listBusinessConsoleMasterDataResourcesQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           resourceType: filters.resourceType,
@@ -218,6 +231,7 @@ export function useReferenceDataCodes() {
   })
 
   return {
+    sorts,
     createCode: (body: BusinessConsoleCreateReferenceDataCodeRequest) =>
       createCodeMutation.mutateAsync({ body }),
     createCodeError: createCodeMutation.error,
@@ -239,6 +253,7 @@ export function useReferenceDataCodes() {
  * 详情 / 停用经 `useMasterDataResourceActions('uom-conversion')`。
  */
 export function useUomConversions() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultResourceFilters('uom-conversion')
   const queryCache = useQueryCache()
 
@@ -246,6 +261,7 @@ export function useUomConversions() {
     withBusinessContextEnabled(
       listBusinessConsoleMasterDataResourcesQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           resourceType: filters.resourceType,
@@ -269,6 +285,7 @@ export function useUomConversions() {
   })
 
   return {
+    sorts,
     createUomConversion: (body: BusinessConsoleCreateUomConversionRequest) =>
       createConversionMutation.mutateAsync({ body }),
     createUomConversionError: createConversionMutation.error,

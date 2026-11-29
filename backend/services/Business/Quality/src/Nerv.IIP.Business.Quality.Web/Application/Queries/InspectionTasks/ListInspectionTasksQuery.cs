@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Quality;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.InspectionTaskAggregate;
 using Nerv.IIP.Business.Quality.Infrastructure;
@@ -84,13 +86,16 @@ public sealed record ListInspectionTasksQuery(
     string? SourceService = null,
     string? Keyword = null,
     bool? Overdue = null,
-    DateTimeOffset? AsOfUtc = null)
+    DateTimeOffset? AsOfUtc = null,
+    string? SortBy = null,
+    string? SortOrder = null)
     : IQuery<ListInspectionTasksResponse>;
 
 public sealed class ListInspectionTasksQueryValidator : AbstractValidator<ListInspectionTasksQuery>
 {
     public ListInspectionTasksQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, QualityLedgerSortKeys.InspectionTask, out _));
         this.AddTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
         this.AddOffsetPageRules(x => x.Skip, x => x.Take, maxTake: 200);
         RuleFor(x => x.ScopeKind)
@@ -109,6 +114,12 @@ public sealed class ListInspectionTasksQueryValidator : AbstractValidator<ListIn
 public sealed class ListInspectionTasksQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListInspectionTasksQuery, ListInspectionTasksResponse>
 {
+    private static readonly ListSortColumns<InspectionTask> SortColumns = new ListSortColumns<InspectionTask>()
+        .Add("sourceType", x => x.SourceType)
+        .Add("skuCode", x => x.SkuCode)
+        .Add("createdAtUtc", x => x.CreatedAtUtc)
+        .Add("dueAtUtc", x => x.DueAtUtc);
+
     public async Task<ListInspectionTasksResponse> Handle(ListInspectionTasksQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -182,11 +193,8 @@ public sealed class ListInspectionTasksQueryHandler(ApplicationDbContext dbConte
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var rows = await query
-            .OrderBy(x => x.Status == "completed")
-            .ThenBy(x => x.DueAtUtc)
-            .ThenBy(x => x.CreatedAtUtc)
-            .ThenBy(x => x.Id)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderBy(x => x.Status == "completed").ThenBy(x => x.DueAtUtc).ThenBy(x => x.CreatedAtUtc);
+        var rows = await ordered.ThenBy(x => x.Id)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new

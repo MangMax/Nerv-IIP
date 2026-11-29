@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Quality;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.CorrectiveActionAggregate;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.InspectionRecordAggregate;
@@ -55,12 +57,15 @@ public sealed record ListInspectionRecordsQuery(
     int Skip = 0,
     int Take = OffsetPage.DefaultTake,
     Guid? CapaId = null,
-    Guid? NcrId = null) : IQuery<ListInspectionRecordsResponse>;
+    Guid? NcrId = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListInspectionRecordsResponse>;
 
 public sealed class ListInspectionRecordsQueryValidator : AbstractValidator<ListInspectionRecordsQuery>
 {
     public ListInspectionRecordsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, QualityLedgerSortKeys.InspectionRecord, out _));
         this.AddTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
         this.AddOffsetPageRules(x => x.Skip, x => x.Take);
     }
@@ -69,6 +74,11 @@ public sealed class ListInspectionRecordsQueryValidator : AbstractValidator<List
 public sealed class ListInspectionRecordsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListInspectionRecordsQuery, ListInspectionRecordsResponse>
 {
+    private static readonly ListSortColumns<InspectionRecord> SortColumns = new ListSortColumns<InspectionRecord>()
+        .Add("sourceDocumentId", x => x.SourceDocumentId)
+        .Add("skuCode", x => x.SkuCode)
+        .Add("status", x => x.Result);
+
     public async Task<ListInspectionRecordsResponse> Handle(ListInspectionRecordsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -127,8 +137,8 @@ public sealed class ListInspectionRecordsQueryHandler(ApplicationDbContext dbCon
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.Id)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new InspectionRecordResponse(

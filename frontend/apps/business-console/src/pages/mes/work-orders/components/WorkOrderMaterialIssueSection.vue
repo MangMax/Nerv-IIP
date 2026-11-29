@@ -54,7 +54,7 @@ defineProps<{
       :error-message="materialIssueRequestsErrorMessage"
       empty-message="本工单暂无领料申请。可按需发起领料，在这里查看申请量、已收量和关联出库单。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.work-order.material-issues"
       data-testid="material-issue-requests"
       @retry="refreshMaterialIssueRequests"
     >

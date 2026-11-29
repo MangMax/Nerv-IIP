@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { receiptPendingReason } from '@nerv-iip/business-core'
 import { queryText } from '@/components/erp/costRecovery'
@@ -49,6 +50,7 @@ definePage({
 // 登记表单/产出批次/提交封装在 ReceiptCreateSheet + useReceiptCreateForm（Vue best-practices §2）。
 const route = useRoute()
 const {
+  sorts,
   filters,
   receiptRequests,
   receiptRequestsError,
@@ -61,7 +63,9 @@ const {
   workOrderId: queryText(route.query, 'workOrderId') || undefined,
   requestNo: queryText(route.query, 'receiptNo') || undefined,
 })
-const { page, pageSize, resetPage } = usePagedList(filters, { resetOn: [() => filters.status] })
+const { page, pageSize, resetPage } = usePagedList(filters, {
+  resetOn: [() => filters.status, () => filters.keyword],
+})
 const { resolveSku } = useMesDisplayNames()
 
 const router = useRouter()
@@ -194,9 +198,20 @@ watch(
 )
 
 type ReceiptRow = (typeof receiptRequests)['value'][number]
+const keyword = computed({
+  get: () => filters.keyword ?? '',
+  set: (value: string) => {
+    filters.keyword = value || undefined
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', statusOptions),
+])
 const columns: NvDataTableColumn<ReceiptRow>[] = [
   {
     key: 'requestNo',
+    sortable: true,
     header: '入库单',
     cellClass: 'font-medium whitespace-normal break-all',
     width: 'w-48',
@@ -204,6 +219,7 @@ const columns: NvDataTableColumn<ReceiptRow>[] = [
   },
   {
     key: 'workOrderId',
+    sortable: true,
     header: '工单',
     accessor: (r) => r.workOrderNo?.trim() || '—',
     width: 'w-48',
@@ -211,18 +227,19 @@ const columns: NvDataTableColumn<ReceiptRow>[] = [
   },
   {
     key: 'skuId',
+    sortable: true,
     header: '成品',
     accessor: (r) => resolveSku(r.skuCode ?? r.skuId) ?? '无',
     width: 'w-48',
     cellClass: 'whitespace-normal break-all',
   },
-  { key: 'producedLotNo', header: '产出批次', width: 'w-48' },
-  { key: 'quantity', header: '入库数量', align: 'end', width: 'w-28' },
-  { key: 'unitCost', header: '单位成本', align: 'end', width: 'w-28' },
-  { key: 'receiptStatus', header: '入库状态', width: 'w-48' },
+  { key: 'producedLotNo', sortable: true, header: '产出批次', width: 'w-48' },
+  { key: 'quantity', sortable: true, header: '入库数量', align: 'end', width: 'w-28' },
+  { key: 'unitCost', sortable: true, header: '单位成本', align: 'end', width: 'w-28' },
+  { key: 'receiptStatus', sortable: true, header: '入库状态', width: 'w-48' },
   // 〈登记时间〉用 CSS 尺寸写法：`w-*` 与尺寸串是 `width` 的两种等价写法，
   // 票面要求两种都验到，这里给它一份真实的生产用法（#3734）。
-  { key: 'requestedAtUtc', header: '登记时间', width: '176px' },
+  { key: 'requestedAtUtc', sortable: true, header: '登记时间', width: '176px' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-52' },
 ]
 
@@ -316,7 +333,9 @@ function isNonEmpty(value: string) {
 
     <p v-if="filters.workOrderId" class="my-3 text-sm">
       当前工单 {{ filters.workOrderId
-      }}<template v-if="filters.keyword"> · 完工登记 {{ filters.keyword }}</template>
+      }}<template v-if="filters.keyword && filters.keyword === route.query.receiptNo">
+        · 完工登记 {{ filters.keyword }}</template
+      >
       <NvButton
         size="sm"
         variant="outline"
@@ -324,25 +343,12 @@ function isNonEmpty(value: string) {
         >查看全部登记</NvButton
       >
     </p>
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="按入库状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in statusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      @update:sorts="page = 1"
+      :client-sort="false"
+      :query-filters="queryFilters"
       manual
       :page="page"
       :page-size="pageSize"
@@ -355,11 +361,34 @@ function isNonEmpty(value: string) {
       :loading="receiptRequestsPending"
       :error="receiptRequestsError"
       :error-message="listErrorMessage"
-      empty-message="暂无完工入库登记。末道工序报完工后，可从工单详情发起完工入库。"
+      :empty-message="
+        filters.keyword || filters.status || filters.workOrderId
+          ? '没有符合条件的完工入库登记。'
+          : '暂无完工入库登记。末道工序报完工后，可从工单详情发起完工入库。'
+      "
       :searchable="false"
       preference-key="business-console.mes.receipts"
       @retry="refreshReceiptRequests"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索入库单、工单或成品">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="按入库状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-requestNo="{ row }">
         <span v-if="row.requestNo">{{ row.requestNo }}</span>
         <span v-else class="text-muted-foreground">—</span>

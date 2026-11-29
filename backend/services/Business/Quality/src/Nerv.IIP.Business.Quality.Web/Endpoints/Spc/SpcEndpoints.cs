@@ -41,7 +41,9 @@ public sealed record ListSpcControlChartsRequest(
     bool? Locked,
     string? Keyword,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListSpcControlChartsEndpointResponse(
     IReadOnlyCollection<SpcControlChartCatalogItemResponse> Items,
@@ -67,7 +69,7 @@ public sealed class ListSpcControlChartsEndpoint(ISender sender)
             req.Locked,
             req.Keyword,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(
             new ListSpcControlChartsEndpointResponse(response.Items, response.Total, response.LockedCount).AsResponseData(),
             cancellation: ct);

@@ -1,3 +1,4 @@
+import { useListSort } from '../shared/useListSort'
 import {
   createOrUpdateBusinessConsoleTelemetryAlarmRuleMutationOptions,
   getBusinessConsoleTelemetryTagCurrentValueQueryOptions,
@@ -38,11 +39,14 @@ export function useBusinessTelemetryTags(
 ) {
   const businessContext = useBusinessContextStore()
   const filters = defaultListFilters(initialFilters)
+  const { sorts, sortQuery } = useListSort()
   const tagsQuery = useQuery(() => ({
     ...listBusinessConsoleTelemetryTagsQueryOptions({
       query: {
         ...toContextQuery(businessContext),
         deviceAssetId: trimOptional(filters.deviceAssetId),
+        ...sortQuery.value,
+        ...(filters.includeDisabled ? { includeDisabled: true } : {}),
         skip: filters.skip,
         take: filters.take,
       },
@@ -52,6 +56,7 @@ export function useBusinessTelemetryTags(
   }))
 
   return {
+    sorts,
     filters,
     refreshTags: () => refetchWithBusinessContext(businessContext, tagsQuery),
     tags: computed<BusinessConsoleTelemetryTagItem[]>(() =>
@@ -73,12 +78,14 @@ export function useBusinessTelemetryAlarmRules(
 ) {
   const businessContext = useBusinessContextStore()
   const filters = defaultListFilters(initialFilters)
+  const { sorts, sortQuery } = useListSort()
   const alarmRulesQuery = useQuery(() => ({
     ...listBusinessConsoleTelemetryAlarmRulesQueryOptions({
       query: {
         ...toContextQuery(businessContext),
         deviceAssetId: trimOptional(filters.deviceAssetId),
         isEnabled: enabledQuery(filters.isEnabled),
+        ...sortQuery.value,
         skip: filters.skip,
         take: filters.take,
       },
@@ -93,6 +100,7 @@ export function useBusinessTelemetryAlarmRules(
   })
 
   return {
+    sorts,
     alarmRules: computed<BusinessConsoleTelemetryAlarmRuleItem[]>(() =>
       listItems<BusinessConsoleTelemetryAlarmRuleItem>(
         alarmRulesQuery.data.value as BusinessConsoleTelemetryAlarmRuleListEnvelope | undefined,

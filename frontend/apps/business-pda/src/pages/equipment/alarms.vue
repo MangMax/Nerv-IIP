@@ -6,6 +6,7 @@ import {
   statusActionGate,
 } from '@nerv-iip/business-core'
 import { describeRequestError } from '@/api/request-timeout'
+import { useDeviceAssetNames } from '@/composables/equipment/useBusinessDeviceDirectory'
 import { usePdaIdentity } from '@/composables/workbench/useWorkbenchHome'
 import TaskListShell from '@/components/task-list/TaskListShell.vue'
 import {
@@ -66,6 +67,10 @@ const {
   shelve,
   actionPending,
 } = useBusinessEquipmentAlarms()
+const deviceIds = computed(() =>
+  alarms.value.flatMap((item) => (item.deviceAssetId ? [item.deviceAssetId] : [])),
+)
+const { resolveDeviceName } = useDeviceAssetNames(deviceIds)
 const alarmTotal = computed(() => total.value)
 const alarmScopeReady = computed(() => scopeReady.value)
 const alarmListError = computed(
@@ -150,7 +155,10 @@ function timeText(iso?: string | null) {
 
 // 行标题：设备 · 报警码（均为业务码，可显示）。
 function alarmTitle(item: Alarm) {
-  const device = item.deviceAssetId ?? '未知设备'
+  const id = item.deviceAssetId?.trim()
+  const device =
+    resolveDeviceName(id) ||
+    (id && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : '设备名称未取得')
   const code = item.alarmCode ?? '—'
   return `${device} · 报警码 ${code}`
 }

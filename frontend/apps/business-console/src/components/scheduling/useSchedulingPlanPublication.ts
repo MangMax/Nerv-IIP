@@ -1,7 +1,10 @@
 import type { BusinessConsoleSchedulingPlanSummaryResponse } from '@nerv-iip/api-client'
 import type { useBusinessScheduling } from '@/composables/scheduling/useBusinessScheduling'
 import { describeScheduleInvalidationReason } from '@/composables/scheduling/useScheduleInvalidation'
-import { schedulingPlanTerminalReleaseReason } from '@/utils/schedulingPlanPresentation'
+import {
+  incompletePlanReleaseReason,
+  schedulingPlanTerminalReleaseReason,
+} from '@/utils/schedulingPlanPresentation'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
 import { shallowRef } from 'vue'
 import type { Ref } from 'vue'
@@ -58,7 +61,10 @@ export function useSchedulingPlanPublication(
   // 已终止或失效的方案禁止发布，避免重复下达或下达一份过期计划。
   function canRelease(row: BusinessConsoleSchedulingPlanSummaryResponse) {
     return (
-      canPublish.value && !schedulingPlanTerminalReleaseReason(row.status) && !row.isInvalidated
+      canPublish.value &&
+      !schedulingPlanTerminalReleaseReason(row.status) &&
+      !row.isInvalidated &&
+      !incompletePlanReleaseReason(row)
     )
   }
 
@@ -68,7 +74,7 @@ export function useSchedulingPlanPublication(
     if (terminalReason) return terminalReason
     if (row.isInvalidated)
       return `方案已失效（${describeScheduleInvalidationReason(row.latestInvalidationReasonCode)}），请重排后再发布`
-    return '发布该排程方案'
+    return incompletePlanReleaseReason(row) ?? '发布该排程方案'
   }
 
   return {

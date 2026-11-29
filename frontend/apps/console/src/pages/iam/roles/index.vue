@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { iamTableFilter, useIamTableSort } from '@/composables/useIamTable'
 import { consolePagePermissions } from '@/router/access'
 import type { ConsoleIamRoleResponse } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -24,9 +25,11 @@ import {
   NvDialogTitle,
   NvPageHeader,
   NvToolbar,
+  NvEntityPicker,
   toast,
 } from '@nerv-iip/ui'
 import { computed, shallowRef, watch } from 'vue'
+import { KeyRoundIcon, MapPinIcon } from '@lucide/vue'
 
 definePage({
   meta: {
@@ -95,34 +98,58 @@ const pageSize = computed({
   },
 })
 
+const sorts = useIamTableSort(roles.filters)
+const permissionFilter = shallowRef('')
+const permissionOptions = computed(() =>
+  roles.permissions.value.flatMap((permission) =>
+    permission.code
+      ? [
+          {
+            value: permission.code,
+            label: permission.description || permission.code,
+            code: permission.code,
+          },
+        ]
+      : [],
+  ),
+)
+const queryFilters = computed(() => [
+  iamTableFilter('keyword', '关键字', search),
+  iamTableFilter('permission', '权限码', permissionFilter),
+])
+
 const columns: NvDataTableColumn<RoleRow>[] = [
   {
     key: 'roleName',
+    sortable: true,
     header: '角色名称',
     cellClass: 'font-medium',
     accessor: (r) => r.roleName || '—',
   },
   {
     key: 'roleId',
+    sortable: true,
     header: '角色 ID',
     cellClass: 'font-mono text-xs text-muted-foreground',
     accessor: (r) => r.roleId || '—',
   },
   {
     key: 'permissionCount',
+    sortable: true,
     header: '权限数',
     align: 'end',
-    width: 'w-20',
+    width: 'w-32',
     accessor: (r) => r.permissionCodes?.length ?? 0,
   },
   { key: 'keyPermissions', header: '关键权限' },
   { key: 'dataScopes', header: '数据范围' },
-  { key: 'actions', header: '操作', align: 'end', width: 'w-48' },
+  { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
 watch(
-  search,
-  (nextSearch) => {
+  [search, permissionFilter],
+  ([nextSearch, permission]) => {
+    roles.filters.filterPermission = permission.trim() || undefined
     roles.filters.filterSearch = nextSearch.trim() || undefined
     roles.filters.pageIndex = 1
   },
@@ -187,17 +214,12 @@ async function savePermissions() {
         </template>
       </NvPageHeader>
 
-      <NvToolbar
-        :search="search"
-        search-label="搜索角色"
-        search-placeholder="搜索角色"
-        @update:search="search = $event"
-      />
-
       <p v-if="pageError" class="text-sm text-destructive" role="alert">{{ pageError.message }}</p>
 
       <NvDataTable
         :pagination="false"
+        v-model:sorts="sorts"
+        :query-filters="queryFilters"
         :searchable="false"
         :client-sort="false"
         preference-key="console.iam.roles"
@@ -207,6 +229,26 @@ async function savePermissions() {
         :loading="tablePending"
         empty-message="没有符合当前条件的角色。"
       >
+        <template #toolbar-start>
+          <NvToolbar
+            :search="search"
+            search-label="搜索角色"
+            search-placeholder="搜索角色"
+            @update:search="search = $event"
+          >
+            <template #filters>
+              <NvEntityPicker
+                v-model="permissionFilter"
+                :options="permissionOptions"
+                title="按权限筛选"
+                placeholder="全部权限"
+                search-placeholder="搜索权限码或名称"
+                clearable
+                class="w-48"
+              />
+            </template>
+          </NvToolbar>
+        </template>
         <template #cell-keyPermissions="{ row }">
           <div class="flex flex-wrap gap-1.5">
             <PermissionCodeBadge v-for="code in keyPermissions(row)" :key="code" :code="code" />
@@ -240,25 +282,28 @@ async function savePermissions() {
           <span v-else class="text-sm text-muted-foreground">未配置</span>
         </template>
         <template #cell-actions="{ row }">
-          <div class="flex flex-wrap items-center justify-end gap-2">
+          <div class="flex items-center justify-end gap-1">
             <Button
               v-if="canManageRoles"
-              size="sm"
+              size="icon-sm"
               type="button"
-              variant="outline"
+              variant="ghost"
+              :aria-label="`编辑范围 ${roleLabel(row)}`"
+              title="编辑范围"
               @click="editScopes(row)"
             >
-              编辑范围
+              <MapPinIcon aria-hidden="true" />
             </Button>
             <Button
-              size="sm"
+              size="icon-sm"
               type="button"
-              variant="outline"
+              variant="ghost"
               :aria-label="`编辑权限 ${roleLabel(row)}`"
+              title="编辑权限"
               :disabled="!canManageRoles"
               @click="openEditPermissions(row)"
             >
-              编辑权限
+              <KeyRoundIcon aria-hidden="true" />
             </Button>
           </div>
         </template>

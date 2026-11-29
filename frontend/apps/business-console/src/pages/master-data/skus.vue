@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type { BusinessConsoleResourceItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvDataTableSort } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import type { DirectoryCreatedItem } from '@/components/business/directoryCreators'
 import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
 import MasterDataLifecycleDialog from '@/components/masterData/MasterDataLifecycleDialog.vue'
@@ -12,7 +13,14 @@ import { useMasterDataLifecycleConfirm } from '@/composables/master-data/masterD
 import { useBusinessSkus, useMasterDataResourceActions } from '@/composables/master-data'
 import { useSkuReferenceOptions } from '@/composables/master-data/useSkuReferenceOptions'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
-import { NvButton, NvDataTable, NvPageHeader, NvStatusBadge, NvToolbar } from '@nerv-iip/ui'
+import {
+  NvButton,
+  NvDataTable,
+  NvSearchSelect,
+  NvPageHeader,
+  NvStatusBadge,
+  NvToolbar,
+} from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { formatDateTime } from '@/utils/format'
@@ -30,7 +38,7 @@ definePage({
   },
 })
 
-const { filters, refreshSkus, skus, skusError, skusPending, skusTotal } = useBusinessSkus()
+const { sorts, filters, refreshSkus, skus, skusError, skusPending, skusTotal } = useBusinessSkus()
 const skuActions = useMasterDataResourceActions('sku')
 // 停用/启用确认框收在页面层单实例，行操作只负责指向当前行（#1591）。
 const lifecycle = useMasterDataLifecycleConfirm()
@@ -45,16 +53,24 @@ const formSession = shallowRef(0)
 const formEditing = shallowRef<BusinessConsoleResourceItem>()
 
 const keyword = ref('')
+const categoryFilter = computed({
+  get: () => filters.category ?? 'all',
+  set: (value: string) => {
+    filters.category = value === 'all' ? undefined : value
+    page.value = 1
+  },
+})
 // 「包含停用」收在共享 composable，与其余主数据页同一实现（#1594）。
 // 分页重置由下方 watch([keyword, includeDisabled, pageSize]) 统一负责，这里不再传回调。
 const includeDisabled = useIncludeDisabledFilter([filters])
-const sort = ref<NvDataTableSort | null>(null)
 const page = ref(1)
 const pageSize = ref('10')
 
 // Show an optimistic row only until the (invalidated) query refetches it from the
 // server — otherwise the created SKU would appear twice with a colliding rowKey.
 const pendingLocalSkus = computed(() => {
+  // Sorted pages and category membership must be confirmed by the server.
+  if (page.value !== 1 || sorts?.value?.length || filters.category) return []
   const serverCodes = new Set(skus.value.map((s) => s.code).filter(Boolean))
   const search = keyword.value.trim().toLowerCase()
   return localSkus.value.filter(
@@ -64,48 +80,50 @@ const pendingLocalSkus = computed(() => {
   )
 })
 const listRows = computed(() => [...pendingLocalSkus.value, ...skus.value])
-const sortedRows = computed(() => {
-  if (!sort.value) return listRows.value
-  const { key, direction } = sort.value
-  const factor = direction === 'asc' ? 1 : -1
-  return [...listRows.value].sort(
-    (a, b) =>
-      String(a[key as keyof BusinessConsoleResourceItem] ?? '').localeCompare(
-        String(b[key as keyof BusinessConsoleResourceItem] ?? ''),
-        'zh-Hans-CN',
-      ) * factor,
-  )
-})
 const pageSizeNumber = computed(() => Number(pageSize.value) || 10)
-const pagedRows = computed(() => sortedRows.value)
 const totalItems = computed(() => skusTotal.value + pendingLocalSkus.value.length)
 
 const listErrorMessage = computed(() => inlineErrorMessage(skusError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleResourceItem>[] = [
-  { key: 'code', header: '物料编码', cellClass: 'font-medium', accessor: (r) => r.code ?? '无' },
-  { key: 'displayName', header: '物料名称', accessor: (r) => r.displayName ?? '无' },
+  {
+    key: 'code',
+    sortable: true,
+    header: '物料编码',
+    cellClass: 'font-medium',
+    accessor: (r) => r.code ?? '无',
+  },
+  {
+    key: 'displayName',
+    sortable: true,
+    header: '物料名称',
+    accessor: (r) => r.displayName ?? '无',
+  },
   {
     key: 'category',
+    sortable: true,
     header: '产品分类',
     width: 'w-28',
     accessor: (r) => categoryLabel(r.category) || '无',
   },
   {
     key: 'materialType',
+    sortable: true,
     header: '物料类型',
     width: 'w-28',
     accessor: (r) => labelOf(materialTypeOptions.value, r.materialType) || '无',
   },
   {
     key: 'baseUomCode',
+    sortable: true,
     header: '基本单位',
     width: 'w-24',
     accessor: (r) => labelOf(baseUomOptions.value, r.baseUomCode) || '无',
   },
-  { key: 'active', header: '状态', width: 'w-24' },
+  { key: 'active', sortable: true, header: '状态', width: 'w-24' },
   {
     key: 'snapshotVersion',
+    sortable: true,
     header: '更新时间',
     width: 'w-40',
     accessor: (r) => formatDateTime(r.snapshotVersion),
@@ -157,6 +175,7 @@ watch(
 )
 
 function resetFilters() {
+  categoryFilter.value = 'all'
   keyword.value = ''
   includeDisabled.value = false
 }
@@ -185,6 +204,11 @@ function onCreated(item: DirectoryCreatedItem) {
     ...localSkus.value,
   ]
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('category', '分类', categoryFilter, 'all', productCategoryOptions.value),
+  includeDisabledField(includeDisabled),
+])
 </script>
 
 <template>
@@ -212,15 +236,6 @@ function onCreated(item: DirectoryCreatedItem) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="搜索物料编码、名称">
-      <template #filters>
-        <IncludeDisabledFilter v-model="includeDisabled" />
-      </template>
-      <template #actions>
-        <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -232,16 +247,35 @@ function onCreated(item: DirectoryCreatedItem) {
       :total-items="totalItems"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-      v-model:sort="sort"
-      :columns="columns"
-      :rows="pagedRows"
-      :row-key="rowKey"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       :client-sort="false"
+      @update:sorts="page = 1"
+      :columns="columns"
+      :rows="listRows"
+      :row-key="rowKey"
       :loading="skusPending"
       empty-message="未找到物料。可清空筛选或新建物料。"
       :searchable="false"
       preference-key="business-console.master-data.skus"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索物料编码、名称">
+          <template #filters>
+            <NvSearchSelect
+              v-model="categoryFilter"
+              :options="[{ value: 'all', label: '全部分类' }, ...productCategoryOptions]"
+              placeholder="全部分类"
+              aria-label="产品分类筛选"
+              class="w-40"
+            />
+            <IncludeDisabledFilter v-model="includeDisabled" />
+          </template>
+          <template #actions>
+            <NvButton type="button" variant="ghost" size="sm" @click="resetFilters">重置</NvButton>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-active="{ row }">
         <NvStatusBadge :value="row.active === false ? 'disabled' : 'active'" />
       </template>

@@ -2,10 +2,20 @@
 import MesViewNavigation from '@/components/mes/MesViewNavigation.vue'
 import NotificationInbox from '@/components/notifications/NotificationInbox.vue'
 import { AppShellT } from '@nerv-iip/app-shell'
-import { NvDropdownMenuItem, NvThemePicker, NvThemeToggle } from '@nerv-iip/ui'
+import {
+  NvDialog,
+  NvDialogContent,
+  NvDialogHeader,
+  NvDialogTitle,
+  NvDialogDescription,
+  NvInput,
+  NvDropdownMenuItem,
+  NvThemePicker,
+  NvThemeToggle,
+} from '@nerv-iip/ui'
 import { KeyRoundIcon } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useBusinessContextStore } from '@/stores/businessContext'
@@ -74,8 +84,29 @@ async function signOut() {
   await router.push('/login')
 }
 
+const searchOpen = ref(false)
+const keyword = ref('')
+const searchResults = computed(() => {
+  const term = keyword.value.trim().toLocaleLowerCase()
+  return topDomains.value
+    .flatMap((domain) =>
+      sideNavForDomain(domain.id, permissionCodes.value, roleIds.value).flatMap((group) =>
+        group.items.map((item) => ({ ...item, domain: domain.title })),
+      ),
+    )
+    .filter((item) => `${item.domain} ${item.title}`.toLocaleLowerCase().includes(term))
+})
+
+async function openFirstMatch(event: KeyboardEvent) {
+  const item = searchResults.value[0]
+  if (event.isComposing || !item) return
+  searchOpen.value = false
+  await router.push(item.to)
+}
+
 function openSearch() {
-  // Command/object search entry placeholder — implemented in FE-13 (backend #271).
+  keyword.value = ''
+  searchOpen.value = true
 }
 </script>
 
@@ -88,6 +119,7 @@ function openSearch() {
     :user="shellUser"
     sign-out-label="退出登录"
     @sign-out="signOut"
+    search-label="搜索业务菜单"
     @open-search="openSearch"
   >
     <template #header-actions>
@@ -132,6 +164,33 @@ function openSearch() {
       :views="mesViews"
       :current-page-path="currentPagePath"
     />
+    <NvDialog v-model:open="searchOpen">
+      <NvDialogContent>
+        <NvDialogHeader>
+          <NvDialogTitle>搜索业务菜单</NvDialogTitle>
+          <NvDialogDescription class="sr-only">按页面或业务域名称查找入口。</NvDialogDescription>
+        </NvDialogHeader>
+        <NvInput
+          v-model="keyword"
+          @keydown.enter.prevent="openFirstMatch"
+          aria-label="页面或业务域名称"
+          placeholder="输入页面或业务域名称"
+        />
+        <nav aria-label="匹配的页面" class="max-h-[50vh] overflow-y-auto">
+          <RouterLink
+            v-for="item in searchResults"
+            :key="item.domain + item.title"
+            :to="item.to"
+            class="flex justify-between gap-3 rounded px-3 py-2 text-sm hover:bg-accent focus-visible:bg-accent"
+            @click="searchOpen = false"
+            >{{ item.title }}<span class="text-muted-foreground">{{ item.domain }}</span>
+          </RouterLink>
+          <p v-if="!searchResults.length" class="px-3 py-4 text-sm text-muted-foreground">
+            没有匹配的页面
+          </p>
+        </nav>
+      </NvDialogContent>
+    </NvDialog>
     <slot />
   </AppShellT>
 </template>

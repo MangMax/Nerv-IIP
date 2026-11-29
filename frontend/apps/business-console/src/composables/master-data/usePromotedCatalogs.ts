@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 /**
  * 「字典升主数据」三目录 composable（#400/#401/#402 已交付，真实接线）。
  *
@@ -87,6 +88,7 @@ const asVars = (fn: unknown) => fn as unknown as (vars: unknown) => Promise<unkn
 // ── 产品分类（分类树）────────────────────────────────────────────
 export function useProductCategories(all = false) {
   const context = useBusinessContextStore()
+  const { sorts, sortQuery } = useListSort()
   const filters = bindBusinessContext(
     reactive<PromotedListFilters>({
       organizationId: context.organizationId,
@@ -99,6 +101,7 @@ export function useProductCategories(all = false) {
   )
   const listQuery = useQuery(() => {
     const query = {
+      ...sortQuery.value,
       organizationId: filters.organizationId,
       environmentId: filters.environmentId,
       ...optionalQuery('enabled', filters.enabled),
@@ -140,6 +143,7 @@ export function useProductCategories(all = false) {
     onSuccess: refresh,
   } as unknown as UseMutationOptions)
   return {
+    sorts,
     backendReady: true as boolean,
     filters,
     categories: computed<BusinessConsoleProductCategoryItem[]>(() =>
@@ -183,10 +187,12 @@ export function useQualityReasonCodes() {
       take: DEFAULT_TAKE,
     }),
   )
+  const { sorts, sortQuery } = useListSort()
   const listQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleQualityReasonCodesQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('enabled', filters.enabled),
@@ -213,6 +219,7 @@ export function useQualityReasonCodes() {
     onSuccess: refresh,
   } as unknown as UseMutationOptions)
   return {
+    sorts,
     backendReady: true as boolean,
     filters,
     reasons: computed<BusinessConsoleQualityReasonItem[]>(() => unwrapItems(listQuery.data.value)),
@@ -242,6 +249,7 @@ export function useQualityReasonCodes() {
 // ── 技能（分组目录）──────────────────────────────────────────────
 export function useSkillCatalog(all = false) {
   const context = useBusinessContextStore()
+  const { sorts, sortQuery } = useListSort()
   const filters = bindBusinessContext(
     reactive<PromotedListFilters>({
       organizationId: context.organizationId,
@@ -255,6 +263,7 @@ export function useSkillCatalog(all = false) {
   )
   const listQuery = useQuery(() => {
     const query = {
+      ...sortQuery.value,
       organizationId: filters.organizationId,
       environmentId: filters.environmentId,
       ...optionalQuery('enabled', filters.enabled),
@@ -297,6 +306,7 @@ export function useSkillCatalog(all = false) {
     onSuccess: refresh,
   } as unknown as UseMutationOptions)
   return {
+    sorts,
     backendReady: true as boolean,
     filters,
     skills: computed<BusinessConsoleSkillItem[]>(() => unwrapItems(listQuery.data.value)),

@@ -123,14 +123,13 @@ describe('ERP purchase requisition page', () => {
     expect(wrapper.text()).toContain('suggestion-001')
   })
 
-  it('renders requisition status filter and semantic KPIs', async () => {
+  it('shows the filtered total and the action available for the requisition', async () => {
     const wrapper = mount(ErpPage, { global: { stubs: { ...layoutStub } } })
     await flushPromises()
 
-    // 三卡合并为一张构成卡：主数值取筛选总数，分段是流转状态。
-    expect(wrapper.text()).toContain('采购申请')
-    expect(wrapper.text()).toContain('待处理')
-    expect(wrapper.text()).toContain('已转单')
+    expect(wrapper.text()).toContain('1 张采购申请')
+    expect(wrapper.get('tbody').text()).toContain('待询价/转单')
+    expect(wrapper.get('tbody').text()).toContain('转采购订单')
     expect(wrapper.text()).toContain('全部申请')
   })
 })

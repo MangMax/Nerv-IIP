@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type { BusinessConsoleErpCostCandidateItem } from '@nerv-iip/api-client'
-import type { EntityPickerOption, NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { EntityPickerOption, NvDataTableColumn } from '@nerv-iip/ui'
 import SourceDocumentPicker from '@/components/business/SourceDocumentPicker.vue'
 import WorkOrderCostPicker from '@/components/erp/WorkOrderCostPicker.vue'
-import { useErpCostCandidates, useErpFinanceSummary } from '@/composables/erp/useBusinessErp'
+import { useErpCostCandidates } from '@/composables/erp/useBusinessErp'
 import {
   useErpPayableSourceCatalog,
   useErpReceivableSourceCatalog,
@@ -26,7 +27,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -40,7 +40,7 @@ import {
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
-import { UNAVAILABLE_TEXT, erpReadState, formatAmount, readCount } from '../shared'
+import { erpReadState, formatAmount } from '../shared'
 
 const { can } = usePermission()
 const canManage = computed(() => can('business.erp.finance.manage'))
@@ -54,20 +54,42 @@ definePage({
 })
 
 const costs = useErpCostCandidates()
-const { page, pageSize } = usePagedList(costs.filters, { resetOn: [() => costs.filters.keyword] })
+const { sorts } = costs
+const { page, pageSize } = usePagedList(costs.filters, {
+  resetOn: [() => costs.filters.keyword, () => costs.filters.status, () => sorts.value],
+})
 
 const columns: NvDataTableColumn<BusinessConsoleErpCostCandidateItem>[] = [
-  { key: 'voucherNo', header: '关联凭证', accessor: (row) => row.voucherNo ?? '—' },
+  { key: 'voucherNo', sortable: true, header: '关联凭证', accessor: (row) => row.voucherNo ?? '—' },
   {
     key: 'candidateNo',
+    sortable: true,
     header: '候选编号',
     cellClass: 'font-medium',
     accessor: (r) => r.candidateNo ?? '-',
   },
-  { key: 'sourceType', header: '来源类型', accessor: (r) => sourceTypeLabel(r.sourceType) },
-  { key: 'sourceDocumentNo', header: '来源单据', accessor: (r) => r.sourceDocumentNo ?? '-' },
-  { key: 'amount', header: '金额', align: 'end', width: 'w-32', accessor: (r) => r.amount ?? 0 },
-  { key: 'status', header: '状态', width: 'w-24' },
+  {
+    key: 'sourceType',
+    sortable: true,
+    header: '来源类型',
+    accessor: (r) => sourceTypeLabel(r.sourceType),
+  },
+  {
+    key: 'sourceDocumentNo',
+    sortable: true,
+    header: '来源单据',
+    accessor: (r) => r.sourceDocumentNo ?? '-',
+  },
+  { key: 'currencyCode', header: '币种', sortable: true },
+  {
+    key: 'amount',
+    sortable: true,
+    header: '金额',
+    align: 'end',
+    width: 'w-32',
+    accessor: (r) => r.amount ?? 0,
+  },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
 ]
 
 // 表单里能选的是四个成本大类，但读面回的是**产生成本的那张单据类型**
@@ -110,40 +132,6 @@ const readState = computed(() =>
     emptyHint: '还没有成本候选。生产、采购或维护成本归集后会在这里显示。',
   }),
 )
-
-/**
- * 「候选金额」卡用全库口径的财务摘要（#1418 B5 同族）：原先对当前页行求和冒充总额，
- * 翻页/新增都会让"汇总"乱跳。「待入账候选」条数同理只能按本页数，标签如实带「本页」。
- */
-const { ready: summaryReady, summary, summaryError } = useErpFinanceSummary()
-const summaryTrustworthy = computed(
-  () => summaryReady.value && summaryError.value == null && summary.value !== undefined,
-)
-const pendingCount = computed(
-  () => costs.items.value.filter((c) => (c.status ?? '').toLowerCase() === 'pending').length,
-)
-const costCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'pending',
-    label: '本页待入账候选',
-    value: readCount(readState.value, pendingCount.value),
-    unit: readState.value.trustworthy ? '条' : '',
-    meta: readState.value.trustworthy ? '仅统计当前页' : readState.value.emptyMessage,
-  },
-  {
-    key: 'amount',
-    label: '成本候选金额',
-    // 取不到数时显 `—`，不显 ¥0.00——「零待入账成本」是会被当真的结论。
-    value: summaryTrustworthy.value
-      ? (summary.value?.costCandidatesByCurrency ?? [])
-          .map((row) => formatAmount(row.openAmount, row.currencyCode))
-          .join(' · ') || UNAVAILABLE_TEXT
-      : UNAVAILABLE_TEXT,
-    meta: summaryTrustworthy.value
-      ? '全库口径 · 不随下方筛选与分页变化'
-      : '财务摘要读取失败或尚未返回，当前无法判断总额。',
-  },
-])
 
 const open = shallowRef(false)
 const form = reactive({ sourceType: 'production', sourceDocumentNo: '', amount: '0' })
@@ -248,19 +236,9 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="costCells" />
-
-    <NvToolbar :show-search="false">
-      <template #filters
-        ><NvInput
-          v-model="costs.filters.keyword"
-          class="h-9 w-64"
-          placeholder="候选编号 / 来源单据"
-          aria-label="成本候选关键字"
-      /></template>
-    </NvToolbar>
-
     <NvDataTable
+      :query-filters="documentFilterFields(costs.filters)"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"
@@ -283,6 +261,17 @@ async function submit() {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters
+            ><NvInput
+              v-model="costs.filters.keyword"
+              class="h-9 w-64"
+              placeholder="候选编号 / 来源单据"
+              aria-label="成本候选关键字"
+          /></template>
+        </NvToolbar>
+      </template>
       <template #cell-amount="{ row }"
         ><span class="tabular-nums">{{
           formatAmount(row.amount, row.currencyCode ?? 'CNY')

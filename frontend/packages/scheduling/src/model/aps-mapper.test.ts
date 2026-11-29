@@ -88,6 +88,19 @@ describe('toModel', () => {
     expect(m.links).toEqual([{ id: 'a1->a2', source: 'a1', target: 'a2', type: 'finish_to_start' }])
   })
 
+  it('retains the first scheduled predecessor for legacy plans with tied operation sequences', () => {
+    const [first, next] = samplePlan.assignments!
+    const model = toModel({
+      ...samplePlan,
+      assignments: [
+        next,
+        { ...first, assignmentId: 'parallel', operationId: 'parallel-op' },
+        first,
+      ],
+    })
+    expect(model.links.map(({ source, target }) => [source, target])).toEqual([['parallel', 'a2']])
+  })
+
   it('links each assembly child completion to its parent first operation using assignment identities', () => {
     const m = toModel({
       ...samplePlan,

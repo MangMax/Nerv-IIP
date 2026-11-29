@@ -1,3 +1,4 @@
+export { sortDataTableRows } from './sortDataTableRows'
 export { default as NvDataTable } from './NvDataTable.vue'
 export { default as NvDataTableToolbar } from './NvDataTableToolbar.vue'
 export type {

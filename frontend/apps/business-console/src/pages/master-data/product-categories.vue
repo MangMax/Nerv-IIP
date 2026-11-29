@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PencilIcon, BanIcon } from '@lucide/vue'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -66,6 +68,7 @@ const {
   categoriesTotal,
   createCategory,
   createPending,
+  sorts,
   filters,
   refresh,
   updateCategory,
@@ -98,6 +101,12 @@ const search = computed({
 })
 
 const page = ref(1)
+watch(
+  () => sorts?.value,
+  () => {
+    page.value = 1
+  },
+)
 const includeDisabled = ref(false)
 watch(
   includeDisabled,
@@ -129,11 +138,11 @@ const listErrorMessage = computed(() =>
 )
 
 const columns: NvDataTableColumn<ProductCategoryItem>[] = [
-  { key: 'categoryCode', header: '编码', width: 'w-32' },
-  { key: 'categoryName', header: '分类名', cellClass: 'font-medium' },
-  { key: 'parent', header: '上级分类' },
-  { key: 'description', header: '说明' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'categoryCode', sortable: true, header: '编码', width: 'w-32' },
+  { key: 'categoryName', sortable: true, header: '分类名', cellClass: 'font-medium' },
+  { key: 'parent', sortable: true, header: '上级分类' },
+  { key: 'description', sortable: true, header: '说明' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
@@ -254,6 +263,10 @@ async function confirmArchive() {
     notifyOperationFailure('停用产品分类失败', error, '停用产品分类失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', search),
+  includeDisabledField(includeDisabled),
+])
 </script>
 
 <template>
@@ -360,17 +373,13 @@ async function confirmArchive() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按分类名或编码筛选">
-      <template #filters>
-        <IncludeDisabledFilter v-model="includeDisabled" />
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
 
     <NvDataTable
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"
@@ -385,6 +394,13 @@ async function confirmArchive() {
       preference-key="business-console.master-data.product-categories"
       empty-message="产品分类为空。新建分类（支持上级分类）以形成分类树，供选型与统计聚合。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按分类名或编码筛选">
+          <template #filters>
+            <IncludeDisabledFilter v-model="includeDisabled" />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-parent="{ row }">
         <span>{{ parentLabel(row) }}</span>
       </template>
@@ -396,14 +412,17 @@ async function confirmArchive() {
       </template>
       <template v-if="can(P.masterDataProductsManage)" #cell-actions="{ row }">
         <div class="flex justify-end gap-1">
-          <NvButton type="button" variant="ghost" size="sm" @click="openEdit(row)">编辑</NvButton>
+          <NvButton type="button" variant="ghost" size="icon-sm" @click="openEdit(row)" title="编辑"
+            ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
+          >
           <NvButton
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             :disabled="row.enabled === false"
             @click="openArchive(row)"
-            >停用</NvButton
+            title="停用"
+            ><BanIcon aria-hidden="true" /><span class="sr-only">停用</span></NvButton
           >
         </div>
       </template>

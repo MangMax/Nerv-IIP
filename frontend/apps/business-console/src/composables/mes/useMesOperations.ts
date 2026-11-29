@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   assignBusinessConsoleMesDispatchTaskMutationOptions,
   completeBusinessConsoleMesOperationTaskMutationOptions,
@@ -61,6 +62,7 @@ export function useMesOperationTasks(
   includeFirstArticle?: boolean,
 ) {
   const auth = useAuthStore()
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters()
   const operationListScope = useMesPrincipalWorkScope(filters, MES_OPERATIONS_READ_PERMISSION)
   const operationScope = useMesPrincipalWorkScope(filters, MES_OPERATIONS_MANAGE_PERMISSION)
@@ -96,7 +98,7 @@ export function useMesOperationTasks(
               skip: 0,
               take: 1,
             }
-          : toListQuery(filters)),
+          : { ...toListQuery(filters), ...sortQuery.value }),
         includeFirstArticle,
         ...(selectedScope ? { scopeKind: selectedScope.kind, scopeId: selectedScope.id } : {}),
       },
@@ -201,6 +203,7 @@ export function useMesOperationTasks(
   }
 
   return {
+    sorts,
     filters,
     completeOperationTask: async (
       operationTaskId: string,
@@ -304,6 +307,7 @@ export function useMesCurrentOperationSops() {
 }
 
 export function useMesDispatchTasks() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters()
   const queryCache = useQueryCache()
   const dispatchQuery = useQuery(() =>
@@ -312,6 +316,7 @@ export function useMesDispatchTasks() {
         // 派工列表是唯一支持按受派工人过滤的 MES 列表，所以不走通用 toListQuery。
         query: {
           ...toListQuery(filters),
+          ...sortQuery.value,
           ...optionalQuery('assignedUserId', filters.assignedUserId),
         },
       }),
@@ -328,6 +333,7 @@ export function useMesDispatchTasks() {
   })
 
   return {
+    sorts,
     assignDispatchTask: (
       operationTaskId: string,
       body: {
@@ -360,11 +366,12 @@ export function useMesDispatchTasks() {
 
 export function useMesWipSummary(shouldLoad: () => boolean = () => true) {
   const filters = defaultFilters()
+  const { sorts, sortQuery } = useListSort()
 
   const wipQuery = useQuery(() => {
     const options = withBusinessContextEnabled(
       getBusinessConsoleMesWipSummaryQueryOptions({
-        query: toListQuery(filters),
+        query: { ...toListQuery(filters), ...sortQuery.value },
       }),
       filters,
     )
@@ -372,6 +379,7 @@ export function useMesWipSummary(shouldLoad: () => boolean = () => true) {
   })
 
   return {
+    sorts,
     filters,
     refreshWip: () => refetchWithBusinessContext(filters, wipQuery),
     wipError: wipQuery.error,
@@ -388,17 +396,19 @@ export function useMesWipSummary(shouldLoad: () => boolean = () => true) {
 
 export function useMesCapacityImpacts() {
   const filters = defaultFilters()
+  const { sorts, sortQuery } = useListSort()
 
   const capacityQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMesCapacityImpactsQueryOptions({
-        query: toListQuery(filters),
+        query: { ...toListQuery(filters), ...sortQuery.value },
       }),
       filters,
     ),
   )
 
   return {
+    sorts,
     capacityImpacts: computed<BusinessConsoleMesCapacityImpactRow[]>(() =>
       envelopeItems<
         BusinessConsoleMesCapacityImpactRow,

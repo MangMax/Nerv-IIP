@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { BanIcon, PencilIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
 import { useFirstInvalidField } from '@/components/masterData/useFirstInvalidField'
@@ -58,6 +59,7 @@ definePage({
 })
 
 const {
+  sorts,
   archiveStandardOperation,
   archivePending,
   createStandardOperation,
@@ -128,12 +130,12 @@ function formatMinutes(setup?: number | null, run?: number | null) {
 }
 
 const columns: NvDataTableColumn<BusinessConsoleStandardOperationItem>[] = [
-  { key: 'operationCode', header: '编码', width: 'w-32' },
-  { key: 'operationName', header: '工序名', cellClass: 'font-medium' },
-  { key: 'defaultWorkCenter', header: '默认工作中心' },
-  { key: 'standardMinutes', header: '标准工时（分）', width: 'w-40' },
+  { key: 'operationCode', sortable: true, header: '编码', width: 'w-32' },
+  { key: 'operationName', sortable: true, header: '工序名', cellClass: 'font-medium' },
+  { key: 'defaultWorkCenter', sortable: true, header: '默认工作中心' },
+  { key: 'standardMinutes', sortable: true, header: '标准工时（分）', width: 'w-40' },
   { key: 'control', header: '控制', width: 'w-52' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
@@ -339,6 +341,7 @@ async function confirmArchive() {
     notifyOperationFailure('停用工序失败', error, '停用工序失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [queryFilterField('search', '关键字', search)])
 </script>
 
 <template>
@@ -565,8 +568,6 @@ async function confirmArchive() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按工序名或编码筛选" />
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -578,6 +579,10 @@ async function confirmArchive() {
       :total-items="standardOperationsTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="standardOperations"
       row-key="operationCode"
@@ -586,6 +591,9 @@ async function confirmArchive() {
       preference-key="business-console.engineering.standard-operations"
       empty-message="标准工序目录为空。新建可复用工序（默认工作中心 + 标准工时 + 控制键），工艺路线即可选用。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按工序名或编码筛选" />
+      </template>
       <template #cell-defaultWorkCenter="{ row }">
         <div class="flex flex-col gap-0.5">
           <span>{{ workCenterLabel(row.defaultWorkCenterCode) }}</span>

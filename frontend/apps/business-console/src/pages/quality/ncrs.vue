@@ -32,6 +32,7 @@ import {
   REWORK_WORK_ORDER_CREATION_STATUS_LABELS,
 } from '@/data/businessLabels'
 import { usePagedList } from '@/composables/shared/usePagedList'
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -103,6 +104,7 @@ const {
   filters,
   ncrActionGate,
   ncrs,
+  sorts,
   ncrsError,
   ncrsPending,
   ncrsTotal,
@@ -111,7 +113,7 @@ const {
   submitDispositionPending,
 } = useQualityNcrs(initialNcrKeyword ? { keyword: initialNcrKeyword } : {})
 const { page, pageSize } = usePagedList(filters, {
-  resetOn: [() => filters.status, () => filters.keyword],
+  resetOn: [() => sorts?.value, () => filters.status, () => filters.keyword],
 })
 
 const selectedNcr = shallowRef<BusinessConsoleQualityNcrDetailResponse>()
@@ -296,6 +298,13 @@ const canCloseNcr = computed(
       'close',
     ).executable,
 )
+const keyword = computed({
+  get: () => filters.keyword ?? '',
+  set: (value: string) => {
+    filters.keyword = value.trim() || undefined
+  },
+})
+const appliedFilters = computed(() => documentFilterFields(filters, statusOptions))
 const statusFilter = computed({
   get: () => filters.status || 'all',
   set: (value: string) => {
@@ -305,8 +314,14 @@ const statusFilter = computed({
 
 type NcrRow = BusinessConsoleQualityNcrItem
 const columns: NvDataTableColumn<NcrRow>[] = [
-  { key: 'code', header: 'NCR', cellClass: 'font-medium', accessor: (r) => r.code ?? r.id ?? '无' },
-  { key: 'status', header: '状态', width: 'w-28' },
+  {
+    key: 'code',
+    sortable: true,
+    header: 'NCR',
+    cellClass: 'font-medium',
+    accessor: (r) => r.code ?? r.id ?? '无',
+  },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
   { key: 'summary', header: '摘要', accessor: (r) => qualityItemSummary(r) },
   // 已关闭的单在列表上直接给出关单理由，不必逐条点开。
   { key: 'closeReason', header: '关闭原因', accessor: (r) => r.closeReason ?? '—' },
@@ -688,24 +703,6 @@ async function registerNcr() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="NCR 状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in statusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -715,6 +712,9 @@ async function registerNcr() {
 
     <NvDataTable
       manual
+      :query-filters="appliedFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
       :page="page"
       :page-size="pageSize"
       :total-items="ncrsTotal"
@@ -728,6 +728,29 @@ async function registerNcr() {
       preference-key="business-console.quality.ncrs"
       empty-message="当前范围内没有不合格品报告。检验判不合格或质量冻结时会在这里生成。"
     >
+      <template #toolbar-start>
+        <NvToolbar
+          v-model:search="keyword"
+          search-placeholder="搜索 NCR 编号或来源单号"
+          search-label="搜索不合格品"
+        >
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="NCR 状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-code="{ row }">
         <span class="font-medium">{{ row.code ?? '无' }}</span>
       </template>

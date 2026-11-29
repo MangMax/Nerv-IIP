@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   archiveBusinessConsoleEngineeringProductionVersionMutationOptions,
   createBusinessConsoleEngineeringProductionVersionMutationOptions,
@@ -74,6 +75,7 @@ export interface RoutingListFilters {
  * 写成功后失效列表查询，即时刷新。
  */
 export function useEngineeringProductionVersions(enabled = () => true) {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -90,6 +92,7 @@ export function useEngineeringProductionVersions(enabled = () => true) {
   const listQuery = useQuery(() => ({
     ...listBusinessConsoleEngineeringProductionVersionsQueryOptions({
       query: {
+        ...sortQuery.value,
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
         ...optionalQuery('skuCode', filters.skuCode),
@@ -129,6 +132,7 @@ export function useEngineeringProductionVersions(enabled = () => true) {
   } as unknown as UseMutationOptions)
 
   return {
+    sorts,
     filters,
     productionVersions: computed<BusinessConsoleProductionVersionItem[]>(() =>
       unwrapItems(visibleList.value),
@@ -266,6 +270,7 @@ export function usePublishedRoutings(skuScope?: () => string) {
  * Routing list 不含工序明细；查看时用 `fetchRoutingDetail(routingCode, revision)` 拉 get-by-id 取工序行（#389 已交付）。
  */
 export function useEngineeringRoutings() {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -283,6 +288,7 @@ export function useEngineeringRoutings() {
     withBusinessContextEnabled(
       listBusinessConsoleEngineeringRoutingsQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('skuCode', filters.skuCode),
@@ -307,6 +313,7 @@ export function useEngineeringRoutings() {
   } as unknown as UseMutationOptions)
 
   return {
+    sorts,
     filters,
     routings: computed<BusinessConsoleRoutingItem[]>(() =>
       unwrapItems(listQuery.data.value as BusinessConsoleRoutingListEnvelope | undefined),
@@ -356,6 +363,7 @@ export interface StandardOperationListFilters {
 }
 
 export function useStandardOperations({ enabledOnly = false } = {}) {
+  const { sorts, sortQuery } = useListSort()
   const context = useBusinessContextStore()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
@@ -371,6 +379,7 @@ export function useStandardOperations({ enabledOnly = false } = {}) {
 
   const listQuery = useQuery(() => {
     const params = {
+      ...sortQuery.value,
       organizationId: filters.organizationId,
       environmentId: filters.environmentId,
       ...optionalQuery('enabled', filters.enabled),
@@ -426,6 +435,7 @@ export function useStandardOperations({ enabledOnly = false } = {}) {
   } as unknown as UseMutationOptions)
 
   return {
+    sorts,
     filters,
     standardOperations: computed<BusinessConsoleStandardOperationItem[]>(() =>
       unwrapItems(listQuery.data.value as BusinessConsoleStandardOperationListEnvelope | undefined),

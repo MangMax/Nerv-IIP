@@ -1,3 +1,4 @@
+import { useListSort } from '../shared/useListSort'
 import {
   assignBusinessConsoleQualityInspectionTask,
   claimBusinessConsoleQualityInspectionTask,
@@ -108,21 +109,6 @@ export function isInspectionTaskOverdue(
   )
 }
 
-export function sortInspectionTasks(
-  tasks: BusinessConsoleQualityInspectionTaskItem[],
-  now = new Date(),
-) {
-  return [...tasks].sort((left, right) => {
-    const overdueDifference =
-      Number(isInspectionTaskOverdue(right, now)) - Number(isInspectionTaskOverdue(left, now))
-    if (overdueDifference !== 0) return overdueDifference
-
-    const leftDue = left.dueAtUtc ? new Date(left.dueAtUtc).getTime() : Number.POSITIVE_INFINITY
-    const rightDue = right.dueAtUtc ? new Date(right.dueAtUtc).getTime() : Number.POSITIVE_INFINITY
-    return leftDue - rightDue
-  })
-}
-
 export async function locateInspectionTasks(
   loadPage: InspectionTaskPageLoader,
   locator: InspectionTaskLocator,
@@ -171,6 +157,7 @@ function defaultFilters(initial: Partial<InspectionTaskFilters> = {}) {
 }
 
 export function useQualityInspectionTasks(initialFilters: Partial<InspectionTaskFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters(initialFilters)
   const hasLocator = computed(
     () => !!filters.sourceDocumentNo?.trim() || !!filters.inspectionTaskId?.trim(),
@@ -179,6 +166,8 @@ export function useQualityInspectionTasks(initialFilters: Partial<InspectionTask
     const query = {
       organizationId: filters.organizationId,
       environmentId: filters.environmentId,
+      ...sortQuery.value,
+      ...(filters.sourceType !== 'all' ? { sourceType: filters.sourceType } : {}),
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.skuCode?.trim() ? { skuCode: filters.skuCode.trim() } : {}),
       skip: filters.skip,
@@ -230,18 +219,12 @@ export function useQualityInspectionTasks(initialFilters: Partial<InspectionTask
     const data = currentResponse.value
     return data?.success ? (data.data?.items ?? []) : []
   })
-  const tasks = computed(() => {
-    const filtered =
-      filters.sourceType === 'all'
-        ? rawTasks.value
-        : rawTasks.value.filter((task) => task.sourceType === filters.sourceType)
-    return sortInspectionTasks(filtered)
-  })
 
   return {
     filters,
     hasLocator,
-    tasks,
+    sorts,
+    tasks: rawTasks,
     total: computed(() =>
       currentResponse.value?.success ? (currentResponse.value.data?.total ?? 0) : 0,
     ),

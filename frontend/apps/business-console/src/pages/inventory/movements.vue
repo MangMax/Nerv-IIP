@@ -23,6 +23,8 @@ import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
 import {
   NvButton,
   NvDataTable,
+  NvDatePicker,
+  NvToolbar,
   NvDialog,
   NvDialogContent,
   NvDialogDescription,
@@ -57,6 +59,10 @@ definePage({
 const route = useRoute()
 const businessContext = useBusinessContextStore()
 const {
+  filters,
+  sorts,
+  movementsError,
+  refreshMovements,
   movementRows,
   movementsPage,
   movementsPageSize,
@@ -65,6 +71,25 @@ const {
   postMovement,
   postMovementPending,
 } = useInventoryMovement()
+const filterLabels = {
+  sourceDocumentId: '来源单据',
+  skuCode: '物料',
+  lotNo: '批次',
+  fromDate: '过账起日',
+  toDate: '过账止日',
+} as const
+type MovementFilterKey = keyof typeof filterLabels
+const queryFilters = computed(() =>
+  (Object.keys(filterLabels) as MovementFilterKey[]).map((key) => ({
+    key,
+    header: filterLabels[key],
+    value: filters[key] ?? '',
+    text: filters[key] ?? '',
+    set: (next: string) => {
+      filters[key] = next || undefined
+    },
+  })),
+)
 // 物料 / 工厂走主数据目录；库位/批次/序列号走库存可搜目录（服务端搜索）。
 const { siteOptions, sitesPending, resolveUomCode } = useInventoryScopeCatalog()
 
@@ -177,6 +202,7 @@ const columns: NvDataTableColumn<MovementRow>[] = [
   // 来源单据号（如 MWO-yyyyMMdd-NNNNNN）较长，固定列宽避免挤进类型列
   {
     key: 'sourceDocumentId',
+    sortable: true,
     header: '来源单据',
     width: 'w-52',
     cellClass: 'font-medium whitespace-nowrap',
@@ -187,15 +213,20 @@ const columns: NvDataTableColumn<MovementRow>[] = [
     header: '类型',
     accessor: (r) => inventoryMovementTypeLabel(r.movementType),
   },
-  { key: 'skuCode', header: '物料', accessor: (r) => skuText(r.skuCode) },
+  { key: 'skuCode', sortable: true, header: '物料', accessor: (r) => skuText(r.skuCode) },
   {
     key: 'location',
     header: '库位',
     accessor: (r) => locationLabel(r.siteCode, r.locationCode),
   },
   { key: 'lotNo', header: '批次', accessor: (r) => r.lotNo || '—' },
-  { key: 'quantity', header: '数量', align: 'end', width: 'w-28' },
-  { key: 'postedAtUtc', header: '过账时间', accessor: (r) => formatDateTime(r.postedAtUtc) },
+  { key: 'quantity', sortable: true, header: '数量', align: 'end', width: 'w-28' },
+  {
+    key: 'postedAtUtc',
+    sortable: true,
+    header: '过账时间',
+    accessor: (r) => formatDateTime(r.postedAtUtc),
+  },
 ]
 
 function formatQuantity(value: number | null | undefined) {
@@ -288,6 +319,12 @@ function isNonEmpty(value: string) {
 
     <NvDataTable
       manual
+      v-model:sorts="sorts"
+      :client-sort="false"
+      :query-filters="queryFilters"
+      :error="movementsError"
+      error-message="库存流水读取失败，请重试。"
+      @retry="refreshMovements"
       v-model:page="movementsPage"
       v-model:page-size="movementsPageSize"
       :total-items="movementsTotal"
@@ -299,6 +336,34 @@ function isNonEmpty(value: string) {
       preference-key="business-console.inventory.movements"
       empty-message="当前范围内没有库存流水。库存移动一般由收货、完工入库、领料或盘点自动产生；确需补录时点右上角新建移动。"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="filters.sourceDocumentId"
+              class="w-40"
+              placeholder="来源单据号"
+              aria-label="按来源单据筛选"
+            />
+            <DirectoryPicker
+              v-model="filters.skuCode"
+              class="w-44"
+              directory-type="material"
+              placeholder="全部物料"
+              aria-label="按物料筛选"
+              clearable
+            />
+            <NvInput
+              v-model="filters.lotNo"
+              class="w-32"
+              placeholder="批次"
+              aria-label="按批次筛选"
+            />
+            <NvDatePicker v-model="filters.fromDate" placeholder="过账起日" aria-label="过账起日" />
+            <NvDatePicker v-model="filters.toDate" placeholder="过账止日" aria-label="过账止日" />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-sourceDocumentId="{ row }">
         <div class="grid gap-0.5">
           <span class="truncate" :title="sourceDocumentLabel(row)">{{

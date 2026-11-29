@@ -18,7 +18,9 @@ public sealed record BusinessConsoleMesWorkOrderListRequest(
     string? DeviceAssetIds = null,
     string? Statuses = null,
     string? ScopeKind = null,
-    string? ScopeId = null);
+    string? ScopeId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessMesWorkOrderListRequest(
     string OrganizationId,
@@ -38,7 +40,9 @@ public sealed record BusinessMesWorkOrderListRequest(
     string? WorkOrderId = null,
     string? AuthorizedAssignedUserIds = null,
     string? AuthorizedTeamIds = null,
-    string? AuthorizedWorkCenterIds = null);
+    string? AuthorizedWorkCenterIds = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesProductionPlanListRequest(
     string OrganizationId,
@@ -51,7 +55,9 @@ public sealed record BusinessConsoleMesProductionPlanListRequest(
     string? Source = null,
     string? ReadinessStatus = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesWorkOrderListResponse(
     IReadOnlyCollection<BusinessConsoleMesWorkOrderItem> Items,

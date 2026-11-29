@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ApprovalDocumentFilters from './ApprovalDocumentFilters.vue'
 import { NvButton, NvDataTable, NvStatusBadge, NvTabsContent } from '@nerv-iip/ui'
 import { EyeIcon } from '@lucide/vue'
 import type { ShallowUnwrapRef } from 'vue'
@@ -23,6 +24,9 @@ defineProps<{
   <NvTabsContent value="chains" class="grid gap-3">
     <NvDataTable
       manual
+      v-model:sorts="approval.chainSorts.value"
+      :client-sort="false"
+      :query-filters="approval.chainQueryFilters.value"
       :page="chainPager.page.value"
       :page-size="chainPager.pageSize.value"
       :total-items="approval.chainsTotal.value"
@@ -41,6 +45,14 @@ defineProps<{
       @update:page="chainPager.page.value = $event"
       @update:page-size="(v) => (chainPager.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <ApprovalDocumentFilters
+          mode="chain"
+          v-model:state="approval.chainStateFilter.value"
+          v-model:document-id="approval.chainFilters.documentId"
+          v-model:document-type="approval.chainFilters.documentType"
+        />
+      </template>
       <template #cell-status="{ row }"><NvStatusBadge :value="row.status" /></template>
       <template #cell-actions="{ row }">
         <NvButton size="sm" type="button" variant="ghost" @click="viewChain(row)">

@@ -83,6 +83,7 @@ const state = vi.hoisted(() => ({
 
 function listShape(itemsRef: () => Array<Record<string, unknown>>) {
   return {
+    sorts: shallowRef([]),
     filters: reactive({
       status: undefined as string | undefined,
       keyword: undefined as string | undefined,

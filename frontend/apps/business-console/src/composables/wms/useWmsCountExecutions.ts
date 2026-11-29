@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   completeBusinessConsoleWmsCountExecution,
   confirmBusinessConsoleOperation,
@@ -42,11 +43,13 @@ import {
 export function useWmsCountExecutions(initialFilters: Partial<WmsWarehouseTaskListFilters> = {}) {
   const auth = useAuthStore()
   const filters = defaultFilters<WmsWarehouseTaskListFilters>(initialFilters)
+  const { sorts, sortQuery } = useListSort()
   const countExecutionsQuery = useQuery(() =>
     withWmsListScopeEnabled(
       listBusinessConsoleWmsCountExecutionsQueryOptions({
         query: {
           ...baseQuery(filters),
+          ...sortQuery.value,
           ...optionalQuery('locationCode', filters.locationCode),
         },
       }),
@@ -215,6 +218,7 @@ export function useWmsCountExecutions(initialFilters: Partial<WmsWarehouseTaskLi
 
   return {
     filters,
+    sorts,
     countExecutions: computed<BusinessConsoleWmsCountExecutionItem[]>(() =>
       listItems<BusinessConsoleWmsCountExecutionItem>(
         countExecutionsResponse.value as BusinessConsoleWmsCountExecutionListEnvelope | undefined,

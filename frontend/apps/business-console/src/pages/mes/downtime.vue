@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { DowntimeTarget } from './downtimeTarget'
 import type { DateRange, NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
 import { makeIdempotencyKey, useMesDowntimeEvents, useMesOperationTasks } from '@/composables/mes'
@@ -74,6 +75,7 @@ const {
   downtimeWriteScopeMessage,
   downtimeWriteScopePending,
   downtimeWriteScopeReady,
+  sorts,
   filters,
   recordDowntimeEvent,
   recordDowntimeEventPending,
@@ -81,6 +83,8 @@ const {
   recoverDowntimeEventPending,
   refreshDowntimeWriteScope,
   refreshDowntimeEvents,
+  usesCurrentWindow,
+  resetDowntimeWindow,
   setDowntimeWindow,
 } = useMesDowntimeEvents()
 const {
@@ -199,9 +203,27 @@ function deviceText(row: DowntimeRow) {
   return name ? `${name} ${code}` : code
 }
 
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', mesDowntimeStatusOptions),
+  queryFilterField('reasonCode', '停机原因', reasonFilter, 'all', reasonFilterOptions.value),
+  {
+    key: 'window',
+    header: '发生日期',
+    value: usesCurrentWindow.value ? '' : [filters.windowStartUtc, filters.windowEndUtc].join('/'),
+    text: [windowRange.value.start, windowRange.value.end].join(' 至 '),
+    set(value: string) {
+      if (!value) return resetDowntimeWindow()
+      const [windowStartUtc, windowEndUtc] = value.split('/')
+      if (windowStartUtc && windowEndUtc) setDowntimeWindow({ windowStartUtc, windowEndUtc })
+    },
+  },
+])
+
 const columns: NvDataTableColumn<DowntimeRow>[] = [
   {
     key: 'downtimeEventId',
+    sortable: true,
     header: '停机事件',
     width: 'w-48',
     cellClass: 'font-medium whitespace-normal break-all',
@@ -209,6 +231,7 @@ const columns: NvDataTableColumn<DowntimeRow>[] = [
   },
   {
     key: 'workCenterId',
+    sortable: true,
     header: '工作中心',
     width: 'w-48',
     cellClass: 'whitespace-normal break-all',
@@ -216,6 +239,7 @@ const columns: NvDataTableColumn<DowntimeRow>[] = [
   },
   {
     key: 'workOrderId',
+    sortable: true,
     header: '工单',
     width: 'w-48',
     cellClass: 'whitespace-normal break-all',
@@ -223,6 +247,7 @@ const columns: NvDataTableColumn<DowntimeRow>[] = [
   },
   {
     key: 'deviceAssetId',
+    sortable: true,
     header: '设备',
     width: 'w-64',
     cellClass: 'whitespace-normal break-all',
@@ -230,14 +255,15 @@ const columns: NvDataTableColumn<DowntimeRow>[] = [
   },
   {
     key: 'reasonCode',
+    sortable: true,
     header: '停机原因',
     width: 'w-64',
     cellClass: 'whitespace-normal break-all',
     accessor: (r) => reasonText(r.reasonName, r.reasonCode),
   },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'startedAtUtc', header: '开始', width: 'w-44' },
-  { key: 'recoveredAtUtc', header: '恢复', width: 'w-44' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'startedAtUtc', sortable: true, header: '开始', width: 'w-44' },
+  { key: 'recoveredAtUtc', sortable: true, header: '恢复', width: 'w-44' },
   {
     key: 'actions',
     header: '操作',
@@ -626,48 +652,6 @@ function formatDateTime(value?: string | null) {
       />
     </div>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvInput
-          v-model="keyword"
-          class="h-9 w-56"
-          placeholder="工单 / 工序 / 设备"
-          aria-label="搜索停机事件"
-        />
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="停机状态"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in mesDowntimeStatusOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvSelect v-model="reasonFilter">
-          <NvSelectTrigger class="h-9 w-44" aria-label="按停机原因筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem
-              v-for="option in reasonFilterOptions"
-              :key="option.value"
-              :value="option.value"
-              >{{ option.label }}</NvSelectItem
-            >
-          </NvSelectContent>
-        </NvSelect>
-        <NvDateRangePicker
-          v-model="windowRange"
-          placeholder="选择统计窗口"
-          class="w-full sm:w-64"
-        />
-      </template>
-    </NvToolbar>
-
     <!--
       这一行留着不删（#2854 只删「表格数据源」那条手写错误行）：它归因的是**停机原因词表**
       这个另一个读面（403 = 没权限看词表 / 其它 = 真读挂了），与表格数据源
@@ -685,6 +669,9 @@ function formatDateTime(value?: string | null) {
 
     <NvDataTable
       manual
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      @update:sorts="page = 1"
       :page="page"
       :page-size="pageSize"
       :total-items="downtimeEventsTotal"
@@ -701,6 +688,49 @@ function formatDateTime(value?: string | null) {
       empty-message="暂无停机事件。"
       @retry="refreshDowntimeEvents"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvInput
+              v-model="keyword"
+              class="h-9 w-56"
+              placeholder="工单 / 工序 / 设备"
+              aria-label="搜索停机事件"
+            />
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="停机状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in mesDowntimeStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvSelect v-model="reasonFilter">
+              <NvSelectTrigger class="h-9 w-44" aria-label="按停机原因筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem
+                  v-for="option in reasonFilterOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+            <NvDateRangePicker
+              v-model="windowRange"
+              placeholder="选择统计窗口"
+              class="w-full sm:w-64"
+            />
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-deviceAssetId="{ row }">
         <CodeWithNameCell :code="deviceCode(row)" :name="deviceName(row)" fallback="未指定" />
       </template>

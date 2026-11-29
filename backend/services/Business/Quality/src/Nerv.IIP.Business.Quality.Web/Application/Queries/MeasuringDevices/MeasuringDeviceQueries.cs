@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Quality;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.MeasuringDeviceAggregate;
 
@@ -45,12 +47,15 @@ public sealed record ListMeasuringDevicesQuery(
     string? Keyword = null,
     int WarningDays = 7,
     int Skip = 0,
-    int Take = 100) : IQuery<ListMeasuringDevicesResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListMeasuringDevicesResponse>;
 
 public sealed class ListMeasuringDevicesQueryValidator : AbstractValidator<ListMeasuringDevicesQuery>
 {
     public ListMeasuringDevicesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, QualityLedgerSortKeys.MeasuringDevice, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.DeviceType).MaximumLength(100);
@@ -66,6 +71,13 @@ public sealed class ListMeasuringDevicesQueryValidator : AbstractValidator<ListM
 public sealed class ListMeasuringDevicesQueryHandler(ApplicationDbContext dbContext, TimeProvider timeProvider)
     : IQueryHandler<ListMeasuringDevicesQuery, ListMeasuringDevicesResponse>
 {
+    private static readonly ListSortColumns<MeasuringDevice> SortColumns = new ListSortColumns<MeasuringDevice>()
+        .Add("deviceCode", x => x.DeviceCode)
+        .Add("deviceType", x => x.DeviceType)
+        .Add("status", x => x.Status)
+        .Add("calibrationIntervalDays", x => x.CalibrationIntervalDays)
+        .Add("calibrationDueAtUtc", x => x.CalibrationDueAtUtc);
+
     public async Task<ListMeasuringDevicesResponse> Handle(
         ListMeasuringDevicesQuery request,
         CancellationToken cancellationToken)
@@ -132,10 +144,8 @@ public sealed class ListMeasuringDevicesQueryHandler(ApplicationDbContext dbCont
         };
 
         var total = await filtered.CountAsync(cancellationToken);
-        var rows = await filtered
-            // 最快过期的排最前——台账页打开就是「该去校准的先看」。次序键用业务码而不是强类型 id。
-            .OrderBy(x => x.CalibrationDueAtUtc)
-            .ThenBy(x => x.DeviceCode)
+        var ordered = SortColumns.Apply(filtered, request.SortBy, request.SortOrder) ?? filtered.OrderBy(x => x.CalibrationDueAtUtc);
+        var rows = await ordered.ThenBy(x => x.DeviceCode)
             .Skip(request.Skip)
             .Take(take)
             .Select(x => new
@@ -208,12 +218,15 @@ public sealed record ListCalibrationRecordsQuery(
     DateTimeOffset? CalibratedFromUtc = null,
     DateTimeOffset? CalibratedToUtc = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListCalibrationRecordsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListCalibrationRecordsResponse>;
 
 public sealed class ListCalibrationRecordsQueryValidator : AbstractValidator<ListCalibrationRecordsQuery>
 {
     public ListCalibrationRecordsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.CalibrationRecord, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Keyword).MaximumLength(200);
@@ -225,6 +238,19 @@ public sealed class ListCalibrationRecordsQueryValidator : AbstractValidator<Lis
 public sealed class ListCalibrationRecordsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListCalibrationRecordsQuery, ListCalibrationRecordsResponse>
 {
+    private sealed class JoinedRecord
+    {
+        public required CalibrationRecord Record { get; init; }
+        public required MeasuringDevice Device { get; init; }
+    }
+
+    private static readonly ListSortColumns<JoinedRecord> SortColumns = new ListSortColumns<JoinedRecord>()
+        .Add("deviceCode", x => x.Device.DeviceCode)
+        .Add("deviceType", x => x.Device.DeviceType)
+        .Add("calibrationNo", x => x.Record.CalibrationNo)
+        .Add("calibratedAtUtc", x => x.Record.CalibratedAtUtc)
+        .Add("calibrationProvider", x => x.Record.CalibrationProvider);
+
     public async Task<ListCalibrationRecordsResponse> Handle(
         ListCalibrationRecordsQuery request,
         CancellationToken cancellationToken)
@@ -240,48 +266,47 @@ public sealed class ListCalibrationRecordsQueryHandler(ApplicationDbContext dbCo
             join device in dbContext.MeasuringDevices.AsNoTracking() on record.MeasuringDeviceId equals device.Id
             where device.OrganizationId == request.OrganizationId
                 && device.EnvironmentId == request.EnvironmentId
-            select new { record, device };
+            select new JoinedRecord { Record = record, Device = device };
 
         if (request.MeasuringDeviceId is { } measuringDeviceId)
         {
-            query = query.Where(x => x.device.Id == measuringDeviceId);
+            query = query.Where(x => x.Device.Id == measuringDeviceId);
         }
 
         if (request.CalibratedFromUtc is { } from)
         {
-            query = query.Where(x => x.record.CalibratedAtUtc >= from);
+            query = query.Where(x => x.Record.CalibratedAtUtc >= from);
         }
 
         if (request.CalibratedToUtc is { } to)
         {
-            query = query.Where(x => x.record.CalibratedAtUtc <= to);
+            query = query.Where(x => x.Record.CalibratedAtUtc <= to);
         }
 
         if (!string.IsNullOrWhiteSpace(request.Keyword))
         {
             var keyword = request.Keyword.Trim().ToLower();
             query = query.Where(x =>
-                x.record.CalibrationNo.ToLower().Contains(keyword)
-                || x.device.DeviceCode.ToLower().Contains(keyword)
-                || x.record.CalibrationProvider.ToLower().Contains(keyword));
+                x.Record.CalibrationNo.ToLower().Contains(keyword)
+                || x.Device.DeviceCode.ToLower().Contains(keyword)
+                || x.Record.CalibrationProvider.ToLower().Contains(keyword));
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var rows = await query
-            .OrderByDescending(x => x.record.CalibratedAtUtc)
-            .ThenBy(x => x.record.CalibrationNo)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.Record.CalibratedAtUtc);
+        var rows = await ordered.ThenBy(x => x.Record.CalibrationNo).ThenBy(x => x.Device.DeviceCode)
             .Skip(request.Skip)
             .Take(take)
             .Select(x => new CalibrationRecordProjection(
-                x.record.Id,
-                x.device.Id,
-                x.device.DeviceCode,
-                x.device.DeviceType,
-                x.device.CalibrationIntervalDays,
-                x.record.CalibrationNo,
-                x.record.CalibratedAtUtc,
-                x.record.CalibrationProvider,
-                x.record.CertificateFileId))
+                x.Record.Id,
+                x.Device.Id,
+                x.Device.DeviceCode,
+                x.Device.DeviceType,
+                x.Device.CalibrationIntervalDays,
+                x.Record.CalibrationNo,
+                x.Record.CalibratedAtUtc,
+                x.Record.CalibrationProvider,
+                x.Record.CertificateFileId))
             .ToListAsync(cancellationToken);
 
         // 下次到期 = 本次校准时刻 + 器具校准周期：逐 provider 都能翻译的加法留在内存里做。

@@ -141,6 +141,8 @@ public sealed class BusinessConsoleMesListAndonCallsValidator : Validator<Busine
     {
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.SortBy).Must((request, fields) =>
+            Nerv.IIP.Web.ListSort.TryParse(fields, request.SortOrder, Nerv.IIP.Contracts.Mes.AndonCallSort.Fields, out _));
         RuleFor(x => x.Queue).IsInEnum();
         RuleFor(x => x.Category).IsInEnum();
     }

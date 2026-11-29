@@ -14,16 +14,16 @@ public sealed class ListBusinessConsoleMesCapacityImpactsEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessMesClient mes,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesListRequest, BusinessConsoleMesCapacityImpactListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesSortedListRequest, BusinessConsoleMesCapacityImpactListResponse>(
         auth,
         BusinessGatewayPermissions.MesCapacityRead)
 {
-    protected override string OrganizationId(BusinessConsoleMesListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleMesSortedListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleMesListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleMesSortedListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleMesCapacityImpactListResponse> ForwardAsync(
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         mes.ListCapacityImpactsAsync(tokenProvider.BearerToken, request, cancellationToken);

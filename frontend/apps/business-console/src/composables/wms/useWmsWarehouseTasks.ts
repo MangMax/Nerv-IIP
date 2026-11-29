@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   completeBusinessConsoleWmsWcsTaskMutationOptions,
   createBusinessConsoleWmsPickingTaskMutationOptions,
@@ -52,11 +53,13 @@ export interface WmsWcsTaskListFilters extends WmsListFilters {
 
 export function useWmsWcsTasks(initialFilters: Partial<WmsWcsTaskListFilters> = {}) {
   const filters = defaultFilters<WmsWcsTaskListFilters>(initialFilters)
+  const { sorts, sortQuery } = useListSort()
   const wcsTasksQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleWmsWcsTasksQueryOptions({
         query: {
           ...baseQuery(filters),
+          ...sortQuery.value,
           ...optionalQuery('externalTaskId', filters.externalTaskId),
           ...optionalQuery('warehouseTaskId', filters.warehouseTaskId),
           ...optionalQuery('failed', filters.failed),
@@ -89,6 +92,7 @@ export function useWmsWcsTasks(initialFilters: Partial<WmsWcsTaskListFilters> = 
   })
   return {
     filters,
+    sorts,
     wcsTasks: computed<BusinessConsoleWmsWcsTaskItem[]>(() =>
       listItems<BusinessConsoleWmsWcsTaskItem>(
         wcsTasksQuery.data.value as BusinessConsoleWmsWcsTaskListEnvelope | undefined,
@@ -145,10 +149,11 @@ function warehouseTaskQuery(filters: WmsWarehouseTaskListFilters) {
 // 上架任务（完工入库 → 上架增量）。后端在收货入库单下挂上架任务；创建需绑定 inboundOrderId。
 export function useWmsPutawayTasks(initialFilters: Partial<WmsWarehouseTaskListFilters> = {}) {
   const filters = defaultFilters<WmsWarehouseTaskListFilters>(initialFilters)
+  const { sorts, sortQuery } = useListSort()
   const putawayTasksQuery = useQuery(() =>
     withWmsListScopeEnabled(
       listBusinessConsoleWmsPutawayTasksQueryOptions({
-        query: warehouseTaskQuery(filters),
+        query: { ...warehouseTaskQuery(filters), ...sortQuery.value },
       }),
       filters,
     ),
@@ -169,6 +174,7 @@ export function useWmsPutawayTasks(initialFilters: Partial<WmsWarehouseTaskListF
 
   return {
     filters,
+    sorts,
     putawayTasks: computed<BusinessConsoleWmsWarehouseTaskItem[]>(() =>
       listItems<BusinessConsoleWmsWarehouseTaskItem>(
         putawayTasksResponse.value as BusinessConsoleWmsWarehouseTaskListEnvelope | undefined,
@@ -196,10 +202,11 @@ export function useWmsPutawayTasks(initialFilters: Partial<WmsWarehouseTaskListF
 // 拣货任务（领料齐套 → 出库拣货扣减）。后端在出库单下挂拣货任务；创建需绑定 outboundOrderId。
 export function useWmsPickingTasks(initialFilters: Partial<WmsWarehouseTaskListFilters> = {}) {
   const filters = defaultFilters<WmsWarehouseTaskListFilters>(initialFilters)
+  const { sorts, sortQuery } = useListSort()
   const pickingTasksQuery = useQuery(() =>
     withWmsListScopeEnabled(
       listBusinessConsoleWmsPickingTasksQueryOptions({
-        query: warehouseTaskQuery(filters),
+        query: { ...warehouseTaskQuery(filters), ...sortQuery.value },
       }),
       filters,
     ),
@@ -288,6 +295,7 @@ export function useWmsPickingTasks(initialFilters: Partial<WmsWarehouseTaskListF
 
   return {
     filters,
+    sorts,
     pickingTasks: computed<BusinessConsoleWmsWarehouseTaskItem[]>(() =>
       listItems<BusinessConsoleWmsWarehouseTaskItem>(
         pickingTasksResponse.value as BusinessConsoleWmsWarehouseTaskListEnvelope | undefined,

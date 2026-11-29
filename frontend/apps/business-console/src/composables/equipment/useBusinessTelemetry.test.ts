@@ -675,6 +675,16 @@ describe('business telemetry composables', () => {
     ...overrides,
   })
 
+  it('leaves a future plan unstarted without asking telemetry for an inverted time window', async () => {
+    const requests = deferredRuntimeHours({ honorAbort: false })
+    const futureDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)
+    const plans = ref([runtimePlan({ startsOn: futureDate })])
+    const { remainingByPlanId, remainingPending } = useMaintenancePlanRuntimeRemaining(plans)
+    await vi.waitFor(() => expect(remainingByPlanId.value.p1).toEqual({ status: 'not-started' }))
+    expect(remainingPending.value).toBe(false)
+    expect(requests).toHaveLength(0)
+  })
+
   it('does not let a superseded round overwrite the latest remaining or clear its pending', async () => {
     // Ignore abort here to isolate the generation guard: the stale round stays in flight and resolves late.
     const created = deferredRuntimeHours({ honorAbort: false })

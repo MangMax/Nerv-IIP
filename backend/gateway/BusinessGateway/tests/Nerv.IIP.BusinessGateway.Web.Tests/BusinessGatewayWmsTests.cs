@@ -695,7 +695,7 @@ public sealed partial class BusinessGatewayWmsTests
                 Skip: 10,
                 Take: 20,
                 Status: "Open",
-                Keyword: "IN-001"),
+                Keyword: "IN-001", SortBy: "status,inboundOrderNo", SortOrder: "asc,desc"),
             "0199aa00-0000-7000-8000-000000000001",
             CancellationToken.None);
         var putaway = await client.ListPutawayTasksAsync(
@@ -713,7 +713,7 @@ public sealed partial class BusinessGatewayWmsTests
                 15,
                 25,
                 "Open",
-                "PUT-001"),
+                "PUT-001", SortBy: "status,taskNo", SortOrder: "asc,desc"),
             CancellationToken.None);
         var outbound = await client.ListOutboundOrdersAsync(
             "internal-token-001",
@@ -727,7 +727,7 @@ public sealed partial class BusinessGatewayWmsTests
                 Skip: 20,
                 Take: 10,
                 Status: "Completed",
-                Keyword: "OUT-001"),
+                Keyword: "OUT-001", SortBy: "status,outboundOrderNo", SortOrder: "asc,desc"),
             "0199aa00-0000-7000-8000-000000000002",
             CancellationToken.None);
         var picking = await client.ListPickingTasksAsync(
@@ -745,7 +745,7 @@ public sealed partial class BusinessGatewayWmsTests
                 25,
                 35,
                 "Open",
-                "PICK-001"),
+                "PICK-001", SortBy: "status,taskNo", SortOrder: "asc,desc"),
             CancellationToken.None);
         var count = await client.ListCountExecutionsAsync(
             "internal-token-001",
@@ -762,9 +762,9 @@ public sealed partial class BusinessGatewayWmsTests
                 15,
                 "Open",
                 "COUNT-001",
-                "0199aa00-0000-7000-8000-000000000003"),
+                "0199aa00-0000-7000-8000-000000000003", SortBy: "status,countNo", SortOrder: "asc,desc"),
             CancellationToken.None);
-        var wcs = await client.ListWcsTasksAsync("internal-token-001", new BusinessConsoleWmsWcsTaskListRequest("org-001", "env-dev", "EXT-001", "warehouse-task-001", 30, 15, "Failed", true, "EXT"), CancellationToken.None);
+        var wcs = await client.ListWcsTasksAsync("internal-token-001", new BusinessConsoleWmsWcsTaskListRequest("org-001", "env-dev", "EXT-001", "warehouse-task-001", 30, 15, "Failed", true, "EXT", SortBy: "status,externalTaskId", SortOrder: "asc,desc"), CancellationToken.None);
         var gates = await client.ListReceivingQualityGatesAsync(
             "internal-token-001",
             new BusinessWmsReceivingQualityGateListRequest(
@@ -812,12 +812,12 @@ public sealed partial class BusinessGatewayWmsTests
         Assert.Equal(5, returns.Total);
         Assert.Equal(
         [
-            "GET /api/business/v1/wms/inbound-orders?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=self&scopeId=user-001&siteCode=SITE-A&skip=10&take=20&status=Open&keyword=IN-001&inboundOrderId=0199aa00-0000-7000-8000-000000000001&authorizedSiteCodes=SITE-A",
-            "GET /api/business/v1/wms/putaway-tasks?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=work-pool&scopeId=POOL-A&locationCode=RECV-01&lotNo=LOT-001&siteCode=SITE-A&skip=15&take=25&status=Open&keyword=PUT-001&authorizedSiteCodes=SITE-A",
-            "GET /api/business/v1/wms/outbound-orders?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=site&scopeId=SITE-A&skip=20&take=10&status=Completed&keyword=OUT-001&outboundOrderId=0199aa00-0000-7000-8000-000000000002&authorizedSiteCodes=SITE-A",
-            "GET /api/business/v1/wms/picking-tasks?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=work-pool&scopeId=POOL-B&locationCode=BIN-01&siteCode=SITE-A&skip=25&take=35&status=Open&keyword=PICK-001&authorizedSiteCodes=SITE-A",
-            "GET /api/business/v1/wms/count-executions?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=site&scopeId=SITE-A&locationCode=BIN-02&siteCode=SITE-A&skip=5&take=15&status=Open&keyword=COUNT-001&countExecutionId=0199aa00-0000-7000-8000-000000000003&authorizedSiteCodes=SITE-A",
-            "GET /api/business/v1/wms/wcs-tasks?organizationId=org-001&environmentId=env-dev&externalTaskId=EXT-001&warehouseTaskId=warehouse-task-001&skip=30&take=15&status=Failed&failed=true&keyword=EXT",
+            "GET /api/business/v1/wms/inbound-orders?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=self&scopeId=user-001&siteCode=SITE-A&skip=10&take=20&status=Open&sortBy=status%2CinboundOrderNo&sortOrder=asc%2Cdesc&keyword=IN-001&inboundOrderId=0199aa00-0000-7000-8000-000000000001&authorizedSiteCodes=SITE-A",
+            "GET /api/business/v1/wms/putaway-tasks?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=work-pool&scopeId=POOL-A&locationCode=RECV-01&lotNo=LOT-001&siteCode=SITE-A&skip=15&take=25&status=Open&sortBy=status%2CtaskNo&sortOrder=asc%2Cdesc&keyword=PUT-001&authorizedSiteCodes=SITE-A",
+            "GET /api/business/v1/wms/outbound-orders?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=site&scopeId=SITE-A&skip=20&take=10&status=Completed&sortBy=status%2CoutboundOrderNo&sortOrder=asc%2Cdesc&keyword=OUT-001&outboundOrderId=0199aa00-0000-7000-8000-000000000002&authorizedSiteCodes=SITE-A",
+            "GET /api/business/v1/wms/picking-tasks?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=work-pool&scopeId=POOL-B&locationCode=BIN-01&siteCode=SITE-A&skip=25&take=35&status=Open&sortBy=status%2CtaskNo&sortOrder=asc%2Cdesc&keyword=PICK-001&authorizedSiteCodes=SITE-A",
+            "GET /api/business/v1/wms/count-executions?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=site&scopeId=SITE-A&locationCode=BIN-02&siteCode=SITE-A&skip=5&take=15&status=Open&sortBy=status%2CcountNo&sortOrder=asc%2Cdesc&keyword=COUNT-001&countExecutionId=0199aa00-0000-7000-8000-000000000003&authorizedSiteCodes=SITE-A",
+            "GET /api/business/v1/wms/wcs-tasks?organizationId=org-001&environmentId=env-dev&externalTaskId=EXT-001&warehouseTaskId=warehouse-task-001&skip=30&take=15&status=Failed&failed=true&sortBy=status%2CexternalTaskId&sortOrder=asc%2Cdesc&keyword=EXT",
             "GET /api/business/v1/wms/receiving-quality-gates?organizationId=org-001&environmentId=env-dev&actorPrincipalId=user-001&scopeKind=self&scopeId=user-001&skip=5&take=15&gateStatus=rejected&keyword=IN-GATE&includeNotRequired=true&inboundOrderNo=IN-EXACT&authorizedSiteCodes=SITE-A",
             "GET /api/business/v1/wms/supplier-return-requests?organizationId=org-001&environmentId=env-dev&skip=10&take=20&status=Open&keyword=RTS",
         ],

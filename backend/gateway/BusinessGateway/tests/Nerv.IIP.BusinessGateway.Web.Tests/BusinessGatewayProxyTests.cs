@@ -8589,7 +8589,7 @@ public sealed class BusinessGatewayProxyTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("internal-test-token", erp.LastInternalToken);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "Open", "PR-001", 2, 15), erp.LastPurchaseRequisitionListRequest);
+        Assert.Equal(new BusinessConsoleErpSortedListRequest("org-001", "env-dev", "Open", "PR-001", 2, 15), erp.LastPurchaseRequisitionListRequest);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("PR-001", document.RootElement.GetProperty("data").GetProperty("items")[0].GetProperty("requisitionNo").GetString());
         Assert.Equal("suggestion-001", document.RootElement.GetProperty("data").GetProperty("items")[0].GetProperty("suggestionId").GetString());
@@ -8834,7 +8834,7 @@ public sealed class BusinessGatewayProxyTests
         Assert.Equal(HttpStatusCode.OK, sales.StatusCode);
         Assert.Equal(HttpStatusCode.OK, payable.StatusCode);
         Assert.Equal("internal-test-token", erp.LastInternalToken);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "released", "CUST-001", 10, 20), erp.LastSalesOrderListRequest);
+        Assert.Equal(new BusinessConsoleErpSalesOrderListRequest("org-001", "env-dev", "released", "CUST-001", 10, 20), erp.LastSalesOrderListRequest);
         Assert.Equal(new BusinessConsoleErpSourceDocumentRequest("org-001", "env-dev", "PR-001"), erp.LastFinanceSourceDocumentRequest);
         using var salesDocument = JsonDocument.Parse(await sales.Content.ReadAsStringAsync());
         Assert.Equal("SITE-001", salesDocument.RootElement.GetProperty("data").GetProperty("items")[0].GetProperty("siteCode").GetString());
@@ -9080,15 +9080,15 @@ public sealed class BusinessGatewayProxyTests
 
         var payables = await client.GetAsync("/api/business-console/v1/erp/finance/payables?organizationId=org-001&environmentId=env-dev&status=open&keyword=SUP-001&skip=2&take=15");
         var receivables = await client.GetAsync("/api/business-console/v1/erp/finance/receivables?organizationId=org-001&environmentId=env-dev&status=open&keyword=CUST-001&skip=3&take=16");
-        var costs = await client.GetAsync("/api/business-console/v1/erp/finance/cost-candidates?organizationId=org-001&environmentId=env-dev&status=pending&keyword=production&skip=4&take=17");
+        var costs = await client.GetAsync("/api/business-console/v1/erp/finance/cost-candidates?organizationId=org-001&environmentId=env-dev&status=pending&keyword=production&skip=4&take=17&sortBy=amount&sortOrder=desc");
 
         Assert.Equal(HttpStatusCode.OK, payables.StatusCode);
         Assert.Equal(HttpStatusCode.OK, receivables.StatusCode);
         Assert.Equal(HttpStatusCode.OK, costs.StatusCode);
         Assert.Equal("internal-test-token", erp.LastInternalToken);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "open", "SUP-001", 2, 15), erp.LastPayableListRequest);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "open", "CUST-001", 3, 16), erp.LastReceivableListRequest);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "pending", "production", 4, 17), erp.LastCostCandidateListRequest);
+        Assert.Equal(new BusinessConsoleErpPayableListRequest("org-001", "env-dev", "open", "SUP-001", 2, 15), erp.LastPayableListRequest);
+        Assert.Equal(new BusinessConsoleErpReceivableListRequest("org-001", "env-dev", "open", "CUST-001", 3, 16), erp.LastReceivableListRequest);
+        Assert.Equal(new BusinessConsoleErpCostCandidateListRequest("org-001", "env-dev", "pending", "production", 4, 17, "amount", "desc"), erp.LastCostCandidateListRequest);
     }
 
     [Fact]
@@ -9174,7 +9174,7 @@ public sealed class BusinessGatewayProxyTests
 
         var rfqs = await client.GetAsync("/api/business-console/v1/erp/procurement/rfqs?organizationId=org-001&environmentId=env-dev&status=Open&keyword=SUP-002&skip=1&take=11");
         var opportunities = await client.GetAsync("/api/business-console/v1/erp/sales/opportunities?organizationId=org-001&environmentId=env-dev&status=open&keyword=CUST-002&skip=2&take=12");
-        var quotations = await client.GetAsync("/api/business-console/v1/erp/sales/quotations?organizationId=org-001&environmentId=env-dev&status=Draft&keyword=SKU-FG&skip=3&take=13");
+        var quotations = await client.GetAsync("/api/business-console/v1/erp/sales/quotations?organizationId=org-001&environmentId=env-dev&status=Draft&keyword=SKU-FG&skip=3&take=13&sortBy=customerCode,expiresOn&sortOrder=asc,desc");
         var deliveries = await client.GetAsync("/api/business-console/v1/erp/sales/delivery-orders?organizationId=org-001&environmentId=env-dev&status=released&keyword=DO-001&skip=4&take=14");
         var vouchers = await client.GetAsync("/api/business-console/v1/erp/finance/vouchers?organizationId=org-001&environmentId=env-dev&status=posted&keyword=6001&skip=5&take=15");
         var supplierQuotations = await client.GetAsync("/api/business-console/v1/erp/procurement/supplier-quotations?organizationId=org-001&environmentId=env-dev&rfqNo=RFQ-2026-0001&supplierCode=SUP-WB-BAR-01&keyword=RM-BAR&skip=6&take=16");
@@ -9185,11 +9185,11 @@ public sealed class BusinessGatewayProxyTests
         Assert.Equal(HttpStatusCode.OK, deliveries.StatusCode);
         Assert.Equal(HttpStatusCode.OK, vouchers.StatusCode);
         Assert.Equal("internal-test-token", erp.LastInternalToken);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "Open", "SUP-002", 1, 11), erp.LastRequestForQuotationListRequest);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "open", "CUST-002", 2, 12), erp.LastOpportunityListRequest);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "Draft", "SKU-FG", 3, 13), erp.LastQuotationListRequest);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "released", "DO-001", 4, 14), erp.LastDeliveryOrderListRequest);
-        Assert.Equal(new BusinessConsoleErpListRequest("org-001", "env-dev", "posted", "6001", 5, 15), erp.LastJournalVoucherListRequest);
+        Assert.Equal(new BusinessConsoleErpSortedListRequest("org-001", "env-dev", "Open", "SUP-002", 1, 11), erp.LastRequestForQuotationListRequest);
+        Assert.Equal(new BusinessConsoleErpSortedListRequest("org-001", "env-dev", "open", "CUST-002", 2, 12), erp.LastOpportunityListRequest);
+        Assert.Equal(new BusinessConsoleErpQuotationListRequest("org-001", "env-dev", "Draft", "SKU-FG", 3, 13, "customerCode,expiresOn", "asc,desc"), erp.LastQuotationListRequest);
+        Assert.Equal(new BusinessConsoleErpSortedListRequest("org-001", "env-dev", "released", "DO-001", 4, 14), erp.LastDeliveryOrderListRequest);
+        Assert.Equal(new BusinessConsoleErpJournalVoucherListRequest("org-001", "env-dev", "posted", "6001", 5, 15), erp.LastJournalVoucherListRequest);
         using var voucherDocument = JsonDocument.Parse(await vouchers.Content.ReadAsStringAsync());
         // #3278 / S3：凭证列表项的稳定 id 必须原样透传到 Console 契约（前端 row-key 的值域来源在 S4 切换）。
         Assert.Equal(
@@ -11696,6 +11696,8 @@ public sealed class BusinessGatewayProxyTests
         var industrialTelemetry = new RecordingIndustrialTelemetryClient();
         await using var lease = LeaseHost(FakeBusinessGatewayAuthorizationClient.Allowed(), services =>
         {
+            services.RemoveAll<IBusinessMasterDataClient>();
+            services.AddSingleton<IBusinessMasterDataClient>(new RecordingMasterDataClient());
             services.RemoveAll<IBusinessIndustrialTelemetryClient>();
             services.AddSingleton<IBusinessIndustrialTelemetryClient>(industrialTelemetry);
             services.RemoveAll<IInternalServiceTokenProvider>();
@@ -16163,7 +16165,7 @@ public sealed class BusinessGatewayProxyTests
         using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("http://mes.local") };
         var client = new HttpBusinessMesClient(httpClient);
         var response = await client.ListRelatedQualityItemsAsync(
-            "internal-token-001", new BusinessConsoleMesListRequest("org-001", "env-dev"), CancellationToken.None);
+            "internal-token-001", new BusinessConsoleMesSortedListRequest("org-001", "env-dev"), CancellationToken.None);
         var source = Assert.Single(response.Items);
         Assert.Equal("WO-001", source.WorkOrderId);
         Assert.Equal("WO-001-OP-10", source.OperationTaskId);
@@ -16181,8 +16183,10 @@ public sealed class BusinessGatewayProxyTests
         }));
         using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("http://mes.local") };
         var client = new HttpBusinessMesClient(httpClient);
-        var request = new BusinessConsoleMesListRequest("org-001", "env-dev", Keyword: "filter", WorkCenterId: "WC-FILTER", ShiftId: "SHIFT-FILTER", DeviceAssetId: "DEV-FILTER", Skip: 4, Take: 12);
-        var wipRequest = new BusinessConsoleMesWipSummaryRequest("org-001", "env-dev", WorkOrderId: "WO/100", OperationTaskId: "OP+20", Take: 1);
+        var request = new BusinessConsoleMesSortedListRequest("org-001", "env-dev", Keyword: "filter", WorkCenterId: "WC-FILTER", ShiftId: "SHIFT-FILTER", DeviceAssetId: "DEV-FILTER", Skip: 4, Take: 12);
+        var handoverRequest = new BusinessConsoleMesSortedListRequest("org-001", "env-dev", Keyword: "filter", WorkCenterId: "WC-FILTER", ShiftId: "SHIFT-FILTER", DeviceAssetId: "DEV-FILTER", Skip: 4, Take: 12, SortBy: "handoverId", SortOrder: "asc");
+        var wipRequest = new BusinessConsoleMesWipSummaryRequest("org-001", "env-dev", WorkOrderId: "WO/100", OperationTaskId: "OP+20", Take: 1, SortBy: "operationTaskId", SortOrder: "desc");
+        var receiptRequest = new BusinessConsoleMesReceiptListRequest("org-001", "env-dev", Keyword: "filter", WorkCenterId: "WC-FILTER", ShiftId: "SHIFT-FILTER", DeviceAssetId: "DEV-FILTER", Skip: 4, Take: 12);
         var materialRequest = new BusinessConsoleMesMaterialIssueRequestListRequest("org-001", "env-dev", Keyword: "filter", WorkCenterId: "WC-FILTER", ShiftId: "SHIFT-FILTER", DeviceAssetId: "DEV-FILTER", Skip: 4, Take: 12);
         var requestWithoutStatus = new BusinessConsoleMesListWithoutStatusRequest("org-001", "env-dev", Keyword: "filter", WorkCenterId: "WC-FILTER", ShiftId: "SHIFT-FILTER", DeviceAssetId: "DEV-FILTER", Skip: 4, Take: 12);
         var dispatchRequest = new BusinessConsoleMesDispatchTaskListRequest("org-001", "env-dev", Keyword: "filter", WorkCenterId: "WC-FILTER", ShiftId: "SHIFT-FILTER", DeviceAssetId: "DEV-FILTER", AssignedUserId: "user-emp-010", Skip: 4, Take: 12);
@@ -16197,21 +16201,21 @@ public sealed class BusinessGatewayProxyTests
             WindowStartUtc: DateTimeOffset.Parse("2026-07-01T00:00:00Z"),
             WindowEndUtc: DateTimeOffset.Parse("2026-08-01T00:00:00Z"),
             Skip: 4,
-            Take: 12);
+            Take: 12, SortBy: "startedAtUtc", SortOrder: "desc");
         var expectedQuery = "?organizationId=org-001&environmentId=env-dev&keyword=filter&workCenterId=WC-FILTER&shiftId=SHIFT-FILTER&deviceAssetId=DEV-FILTER&skip=4&take=12";
         var expectedDispatchQuery = "?organizationId=org-001&environmentId=env-dev&keyword=filter&workCenterId=WC-FILTER&shiftId=SHIFT-FILTER&deviceAssetId=DEV-FILTER&assignedUserId=user-emp-010&skip=4&take=12";
         var expectedDowntimeQuery = "?organizationId=org-001&environmentId=env-dev&keyword=filter&workCenterId=WC-FILTER&shiftId=SHIFT-FILTER&deviceAssetId=DEV-FILTER&reasonCode=DT-MECH&windowStartUtc=2026-07-01T00%3A00%3A00.0000000%2B00%3A00&windowEndUtc=2026-08-01T00%3A00%3A00.0000000%2B00%3A00&skip=4&take=12";
 
         var cases = new (string Path, Func<Task<int>> Invoke)[]
         {
-            ("/api/business/v1/mes/wip?organizationId=org-001&environmentId=env-dev&workOrderId=WO%2F100&skip=0&take=1&operationTaskId=OP%2B20",
+            ("/api/business/v1/mes/wip?organizationId=org-001&environmentId=env-dev&workOrderId=WO%2F100&skip=0&take=1&operationTaskId=OP%2B20&sortBy=operationTaskId&sortOrder=desc",
                 async () => (await client.GetWipSummaryAsync("internal-token-001", wipRequest, CancellationToken.None)).Total),
             ("/api/business/v1/mes/capacity-impacts" + expectedQuery, async () => (await client.ListCapacityImpactsAsync("internal-token-001", request, CancellationToken.None)).Total),
             ("/api/business/v1/mes/dispatch-tasks" + expectedDispatchQuery, async () => (await client.ListDispatchTasksAsync("internal-token-001", dispatchRequest, CancellationToken.None)).Total),
-            ("/api/business/v1/mes/finished-goods-receipt-requests" + expectedQuery, async () => (await client.ListFinishedGoodsReceiptRequestsAsync("internal-token-001", request, CancellationToken.None)).Total),
+            ("/api/business/v1/mes/finished-goods-receipt-requests" + expectedQuery, async () => (await client.ListFinishedGoodsReceiptRequestsAsync("internal-token-001", receiptRequest, CancellationToken.None)).Total),
             ("/api/business/v1/mes/material-issue-requests" + expectedQuery, async () => (await client.ListMaterialIssueRequestsAsync("internal-token-001", materialRequest, CancellationToken.None)).Total),
-            ("/api/business/v1/mes/downtime-events" + expectedDowntimeQuery, async () => (await client.ListDowntimeEventsAsync("internal-token-001", downtimeRequest, CancellationToken.None)).Total),
-            ("/api/business/v1/mes/shift-handovers" + expectedQuery, async () => (await client.ListShiftHandoversAsync("internal-token-001", request, CancellationToken.None)).Total),
+            ("/api/business/v1/mes/downtime-events" + expectedDowntimeQuery + "&sortBy=startedAtUtc&sortOrder=desc", async () => (await client.ListDowntimeEventsAsync("internal-token-001", downtimeRequest, CancellationToken.None)).Total),
+            ("/api/business/v1/mes/shift-handovers" + expectedQuery + "&sortBy=handoverId&sortOrder=asc", async () => (await client.ListShiftHandoversAsync("internal-token-001", handoverRequest, CancellationToken.None)).Total),
             ("/api/business/v1/mes/production-reports" + expectedQuery, async () => (await client.ListProductionReportsAsync("internal-token-001", requestWithoutStatus, CancellationToken.None)).Total),
             ("/api/business/v1/mes/related-quality-items" + expectedQuery, async () => (await client.ListRelatedQualityItemsAsync("internal-token-001", request, CancellationToken.None)).Total),
         };
@@ -21314,7 +21318,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public BusinessConsoleErpPurchaseOrderListRequest? LastPurchaseOrderListRequest { get; private set; }
 
-    public BusinessConsoleErpListRequest? LastPurchaseRequisitionListRequest { get; private set; }
+    public BusinessConsoleErpSortedListRequest? LastPurchaseRequisitionListRequest { get; private set; }
 
     public string? LastPurchaseOrderStartedBy { get; private set; }
     public string? LastConversionStartedBy { get; private set; }
@@ -21322,7 +21326,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public BusinessConsoleRecordErpPurchaseReceiptRequest? LastRecordPurchaseReceiptRequest { get; private set; }
 
-    public BusinessConsoleErpListRequest? LastRequestForQuotationListRequest { get; private set; }
+    public BusinessConsoleErpSortedListRequest? LastRequestForQuotationListRequest { get; private set; }
 
     public BusinessConsoleErpSupplierQuotationListRequest? LastSupplierQuotationListRequest { get; private set; }
 
@@ -21332,11 +21336,11 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public BusinessConsoleReleaseErpSalesOrderCreditHoldRequest? LastReleaseSalesOrderCreditHoldRequest { get; private set; }
 
-    public BusinessConsoleErpListRequest? LastOpportunityListRequest { get; private set; }
+    public BusinessConsoleErpSortedListRequest? LastOpportunityListRequest { get; private set; }
 
-    public BusinessConsoleErpListRequest? LastQuotationListRequest { get; private set; }
+    public BusinessConsoleErpQuotationListRequest? LastQuotationListRequest { get; private set; }
 
-    public BusinessConsoleErpListRequest? LastDeliveryOrderListRequest { get; private set; }
+    public BusinessConsoleErpSortedListRequest? LastDeliveryOrderListRequest { get; private set; }
 
     public BusinessConsoleReleaseErpDeliveryOrderRequest? LastReleaseDeliveryOrderRequest { get; private set; }
 
@@ -21557,7 +21561,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpRequestForQuotationListResponse> ListRequestsForQuotationAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21600,7 +21604,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpPurchaseRequisitionListResponse> ListPurchaseRequisitionsAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21678,7 +21682,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpSalesOrderListResponse> ListSalesOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSalesOrderListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21692,7 +21696,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpOpportunityListResponse> ListOpportunitiesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21715,7 +21719,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpQuotationListResponse> ListQuotationsAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpQuotationListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21737,7 +21741,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpDeliveryOrderListResponse> ListDeliveryOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21760,7 +21764,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpPayableListResponse> ListPayablesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPayableListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21772,7 +21776,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpReceivableListResponse> ListReceivablesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpReceivableListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21784,7 +21788,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpCostCandidateListResponse> ListCostCandidatesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpCostCandidateListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -21796,7 +21800,7 @@ internal sealed class RecordingErpClient : IBusinessErpClient, IBusinessErpCosti
 
     public Task<BusinessConsoleErpJournalVoucherListResponse> ListJournalVouchersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpJournalVoucherListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;
@@ -23619,7 +23623,7 @@ internal sealed class RecordingMesClient : IBusinessMesClient
 
     public int FinishedGoodsReceiptListCallCount { get; private set; }
 
-    public BusinessConsoleMesListRequest? LastFinishedGoodsReceiptListRequest { get; private set; }
+    public BusinessConsoleMesReceiptListRequest? LastFinishedGoodsReceiptListRequest { get; private set; }
 
     public string? LastFinishedGoodsReceiptExactRequestNo { get; private set; }
 
@@ -24309,13 +24313,13 @@ internal sealed class RecordingMesClient : IBusinessMesClient
 
     public Task<BusinessConsoleMesRelatedQualityItemListResponse> ListRelatedQualityItemsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<BusinessConsoleMesReceiptRequestListResponse> ListFinishedGoodsReceiptRequestsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesReceiptListRequest request,
         CancellationToken cancellationToken,
         string? exactRequestNo = null)
     {
@@ -24390,7 +24394,7 @@ internal sealed class RecordingMesClient : IBusinessMesClient
 
     public Task<BusinessConsoleMesShiftHandoverListResponse> ListShiftHandoversAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
@@ -24483,7 +24487,7 @@ internal sealed class RecordingMesClient : IBusinessMesClient
 
     public Task<BusinessConsoleMesCapacityImpactListResponse> ListCapacityImpactsAsync(
         string internalBearerToken,
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         CancellationToken cancellationToken)
     {
         LastInternalToken = internalBearerToken;

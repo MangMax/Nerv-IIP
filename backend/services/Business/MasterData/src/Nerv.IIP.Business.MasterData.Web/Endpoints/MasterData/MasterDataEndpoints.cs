@@ -80,7 +80,9 @@ public sealed record ListMasterDataResourcesRequest(
     string? SkillCode = null,
     string? WorkshopCode = null,
     string? DeviceAssetId = null,
-    IReadOnlyCollection<string>? SiteCodes = null);
+    IReadOnlyCollection<string>? SiteCodes = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record CreateSkuRequest(
     string OrganizationId,
@@ -163,7 +165,7 @@ public sealed class ListMasterDataResourcesEndpoint(ISender sender)
                 DeviceScopeCodes("deviceScopeSiteCodes"),
                 DeviceScopeCodes("deviceScopeWorkshopCodes"),
                 DeviceScopeCodes("deviceScopeLineCodes"),
-                DeviceScopeCodes("deviceScopeWorkCenterCodes")),
+                DeviceScopeCodes("deviceScopeWorkCenterCodes"), req.SortBy, req.SortOrder),
             ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
@@ -1213,7 +1215,9 @@ public sealed record ListWorkerDirectoryRequest(
     string? EmploymentStatus = null,
     bool IncludeDisabled = false,
     int PageIndex = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class CreateWorkerEndpoint(
     ISender sender,
@@ -1269,7 +1273,7 @@ public sealed class ListWorkerDirectoryEndpoint(ISender sender)
             req.EmploymentStatus,
             req.IncludeDisabled,
             req.PageIndex,
-            req.PageSize), ct);
+            req.PageSize, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -1388,7 +1392,9 @@ public sealed record ListProductCategoriesRequest(
     string? Search = null,
     string? ParentCode = null,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ProductCategoryRequest(
     string OrganizationId,
@@ -1425,7 +1431,9 @@ public sealed record ListSkillsRequest(
     string? Search = null,
     string? GroupName = null,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record SkillRequest(
     string OrganizationId,
@@ -1520,7 +1528,7 @@ public sealed class ListProductCategoriesEndpoint(ISender sender)
     public override async Task HandleAsync(ListProductCategoriesRequest req, CancellationToken ct)
     {
         var response = await sender.Send(
-            new ListProductCategoriesQuery(req.OrganizationId, req.EnvironmentId, req.Enabled, req.Search, req.ParentCode, req.Skip, req.Take),
+            new ListProductCategoriesQuery(req.OrganizationId, req.EnvironmentId, req.Enabled, req.Search, req.ParentCode, req.Skip, req.Take, req.SortBy, req.SortOrder),
             ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
@@ -1610,7 +1618,7 @@ public sealed class ListSkillsEndpoint(ISender sender)
     public override async Task HandleAsync(ListSkillsRequest req, CancellationToken ct)
     {
         var response = await sender.Send(
-            new ListSkillsQuery(req.OrganizationId, req.EnvironmentId, req.Enabled, req.Search, req.GroupName, req.Skip, req.Take),
+            new ListSkillsQuery(req.OrganizationId, req.EnvironmentId, req.Enabled, req.Search, req.GroupName, req.Skip, req.Take, req.SortBy, req.SortOrder),
             ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
@@ -1862,7 +1870,9 @@ public sealed record ListToolingAssetsRequest(
     string? Keyword = null,
     ToolingAssetStatus? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListToolingAssetsEndpoint(ISender sender)
     : MasterDataEndpoint<ListToolingAssetsRequest, ResponseData<ToolingAssetListResponse>>
@@ -1882,7 +1892,7 @@ public sealed class ListToolingAssetsEndpoint(ISender sender)
                 req.Keyword,
                 req.Status,
                 req.Skip,
-                req.Take),
+                req.Take, req.SortBy, req.SortOrder),
             ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import {
   cancelScheduledBusinessConsoleEngineeringChange,
@@ -86,6 +87,7 @@ definePage({
 })
 
 const {
+  sorts,
   changes,
   changesError,
   changesPending,
@@ -273,10 +275,10 @@ function ecoStatus(status?: string | null): { label: string; tone: StatusTone } 
 const listErrorMessage = computed(() => inlineErrorMessage(changesError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleEngineeringChangeItem>[] = [
-  { key: 'changeNumber', header: '变更号', cellClass: 'font-medium' },
-  { key: 'reason', header: '变更原因' },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'effectiveDate', header: '生效日', width: 'w-28' },
+  { key: 'changeNumber', sortable: true, header: '变更号', cellClass: 'font-medium' },
+  { key: 'reason', sortable: true, header: '变更原因' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'effectiveDate', sortable: true, header: '生效日', width: 'w-28' },
   { key: 'affected', header: '受影响版本', width: 'w-28', align: 'end' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
@@ -592,6 +594,9 @@ function riskTone(severity?: string | null): StatusTone {
   if (normalized === 'warning') return 'warning'
   return 'info'
 }
+const queryFilters = computed(() => [
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_FILTER_OPTIONS),
+])
 </script>
 
 <template>
@@ -858,21 +863,6 @@ function riskTone(severity?: string | null): StatusTone {
       </template>
     </NvPageHeader>
 
-    <NvToolbar>
-      <template #filters>
-        <NvSelect v-model="statusFilter">
-          <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
-            ><NvSelectValue
-          /></NvSelectTrigger>
-          <NvSelectContent>
-            <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
-              o.label
-            }}</NvSelectItem>
-          </NvSelectContent>
-        </NvSelect>
-      </template>
-    </NvToolbar>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
@@ -884,6 +874,10 @@ function riskTone(severity?: string | null): StatusTone {
       :total-items="changesTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
       :columns="columns"
       :rows="changes"
       :row-key="(r) => r.changeNumber ?? ''"
@@ -892,6 +886,22 @@ function riskTone(severity?: string | null): StatusTone {
       preference-key="business-console.engineering.eco"
       empty-message="当前范围没有工程变更。可发布变更，登记变更原因、审批参考与受影响版本。"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvSelect v-model="statusFilter">
+              <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem v-for="o in STATUS_FILTER_OPTIONS" :key="o.value" :value="o.value">{{
+                  o.label
+                }}</NvSelectItem>
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-reason="{ row }">
         <span class="line-clamp-2 text-sm">{{ row.reason || '—' }}</span>
       </template>

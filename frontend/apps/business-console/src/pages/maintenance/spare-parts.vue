@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
+
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleCreateMaintenanceSparePartRequest,
@@ -26,6 +28,7 @@ import {
   EmptyTitle,
   NvButton,
   NvDataTable,
+  NvToolbar,
   NvDialog,
   NvDialogClose,
   NvDialogContent,
@@ -46,10 +49,11 @@ import {
 } from '@nerv-iip/ui'
 import { PackageSearchIcon, PlusIcon, RefreshCwIcon, WrenchIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { notifyOperationFailure, notifySuccess, notifyWarning } from '@/utils/notify'
 
 const route = useRoute()
+const router = useRouter()
 
 definePage({
   meta: {
@@ -61,6 +65,8 @@ definePage({
 
 const {
   filters,
+  sorts,
+  keyword,
   spareParts,
   sparePartsError,
   sparePartsPending,
@@ -71,7 +77,27 @@ const {
 } = useMaintenanceSpareParts()
 const { can } = usePermission()
 const canManageSpareParts = computed(() => can(P.maintenanceWorkOrdersManage))
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+const deviceFilter = computed({
+  get: () => filters.deviceAssetId ?? '',
+  set: (value: string) => {
+    void router.replace({ query: { ...route.query, deviceAssetId: value || undefined } })
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '搜索', keyword),
+  {
+    key: 'device',
+    header: '设备',
+    value: deviceFilter.value,
+    text: resolveDevice(deviceFilter.value) ?? deviceFilter.value,
+    set: (value: string) => {
+      deviceFilter.value = value
+    },
+  },
+])
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.deviceAssetId, sorts, keyword],
+})
 watch(
   () => route.query.deviceAssetId,
   (id) => {
@@ -136,6 +162,7 @@ const columns: NvDataTableColumn<SparePartRow>[] = [
   // 备件需求行没有人读单号（sparePartLineId 是 GUID），以「备件物料」作主列。
   {
     key: 'skuCode',
+    sortable: true,
     header: '备件物料',
     cellClass: 'font-medium',
     accessor: (r) => skuText(r.skuCode),
@@ -148,12 +175,20 @@ const columns: NvDataTableColumn<SparePartRow>[] = [
   // 维修工单显示正式单号（#3852）。
   {
     key: 'workOrderId',
+    sortable: true,
     header: '维修工单',
     accessor: (r) => (r.workOrderId ? maintenanceWorkOrderNoLabel(r.workOrderNo) : '未关联'),
   },
-  { key: 'quantity', header: '需求数量', align: 'end', accessor: (r) => quantityLabel(r) },
+  {
+    key: 'quantity',
+    sortable: true,
+    header: '需求数量',
+    align: 'end',
+    accessor: (r) => quantityLabel(r),
+  },
   {
     key: 'locationCode',
+    sortable: true,
     header: '领出库位',
     // 早期登记的备件行没有领出库位，如实显示未记录。
     accessor: (r) => (r.locationCode ? r.locationCode : '未记录'),
@@ -282,6 +317,9 @@ async function submitCreate() {
     </Empty>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       v-if="!listErrorMessage"
       manual
       :page="page"
@@ -297,6 +335,19 @@ async function submitCreate() {
       preference-key="business-console.maintenance.spare-parts"
       empty-message="暂无备件需求。维修工单需要更换物料时在此登记需求。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索备件物料编码或维修工单号">
+          <template #filters
+            ><div class="w-60 max-w-full">
+              <DirectoryPicker
+                v-model="deviceFilter"
+                directory-type="equipment"
+                placeholder="全部设备"
+                clearable
+              /></div
+          ></template>
+        </NvToolbar>
+      </template>
       <!-- 维修工单列显示正式单号，点击打开工单。 -->
       <template #cell-workOrderId="{ row }">
         <RouterLink

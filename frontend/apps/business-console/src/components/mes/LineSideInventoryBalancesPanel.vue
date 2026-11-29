@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import type { BusinessConsoleMesLineSideInventoryBalanceItem } from '@nerv-iip/api-client'
 import { lineSideInventoryAgePresentation } from '@nerv-iip/business-core'
-import type { NvDataTableColumn } from '@nerv-iip/ui'
-import { NvButton, NvDataTable, NvPagination, NvStatusBadge } from '@nerv-iip/ui'
+import type { NvDataTableColumn, NvDataTableSort } from '@nerv-iip/ui'
+import { NvButton, NvDataTable, NvInput, NvPagination, NvStatusBadge } from '@nerv-iip/ui'
 import { RefreshCwIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { inlineErrorMessage } from '@/utils/notify'
 
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { toRef } from 'vue'
+
+const sorts = defineModel<NvDataTableSort[]>('sorts', { default: () => [] })
 const props = defineProps<{
+  filters: { siteCode: string; locationCode: string; skuCode: string }
   error: unknown
   items: BusinessConsoleMesLineSideInventoryBalanceItem[]
   page: number
@@ -21,12 +26,21 @@ const props = defineProps<{
 const emit = defineEmits<{ updatePage: [page: number]; refresh: [] }>()
 
 const columns: NvDataTableColumn<BusinessConsoleMesLineSideInventoryBalanceItem>[] = [
-  { key: 'skuCode', header: '物料', cellClass: 'font-medium' },
-  { key: 'locationCode', header: '站点 / 线边库' },
-  { key: 'onHandQuantity', header: '库存数量' },
-  { key: 'lotCount', header: '批次', width: 'w-20' },
+  { key: 'skuCode', sortable: true, header: '物料', cellClass: 'font-medium' },
+  { key: 'locationCode', sortable: true, header: '站点 / 线边库' },
+  { key: 'onHandQuantity', sortable: true, header: '库存数量' },
+  { key: 'lotCount', sortable: true, header: '批次', width: 'w-20' },
   { key: 'ageDays', header: '账龄', width: 'w-64' },
 ]
+
+const filterFields = [
+  { key: 'siteCode', header: '站点编码' },
+  { key: 'locationCode', header: '线边库编码' },
+  { key: 'skuCode', header: '物料编码' },
+] as const
+const queryFilters = computed(() =>
+  filterFields.map(({ key, header }) => queryFilterField(key, header, toRef(props.filters, key))),
+)
 
 const errorMessage = computed(() => inlineErrorMessage(props.error))
 
@@ -64,6 +78,17 @@ function rowKey(item: BusinessConsoleMesLineSideInventoryBalanceItem) {
       </div>
     </div>
 
+    <div class="flex flex-wrap gap-2">
+      <NvInput
+        v-for="field in filterFields"
+        :key="field.key"
+        v-model="filters[field.key]"
+        :aria-label="field.header"
+        :placeholder="field.header"
+        class="w-36"
+      />
+    </div>
+
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">
       线边库存加载失败：{{ errorMessage }}
     </p>
@@ -72,7 +97,7 @@ function rowKey(item: BusinessConsoleMesLineSideInventoryBalanceItem) {
     </p>
     <div
       v-else-if="ready && items.length === 0"
-      class="rounded-md border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground"
+      class="rounded-md border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground md:hidden"
     >
       暂无线边库存余额。
     </div>
@@ -113,8 +138,15 @@ function rowKey(item: BusinessConsoleMesLineSideInventoryBalanceItem) {
       </article>
     </div>
 
-    <div v-if="items.length > 0" class="line-side-inventory-table hidden md:block">
+    <div
+      v-if="!errorMessage && (ready || items.length)"
+      class="line-side-inventory-table hidden md:block"
+    >
       <NvDataTable
+        v-model:sorts="sorts"
+        :query-filters="queryFilters"
+        empty-message="暂无线边库存余额。"
+        manual
         :columns="columns"
         :rows="items"
         :row-key="rowKey"

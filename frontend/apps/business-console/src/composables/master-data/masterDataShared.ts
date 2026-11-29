@@ -9,6 +9,7 @@ export interface BusinessContextFilters extends BusinessContextFields {}
 
 export interface MasterDataListFilters extends BusinessContextFilters {
   keyword?: string
+  category?: string
   includeDisabled?: boolean
   skip: number
   take: number

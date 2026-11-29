@@ -24,6 +24,7 @@ vi.mock('@nerv-iip/api-client', () => ({
 // 免得为一个 resolveDevice 把 useBusinessMasterData 的全部 mutation options 都补进 mock。
 vi.mock('@/composables/master-data/useMasterDataDisplayNames', () => ({
   useMasterDataDisplayNames: () => ({
+    resolveDeviceCode: () => undefined,
     resolveDevice: (code: string) => (code === 'DEV-1001' ? '注塑机 1 号' : undefined),
     formatUom: (code: string, fallback: string) => code || fallback,
   }),
@@ -189,10 +190,6 @@ describe('business workbench page', () => {
 
     // 加载态是卡内骨架，不是页面顶部一行裸文字
     expect(wrapper.findAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
-    // 英雄区左格恒有节点：4 张骨架指标卡占位，环图卡不会被自动布局顶进 1fr 列
-    const heroSection = wrapper.get('section[aria-label="跨域指标"]')
-    expect(heroSection.element.children).toHaveLength(2)
-    // 三张行动卡形状恒定，读数位也是骨架，不先亮 0 再跳变
     expect(wrapper.findAll('[data-focus]')).toHaveLength(3)
 
     const text = wrapper.text()
@@ -229,7 +226,7 @@ describe('business workbench page', () => {
     expect(text).toContain('未关闭质量异常')
     expect(text).toContain('盘点结果待复核')
     expect(text).toContain('通知复核 · 71758df8')
-    expect(text).toContain('未解除设备预警')
+    expect(text).toContain('设备预警')
     // 页头汇总 = 待办 3 + 未读 1 + 预警 1
     expect(text).toContain('5 项待处理')
     // 行动卡条目展示 facade 返回的人读编码，而不是内部 id
@@ -266,25 +263,17 @@ describe('business workbench page', () => {
     expect(card.find('a[href="/approval"]').exists()).toBe(false)
   })
 
-  // Owner 裁决（覆盖 MAN-153 的 dashboard-01 渐变条款）：工作台各卡一律纯色平面。
-  it('builds the hero from library metric components and keeps every surface flat', async () => {
-    const wrapper = mountWorkbench([
-      'business.mes.work-orders.read',
-      'business.quality.ncr.read',
-      'business.approvals.read',
-      'business.notification.messages.read',
-      'business.iiot.alarms.read',
-    ])
+  it('shows source KPI values after the action queues', async () => {
+    const wrapper = mountWorkbench(['business.mes.work-orders.read'])
     await flushPromises()
-
-    // 英雄区四张 KPI 卡是库件 NvMetricCard，构成卡是库件 NvMetricRing——不自绘卡片
-    expect(wrapper.findAll('.nv-metric')).toHaveLength(4)
-    expect(wrapper.findAll('.nv-ring-card')).toHaveLength(1)
-    // 任何渐变填充都不许回潮
-    expect(wrapper.html()).not.toContain('bg-gradient')
+    const kpis = wrapper.get('dl[aria-label="跨域指标"]')
+    expect(kpis.text()).toContain('已下达工单7 张')
+    expect(
+      wrapper.get('[data-focus="待办"]').element.compareDocumentPosition(kpis.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
-  // 真机回归：demo 网关的审批链消息 resourceId 就是内部 GUID，status 是 `unread`。
   it('keeps internal GUIDs and raw item statuses out of the action cards', async () => {
     coladaState.queryData = {
       success: true,
@@ -386,7 +375,6 @@ describe('business workbench page', () => {
     const text = wrapper.text()
     // 合计只算可用的那一路，并注明还有几路没算进来
     expect(text).toContain('3 项待处理（另有 2 路取不到）')
-    expect(text).toContain('今日待处理构成（部分来源不可用）')
     // 不可用的两路不说"清空 / 正常"
     expect(text).toContain('消息暂时无法统计')
     expect(text).toContain('设备预警暂时无法统计')
@@ -431,7 +419,7 @@ describe('business workbench page', () => {
     expect(text).toContain('待办已清空')
     expect(text).toContain('没有未读消息')
     expect(text).toContain('没有未解除的设备预警')
-    expect(text).toContain('今天没有待处理事项')
+    expect(text).toContain('0 项待处理')
     expect(text).not.toContain('审批和通知任务按当前用户过滤')
     expect(text).not.toContain('只展示消息状态，不展开消息标题')
     expect(text).not.toContain('来自设备运行事实的当前报警')

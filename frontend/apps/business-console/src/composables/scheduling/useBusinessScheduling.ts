@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   getBusinessConsoleSchedulingPlanQueryOptions,
   listBusinessConsoleSchedulingPlanHistoryQueryOptions,
@@ -94,10 +95,16 @@ function isBusinessQuery(ids: string[]) {
 function ignoreBackgroundError(_error: unknown) {}
 
 export function useBusinessScheduling() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters()
   const detailSelection = defaultSelection()
   const { page, pageSize, pageSizeNumber } = usePagedList(filters, {
-    resetOn: [() => filters.status, () => filters.releasedOn, () => filters.isInvalidated],
+    resetOn: [
+      () => sorts.value,
+      () => filters.status,
+      () => filters.releasedOn,
+      () => filters.isInvalidated,
+    ],
   })
   const queryCache = useQueryCache()
 
@@ -107,6 +114,7 @@ export function useBusinessScheduling() {
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
           pageIndex: page.value - 1,
           pageSize: pageSizeNumber.value,
           status: filters.status,
@@ -163,6 +171,7 @@ export function useBusinessScheduling() {
   }
 
   return {
+    sorts,
     detailSelection,
     filters,
     page,

@@ -283,7 +283,7 @@ async function save(candidate: BusinessConsoleMesWorkOrderItem) {
     >
       <p class="text-sm font-medium text-foreground">当前没有待排产的工单</p>
       <p class="text-sm leading-6 text-muted-foreground">
-        MES 里已下达且未完工的工单会自动进入这里；也可以调整上方筛选条件再看一次。
+        MES 中已关联生产版本且仍可排程的工单会自动进入这里；也可以调整上方筛选条件再看一次。
       </p>
     </div>
 

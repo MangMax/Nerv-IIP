@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Scheduling.Domain.AggregatesModel.SchedulePlanAggregate;
 using Nerv.IIP.Contracts.Scheduling;
@@ -12,13 +13,22 @@ public sealed record ListSchedulePlanHistoryQuery(
     int PageSize = 100,
     SchedulePlanStatusContract? Status = null,
     DateOnly? ReleasedOn = null,
-    bool? IsInvalidated = null) : IQuery<SchedulePlanHistoryResponse>;
+    bool? IsInvalidated = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<SchedulePlanHistoryResponse>;
 
 public sealed record SchedulePlanHistoryResponse(IReadOnlyCollection<SchedulePlanSummaryResponse> Items, int Total);
 
 public sealed class ListSchedulePlanHistoryQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListSchedulePlanHistoryQuery, SchedulePlanHistoryResponse>
 {
+    internal static readonly ListSortColumns<SchedulePlan> SortColumns = new ListSortColumns<SchedulePlan>()
+        .Add("planId", x => x.PlanId)
+        .Add("status", x => x.Status)
+        .Add("operationCount", x => x.Assignments.Count)
+        .Add("releasedAtUtc", x => x.ReleasedAtUtc)
+        .Add("generatedAtUtc", x => x.GeneratedAtUtc);
+
     public async Task<SchedulePlanHistoryResponse> Handle(ListSchedulePlanHistoryQuery request, CancellationToken cancellationToken)
     {
         var candidates = dbContext.SchedulePlans.AsNoTracking()
@@ -50,11 +60,11 @@ public sealed class ListSchedulePlanHistoryQueryHandler(ApplicationDbContext dbC
         }
 
         var total = await candidates.CountAsync(cancellationToken);
-        var plans = await candidates
+        var ordered = SortColumns.Apply(candidates, request.SortBy, request.SortOrder) ?? candidates
             .OrderByDescending(x => x.ReleasedAtUtc.HasValue)
             .ThenByDescending(x => x.ReleasedAtUtc)
-            .ThenByDescending(x => x.GeneratedAtUtc)
-            .ThenBy(x => x.PlanId)
+            .ThenByDescending(x => x.GeneratedAtUtc);
+        var plans = await ordered.ThenBy(x => x.PlanId)
             .Skip(request.PageIndex * request.PageSize)
             .Take(request.PageSize)
             .Select(x => new SchedulePlanSummaryResponse(

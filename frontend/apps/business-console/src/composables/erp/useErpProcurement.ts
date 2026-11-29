@@ -26,8 +26,8 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useBusinessContextStore } from '@/stores/businessContext'
 import { useMutation, useQuery } from '@pinia/colada'
-import type { NvDataTableSort } from '@nerv-iip/ui'
-import { computed, reactive, shallowRef } from 'vue'
+import { useListSort } from '@/composables/shared/useListSort'
+import { computed, reactive } from 'vue'
 import { hasBusinessContext, refetchWithBusinessContext } from '../shared/businessContextBinding'
 import { assertEnvelopeSuccess } from '../shared/serviceEnvelope'
 import {
@@ -114,10 +114,17 @@ export function useBusinessErp() {
 }
 
 export function useErpPurchaseRequisitions(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpPurchaseRequisitionItem,
     BusinessConsoleErpPurchaseRequisitionListEnvelope
-  >((query) => listBusinessConsoleErpPurchaseRequisitionsQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpPurchaseRequisitionsQueryOptions({
+        query: { ...query, ...sortQuery.value },
+      }),
+    initialFilters,
+  )
   const convertMutation = useMutation({
     ...convertBusinessConsoleErpPurchaseRequisitionsToPurchaseOrderMutationOptions(),
     onSuccess() {
@@ -127,6 +134,7 @@ export function useErpPurchaseRequisitions(initialFilters: Partial<BusinessErpLi
 
   return {
     ...list,
+    sorts,
     convertToPurchaseOrder: (
       purchaseRequisitionNos: string[],
       options: ConvertPurchaseRequisitionOptions = {},
@@ -149,10 +157,17 @@ export function useErpPurchaseRequisitions(initialFilters: Partial<BusinessErpLi
 }
 
 export function useErpRequestsForQuotation(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpRequestForQuotationItem,
     BusinessConsoleErpRequestForQuotationListEnvelope
-  >((query) => listBusinessConsoleErpRequestsForQuotationQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpRequestsForQuotationQueryOptions({
+        query: { ...query, ...sortQuery.value },
+      }),
+    initialFilters,
+  )
 
   const createMutation = useMutation({
     ...createBusinessConsoleErpRequestForQuotationMutationOptions(),
@@ -163,6 +178,7 @@ export function useErpRequestsForQuotation(initialFilters: Partial<BusinessErpLi
 
   return {
     ...list,
+    sorts,
     createRequestForQuotation: (payload: {
       supplierCodes: string[]
       rfqNo?: string
@@ -208,6 +224,7 @@ export interface BusinessErpSupplierQuotationFilters {
 export function useErpSupplierQuotations(
   initialFilters: Partial<BusinessErpSupplierQuotationFilters> = {},
 ) {
+  const { sorts, sortQuery } = useListSort()
   const businessContext = useBusinessContextStore()
   const filters = reactive<BusinessErpSupplierQuotationFilters>({
     skip: 0,
@@ -222,6 +239,7 @@ export function useErpSupplierQuotations(
         rfqNo: filters.rfqNo,
         supplierCode: filters.supplierCode,
         keyword: filters.keyword,
+        ...sortQuery.value,
         skip: filters.skip,
         take: filters.take,
       },
@@ -239,6 +257,7 @@ export function useErpSupplierQuotations(
   const environmentId = computed(() => businessContext.environmentId)
 
   return {
+    sorts,
     filters,
     organizationId,
     environmentId,
@@ -285,7 +304,7 @@ export function useErpPurchaseOrders(
   initialFilters: Partial<BusinessErpListFilters> = {},
   enabled?: () => boolean,
 ) {
-  const sort = shallowRef<NvDataTableSort | null>(null)
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpPurchaseOrderItem,
     BusinessConsoleErpPurchaseOrderListEnvelope
@@ -294,7 +313,7 @@ export function useErpPurchaseOrders(
       listBusinessConsoleErpPurchaseOrdersQueryOptions({
         query: {
           ...query,
-          ...(sort.value && { sortBy: sort.value.key, sortOrder: sort.value.direction }),
+          ...sortQuery.value,
         },
       }),
     initialFilters,
@@ -312,7 +331,7 @@ export function useErpPurchaseOrders(
 
   return {
     ...list,
-    sort,
+    sorts,
     revisePurchaseOrder: async (
       purchaseOrderNo: string,
       lines: { lineNo: string; orderedQuantity: number; unitPrice: number; promisedDate: string }[],

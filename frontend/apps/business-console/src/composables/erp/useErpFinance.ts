@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   createBusinessConsoleErpAccountReceivableMutationOptions,
   createBusinessConsoleErpAccountPayableMutationOptions,
@@ -56,10 +57,15 @@ export function useErpFinanceSummary() {
 
 // 应收账款：读面 + 登记。
 export function useErpReceivables(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpReceivableItem,
     BusinessConsoleErpReceivableListEnvelope
-  >((query) => listBusinessConsoleErpReceivablesQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpReceivablesQueryOptions({ query: { ...query, ...sortQuery.value } }),
+    initialFilters,
+  )
 
   const createMutation = useMutation({
     ...createBusinessConsoleErpAccountReceivableMutationOptions(),
@@ -69,6 +75,7 @@ export function useErpReceivables(initialFilters: Partial<BusinessErpListFilters
   })
 
   return {
+    sorts,
     ...list,
     createReceivable: (payload: {
       sourceDocumentNo: string
@@ -96,10 +103,15 @@ export function useErpReceivables(initialFilters: Partial<BusinessErpListFilters
 
 // 应付账款：读面 + 登记。
 export function useErpPayables(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpPayableItem,
     BusinessConsoleErpPayableListEnvelope
-  >((query) => listBusinessConsoleErpPayablesQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpPayablesQueryOptions({ query: { ...query, ...sortQuery.value } }),
+    initialFilters,
+  )
 
   const createMutation = useMutation({
     ...createBusinessConsoleErpAccountPayableMutationOptions(),
@@ -109,6 +121,7 @@ export function useErpPayables(initialFilters: Partial<BusinessErpListFilters> =
   })
 
   return {
+    sorts,
     ...list,
     createPayable: (payload: {
       sourceDocumentNo: string
@@ -136,10 +149,17 @@ export function useErpPayables(initialFilters: Partial<BusinessErpListFilters> =
 
 // 会计凭证：读面 + 过账（借贷分录）。
 export function useErpJournalVouchers(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpJournalVoucherItem,
     BusinessConsoleErpJournalVoucherListEnvelope
-  >((query) => listBusinessConsoleErpJournalVouchersQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpJournalVouchersQueryOptions({
+        query: { ...query, ...sortQuery.value },
+      }),
+    initialFilters,
+  )
 
   const postMutation = useMutation({
     ...postBusinessConsoleErpJournalVoucherMutationOptions(),
@@ -149,6 +169,7 @@ export function useErpJournalVouchers(initialFilters: Partial<BusinessErpListFil
   })
 
   return {
+    sorts,
     ...list,
     postVoucher: (payload: {
       postingDate: string
@@ -172,10 +193,15 @@ export function useErpJournalVouchers(initialFilters: Partial<BusinessErpListFil
 
 // 成本候选：读面 + 登记（待入账成本）。
 export function useErpCostCandidates(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpCostCandidateItem,
     BusinessConsoleErpCostCandidateListEnvelope
-  >((query) => listBusinessConsoleErpCostCandidatesQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpCostCandidatesQueryOptions({ query: { ...query, ...sortQuery.value } }),
+    initialFilters,
+  )
 
   const createMutation = useMutation({
     ...createBusinessConsoleErpCostCandidateMutationOptions(),
@@ -185,6 +211,7 @@ export function useErpCostCandidates(initialFilters: Partial<BusinessErpListFilt
   })
 
   return {
+    sorts,
     ...list,
     createCostCandidate: (payload: {
       sourceType: string

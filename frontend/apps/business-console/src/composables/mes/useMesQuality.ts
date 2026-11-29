@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   forceReleaseBusinessConsoleMesQualityHoldMutationOptions,
   getBusinessConsoleMesQualityHoldTimelineQueryOptions,
@@ -112,11 +113,12 @@ export function useMesQualityHold(
 
 export function useMesQualityContext() {
   const filters = defaultFilters()
+  const { sorts, sortQuery } = useListSort()
   const queryCache = useQueryCache()
   const qualityQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMesRelatedQualityItemsQueryOptions({
-        query: toListQuery(filters),
+        query: { ...toListQuery(filters), ...sortQuery.value },
       }),
       filters,
     ),
@@ -133,6 +135,7 @@ export function useMesQualityContext() {
   })
 
   return {
+    sorts,
     filters,
     qualityItems: computed<BusinessConsoleMesRelatedQualityItemRow[]>(() =>
       envelopeItems<

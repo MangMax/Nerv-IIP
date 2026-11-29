@@ -23,6 +23,7 @@ import {
   type BusinessConsoleUpdateMasterDataResourceRequest,
 } from '@nerv-iip/api-client'
 import { useMutation, useQuery, useQueryCache, type UseMutationOptions } from '@pinia/colada'
+import { useListSort } from '../shared/useListSort'
 import { computed, reactive, toValue, type MaybeRefOrGetter } from 'vue'
 import {
   bindBusinessContext,
@@ -261,6 +262,7 @@ export function useMasterDataResource<TBody>(
 ) {
   const filters = defaultResourceFilters(resourceType)
 
+  const { sorts, sortQuery } = useListSort()
   const listQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMasterDataResourcesQueryOptions({
@@ -268,6 +270,7 @@ export function useMasterDataResource<TBody>(
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           resourceType: filters.resourceType,
+          ...sortQuery.value,
           ...optionalQuery('includeDisabled', filters.includeDisabled),
           ...optionalQuery('codeSet', filters.codeSet),
           // #375 服务端过滤——页面按需写入 filters.xxx，未设则不带（保持旧行为）。
@@ -291,6 +294,7 @@ export function useMasterDataResource<TBody>(
 
   return {
     filters,
+    sorts,
     items: computed<BusinessConsoleResourceItem[]>(() => resourceItems(listQuery.data.value)),
     total: computed(() => resourceTotal(listQuery.data.value)),
     error: listQuery.error,

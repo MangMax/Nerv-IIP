@@ -810,6 +810,8 @@ public sealed class HttpBusinessWmsClient(HttpClient httpClient) : BusinessServi
                 ("take", request.Take),
                 ("status", request.Status),
                 ("failed", request.Failed),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("keyword", request.Keyword)),
             null,
             cancellationToken);
@@ -918,6 +920,8 @@ public sealed class HttpBusinessWmsClient(HttpClient httpClient) : BusinessServi
                 ("skip", request.Skip),
                 ("take", request.Take),
                 ("status", request.Status),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("keyword", request.Keyword),
                 exactId),
             request.AuthorizedSiteCodes);
@@ -936,6 +940,8 @@ public sealed class HttpBusinessWmsClient(HttpClient httpClient) : BusinessServi
                 ("skip", request.Skip),
                 ("take", request.Take),
                 ("status", request.Status),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("keyword", request.Keyword)),
             request.AuthorizedSiteCodes);
 
@@ -952,6 +958,8 @@ public sealed class HttpBusinessWmsClient(HttpClient httpClient) : BusinessServi
                 ("skip", request.Skip),
                 ("take", request.Take),
                 ("status", request.Status),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder),
                 ("keyword", request.Keyword),
                 ("countExecutionId", request.CountExecutionId)),
             request.AuthorizedSiteCodes);

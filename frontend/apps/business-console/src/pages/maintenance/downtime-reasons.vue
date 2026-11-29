@@ -150,8 +150,6 @@ async function confirmDelete() {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="keyword" search-placeholder="按原因编码、名称或分类检索" />
-
     <p
       v-if="state === 'failed' || state === 'forbidden'"
       class="text-sm text-destructive"
@@ -170,6 +168,9 @@ async function confirmDelete() {
       preference-key="business-console.maintenance.downtime-reasons"
       :empty-message="emptyMessage"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="按原因编码、名称或分类检索" />
+      </template>
       <template #empty>
         <template v-if="keyword.trim()">
           <p class="text-sm font-medium">没有符合条件的停机原因</p>

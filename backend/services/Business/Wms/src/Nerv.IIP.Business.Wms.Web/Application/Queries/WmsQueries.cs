@@ -512,7 +512,9 @@ public sealed record ListInboundOrdersQuery(
     IReadOnlyCollection<string>? AssignedPoolCodes = null,
     IReadOnlyCollection<string>? SiteCodes = null,
     bool OrganizationWideScope = false,
-    bool SiteWideScope = false) : IQuery<ListInboundOrdersResponse>;
+    bool SiteWideScope = false,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListInboundOrdersResponse>;
 
 public sealed record ListInboundOrdersResponse(IReadOnlyCollection<InboundOrderListItem> Items, int Total);
 
@@ -625,25 +627,21 @@ public sealed class ListInboundOrdersQueryHandler(ApplicationDbContext dbContext
             return new ListInboundOrdersResponse([], 0);
         }
 
-        if (keyword is not null)
+        var location = string.IsNullOrWhiteSpace(request.LocationCode) ? null : request.LocationCode;
+        var lot = string.IsNullOrWhiteSpace(request.LotNo) ? null : request.LotNo;
+        if (keyword is not null || location is not null || lot is not null)
         {
-            query = query.Where(x => x.InboundOrderNo.ToLower().Contains(keyword));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.LocationCode))
-        {
-            query = query.Where(x => x.Lines.Any(line => line.StagingLocationCode == request.LocationCode));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.LotNo))
-        {
-            query = query.Where(x => x.Lines.Any(line => line.LotNo == request.LotNo));
+            query = query.Where(order => order.Lines.Any(line =>
+                (location == null || line.StagingLocationCode == location) &&
+                (lot == null || line.LotNo == lot) &&
+                (keyword == null || order.InboundOrderNo.ToLower().Contains(keyword) ||
+                    order.SourceDocumentId.ToLower().Contains(keyword) || line.SkuCode.ToLower().Contains(keyword))));
         }
 
         var total = await query.CountAsync(cancellationToken);
         var rows = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ThenByDescending(x => x.InboundOrderNo)
+            .SortLedger(request.SortBy, request.SortOrder, "inboundOrderNo", x => x.InboundOrderNo,
+                "createdAtUtc", x => x.CreatedAtUtc, x => x.Status)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new
@@ -743,7 +741,9 @@ public sealed record ListOutboundOrdersQuery(
     IReadOnlyCollection<string>? AssignedPoolCodes = null,
     IReadOnlyCollection<string>? SiteCodes = null,
     bool OrganizationWideScope = false,
-    bool SiteWideScope = false) : IQuery<ListOutboundOrdersResponse>;
+    bool SiteWideScope = false,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListOutboundOrdersResponse>;
 
 public sealed record ListOutboundOrdersResponse(IReadOnlyCollection<OutboundOrderListItem> Items, int Total);
 
@@ -830,23 +830,22 @@ public sealed class ListOutboundOrdersQueryHandler(ApplicationDbContext dbContex
 
         if (keyword is not null)
         {
-            query = query.Where(x => x.OutboundOrderNo.ToLower().Contains(keyword));
+            query = query.Where(order => order.OutboundOrderNo.ToLower().Contains(keyword));
         }
 
-        if (!string.IsNullOrWhiteSpace(request.LocationCode))
+        var location = string.IsNullOrWhiteSpace(request.LocationCode) ? null : request.LocationCode;
+        var lot = string.IsNullOrWhiteSpace(request.LotNo) ? null : request.LotNo;
+        if (location is not null || lot is not null)
         {
-            query = query.Where(x => x.Lines.Any(line => line.PickLocationCode == request.LocationCode));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.LotNo))
-        {
-            query = query.Where(x => x.Lines.Any(line => line.LotNo == request.LotNo));
+            query = query.Where(order => order.Lines.Any(line =>
+                (location == null || line.PickLocationCode == location) &&
+                (lot == null || line.LotNo == lot)));
         }
 
         var total = await query.CountAsync(cancellationToken);
         var rows = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ThenByDescending(x => x.OutboundOrderNo)
+            .SortLedger(request.SortBy, request.SortOrder, "outboundOrderNo", x => x.OutboundOrderNo,
+                "createdAtUtc", x => x.CreatedAtUtc, x => x.Status)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new
@@ -993,7 +992,9 @@ public sealed record ListWarehouseTasksQuery(
     IReadOnlyCollection<string>? SiteCodes = null,
     bool OrganizationWideScope = false,
     string? ActorPrincipalId = null,
-    bool SiteWideScope = false) : IQuery<ListWarehouseTasksResponse>;
+    bool SiteWideScope = false,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListWarehouseTasksResponse>;
 
 public sealed record ListWarehouseTasksResponse(IReadOnlyCollection<WarehouseTaskFact> Items, int Total);
 
@@ -1093,8 +1094,8 @@ public sealed class ListWarehouseTasksQueryHandler(ApplicationDbContext dbContex
 
         var total = await query.CountAsync(cancellationToken);
         var rows = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ThenByDescending(x => x.TaskNo)
+            .SortLedger(request.SortBy, request.SortOrder, "taskNo", x => x.TaskNo,
+                "createdAtUtc", x => x.CreatedAtUtc, x => x.Status)
             .Skip(page.Skip)
             .Take(page.Take)
             .ToArrayAsync(cancellationToken);
@@ -1323,7 +1324,9 @@ public sealed record ListCountExecutionsQuery(
     IReadOnlyCollection<string>? AssignedPoolCodes = null,
     IReadOnlyCollection<string>? SiteCodes = null,
     bool OrganizationWideScope = false,
-    bool SiteWideScope = false) : IQuery<ListCountExecutionsResponse>;
+    bool SiteWideScope = false,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListCountExecutionsResponse>;
 
 public sealed record ListCountExecutionsResponse(IReadOnlyCollection<CountExecutionFact> Items, int Total);
 
@@ -1416,8 +1419,8 @@ public sealed class ListCountExecutionsQueryHandler(ApplicationDbContext dbConte
 
         var total = await query.CountAsync(cancellationToken);
         var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ThenByDescending(x => x.CountNo)
+            .SortLedger(request.SortBy, request.SortOrder, "countNo", x => x.CountNo,
+                "createdAtUtc", x => x.CreatedAtUtc, x => x.Status)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new CountExecutionFact(
@@ -1496,7 +1499,9 @@ public sealed record ListWcsTasksQuery(
     int Take = OffsetPage.DefaultTake,
     string? Status = null,
     bool? Failed = null,
-    string? Keyword = null) : IQuery<ListWcsTasksResponse>;
+    string? Keyword = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListWcsTasksResponse>;
 
 public sealed record ListWcsTasksResponse(IReadOnlyCollection<WcsTaskFact> Items, int Total);
 
@@ -1584,8 +1589,8 @@ public sealed class ListWcsTasksQueryHandler(ApplicationDbContext dbContext)
                 x => x.WarehouseTaskId,
                 t => t.Id,
                 (x, t) => new { Wcs = x, Task = t })
-            .OrderByDescending(x => x.Wcs.DispatchedAtUtc)
-            .ThenByDescending(x => x.Wcs.ExternalTaskId)
+            .SortLedger(request.SortBy, request.SortOrder, "externalTaskId", x => x.Wcs.ExternalTaskId,
+                "dispatchedAtUtc", x => x.Wcs.DispatchedAtUtc, x => x.Wcs.Status)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new WcsTaskFact(

@@ -67,6 +67,24 @@ it('virtualizes 300 lanes and 3,000 operations and reveals a task outside both v
   engine.destroy()
 })
 
+it('opens at the first operation after a long empty interval and preserves the planner’s scroll on refresh', () => {
+  const { engine, scroll, task } = mount()
+  const model = toModel(samplePlan)
+  model.horizon.startUtc = '2026-05-01T00:00:00.000Z'
+  engine.setData(model)
+  expect(scroll.scrollLeft).toBeGreaterThan(scroll.clientWidth)
+  expect(task('a1')).not.toBeNull()
+  scroll.scrollLeft = 40
+  engine.setData(model)
+  expect(scroll.scrollLeft).toBe(40)
+  scroll.scrollLeft = 9000
+  const next = toModel({ ...samplePlan, planId: 'another-plan' })
+  engine.setData(next)
+  expect(scroll.scrollLeft).toBeLessThan(9000)
+  expect(task('a1')).not.toBeNull()
+  engine.destroy()
+})
+
 it('collapses a work order, expands it on reveal, and keeps search context visible', () => {
   const { host, engine, task } = mount()
   engine.setData(toModel(samplePlan))
@@ -148,6 +166,46 @@ it('layers overlapping operations, reassigns to another lane, and hides unsource
     }),
   )
   engine.destroy()
+})
+
+it('zooms from hours to real calendar shifts and distinguishes overdue tasks without a conflict', () => {
+  const { host, engine, task } = mount({ view: 'resource' })
+  const model = toModel(samplePlanWithCalendar)
+  const operation = model.tasks.find((item) => item.id === 'a1')!
+  operation.dueUtc = operation.startUtc
+  operation.hasConflict = false
+  engine.setData(model)
+  engine.applyCommand({ kind: 'zoomOut' })
+  expect(engine.getState().scale).toBe('shift')
+  expect(host.querySelector('.nv-native-ruler')?.textContent).toContain('early-shift')
+  expect(task('a1')?.hasAttribute('data-overdue')).toBe(true)
+  expect(task('a1')?.querySelector('button')?.getAttribute('aria-label')).toContain('预计延期')
+  operation.dueUtc = operation.endUtc
+  engine.setData(model)
+  expect(task('a1')?.hasAttribute('data-overdue')).toBe(false)
+  engine.destroy()
+})
+
+it('updates the current line on an idle chart without replacing tasks or stealing keyboard focus', () => {
+  vi.useFakeTimers()
+  const { host, engine, task } = mount()
+  try {
+    vi.setSystemTime(new Date('2026-06-10T09:00:00Z'))
+    engine.setData(toModel(samplePlan))
+    const line = host.querySelector<HTMLElement>('.nv-native-now')!
+    const before = line.style.left
+    const operation = task('a1')
+    vi.advanceTimersByTime(60_000)
+    expect(line.style.left).not.toBe(before)
+    expect(host.querySelector('.nv-native-now')).toBe(line)
+    expect(task('a1')).toBe(operation)
+    vi.setSystemTime(new Date('2026-06-11T12:00:00Z'))
+    vi.advanceTimersByTime(60_000)
+    expect(host.querySelector('.nv-native-now')).toBeNull()
+  } finally {
+    engine.destroy()
+    vi.useRealTimers()
+  }
 })
 
 it('shows calendar and maintenance windows under task bars and binds live theme tokens', () => {

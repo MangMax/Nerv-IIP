@@ -2,7 +2,10 @@ using Nerv.IIP.Business.Maintenance.Domain.DomainEvents;
 
 namespace Nerv.IIP.Business.Maintenance.Domain.AggregatesModel.MaintenancePlanAggregate;
 
-public partial record MaintenancePlanId : IGuidStronglyTypedId;
+public partial record MaintenancePlanId : IGuidStronglyTypedId, IComparable<MaintenancePlanId>
+{
+    public int CompareTo(MaintenancePlanId? other) => other is null ? 1 : Id.CompareTo(other.Id);
+}
 
 public sealed class MaintenancePlan : Entity<MaintenancePlanId>, IAggregateRoot
 {

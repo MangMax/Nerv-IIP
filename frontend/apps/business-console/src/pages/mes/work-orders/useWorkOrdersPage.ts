@@ -2,7 +2,7 @@ import type {
   BusinessConsoleMesWorkOrderItem,
   BusinessConsoleResourceItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableSort } from '@nerv-iip/ui'
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   mesWorkOrderStatusOptions,
   useMesReferenceLabels,
@@ -52,6 +52,7 @@ import { columns, rowKey } from './columns'
 export function useWorkOrdersPage() {
   type Row = BusinessConsoleMesWorkOrderItem
 
+  const { sorts, sortQuery } = useListSort()
   const {
     createRushWorkOrder,
     createRushWorkOrderError,
@@ -71,7 +72,7 @@ export function useWorkOrdersPage() {
     workOrderManageScopePending,
     workOrderManageScopeReady,
     workOrderManageScope,
-  } = useMesWorkOrders()
+  } = useMesWorkOrders({ sortQuery: () => sortQuery.value })
   const workOrderTransformations = useMesWorkOrderTransformations({
     filters,
     readScope: workOrderReadScope,
@@ -304,34 +305,16 @@ export function useWorkOrdersPage() {
 
   const visibleWorkOrders = computed(() => workOrders.value)
 
-  // --- Sort (page-owned, before pagination) ---
-  // 默认无列排序：按统一紧急度（等级→CR→预计延迟→due→等待）排序；用户点列头后按列排序。
-  // 后端分页，紧急度排序仅对当前页行生效；跨页排序需后端支持（已知契约限制）。
-  const sort = ref<NvDataTableSort | null>(null)
-  function sortValue(order: Row, key: string): string | number {
-    if (key === 'quantity') return order.quantity ?? 0
-    if (key === 'completedQuantity') return order.completedQuantity ?? 0
-    if (key === 'dueUtc') return order.dueUtc ? new Date(order.dueUtc).getTime() : 0
-    if (key === 'operationCount') return order.operationTasks?.length ?? 0
-    return (order[key as keyof Row] as string | null) ?? ''
-  }
-  const sortedWorkOrders = computed(() => {
-    if (!sort.value) {
-      return orderRowsByUrgency(
-        visibleWorkOrders.value,
-        (order) => order.workOrderId,
-        orderUrgencies.byReference.value,
-      )
-    }
-    const { key, direction } = sort.value
-    const factor = direction === 'asc' ? 1 : -1
-    return [...visibleWorkOrders.value].sort((a, b) => {
-      const av = sortValue(a, key)
-      const bv = sortValue(b, key)
-      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * factor
-      return String(av).localeCompare(String(bv), 'zh-Hans-CN') * factor
-    })
-  })
+  // Without an explicit column order the current window is presented by urgency.
+  const sortedWorkOrders = computed(() =>
+    sorts.value.length
+      ? visibleWorkOrders.value
+      : orderRowsByUrgency(
+          visibleWorkOrders.value,
+          (order) => order.workOrderId,
+          orderUrgencies.byReference.value,
+        ),
+  )
 
   // --- Pagination (server-driven: filters.skip/take, total from backend) ---
   const page = ref(1)
@@ -339,7 +322,7 @@ export function useWorkOrdersPage() {
   const pageSizeNumber = computed(() => Number(pageSize.value) || 10)
   // 后端已分页和过滤，当前页内仅做展示排序，不再切片。
   const pagedWorkOrders = computed(() => sortedWorkOrders.value)
-  watch([keyword, statusFilter, workCenterFilter, pageSize], () => {
+  watch([keyword, statusFilter, workCenterFilter, pageSize, sorts], () => {
     page.value = 1
   })
   watch(
@@ -514,7 +497,7 @@ export function useWorkOrdersPage() {
     scheduleTarget,
     selectedWorkOrderIds,
     sheetWorkOrderId,
-    sort,
+    sorts,
     statusFilter,
     statusLabel,
     statusOptions,

@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.SpcControlChartAggregate;
 using Nerv.IIP.Business.Quality.Web.Application.Queries;
@@ -46,12 +47,15 @@ public sealed record ListSpcControlChartsQuery(
     bool? Locked = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake) : IQuery<ListSpcControlChartsResponse>;
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListSpcControlChartsResponse>;
 
 public sealed class ListSpcControlChartsQueryValidator : AbstractValidator<ListSpcControlChartsQuery>
 {
     public ListSpcControlChartsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.ControlChart, out _));
         this.AddTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
         RuleFor(x => x.SkuCode).MaximumLength(100);
         RuleFor(x => x.CharacteristicCode).MaximumLength(100);
@@ -64,6 +68,14 @@ public sealed class ListSpcControlChartsQueryValidator : AbstractValidator<ListS
 public sealed class ListSpcControlChartsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListSpcControlChartsQuery, ListSpcControlChartsResponse>
 {
+    private static readonly ListSortColumns<SpcControlChart> SortColumns = new ListSortColumns<SpcControlChart>()
+        .Add("skuCode", x => x.SkuCode)
+        .Add("characteristicCode", x => x.CharacteristicCode)
+        .Add("workCenterId", x => x.WorkCenterId)
+        .Add("subgroupSize", x => x.SubgroupSize)
+        .Add("locked", x => x.Locked)
+        .Add("limitsCalculatedAtUtc", x => x.LimitsCalculatedAtUtc);
+
     public async Task<ListSpcControlChartsResponse> Handle(
         ListSpcControlChartsQuery request,
         CancellationToken cancellationToken)
@@ -105,10 +117,12 @@ public sealed class ListSpcControlChartsQueryHandler(ApplicationDbContext dbCont
 
         var filtered = request.Locked is { } locked ? baseQuery.Where(x => x.Locked == locked) : baseQuery;
         var total = await filtered.CountAsync(cancellationToken);
-        var items = await filtered
-            .OrderBy(x => x.SkuCode)
+        var ordered = SortColumns.Apply(filtered, request.SortBy, request.SortOrder);
+        var stable = ordered is null ? filtered.OrderBy(x => x.SkuCode) : ordered.ThenBy(x => x.SkuCode);
+        var items = await stable
             .ThenBy(x => x.CharacteristicCode)
             .ThenBy(x => x.WorkCenterId)
+            .ThenBy(x => x.SubgroupSize)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new SpcControlChartCatalogItemResponse(

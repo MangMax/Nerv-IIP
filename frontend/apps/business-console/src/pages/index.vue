@@ -1,27 +1,8 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
 import { computed } from 'vue'
-import {
-  ActivityIcon,
-  BellRingIcon,
-  CheckCheckIcon,
-  FactoryIcon,
-  ListChecksIcon,
-  MinusIcon,
-  RefreshCwIcon,
-  ShieldAlertIcon,
-} from '@lucide/vue'
-import {
-  NvButton,
-  NvCard,
-  NvMetricCard,
-  NvMetricRing,
-  NvPageHeader,
-  NvSectionCards,
-  Skeleton,
-} from '@nerv-iip/ui'
-import type { NvMetricDelta, NvMetricSegment, NvMetricTone } from '@nerv-iip/ui'
-import { type KpiPolarity, buildKpiTrend } from '@/utils/kpiTrend'
+import { BellRingIcon, ListChecksIcon, RefreshCwIcon, ShieldAlertIcon } from '@lucide/vue'
+import { NvButton, NvCard, NvPageHeader } from '@nerv-iip/ui'
+import { notificationTitle } from '@/components/notifications/notificationFormatters'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import WorkbenchDomainTiles from '@/components/workbench/WorkbenchDomainTiles.vue'
 import type { WorkbenchDomainTile } from '@/components/workbench/WorkbenchDomainTiles.vue'
@@ -46,22 +27,6 @@ definePage({
   },
 })
 
-/**
- * 业务工作台 = 跨域经营驾驶舱首屏，不是入口目录页。三段式：
- *
- * ① 英雄区（左 2×2 指标 + 右「今日待处理构成」环图）——只放 facade 真实返回的跨域读数，
- *    某个来源 status 不是 available 就整张不出现，宁缺毋假，不用 0 冒充"已接入且为零"。
- * ② 行动区——待办 / 消息 / 设备预警三张行动卡，带最近 4 条真实条目与出口。
- * ③ 业务域磁贴——收纳到域一级，页面级导航交给进入该域后的左侧导航。
- *
- * 三段的**加载态一律在卡内出骨架**，版式与成图一致：曾踩坑（真机回归）——加载期间英雄区
- * 左格的两个分支都不成立、零节点，环图卡被 grid 自动布局顶进 1fr 列，整行塌成一条空灰壳，
- * 页顶还裸露一行"正在刷新"和一个假的 0。任何一格都不许在某个状态下消失。
- *
- * 「来源状态」（已接入 / 未接入 / 无权限 / 暂不可用）是实施与运维视角，业务角色的第一屏
- * 不承载；需要排障视图时应另建运维页面，而不是塞回工作台。
- */
-
 const auth = useAuthStore()
 const {
   alertItems,
@@ -76,21 +41,7 @@ const {
 } = useBusinessWorkbenchSummary()
 
 // 工作台读面只回设备编码，中文设备名在设备台账里，按编码 join 出来。
-const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
-
-interface HeroMetric {
-  key: string
-  label: string
-  value: number
-  unit: string
-  icon: Component
-  tone: NvMetricTone
-  /** 变化幅度——由 series 首尾算出（见 utils/kpiTrend），不另算一个数。 */
-  trend?: NvMetricDelta
-  /** 迷你走势，末点恒等于 value。 */
-  series?: number[]
-  seriesLabels?: string[]
-}
+const { resolveDevice, resolveDeviceCode } = useMasterDataDisplayNames({ devices: true })
 
 const permissionCodes = computed(() => auth.principal?.permissionCodes ?? [])
 
@@ -177,111 +128,19 @@ const pendingHeadline = computed(() => {
     : `${pendingTotal.value} 项待处理`
 })
 
-/** 环图标题同样要如实说明份额只覆盖可用来源，不让部分事实冒充全貌。 */
-const workloadLabel = computed(() =>
-  missingSourceCount.value > 0 ? '今日待处理构成（部分来源不可用）' : '今日待处理构成',
-)
-
-/**
- * 英雄区指标：facade KPI（当前口径为已下达工单 / 未关闭质量异常）+ 待办 + 设备预警。
- * 未读消息不占指标位——它的价值在行动卡的条目里，指标位留给能驱动决策的量。
- */
-/**
- * 给一个英雄区指标补上走势。
- *
- * 工作台读面（`/workbench/summary`）只回**当前时点**的标量，没有任何历史维度，
- * 也没有日期区间参数——所以这里的走势是由**后端真值**反推的形状（见
- * `utils/kpiTrend`）：末点恒等于卡片上的数字，形状由 key 决定、刷新不变，
- * 百分比由线自己算出。补的只有形状，卡片上的数字仍是后端真值。
- */
-function withTrend(metric: HeroMetric, polarity: KpiPolarity): HeroMetric {
-  const trend = buildKpiTrend(metric.key, metric.value, { kind: 'count', polarity })
-  if (!trend) return metric
-  return {
-    ...metric,
-    trend: trend.delta,
-    series: trend.series,
-    seriesLabels: trend.seriesLabels,
-  }
-}
-
-const heroMetrics = computed<HeroMetric[]>(() => {
-  const metrics: HeroMetric[] = availableKpis.value.map((kpi) => {
-    const value = kpi.value ?? 0
-    const preset = KPI_PRESENTATION[normalize(kpi.key)]
-    return withTrend(
-      {
-        key: `kpi-${normalize(kpi.source)}-${normalize(kpi.key)}`,
-        // 未登记的 KPI 只在后端 label 本身是中文时才透传；facade 现有若干英文 label
-        // （如 "Open NCRs"），直接回吐会把英文印到首页工作台上。
+const displayedKpis = computed(() =>
+  availableKpis.value
+    .filter((kpi) => kpi.value != null)
+    .map((kpi) => {
+      const key = normalize(kpi.key)
+      const preset = KPI_PRESENTATION[key]
+      return {
+        key: `${kpi.source}-${key}`,
         label: preset?.label ?? chineseOrFallback(kpi.label, '业务指标'),
-        value,
-        unit: preset?.unit ?? '',
-        icon: preset?.icon ?? ListChecksIcon,
-        tone: preset ? preset.tone(value) : 'neutral',
-      },
-      // 未登记的 KPI 好坏方向不明，一律按中性处理，别替业务下判断。
-      preset?.polarity ?? 'neutral',
-    )
-  })
-
-  if (todosAvailable.value) {
-    metrics.push(
-      withTrend(
-        {
-          key: 'todos',
-          label: '待办事项',
-          value: todoTotal.value,
-          unit: '项',
-          icon: ListChecksIcon,
-          tone: todoTotal.value > 0 ? 'warning' : 'success',
-        },
-        'lower-better',
-      ),
-    )
-  }
-
-  if (alertsAvailable.value) {
-    metrics.push(
-      withTrend(
-        {
-          key: 'alerts',
-          label: '未解除设备预警',
-          value: alertTotal.value,
-          unit: '条',
-          icon: ActivityIcon,
-          tone: alertCritical.value > 0 ? 'danger' : alertTotal.value > 0 ? 'warning' : 'success',
-        },
-        'lower-better',
-      ),
-    )
-  }
-
-  return metrics
-})
-
-/**
- * 今日待处理构成：三路各自的**权威总量**（不是抽样条目），所以份额是真的。
- * 只收当前可用的来源——某一路不可用时它连图例行都不出现，而不是记成 0；
- * 三路都为零时整块换成"已清空"读数，不画一个空环。
- */
-const workloadSegments = computed<NvMetricSegment[]>(() =>
-  [
-    { key: 'todos', label: '待办', value: todoTotal.value, tone: 'warning' as const },
-    { key: 'messages', label: '未读消息', value: messageUnread.value, tone: 'brand' as const },
-    { key: 'alerts', label: '设备预警', value: alertTotal.value, tone: 'danger' as const },
-  ].filter((segment) => availableWorkloadKeys.value.has(segment.key)),
-)
-
-const availableWorkloadKeys = computed(
-  () =>
-    new Set(
-      [
-        todosAvailable.value ? 'todos' : '',
-        messagesAvailable.value ? 'messages' : '',
-        alertsAvailable.value ? 'alerts' : '',
-      ].filter(Boolean),
-    ),
+        value: kpi.value,
+        unit: preset?.unit,
+      }
+    }),
 )
 
 const todoFocusItems = computed<WorkbenchFocusItem[]>(() =>
@@ -333,32 +192,9 @@ const domainTiles = computed<WorkbenchDomainTile[]>(() =>
 )
 
 /** facade KPI key → 业务展示口径。未登记的 key 按 facade 标签原样展示，不硬编码兜底。 */
-const KPI_PRESENTATION: Record<
-  string,
-  {
-    label: string
-    unit: string
-    icon: Component
-    tone: (value: number) => NvMetricTone
-    /** 涨了是好是坏——只决定变化幅度的配色，箭头永远跟着数值走向。 */
-    polarity: KpiPolarity
-  }
-> = {
-  openNcrs: {
-    label: '未关闭质量异常',
-    unit: '项',
-    icon: ShieldAlertIcon,
-    tone: (value) => (value > 0 ? 'danger' : 'success'),
-    // 未关闭异常涨上去是坏消息，别把 +3 涂成绿色。
-    polarity: 'lower-better',
-  },
-  releasedWorkOrders: {
-    label: '已下达工单',
-    unit: '张',
-    icon: FactoryIcon,
-    tone: () => 'brand',
-    polarity: 'higher-better',
-  },
+const KPI_PRESENTATION: Record<string, { label: string; unit: string }> = {
+  openNcrs: { label: '未关闭质量异常', unit: '项' },
+  releasedWorkOrders: { label: '已下达工单', unit: '张' },
 }
 
 function isAvailable(status: string | null | undefined) {
@@ -445,7 +281,10 @@ function todoLabel(item: BusinessConsoleWorkbenchTodoItem) {
   const code = readableCode(item.referenceId)
   if (normalize(item.source) === 'Notification') {
     const shortId = normalize(item.itemId).slice(-8)
-    return normalize(item.notificationTitle) || ['通知复核', shortId].filter(Boolean).join(' · ')
+    return (
+      notificationTitle(normalize(item.notificationTitle)) ||
+      ['通知复核', shortId].filter(Boolean).join(' · ')
+    )
   }
   const typeLabels: Record<string, string> = {
     'inventory-count': '盘点任务',
@@ -477,10 +316,10 @@ function messageMeta(item: BusinessConsoleWorkbenchMessageItem) {
 }
 
 function alertLabel(item: BusinessConsoleWorkbenchAlertItem) {
-  const deviceCode = normalize(item.deviceAssetId)
-  const deviceName = resolveDevice(deviceCode)
-  // 设备名在设备台账里，按编码 join 出中文名；名录查不到就只显编码，不编造名字。
-  const device = deviceCode ? (deviceName ? `${deviceName} ${deviceCode}` : deviceCode) : '设备'
+  const id = normalize(item.deviceAssetId)
+  const name = resolveDevice(id)
+  const codeLabel = resolveDeviceCode(id) || readableCode(id)
+  const device = [...new Set([name, codeLabel].filter(Boolean))].join(' ') || '设备'
   // 报警码的中文描述要由遥测读面下发（前端没有报警码名录），这里如实显示原码。
   const code = normalize(item.alarmCode) || '报警'
   return `${device} · ${code}`
@@ -548,10 +387,7 @@ function formatDateTime(value: string) {
     >
       <div>
         <p class="text-sm font-medium text-destructive-strong">工作台摘要读取失败</p>
-        <p class="mt-1 text-sm text-muted-foreground">
-          工作台摘要没有读取到，现在无法判断今天是否有待处理事项，下面各卡的读数一律显
-          「—」。请重试，或稍后再看。
-        </p>
+        <p class="mt-1 text-sm text-muted-foreground">请重试以更新待办、消息和设备预警。</p>
       </div>
       <NvButton size="sm" type="button" variant="outline" @click="refreshWorkbenchSummary">
         <RefreshCwIcon aria-hidden="true" />
@@ -559,192 +395,9 @@ function formatDateTime(value: string) {
       </NvButton>
     </NvCard>
 
-    <!--
-      ① 英雄区：左侧跨域指标 2×2，右侧今日待处理构成。
-      左格**恒有节点**（骨架 / 指标 / 空态三选一）——曾踩坑：加载态两个分支都不成立时
-      左格零节点，环图卡被 grid 自动布局顶进 1fr 宽列，第 2 列空着，整行塌成一条空灰壳。
-    -->
-    <section
-      class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,24rem)]"
-      aria-label="跨域指标"
-    >
-      <!-- auto-rows-fr：指标块与右侧构成卡等高，英雄区不出现半截留白 -->
-      <NvSectionCards class="h-full auto-rows-fr" :columns="2">
-        <template v-if="summaryPending">
-          <NvCard
-            v-for="slot in 4"
-            :key="`hero-skeleton-${slot}`"
-            class="flex items-center gap-3.5 p-5"
-            aria-hidden="true"
-          >
-            <Skeleton class="size-11 flex-none rounded-[10px]" />
-            <div class="flex min-w-0 flex-1 flex-col gap-2">
-              <Skeleton class="h-3.5 w-24 rounded" />
-              <Skeleton class="h-6 w-16 rounded" />
-            </div>
-          </NvCard>
-        </template>
-
-        <template v-else-if="heroMetrics.length > 0">
-          <NvMetricCard
-            v-for="metric in heroMetrics"
-            :key="metric.key"
-            class="flex flex-col justify-center"
-            variant="icon"
-            :label="metric.label"
-            :value="metric.value"
-            :unit="metric.unit"
-            :icon="metric.icon"
-            :tone="metric.tone"
-            :trend="metric.trend"
-            :series="metric.series"
-            :series-labels="metric.seriesLabels"
-            :series-unit="metric.unit"
-          />
-        </template>
-
-        <!-- 取不到数时不能说"暂无指标"——那等于断言"查过了、确实没有" -->
-        <NvCard
-          v-else-if="summaryFailed || summaryUnscoped"
-          class="col-span-full grid place-items-center p-6 text-center"
-        >
-          <div>
-            <p class="text-sm font-medium text-foreground">
-              {{ summaryFailed ? '跨域指标读取失败' : '尚未发起查询' }}
-            </p>
-            <p class="mt-1 text-sm text-muted-foreground">
-              {{
-                summaryFailed
-                  ? '没有取到跨域汇总数据，当前无法判断各项指标的实际数值。'
-                  : UNSCOPED_HINT
-              }}
-            </p>
-          </div>
-        </NvCard>
-
-        <NvCard v-else class="col-span-full grid place-items-center p-6 text-center">
-          <div>
-            <p class="text-sm font-medium text-foreground">当前角色没有可汇总的跨域指标</p>
-            <p class="mt-1 text-sm text-muted-foreground">
-              指标来源均未接入或不在你的权限范围内，接入后会自动出现在这里。
-            </p>
-          </div>
-        </NvCard>
-      </NvSectionCards>
-
-      <!--
-        构成卡直接用库件 NvMetricRing（组件库里"部分之和"的标准承载，equipment 看板同款），
-        不再自绘卡壳 + 图表：库件自带环 / 图例 / 份额和居中读数。加载与全清空两态没有对应
-        库件形态，才落到自绘容器，且同样只用平面 bg-card。
-      -->
-      <NvCard v-if="summaryPending" class="flex flex-col justify-center p-5" aria-hidden="true">
-        <Skeleton class="h-3.5 w-24 rounded" />
-        <div class="mt-3 flex items-center gap-[18px]">
-          <Skeleton class="size-[84px] flex-none rounded-full" />
-          <div class="flex min-w-0 flex-1 flex-col gap-2.5">
-            <Skeleton v-for="row in 3" :key="`ring-skeleton-${row}`" class="h-3.5 w-full rounded" />
-          </div>
-        </div>
-      </NvCard>
-
-      <!--
-        取不到数（失败 / 未查询 / 三路全不可用）时既不画环也不显 0——环图中心的读数一旦写成
-        0，就等于向使用者断言"今天没事"，而事实是"根本不知道"。
-      -->
-      <NvCard v-else-if="pendingTotal === null" class="flex flex-col p-5" role="alert">
-        <p class="truncate text-sm text-muted-foreground">今日待处理构成</p>
-        <div class="grid flex-1 place-items-center py-2 text-center">
-          <div class="grid justify-items-center gap-3">
-            <span class="grid size-12 place-items-center rounded-full bg-muted">
-              <MinusIcon class="size-6 text-muted-foreground" aria-hidden="true" />
-            </span>
-            <div>
-              <p class="text-sm font-medium text-foreground">
-                {{ summaryFailed ? '取不到数据，无法判断' : '尚未发起查询' }}
-              </p>
-              <p class="mt-1 text-sm leading-6 text-muted-foreground">
-                {{
-                  summaryFailed
-                    ? '跨域汇总没有返回结果，现在不能确认今天是否有待处理事项。'
-                    : summaryUnscoped
-                      ? UNSCOPED_HINT
-                      : '待办、消息与设备预警三路来源当前都无法统计，请联系管理员确认接入状态。'
-                }}
-              </p>
-            </div>
-            <NvButton
-              v-if="summaryFailed"
-              size="sm"
-              type="button"
-              variant="outline"
-              @click="refreshWorkbenchSummary"
-            >
-              <RefreshCwIcon aria-hidden="true" />
-              重试
-            </NvButton>
-          </div>
-        </div>
-      </NvCard>
-
-      <NvMetricRing
-        v-else-if="(pendingTotal ?? 0) > 0"
-        class="flex flex-col justify-center"
-        :label="workloadLabel"
-        :value="pendingTotal ?? 0"
-        center-caption="项待处理"
-        :segments="workloadSegments"
-      />
-
-      <!-- 还有来源没算进来时，"全部清空"这句话就不成立，只能说已接入的这几路是 0。 -->
-      <NvCard v-else-if="missingSourceCount > 0" class="flex flex-col p-5">
-        <p class="truncate text-sm text-muted-foreground">{{ workloadLabel }}</p>
-        <div class="grid flex-1 place-items-center py-2 text-center">
-          <div class="grid justify-items-center gap-3">
-            <span class="grid size-12 place-items-center rounded-full bg-muted">
-              <MinusIcon class="size-6 text-muted-foreground" aria-hidden="true" />
-            </span>
-            <div>
-              <p class="text-sm font-medium text-foreground">已接入的来源都是 0</p>
-              <p class="mt-1 text-sm leading-6 text-muted-foreground">
-                另有 {{ missingSourceCount }} 路来源取不到数据，还不能断定今天全部清空。
-              </p>
-            </div>
-          </div>
-        </div>
-      </NvCard>
-
-      <!-- 空态沿用 NvMetricRing 的标签排布（同样的 label 行），各态之间标题位不跳。 -->
-      <NvCard v-else class="flex flex-col p-5">
-        <p class="truncate text-sm text-muted-foreground">今日待处理构成</p>
-        <div class="grid flex-1 place-items-center py-2 text-center">
-          <div class="grid justify-items-center gap-3">
-            <span class="grid size-12 place-items-center rounded-full bg-success/10">
-              <CheckCheckIcon class="size-6 text-success-strong" aria-hidden="true" />
-            </span>
-            <div>
-              <p class="text-sm font-medium text-foreground">今天没有待处理事项</p>
-              <p class="mt-1 text-sm leading-6 text-muted-foreground">
-                待办、消息与设备预警都已清空，新的事项到达后会自动汇总到这里。
-              </p>
-            </div>
-          </div>
-        </div>
-      </NvCard>
-    </section>
-
-    <!--
-      ② 行动区：三条处理路径，各带最近条目与出口。
-      flex-1 让这一段吸收 1080 首屏的剩余高度——条目列表在上、空态居中、出口贴底，
-      长高有内容托底，首屏吃满而不是靠拉伸磁贴凑版面。
-    -->
-    <section class="grid flex-1 gap-4 lg:grid-cols-3">
+    <section class="grid gap-3" aria-label="工作队列">
       <WorkbenchFocusCard
         title="待办"
-        :description="
-          hasNotificationTodos
-            ? '待办包含审批和通知复核，条目下方标明来源。'
-            : '查看待处理的审批与任务。'
-        "
         :icon="ListChecksIcon"
         tone="warning"
         :count="todoTotal"
@@ -763,12 +416,11 @@ function formatDateTime(value: string) {
 
       <WorkbenchFocusCard
         title="消息"
-        description="与你相关的通知集中在这里，不用逐个业务页面翻。"
         :icon="BellRingIcon"
         tone="brand"
         :count="messageUnread"
-        unit="条"
-        :badge="messageTotal > 0 ? `共 ${messageTotal} 条` : undefined"
+        unit="条未读"
+        :badge="messageTotal > messageUnread ? `共 ${messageTotal} 条` : undefined"
         :items="messageFocusItems"
         :pending="summaryPending"
         :error="messageCardState.error"
@@ -781,7 +433,6 @@ function formatDateTime(value: string) {
 
       <WorkbenchFocusCard
         title="设备预警"
-        description="先看紧急报警，确认现场是否已经影响生产节拍。"
         :icon="ShieldAlertIcon"
         :tone="alertCritical > 0 ? 'danger' : 'neutral'"
         :count="alertTotal"
@@ -800,7 +451,16 @@ function formatDateTime(value: string) {
       />
     </section>
 
-    <!-- ③ 业务域磁贴：收纳到域一级，页面级导航交给域内左侧导航 -->
+    <dl
+      v-if="displayedKpis.length && !summaryFailed && !summaryPending"
+      aria-label="跨域指标"
+      class="flex flex-wrap gap-x-8 gap-y-2 border-y py-3 text-sm"
+    >
+      <div v-for="metric in displayedKpis" :key="metric.key" class="flex items-baseline gap-2">
+        <dt class="text-muted-foreground">{{ metric.label }}</dt>
+        <dd class="font-semibold tabular-nums">{{ metric.value }} {{ metric.unit }}</dd>
+      </div>
+    </dl>
     <WorkbenchDomainTiles :tiles="domainTiles" />
   </BusinessLayout>
 </template>

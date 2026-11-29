@@ -211,6 +211,7 @@ beforeEach(() => {
     pending: shallowRef(false),
     error: shallowRef(undefined),
     refresh: vi.fn(),
+    sorts: shallowRef([]),
     filters: reactive({ skip: 0, take: 10 }),
     total: shallowRef(0),
     items: shallowRef([

@@ -85,7 +85,7 @@ async function mountTrace(
         NvDataTable: {
           props: ['rows'],
           template:
-            '<div><div v-for="row in rows" :key="row.nodeId"><slot name="cell-nodeId" :row="row">{{ row.nodeId }}</slot><slot name="cell-reportDetail" :row="row" /></div></div>',
+            '<div><slot name="toolbar-start" /><div v-for="row in rows" :key="row.nodeId"><slot name="cell-nodeId" :row="row">{{ row.nodeId }}</slot><slot name="cell-reportDetail" :row="row" /></div></div>',
         },
         NvPageHeader: { template: '<header><slot name="actions" /></header>' },
         NvToolbar: { template: '<div><slot name="filters" /></div>' },

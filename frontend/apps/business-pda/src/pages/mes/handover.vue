@@ -15,7 +15,7 @@ import {
   NvPicker,
   type PickerOption,
 } from '@nerv-iip/ui-mobile'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import RetryableListError from '@/components/RetryableListError.vue'
 import { makeIdempotencyKey } from '@/composables/shared/makeIdempotencyKey'
@@ -48,6 +48,8 @@ const wipItems = ref<ShiftHandoverWipItem[]>([])
 const unfinishedWorkOrders = ref<ShiftHandoverUnfinishedWorkOrder[]>([])
 const openIssues = ref<ShiftHandoverOpenIssue[]>([])
 const attachments = ref<ShiftHandoverAttachment[]>([])
+const entryForm = useTemplateRef<InstanceType<typeof ShiftHandoverEntryForm>>('entryForm')
+const draftRevision = ref(0)
 const reviewed = ref(false)
 const submitted = ref(false)
 
@@ -125,7 +127,7 @@ const write = useNonIdempotentWriteResult({
 const submitting = ref(false)
 
 async function submit() {
-  if (blocker.value || submitting.value) return
+  if (blocker.value || submitting.value || entryForm.value?.hasDraft) return
   if (!shiftId.value || !teamId.value || !reviewed.value) return
   submitting.value = true
   const ok = await write.run(() =>
@@ -297,20 +299,31 @@ function goHome() {
       <!-- 步骤 2：三类明细 + 附件 -->
       <template v-if="currentStep !== 'selectShiftTeam'">
         <ShiftHandoverEntryForm
+          ref="entryForm"
+          :key="draftRevision"
+          v-show="!reviewed"
           v-model:wip-items="wipItems"
           v-model:unfinished-work-orders="unfinishedWorkOrders"
           v-model:open-issues="openIssues"
         />
 
         <ShiftHandoverPhotoCapture
+          v-show="!reviewed"
           v-model:attachments="attachments"
           :upload="submission.uploadAttachment"
           :disabled="Boolean(blocker)"
           :disabled-reason="blocker"
         />
 
+        <div v-if="!reviewed && entryForm?.hasDraft" class="text-sm text-muted-foreground">
+          有明细尚未添加。请补全后点该项的「添加」，或清除未添加的输入。
+          <NvMobileButton variant="text" size="sm" @click="draftRevision++"
+            >清除未添加的输入</NvMobileButton
+          >
+        </div>
         <NvMobileButton
           v-if="!reviewed"
+          :disabled="entryForm?.hasDraft"
           variant="primary"
           block
           data-testid="confirm-details"

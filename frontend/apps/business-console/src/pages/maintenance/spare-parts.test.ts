@@ -19,6 +19,8 @@ vi.mock('vue-router', async (original) => ({
 
 vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
   useMaintenanceSpareParts: () => ({
+    sorts: shallowRef([]),
+    keyword: shallowRef(''),
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 20 }),
     spareParts: computed(() => []),
     sparePartsError: shallowRef(),

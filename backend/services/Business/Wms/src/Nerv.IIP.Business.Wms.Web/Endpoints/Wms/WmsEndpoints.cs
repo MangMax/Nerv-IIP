@@ -89,7 +89,9 @@ public sealed record ListInboundOrdersRequest(
     InboundOrderId? InboundOrderId = null,
     string? LocationCode = null,
     string? LotNo = null,
-    string? SiteCode = null);
+    string? SiteCode = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 public sealed record CreatePutawayTaskRequest(
     InboundOrderId InboundOrderId,
     string? TaskNo,
@@ -111,7 +113,9 @@ public sealed record ListWarehouseTasksRequest(
     string? LocationCode = null,
     string? Keyword = null,
     string? LotNo = null,
-    string? SiteCode = null);
+    string? SiteCode = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 public sealed record CreateWarehouseTaskResponse(WarehouseTaskId WarehouseTaskId);
 public sealed record AssignPutawayTaskRequest(
     WarehouseTaskId WarehouseTaskId,
@@ -237,7 +241,9 @@ public sealed record ListOutboundOrdersRequest(
     OutboundOrderId? OutboundOrderId = null,
     string? LocationCode = null,
     string? LotNo = null,
-    string? SiteCode = null);
+    string? SiteCode = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 public sealed record ListBackorderOrdersRequest(string OrganizationId, string EnvironmentId, int Skip = 0, int Take = OffsetPage.DefaultTake, string? Status = null, string? Keyword = null);
 public sealed record CloseBackorderOrderRequest(BackorderOrderId BackorderOrderId, string Reason);
 public sealed record CreatePickingTaskRequest(
@@ -305,7 +311,9 @@ public sealed record ListCountExecutionsRequest(
     string? LocationCode = null,
     string? Keyword = null,
     CountExecutionId? CountExecutionId = null,
-    string? SiteCode = null);
+    string? SiteCode = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 public sealed record ListWarehouseOperationalCandidatesRequest(
     string OrganizationId,
     string EnvironmentId,
@@ -490,7 +498,9 @@ public sealed record ListWcsTasksRequest(
     int Take = OffsetPage.DefaultTake,
     string? Status = null,
     bool? Failed = null,
-    string? Keyword = null);
+    string? Keyword = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 public sealed record ListWcsDispatchCircuitsRequest(string OrganizationId, string EnvironmentId);
 public sealed record ResetWcsDispatchCircuitRequest(string OrganizationId, string EnvironmentId, string AdapterType, string DeviceId);
 public sealed record ListReceivingQualityGatesRequest(
@@ -627,7 +637,9 @@ public sealed class ListInboundOrdersEndpoint(
             scope.AssignedOperatorUserId is null ? null : [scope.AssignedOperatorUserId],
             scope.AssignedOperatorUserId is null ? scope.PoolCodes : null,
             scope.SiteCodes,
-            SiteWideScope: scope.SiteWide), ct);
+            SiteWideScope: scope.SiteWide,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -731,7 +743,9 @@ public sealed class ListPutawayTasksEndpoint(
             scope.PoolCodes,
             scope.SiteCodes,
             ActorPrincipalId: req.ActorPrincipalId,
-            SiteWideScope: scope.SiteWide), ct);
+            SiteWideScope: scope.SiteWide,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -837,7 +851,9 @@ public sealed class ListOutboundOrdersEndpoint(
             scope.OperatorPrincipalIds,
             scope.PoolCodes,
             scope.SiteCodes,
-            SiteWideScope: scope.SiteWide), ct);
+            SiteWideScope: scope.SiteWide,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -941,7 +957,9 @@ public sealed class ListPickingTasksEndpoint(
             scope.PoolCodes,
             scope.SiteCodes,
             ActorPrincipalId: req.ActorPrincipalId,
-            SiteWideScope: scope.SiteWide), ct);
+            SiteWideScope: scope.SiteWide,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -978,7 +996,9 @@ public sealed class ListReplenishmentTasksEndpoint(
             scope.PoolCodes,
             scope.SiteCodes,
             ActorPrincipalId: req.ActorPrincipalId,
-            SiteWideScope: scope.SiteWide), ct);
+            SiteWideScope: scope.SiteWide,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -1334,7 +1354,9 @@ public sealed class ListCountExecutionsEndpoint(
             scope.OperatorPrincipalIds,
             scope.PoolCodes,
             scope.SiteCodes,
-            SiteWideScope: scope.SiteWide), ct);
+            SiteWideScope: scope.SiteWide,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -1443,7 +1465,7 @@ public sealed class ListWcsTasksEndpoint(ISender sender) : WmsEndpoint<ListWcsTa
     public override void Configure() => ConfigureWmsContract(WmsEndpointContracts.Get<ListWcsTasksEndpoint>());
     public override async Task HandleAsync(ListWcsTasksRequest req, CancellationToken ct)
     {
-        var response = await sender.Send(new ListWcsTasksQuery(req.OrganizationId, req.EnvironmentId, req.ExternalTaskId, req.WarehouseTaskId, req.Skip, req.Take, req.Status, req.Failed, req.Keyword), ct);
+        var response = await sender.Send(new ListWcsTasksQuery(req.OrganizationId, req.EnvironmentId, req.ExternalTaskId, req.WarehouseTaskId, req.Skip, req.Take, req.Status, req.Failed, req.Keyword, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }

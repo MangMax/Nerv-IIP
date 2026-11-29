@@ -1,3 +1,4 @@
+import { useListSort } from '../shared/useListSort'
 import {
   getBusinessConsoleQualityCapaQueryOptions,
   listBusinessConsoleQualityCalibrationRecordsQueryOptions,
@@ -163,6 +164,7 @@ function defaultFilters<T extends BusinessContextFields>(base: T, initial: Parti
 export function useQualityMeasuringDevices(
   initialFilters: Partial<QualityMeasuringDeviceFilters> = {},
 ) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<QualityMeasuringDeviceFilters>(
     { organizationId: '', environmentId: '', skip: 0, take: DEFAULT_TAKE },
     initialFilters,
@@ -173,6 +175,7 @@ export function useQualityMeasuringDevices(
       query: {
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
+        ...sortQuery.value,
         ...optionalQuery('deviceType', filters.deviceType),
         ...optionalQuery('status', filters.status),
         ...optionalQuery('calibrationState', filters.calibrationState),
@@ -190,6 +193,7 @@ export function useQualityMeasuringDevices(
 
   return {
     filters,
+    sorts,
     measuringDevices: computed<QualityMeasuringDeviceItem[]>(() => response.value?.items ?? []),
     measuringDevicesError: devicesQuery.error,
     measuringDevicesPending: devicesQuery.isLoading,
@@ -211,9 +215,11 @@ export function useQualityCalibrationRecords(
     initialFilters,
   )
 
+  const { sorts, sortQuery } = useListSort()
   const recordsQuery = useQuery(() => ({
     ...listBusinessConsoleQualityCalibrationRecordsQueryOptions({
       query: {
+        ...sortQuery.value,
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
         ...optionalQuery('measuringDeviceId', filters.measuringDeviceId),
@@ -230,6 +236,7 @@ export function useQualityCalibrationRecords(
   )
 
   return {
+    sorts,
     filters,
     calibrationRecords: computed<QualityCalibrationRecordItem[]>(() => response.value?.items ?? []),
     calibrationRecordsError: recordsQuery.error,
@@ -241,6 +248,7 @@ export function useQualityCalibrationRecords(
 
 /** CAPA 台账：进行中 / 待关单 / 已关闭 / 逾期 四个统计数由服务端给出。 */
 export function useQualityCapas(initialFilters: Partial<QualityCapaFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<QualityCapaFilters>(
     { organizationId: '', environmentId: '', skip: 0, take: DEFAULT_TAKE },
     initialFilters,
@@ -249,6 +257,7 @@ export function useQualityCapas(initialFilters: Partial<QualityCapaFilters> = {}
   const capasQuery = useQuery(() => ({
     ...listBusinessConsoleQualityCapasQueryOptions({
       query: {
+        ...sortQuery.value,
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
         ...optionalQuery('status', filters.status),
@@ -269,6 +278,7 @@ export function useQualityCapas(initialFilters: Partial<QualityCapaFilters> = {}
 
   return {
     filters,
+    sorts,
     capas: computed<QualityCapaItem[]>(() => response.value?.items ?? []),
     capasError: capasQuery.error,
     capasPending: capasQuery.isLoading,
@@ -324,6 +334,7 @@ export interface QualityCapaDetailSource extends BusinessContextFields {
 export function useQualitySpcControlCharts(
   initialFilters: Partial<QualitySpcControlChartFilters> = {},
 ) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<QualitySpcControlChartFilters>(
     { organizationId: '', environmentId: '', skip: 0, take: DEFAULT_TAKE },
     initialFilters,
@@ -332,6 +343,7 @@ export function useQualitySpcControlCharts(
   const chartsQuery = useQuery(() => ({
     ...listBusinessConsoleQualitySpcControlChartsQueryOptions({
       query: {
+        ...sortQuery.value,
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
         ...optionalQuery('skuCode', filters.skuCode),
@@ -351,6 +363,7 @@ export function useQualitySpcControlCharts(
   )
 
   return {
+    sorts,
     filters,
     spcControlCharts: computed<QualitySpcControlChartItem[]>(() => response.value?.items ?? []),
     spcControlChartsError: chartsQuery.error,

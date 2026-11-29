@@ -75,7 +75,9 @@ public sealed record ListApprovalTemplatesRequest(
     string? DocumentType,
     bool? IsActive,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListApprovalChainsRequest(
     string OrganizationId,
@@ -86,7 +88,9 @@ public sealed record ListApprovalChainsRequest(
     string? DocumentType,
     string? DocumentId,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record StartApprovalChainRequest(
     string OrganizationId,
@@ -112,7 +116,11 @@ public sealed record ListPendingApprovalTasksRequest(
     int Skip = 0,
     int Take = 100,
     string? RoleRefs = null,
-    string? DepartmentRef = null);
+    string? DepartmentRef = null,
+    string? DocumentType = null,
+    string? DocumentId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record CheckOverdueApprovalStepsRequest(
     string OrganizationId,
@@ -130,7 +138,9 @@ public sealed record ListApprovalDecisionsRequest(
     string? DocumentType,
     string? DocumentId,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ResolveApprovalStepRequest(
     string OrganizationId,
@@ -193,7 +203,9 @@ public sealed record ListApprovalDelegationsRequest(
     string? DelegateActorRef,
     string? DocumentType,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record CreateApprovalDelegationRequest(
     string OrganizationId,
@@ -271,7 +283,7 @@ public sealed class ListApprovalTemplatesEndpoint(ISender sender)
             return;
         }
 
-        var response = await sender.Send(new ListApprovalTemplatesQuery(req.OrganizationId, req.EnvironmentId, req.DocumentType, req.IsActive, req.Skip, req.Take), ct);
+        var response = await sender.Send(new ListApprovalTemplatesQuery(req.OrganizationId, req.EnvironmentId, req.DocumentType, req.IsActive, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -301,7 +313,7 @@ public sealed class ListApprovalChainsEndpoint(ISender sender)
             req.DocumentType,
             req.DocumentId,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -391,7 +403,8 @@ public sealed class ListPendingApprovalTasksEndpoint(ISender sender)
             return;
         }
 
-        var response = await sender.Send(new ListPendingApprovalTasksQuery(req.OrganizationId, req.EnvironmentId, req.ActorType, req.ActorRef, req.Skip, req.Take, req.RoleRefs, req.DepartmentRef), ct);
+        var response = await sender.Send(new ListPendingApprovalTasksQuery(req.OrganizationId, req.EnvironmentId, req.ActorType, req.ActorRef, req.Skip, req.Take, req.RoleRefs, req.DepartmentRef,
+            req.DocumentType, req.DocumentId, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -443,7 +456,7 @@ public sealed class ListApprovalDecisionsEndpoint(ISender sender)
             req.DocumentType,
             req.DocumentId,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -710,7 +723,7 @@ public sealed class ListApprovalDelegationsEndpoint(ISender sender)
             req.DelegateActorRef,
             req.DocumentType,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }

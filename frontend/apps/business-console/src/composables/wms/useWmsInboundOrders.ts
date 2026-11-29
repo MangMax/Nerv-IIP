@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   completeBusinessConsoleWmsInboundOrder,
   confirmBusinessConsoleOperation,
@@ -98,11 +99,13 @@ export interface WmsInboundListFilters extends WmsListFilters {
 export function useWmsInboundOrders(initialFilters: Partial<WmsInboundListFilters> = {}) {
   const auth = useAuthStore()
   const filters = defaultFilters<WmsInboundListFilters>(initialFilters)
+  const { sorts, sortQuery } = useListSort()
   const inboundOrdersQuery = useQuery(() => ({
     ...withWmsListScopeEnabled(
       listBusinessConsoleWmsInboundOrdersQueryOptions({
         query: {
           ...baseQuery(filters),
+          ...sortQuery.value,
           ...optionalQuery('skuCode', filters.skuCode),
           ...optionalQuery('uomCode', filters.uomCode),
           ...optionalQuery('siteCode', filters.siteCode),
@@ -281,6 +284,7 @@ export function useWmsInboundOrders(initialFilters: Partial<WmsInboundListFilter
 
   return {
     filters,
+    sorts,
     inboundOrders: computed<BusinessConsoleWmsInboundOrderItem[]>(() =>
       listItems<BusinessConsoleWmsInboundOrderItem>(
         inboundOrdersResponse.value as BusinessConsoleWmsInboundOrderListEnvelope | undefined,

@@ -4,7 +4,10 @@ using Nerv.IIP.Business.Maintenance.Domain.DomainEvents;
 
 namespace Nerv.IIP.Business.Maintenance.Domain.AggregatesModel.MaintenanceInspectionAggregate;
 
-public partial record MaintenanceInspectionId : IGuidStronglyTypedId;
+public partial record MaintenanceInspectionId : IGuidStronglyTypedId, IComparable<MaintenanceInspectionId>
+{
+    public int CompareTo(MaintenanceInspectionId? other) => other is null ? 1 : Id.CompareTo(other.Id);
+}
 
 public partial record MaintenanceInspectionMeasurementId : IGuidStronglyTypedId;
 

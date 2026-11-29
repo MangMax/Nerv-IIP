@@ -13,6 +13,7 @@ const emit = defineEmits<{ clear: [key: string]; clearAll: [] }>()
       :key="chip.key"
       type="button"
       class="nv-dt-chip"
+      :aria-label="`清除${chip.header}筛选：${chip.text}`"
       @click="emit('clear', chip.key)"
     >
       <span class="text-muted-foreground">{{ chip.header }}</span>

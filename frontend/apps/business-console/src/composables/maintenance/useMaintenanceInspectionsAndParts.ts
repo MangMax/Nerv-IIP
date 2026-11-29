@@ -1,3 +1,4 @@
+import { useListSort } from '../shared/useListSort'
 import {
   createBusinessConsoleMaintenanceSparePartMutationOptions,
   listBusinessConsoleMaintenanceInspectionsQueryOptions,
@@ -11,7 +12,7 @@ import {
   type BusinessConsoleRecordMaintenanceInspectionRequest,
 } from '@nerv-iip/api-client'
 import { useMutation, useQuery } from '@pinia/colada'
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import {
   refetchWithBusinessContext,
   withBusinessContextEnabled,
@@ -24,6 +25,8 @@ import {
 } from './maintenanceShared'
 
 export function useMaintenanceInspections(initialFilters: Partial<MaintenanceListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
+  const keyword = ref('')
   const filters = defaultFilters(initialFilters)
   const inspectionsQuery = useQuery(() =>
     withBusinessContextEnabled(
@@ -31,6 +34,8 @@ export function useMaintenanceInspections(initialFilters: Partial<MaintenanceLis
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
+          ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
           skip: filters.skip,
           take: filters.take,
           deviceAssetId: filters.deviceAssetId,
@@ -48,6 +53,8 @@ export function useMaintenanceInspections(initialFilters: Partial<MaintenanceLis
   })
 
   return {
+    sorts,
+    keyword,
     filters,
     inspections: computed<BusinessConsoleMaintenanceInspectionItem[]>(() =>
       listItems<BusinessConsoleMaintenanceInspectionItem>(
@@ -70,6 +77,8 @@ export function useMaintenanceInspections(initialFilters: Partial<MaintenanceLis
 }
 
 export function useMaintenanceSpareParts(initialFilters: Partial<MaintenanceListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
+  const keyword = ref('')
   const filters = defaultFilters(initialFilters)
   const sparePartsQuery = useQuery(() =>
     withBusinessContextEnabled(
@@ -77,6 +86,8 @@ export function useMaintenanceSpareParts(initialFilters: Partial<MaintenanceList
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
+          ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
           skip: filters.skip,
           take: filters.take,
           deviceAssetId: filters.deviceAssetId,
@@ -89,6 +100,8 @@ export function useMaintenanceSpareParts(initialFilters: Partial<MaintenanceList
   const createMutation = useMutation(createBusinessConsoleMaintenanceSparePartMutationOptions())
 
   return {
+    sorts,
+    keyword,
     filters,
     spareParts: computed<BusinessConsoleMaintenanceSparePartItem[]>(() =>
       listItems<BusinessConsoleMaintenanceSparePartItem>(

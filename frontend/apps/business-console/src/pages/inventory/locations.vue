@@ -28,6 +28,7 @@ const {
   locationsPending,
   locationsTotal,
   refreshLocations,
+  sorts,
 } = useInventoryLocations()
 
 function locationTypeLabel(value?: string | null) {
@@ -50,14 +51,26 @@ const search = computed({
   },
 })
 
+const queryFilters = computed(() => [
+  {
+    key: 'keyword',
+    header: '库位编码',
+    value: search.value,
+    text: search.value,
+    set(next: string) {
+      search.value = next
+    },
+  },
+])
+
 const listErrorMessage = computed(() => inlineErrorMessage(locationsError.value))
 
 const columns: NvDataTableColumn<BusinessConsoleInventoryLocationResponse>[] = [
-  { key: 'locationCode', header: '库位编码', cellClass: 'font-medium' },
-  { key: 'locationType', header: '类型', width: 'w-36' },
-  { key: 'siteCode', header: '工厂' },
-  { key: 'parentLocationCode', header: '上级库位' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { sortable: true, key: 'locationCode', header: '库位编码', cellClass: 'font-medium' },
+  { sortable: true, key: 'locationType', header: '类型', width: 'w-36' },
+  { sortable: true, key: 'siteCode', header: '工厂' },
+  { sortable: true, key: 'parentLocationCode', header: '上级库位' },
+  { sortable: true, key: 'status', header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
@@ -106,13 +119,14 @@ function openEdit(row: BusinessConsoleInventoryLocationResponse) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar v-model:search="search" search-placeholder="按库位编码筛选" />
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
+      :query-filters="queryFilters"
       manual
       :page="locationsPage"
       :page-size="String(locationsPageSize)"
@@ -127,6 +141,9 @@ function openEdit(row: BusinessConsoleInventoryLocationResponse) {
       preference-key="business-console.inventory.locations"
       empty-message="还没有库位。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="search" search-placeholder="按库位编码筛选" />
+      </template>
       <template #empty>
         <template v-if="search">
           <p class="text-sm font-medium">没有符合条件的库位</p>
