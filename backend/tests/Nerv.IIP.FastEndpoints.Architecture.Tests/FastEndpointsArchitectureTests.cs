@@ -350,7 +350,7 @@ public sealed class FastEndpointsArchitectureTests
             programText,
             StringComparison.Ordinal);
         Assert.Contains(
-            ".WithEnvironment(\"Erp__Seed__SalesOrderDemandDemo__Enabled\", developmentOnlyEnabledValue)",
+            ".WithEnvironment(\"Erp__Seed__SalesOrderDemandDemo__Enabled\", walkthroughSeedEnabledValue)",
             programText,
             StringComparison.Ordinal);
         Assert.DoesNotMatch("WithEnvironment\\(\"(?:Iam__Seed__Enabled|Erp__Seed__SalesOrderDemandDemo__Enabled)\", \"true\"\\)", programText);

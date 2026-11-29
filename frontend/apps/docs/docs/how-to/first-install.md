@@ -14,6 +14,18 @@
 
    在仓库根目录运行 `dotnet --list-sdks`、`node --version`、`pnpm --version`、`aspire --version` 和 `docker info`。如果 Docker 没有输出 Server 信息，先启动 Docker 引擎。运行 `dotnet dev-certs https --check --trust` 核对本机证书；需要信任时运行 `dotnet dev-certs https --trust` 并按平台提示处理。
 
+   在精简版 Ubuntu 24.04 ARM64 上使用 Node.js 官方 Linux 二进制包时，先运行 `sudo apt-get update && sudo apt-get install -y libatomic1 libnss3-tools`。缺少 `libatomic.so.1` 会让 `node`、`npm` 和 `pnpm` 在启动前报错。安装 Docker 后，以日常运行平台的账号运行 `docker info`；若刚为该账号授予 Docker 权限，重新登录再检查。
+
+   Ubuntu 上若 `dotnet dev-certs https --trust` 提示 OpenSSL 只信任了部分客户端，在准备运行平台的 **PowerShell 7 窗口**先加入开发证书目录，再复查。后续执行 `bootstrap` 和 `dev` 时沿用这一环境；新开终端后也需设置：
+
+   ```powershell
+   $env:SSL_CERT_DIR = "$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs" + $(if ($env:SSL_CERT_DIR) { ":$env:SSL_CERT_DIR" })
+   dotnet dev-certs https --trust
+   dotnet dev-certs https --check --trust
+   ```
+
+   规划本地全栈运行资源时可参考本次 Ubuntu ARM64 实测：4 vCPU、11 GiB 内存、3 GiB 交换空间的虚拟机能够同时打开两个控制台并完成管理员认证。2 vCPU、4 GiB 能完成依赖还原和构建，启动全部服务后出现持续换页；4 vCPU、7 GiB 在首次打开控制台时也出现登录超时。24 GiB 测试磁盘只用于空白环境，正式使用时还需为单据、日志和附件预留空间。
+
 2. 仅在首次安装、业务库尚未初始化时，使用下面的命令设置本机初始管理员口令。用密码管理器生成并保存符合登录策略的口令。在提示符中输入，命令历史只保存变量名。
 
    ```powershell
@@ -33,7 +45,7 @@
    ./nerv.ps1 dev
    ```
 
-   这个开关控制本地走查数据。系统仍会建立运行必需的身份、角色等基础记录。已有数据库中的工厂和单据会保留。请给培训环境准备独立存储，避免为了重新练习而清空业务数据库。
+   这个开关控制本地走查数据，包括 ERP 演示销售订单。系统仍会建立运行必需的身份、角色等基础记录。已有数据库中的工厂和单据会保留。请给培训环境准备独立存储，避免为了重新练习而清空业务数据库。
 
 4. 在第二个 PowerShell 窗口、同一源码目录查看服务和地址：
 
