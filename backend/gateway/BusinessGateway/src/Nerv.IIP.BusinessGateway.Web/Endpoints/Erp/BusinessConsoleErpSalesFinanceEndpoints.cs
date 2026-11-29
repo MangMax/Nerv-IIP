@@ -43,16 +43,16 @@ public sealed class ListBusinessConsoleErpOpportunitiesEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpOpportunityListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpSortedListRequest, BusinessConsoleErpOpportunityListResponse>(
         auth,
         BusinessGatewayPermissions.ErpSalesRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpSortedListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpSortedListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpOpportunityListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListOpportunitiesAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -87,16 +87,16 @@ public sealed class ListBusinessConsoleErpQuotationsEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpQuotationListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpQuotationListRequest, BusinessConsoleErpQuotationListResponse>(
         auth,
         BusinessGatewayPermissions.ErpSalesRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpQuotationListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpQuotationListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpQuotationListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpQuotationListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListQuotationsAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -241,16 +241,16 @@ public sealed class ListBusinessConsoleErpDeliveryOrdersEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpDeliveryOrderListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpSortedListRequest, BusinessConsoleErpDeliveryOrderListResponse>(
         auth,
         BusinessGatewayPermissions.ErpSalesRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpSortedListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpSortedListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpDeliveryOrderListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListDeliveryOrdersAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -643,16 +643,16 @@ public sealed class ListBusinessConsoleErpPayablesEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpPayableListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpPayableListRequest, BusinessConsoleErpPayableListResponse>(
         auth,
         BusinessGatewayPermissions.ErpFinanceRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpPayableListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpPayableListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpPayableListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPayableListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListPayablesAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -665,16 +665,16 @@ public sealed class ListBusinessConsoleErpReceivablesEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpReceivableListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpReceivableListRequest, BusinessConsoleErpReceivableListResponse>(
         auth,
         BusinessGatewayPermissions.ErpFinanceRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpReceivableListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpReceivableListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpReceivableListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpReceivableListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListReceivablesAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -687,16 +687,16 @@ public sealed class ListBusinessConsoleErpCostCandidatesEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpCostCandidateListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpCostCandidateListRequest, BusinessConsoleErpCostCandidateListResponse>(
         auth,
         BusinessGatewayPermissions.ErpFinanceRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpCostCandidateListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpCostCandidateListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpCostCandidateListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpCostCandidateListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListCostCandidatesAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -901,6 +901,15 @@ public sealed class BusinessConsoleErpSalesOrderListRequestValidator : Validator
     }
 }
 
+public sealed class BusinessConsoleErpQuotationListRequestValidator : Validator<BusinessConsoleErpQuotationListRequest>
+{
+    public BusinessConsoleErpQuotationListRequestValidator()
+    {
+        Include(new BusinessConsoleErpListRequestValidator());
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.Quotations, out _));
+    }
+}
+
 public sealed class BusinessConsoleErpJournalVoucherListRequestValidator : Validator<BusinessConsoleErpJournalVoucherListRequest>
 {
     public BusinessConsoleErpJournalVoucherListRequestValidator()
@@ -908,4 +917,28 @@ public sealed class BusinessConsoleErpJournalVoucherListRequestValidator : Valid
         Include(new BusinessConsoleErpListRequestValidator());
         RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.JournalVouchers, out _));
     }
+}
+
+public sealed class BusinessConsoleErpPayableListRequestValidator : Validator<BusinessConsoleErpPayableListRequest>
+{
+    public BusinessConsoleErpPayableListRequestValidator()
+    {
+        Include(new BusinessConsoleErpListRequestValidator());
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.Payables, out _));
+    }
+}
+
+public sealed class BusinessConsoleErpReceivableListRequestValidator : Validator<BusinessConsoleErpReceivableListRequest>
+{
+    public BusinessConsoleErpReceivableListRequestValidator()
+    {
+        Include(new BusinessConsoleErpListRequestValidator());
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.Receivables, out _));
+    }
+}
+
+public sealed class BusinessConsoleErpCostCandidateListValidator : FastEndpoints.Validator<BusinessConsoleErpCostCandidateListRequest>
+{
+    public BusinessConsoleErpCostCandidateListValidator() =>
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.CostCandidates, out _));
 }

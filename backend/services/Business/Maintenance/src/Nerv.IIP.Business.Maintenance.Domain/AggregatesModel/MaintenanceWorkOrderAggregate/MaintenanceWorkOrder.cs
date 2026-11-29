@@ -3,9 +3,15 @@ using Nerv.IIP.Business.Maintenance.Domain.DomainEvents;
 
 namespace Nerv.IIP.Business.Maintenance.Domain.AggregatesModel.MaintenanceWorkOrderAggregate;
 
-public partial record MaintenanceWorkOrderId : IGuidStronglyTypedId;
+public partial record MaintenanceWorkOrderId : IGuidStronglyTypedId, IComparable<MaintenanceWorkOrderId>
+{
+    public int CompareTo(MaintenanceWorkOrderId? other) => other is null ? 1 : Id.CompareTo(other.Id);
+}
 
-public partial record SparePartLineId : IGuidStronglyTypedId;
+public partial record SparePartLineId : IGuidStronglyTypedId, IComparable<SparePartLineId>
+{
+    public int CompareTo(SparePartLineId? other) => other is null ? 1 : Id.CompareTo(other.Id);
+}
 
 public partial record MaintenanceWorkOrderLifecycleEventId : IGuidStronglyTypedId;
 

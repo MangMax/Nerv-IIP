@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type {
@@ -268,7 +268,10 @@ function syncFormOnOpen(open: boolean) {
 function isNonEmpty(value: string) {
   return value.trim().length > 0
 }
-const queryFilters = computed(() => [queryFilterField('keyword', '关键字', keyword)])
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  includeDisabledField(includeDisabled),
+])
 </script>
 
 <template>

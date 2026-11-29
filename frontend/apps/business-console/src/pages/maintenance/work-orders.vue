@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import DowntimeReasonFormSheet from '@/components/maintenance/DowntimeReasonFormSheet.vue'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
+import { RouterLink } from 'vue-router'
 import {
   NvButton,
   NvDataTable,
   NvDropdownMenuItem,
-  NvMetricCard,
-  NvMetricStrip,
+  NvToolbar,
+  NvCheckbox,
+  NvSelect,
+  NvSelectTrigger,
+  NvSelectValue,
+  NvSelectContent,
+  NvSelectItem,
   NvPageHeader,
   NvRowActions,
   NvStatusBadge,
@@ -67,7 +73,7 @@ const {
   expectedRestoreScopeOptions,
   expectedRestoreScopes,
   expectedRestoreTarget,
-  highPriorityPending,
+
   knownReasonCodes,
   listErrorMessage,
   onReasonSaved,
@@ -77,9 +83,16 @@ const {
   openReasonCreate,
   page,
   pageSize,
-  pendingCount,
+  sorts,
+  keyword,
+  priority,
+  status,
+  overdue,
+  queryFilters,
+  statusOptions,
   priorityLabel,
   priorityOptions,
+  filterPriorityOptions,
   reasonFormOpen,
   reasonFormSession,
   reasonKeyword,
@@ -88,7 +101,7 @@ const {
   removeSpareRow,
   resultOptions,
   round2,
-  router,
+
   rowKey,
   sparePartCostDisplay,
   spareRows,
@@ -115,6 +128,9 @@ const {
       :count="`${workOrdersTotal} 张维护工单`"
     >
       <template #actions>
+        <NvButton as-child size="sm" variant="outline">
+          <RouterLink to="/maintenance/availability">查看可用窗口</RouterLink>
+        </NvButton>
         <NvButton
           size="sm"
           type="button"
@@ -132,53 +148,14 @@ const {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-      <!-- 高优先待执行只出现在右侧告警卡（它带「看可用窗口」的行动出口）；
-           这里再列一格同名同值的读数纯属重复，故只留总量与待执行两格。 -->
-      <NvMetricStrip
-        :cells="[
-          {
-            key: 'total',
-            label: '维护工单',
-            value: workOrdersTotal,
-            unit: '张',
-            meta: '当前业务范围内全部维护工单',
-          },
-          {
-            key: 'pending',
-            label: '待派工执行',
-            value: pendingCount,
-            unit: '张',
-            meta: '尚未完工，需要排人排窗口',
-          },
-        ]"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="高优先待执行"
-        :value="highPriorityPending"
-        unit="张"
-        :tone="highPriorityPending > 0 ? 'warning' : 'neutral'"
-        :status="
-          highPriorityPending > 0
-            ? { label: '需优先排程', tone: 'warning' }
-            : { label: '无积压', tone: 'success' }
-        "
-        :foot-start="
-          highPriorityPending > 0
-            ? '高优先工单会占用设备可用窗口，先排这些再排常规保养。'
-            : '当前没有高优先级的待执行维护工单。'
-        "
-        :action="highPriorityPending > 0 ? { label: '看可用窗口' } : undefined"
-        @action="router.push({ path: '/maintenance/availability' })"
-      />
-    </div>
-
     <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
       {{ listErrorMessage }}
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       manual
       :page="page"
       :page-size="pageSize"
@@ -193,6 +170,37 @@ const {
       preference-key="business-console.maintenance.work-orders"
       empty-message="暂无维护工单。设备报警或巡检发现异常时在此开单。"
     >
+      <template #toolbar-start>
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索工单号或设备编码">
+          <template #filters>
+            <NvSelect v-model="status"
+              ><NvSelectTrigger aria-label="工单状态" class="w-32"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部状态</NvSelectItem
+                ><NvSelectItem v-for="o in statusOptions" :value="o.value" :key="o.value">{{
+                  o.label
+                }}</NvSelectItem></NvSelectContent
+              ></NvSelect
+            >
+            <NvSelect v-model="priority"
+              ><NvSelectTrigger aria-label="工单优先级" class="w-32"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部优先级</NvSelectItem
+                ><NvSelectItem v-for="o in filterPriorityOptions" :value="o.value" :key="o.value">{{
+                  o.label
+                }}</NvSelectItem></NvSelectContent
+              ></NvSelect
+            >
+            <label class="flex items-center gap-2 whitespace-nowrap text-sm"
+              ><NvCheckbox v-model="overdue" />已超预计恢复时间</label
+            >
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-warrantyStatus="{ row }"
         ><NvStatusBadge
           :value="row.warrantyStatus"

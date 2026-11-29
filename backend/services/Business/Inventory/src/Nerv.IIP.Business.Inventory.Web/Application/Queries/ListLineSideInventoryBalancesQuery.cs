@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Inventory.Infrastructure;
 using Nerv.IIP.Contracts.Inventory;
@@ -12,7 +13,9 @@ public sealed record ListLineSideInventoryBalancesQuery(
     string? SkuCode = null,
     DateOnly? AsOfDate = null,
     int Page = 1,
-    int PageSize = 50) : IQuery<LineSideInventoryBalancesResponse>;
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<LineSideInventoryBalancesResponse>;
 
 public sealed class ListLineSideInventoryBalancesQueryValidator
     : AbstractValidator<ListLineSideInventoryBalancesQuery>
@@ -34,6 +37,12 @@ public sealed class ListLineSideInventoryBalancesQueryHandler(
     TimeProvider timeProvider)
     : IQueryHandler<ListLineSideInventoryBalancesQuery, LineSideInventoryBalancesResponse>
 {
+    private static readonly ListSortColumns<LineSideInventoryBalanceProjection> SortColumns = new ListSortColumns<LineSideInventoryBalanceProjection>()
+        .Add("skuCode", x => x.SkuCode)
+        .Add("locationCode", x => x.LocationCode)
+        .Add("onHandQuantity", x => x.OnHandQuantity)
+        .Add("lotCount", x => x.LotCount);
+
     public async Task<LineSideInventoryBalancesResponse> Handle(
         ListLineSideInventoryBalancesQuery request,
         CancellationToken cancellationToken)
@@ -83,8 +92,10 @@ public sealed class ListLineSideInventoryBalancesQueryHandler(
             });
 
         var totalCount = await grouped.CountAsync(cancellationToken);
-        var projections = await grouped
-            .OrderBy(x => x.SiteCode)
+        if (!SortColumns.TryApply(grouped, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
+        var projections = await (ordered ?? grouped.OrderBy(x => x.SiteCode))
+            .ThenBy(x => x.SiteCode)
             .ThenBy(x => x.LocationCode)
             .ThenBy(x => x.SkuCode)
             .ThenBy(x => x.UomCode)

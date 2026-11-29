@@ -203,6 +203,11 @@ public sealed class ErpProcurementEndpointContractTests
         Assert.Equal("SKU-RM-2000", item.SkuCode);
         Assert.Equal(0, unknownStatus.Total);
         Assert.Empty(unknownStatus.Items);
+
+        var sorted = await new ListPurchaseRequisitionsQueryHandler(dbContext).Handle(
+            new ListPurchaseRequisitionsQuery("org-001", "env-dev", Take: 1, SortBy: "status,quantity", SortOrder: "desc,asc"),
+            CancellationToken.None);
+        Assert.Equal("PR-001", Assert.Single(sorted.Items).RequisitionNo);
     }
 
     [Fact]
@@ -302,6 +307,9 @@ public sealed class ErpProcurementEndpointContractTests
 
         // 租户隔离：另一个 organization 的报价不得串过来。
         Assert.DoesNotContain(paged.Items, item => item.QuotationNo == "SQ-004");
+        var sorted = await new ListSupplierQuotationsQueryHandler(dbContext).Handle(
+            new ListSupplierQuotationsQuery("org-001", "env-dev", Take: 1, SortBy: "totalAmount,quotationNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal("SQ-002", Assert.Single(sorted.Items).QuotationNo);
     }
 
     private static void AddSupplierQuotation(
@@ -391,6 +399,9 @@ public sealed class ErpProcurementEndpointContractTests
 
         Assert.Equal(3, response.Total);
         Assert.Equal("RFQ-002", Assert.Single(response.Items).RfqNo);
+        var sorted = await new ListRequestsForQuotationQueryHandler(dbContext).Handle(
+            new ListRequestsForQuotationQuery("org-001", "env-dev", Take: 1, SortBy: "lineCount,rfqNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal("RFQ-001", Assert.Single(sorted.Items).RfqNo);
     }
 
     [Fact]

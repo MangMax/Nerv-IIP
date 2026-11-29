@@ -78,7 +78,7 @@ public sealed record CreateTelemetryTagRequest(
 public sealed record CreateTelemetryTagResponse(TelemetryTagId TelemetryTagId);
 public sealed record DisableTelemetryTagRequest(string OrganizationId, string EnvironmentId, string DeviceAssetId, string TagKey);
 public sealed record DisableTelemetryTagResponse(TelemetryTagId TelemetryTagId);
-public sealed record ListTelemetryTagsRequest(string? OrganizationId, string? EnvironmentId, string? DeviceAssetId, int Skip = 0, int Take = 100, bool IncludeDisabled = false);
+public sealed record ListTelemetryTagsRequest(string? OrganizationId, string? EnvironmentId, string? DeviceAssetId, int Skip = 0, int Take = 100, bool IncludeDisabled = false, string? SortBy = null, string? SortOrder = null, string? DeviceAlias = null);
 public sealed record GetTelemetryTagCurrentValueRequest(string OrganizationId, string EnvironmentId, string DeviceAssetId, string TagKey);
 public sealed record ReportConnectorTagManifestRequest(
     string OrganizationId,
@@ -127,7 +127,7 @@ public sealed record CreateOrUpdateAlarmRuleRequest(
     int MinDurationSeconds = 0,
     string? Priority = null);
 public sealed record CreateOrUpdateAlarmRuleResponse(AlarmRuleId AlarmRuleId);
-public sealed record ListAlarmRulesRequest(string? OrganizationId, string? EnvironmentId, string? DeviceAssetId, bool? IsEnabled, int Skip = 0, int Take = 100);
+public sealed record ListAlarmRulesRequest(string? OrganizationId, string? EnvironmentId, string? DeviceAssetId, bool? IsEnabled, int Skip = 0, int Take = 100, string? SortBy = null, string? SortOrder = null, string? DeviceAlias = null);
 public sealed record RecordTelemetrySampleRequest(
     string OrganizationId,
     string EnvironmentId,
@@ -192,7 +192,10 @@ public sealed record ListAlarmEventsRequest(
     int Skip = 0,
     int Take = 100,
     string? DeviceAssetIds = null,
-    AlarmEventId? AlarmEventId = null);
+    AlarmEventId? AlarmEventId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Severity = null);
 public sealed record QueryDeviceTimelineRequest(string DeviceAssetId, string? OrganizationId, string? EnvironmentId, DateTimeOffset? FromUtc, DateTimeOffset? ToUtc);
 public sealed record QueryOeeRequest(string OrganizationId, string EnvironmentId, string DeviceAssetId, DateTimeOffset WindowStartUtc, DateTimeOffset WindowEndUtc);
 public sealed record QueryRuntimeHoursRequest(string OrganizationId, string EnvironmentId, string DeviceAssetId, DateTimeOffset WindowStartUtc, DateTimeOffset WindowEndUtc);
@@ -219,7 +222,7 @@ public sealed record CreateOrUpdateDeviceControlBindingRequest(
 public sealed record CreateOrUpdateDeviceControlBindingResponse(DeviceControlChannelBindingId DeviceControlChannelBindingId);
 public sealed record DisableDeviceControlBindingRequest(string OrganizationId, string EnvironmentId, string? Reason);
 public sealed record DisableDeviceControlBindingResponse(DeviceControlChannelBindingId DeviceControlChannelBindingId);
-public sealed record ListDeviceControlBindingsRequest(string? OrganizationId, string? EnvironmentId, string? DeviceAssetId, bool? IsActive, int Skip = 0, int Take = 100);
+public sealed record ListDeviceControlBindingsRequest(string? OrganizationId, string? EnvironmentId, string? DeviceAssetId, bool? IsActive, int Skip = 0, int Take = 100, string? SortBy = null, string? SortOrder = null, string? DeviceAlias = null);
 
 public sealed class CreateTelemetryTagEndpoint(ISender sender) : IndustrialTelemetryEndpoint<CreateTelemetryTagRequest, ResponseData<CreateTelemetryTagResponse>>
 {
@@ -352,7 +355,7 @@ public sealed class ListDeviceControlBindingsEndpoint(ISender sender) : Industri
 
     public override async Task HandleAsync(ListDeviceControlBindingsRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListDeviceControlBindingsQuery(req.OrganizationId!, req.EnvironmentId!, req.DeviceAssetId, req.IsActive, req.Skip, req.Take), ct);
+        var result = await sender.Send(new ListDeviceControlBindingsQuery(req.OrganizationId!, req.EnvironmentId!, req.DeviceAssetId, req.IsActive, req.Skip, req.Take, req.SortBy, req.SortOrder, req.DeviceAlias), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -363,7 +366,7 @@ public sealed class ListTelemetryTagsEndpoint(ISender sender) : IndustrialTeleme
 
     public override async Task HandleAsync(ListTelemetryTagsRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListTelemetryTagsQuery(req.OrganizationId!, req.EnvironmentId!, req.DeviceAssetId, req.Skip, req.Take, req.IncludeDisabled), ct);
+        var result = await sender.Send(new ListTelemetryTagsQuery(req.OrganizationId!, req.EnvironmentId!, req.DeviceAssetId, req.Skip, req.Take, req.IncludeDisabled, req.SortBy, req.SortOrder, req.DeviceAlias), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -412,7 +415,7 @@ public sealed class ListAlarmRulesEndpoint(ISender sender) : IndustrialTelemetry
 
     public override async Task HandleAsync(ListAlarmRulesRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListAlarmRulesQuery(req.OrganizationId!, req.EnvironmentId!, req.DeviceAssetId, req.IsEnabled, req.Skip, req.Take), ct);
+        var result = await sender.Send(new ListAlarmRulesQuery(req.OrganizationId!, req.EnvironmentId!, req.DeviceAssetId, req.IsEnabled, req.Skip, req.Take, req.SortBy, req.SortOrder, req.DeviceAlias), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -555,7 +558,7 @@ public sealed class ListAlarmEventsEndpoint(ISender sender) : IndustrialTelemetr
             req.Skip,
             req.Take,
             req.DeviceAssetIds,
-            req.AlarmEventId), ct);
+            req.AlarmEventId, req.SortBy, req.SortOrder, req.Severity), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }

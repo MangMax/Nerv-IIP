@@ -66,6 +66,11 @@ vi.mock('vue-router', async (importOriginal) => {
 
 vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
   useMaintenanceWorkOrders: () => ({
+    sorts: shallowRef([]),
+    keyword: shallowRef(''),
+    priority: shallowRef('all'),
+    status: shallowRef('all'),
+    overdue: shallowRef(false),
     filters: state.maintenanceFilters,
     workOrders: computed(() => state.workOrders),
     workOrdersError: shallowRef(),
@@ -83,6 +88,8 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
     completeWorkOrderError: shallowRef(),
   }),
   useMaintenanceInspections: () => ({
+    sorts: shallowRef([]),
+    keyword: shallowRef(''),
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 100 }),
     inspections: computed(() => state.inspections),
     inspectionsError: shallowRef(),

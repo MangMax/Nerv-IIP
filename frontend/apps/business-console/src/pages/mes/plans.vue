@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleMesProductionPlanRow } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useMesProductionPlans } from '@/composables/mes'
@@ -33,6 +34,7 @@ definePage({
 })
 
 const {
+  sorts,
   filters,
   productionPlans,
   productionPlansError,
@@ -81,23 +83,25 @@ const emptyMessage = computed(() =>
 )
 
 const columns: NvDataTableColumn<BusinessConsoleMesProductionPlanRow>[] = [
-  { key: 'sourceDemandReference', header: '来源需求号', cellClass: 'font-medium' },
-  { key: 'sourceSystem', header: '来源' },
-  { key: 'skuId', header: '物料' },
+  { key: 'sourceDemandReference', sortable: true, header: '来源需求号', cellClass: 'font-medium' },
+  { key: 'sourceSystem', sortable: true, header: '来源' },
+  { key: 'skuId', sortable: true, header: '物料' },
   {
     key: 'plannedQuantity',
+    sortable: true,
     header: '数量',
     align: 'end',
     width: 'w-24',
     accessor: (r) => r.plannedQuantity ?? 0,
   },
   {
-    key: 'plannedStartUtc',
-    header: '计划开始',
+    key: 'plannedEndUtc',
+    sortable: true,
+    header: '计划完成',
     width: 'w-44',
-    accessor: (r) => (r.plannedStartUtc ? new Date(r.plannedStartUtc).getTime() : 0),
+    accessor: (r) => (r.plannedEndUtc ? new Date(r.plannedEndUtc).getTime() : 0),
   },
-  { key: 'status', header: '工单状态', width: 'w-28' },
+  { key: 'status', sortable: true, header: '工单状态', width: 'w-28' },
 ]
 
 function resetFilters() {
@@ -149,6 +153,10 @@ function normalizeSourceQuery(value: unknown): string {
   const allowed = ['sales', 'stock', 'safety', 'forecast']
   return typeof text === 'string' && allowed.includes(text) ? text : 'all'
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('source', '来源', sourceFilter, 'all', sourceOptions),
+])
 </script>
 
 <template>
@@ -173,6 +181,9 @@ function normalizeSourceQuery(value: unknown): string {
     </NvPageHeader>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      @update:sorts="page = 1"
+      :query-filters="queryFilters"
       manual
       :page="page"
       :page-size="pageSize"
@@ -239,7 +250,7 @@ function normalizeSourceQuery(value: unknown): string {
         <span class="tabular-nums">{{ formatQuantity(row.plannedQuantity) }}</span>
         <span v-if="row.uomCode" class="ml-1 text-xs text-muted-foreground">{{ row.uomCode }}</span>
       </template>
-      <template #cell-plannedStartUtc="{ row }">{{ formatDateTime(row.plannedStartUtc) }}</template>
+      <template #cell-plannedEndUtc="{ row }">{{ formatDateTime(row.plannedEndUtc) }}</template>
       <template #cell-status="{ row }">
         <NvStatusBadge :label="workOrderStatus(row).label" :tone="workOrderStatus(row).tone" />
       </template>

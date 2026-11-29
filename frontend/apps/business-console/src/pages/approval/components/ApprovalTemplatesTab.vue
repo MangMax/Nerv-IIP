@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ApprovalDocumentFilters from './ApprovalDocumentFilters.vue'
 import { NvButton, NvDataTable, NvStatusBadge, NvTabsContent } from '@nerv-iip/ui'
 import { FilePlus2Icon } from '@lucide/vue'
 import type { ShallowUnwrapRef } from 'vue'
@@ -29,6 +30,9 @@ defineProps<{
     </div>
     <NvDataTable
       manual
+      v-model:sorts="approval.templateSorts.value"
+      :client-sort="false"
+      :query-filters="approval.templateQueryFilters.value"
       :page="templatePager.page.value"
       :page-size="templatePager.pageSize.value"
       :total-items="approval.templatesTotal.value"
@@ -47,6 +51,13 @@ defineProps<{
       @update:page="templatePager.page.value = $event"
       @update:page-size="(v) => (templatePager.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <ApprovalDocumentFilters
+          mode="template"
+          v-model:document-type="approval.templateFilters.documentType"
+          v-model:state="approval.templateStateFilter.value"
+        />
+      </template>
       <template #cell-isActive="{ row }"
         ><NvStatusBadge
           :value="row.isActive ? 'active' : 'disabled'"

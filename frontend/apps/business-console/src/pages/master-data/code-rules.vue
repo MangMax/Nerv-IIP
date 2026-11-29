@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CopyPlusIcon, EyeIcon, RefreshCwIcon } from '@lucide/vue'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
-import { NvButton, NvDataTable, NvPageHeader, NvStatusBadge, NvToolbar } from '@nerv-iip/ui'
+import { NvButton, NvDataTable, NvPageHeader, NvStatusBadge } from '@nerv-iip/ui'
 import CodeRuleDetailDialog from './components/CodeRuleDetailDialog.vue'
 import CodeRuleVersionDialog from './components/CodeRuleVersionDialog.vue'
 import { useCodeRulesPage } from './useCodeRulesPage'
@@ -40,11 +40,7 @@ const {
   onFormOpenChange,
   openCreate,
   openView,
-  page,
-  pageSize,
-  pagedRules,
-  search,
-  filteredRules,
+
   previewFormSample,
   previewViewSample,
   refresh,
@@ -97,23 +93,14 @@ const {
     </p>
 
     <NvDataTable
-      manual
-      :page="page"
-      :page-size="pageSize"
-      :total-items="filteredRules.length"
-      @update:page="page = $event"
-      @update:page-size="(v) => (pageSize = String(v))"
-      :searchable="false"
+      :searchable="true"
       preference-key="business-console.master-data.code-rules"
       :columns="columns"
-      :rows="pagedRules"
+      :rows="rules"
       row-key="ruleKey"
       :loading="rulesPending"
       empty-message="暂无编码规则。"
     >
-      <template #toolbar-start>
-        <NvToolbar v-model:search="search" search-placeholder="搜索规则键、名称" />
-      </template>
       <template #cell-scope="{ row }">{{ scopeLabel(row.scope) }}</template>
       <template #cell-format="{ row }">
         <span class="text-muted-foreground">{{ formatSegments(row.segments) }}</span>

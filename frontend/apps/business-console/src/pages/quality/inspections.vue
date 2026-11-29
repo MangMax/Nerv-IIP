@@ -10,7 +10,6 @@ import {
   NvButton,
   NvDataTable,
   NvDropdownMenuItem,
-  NvInput,
   NvPageHeader,
   NvRowActions,
   NvSelect,
@@ -61,6 +60,11 @@ const {
   filters,
   firstArticlePlanSheetOpen,
   inspectionPlanCategoryFilter,
+  planSorts,
+  planKeyword,
+  planStatus,
+  planStatusOptions,
+  planQueryFilters,
   inspectionPlans,
   inspectionPlansPending,
   inspectionPlansTotal,
@@ -169,7 +173,7 @@ const {
           </div>
         </div>
 
-        <NvToolbar :show-search="false">
+        <NvToolbar v-model:search="planKeyword" search-placeholder="搜索方案编码">
           <template #filters>
             <NvSelect v-model="inspectionPlanCategoryFilter">
               <NvSelectTrigger class="h-9 w-36" aria-label="检验类别">
@@ -186,12 +190,20 @@ const {
                 </NvSelectItem>
               </NvSelectContent>
             </NvSelect>
-            <NvInput
-              v-model="filters.status"
-              class="h-9 w-32"
-              placeholder="状态（可选）"
-              aria-label="检验状态"
-            />
+            <NvSelect v-model="planStatus">
+              <NvSelectTrigger class="h-9 w-32" aria-label="检验状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部状态</NvSelectItem
+                ><NvSelectItem
+                  v-for="option in planStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                ></NvSelectContent
+              >
+            </NvSelect>
           </template>
         </NvToolbar>
 
@@ -204,6 +216,9 @@ const {
 
         <NvDataTable
           manual
+          v-model:sorts="planSorts"
+          :client-sort="false"
+          :query-filters="planQueryFilters"
           :page="page"
           :page-size="pageSize"
           :total-items="inspectionPlansTotal"

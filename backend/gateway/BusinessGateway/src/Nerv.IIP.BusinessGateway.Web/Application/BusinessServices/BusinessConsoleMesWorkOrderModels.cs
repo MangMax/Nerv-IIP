@@ -55,7 +55,9 @@ public sealed record BusinessConsoleMesProductionPlanListRequest(
     string? Source = null,
     string? ReadinessStatus = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesWorkOrderListResponse(
     IReadOnlyCollection<BusinessConsoleMesWorkOrderItem> Items,

@@ -18,7 +18,7 @@ const sourceRecordId = computed(() => props.ncr.sourceInspectionRecordId ?? null
   <NvCellGroup>
     <NvCell v-if="ncr.skuCode" title="物料" :value="ncr.skuCode" />
     <NvCell v-if="ncr.sourceDocumentId" title="来源单据" :value="ncr.sourceDocumentId" />
-    <NvCell v-if="ncr.defectReason" title="不良原因" :value="ncr.defectReason" />
+    <NvCell v-if="ncr.defectReason" title="不良原因" :note="ncr.defectReason" class="break-words" />
     <NvCell v-if="ncr.defectQuantity != null" title="不良数" :value="ncr.defectQuantity" />
     <NvCell v-if="ncr.batchNo" title="批次" :value="ncr.batchNo" />
     <NvCell v-if="ncr.serialNo" title="序列号" :value="ncr.serialNo" />

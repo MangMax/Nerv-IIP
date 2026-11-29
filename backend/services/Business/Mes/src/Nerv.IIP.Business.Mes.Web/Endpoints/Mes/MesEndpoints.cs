@@ -78,9 +78,11 @@ public sealed record GetWipSummaryRequest(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? WorkOrderId = null,
-    string? OperationTaskId = null)
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null)
     : ListMesWorkOrdersRequest(OrganizationId, EnvironmentId, Status, Skip, Take, Keyword,
-        WorkCenterId, ShiftId, DeviceAssetId, WorkOrderId: WorkOrderId);
+        WorkCenterId, ShiftId, DeviceAssetId, WorkOrderId: WorkOrderId, SortBy: SortBy, SortOrder: SortOrder);
 
 public sealed record ListOperationTasksRequest(
     string OrganizationId,
@@ -96,7 +98,9 @@ public sealed record ListOperationTasksRequest(
     string? AssignedUserIds = null,
     string? TeamIds = null,
     string? WorkCenterIds = null,
-    string? OperationTaskId = null);
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListReportableOperationTasksRequest(
     string OrganizationId,
@@ -124,7 +128,9 @@ public sealed record ListProductionPlansRequest(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? Source = null,
-    string? ReadinessStatus = null);
+    string? ReadinessStatus = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record RecordProductionReportRequest(
     string OrganizationId,
@@ -181,7 +187,10 @@ public sealed record ListProductionReportsRequest(
     string? Keyword = null,
     string? WorkCenterId = null,
     string? ShiftId = null,
-    string? DeviceAssetId = null);
+    string? DeviceAssetId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Source = null);
 
 public sealed record QueryProductionStatisticsRequest(
     string OrganizationId,
@@ -244,7 +253,9 @@ public sealed record ListFinishedGoodsReceiptRequestsRequest(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? Status = null,
-    string? RequestNo = null);
+    string? RequestNo = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListCapacityImpactsRequest(
     string OrganizationId,
@@ -255,7 +266,9 @@ public sealed record ListCapacityImpactsRequest(
     string? Keyword = null,
     string? WorkCenterId = null,
     string? ShiftId = null,
-    string? Status = null);
+    string? Status = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record FoundationReadinessAreaRequest(
     string OrganizationId,
@@ -439,7 +452,9 @@ public sealed record ListMaterialIssueRequestsRequest(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? Status = null,
-    string? OperationTaskId = null);
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record GetMaterialIssueRequestRequest(
     string OrganizationId,
@@ -554,7 +569,9 @@ public sealed record ListRelatedQualityItemsRequest(
     string? WorkCenterId = null,
     string? ShiftId = null,
     string? DeviceAssetId = null,
-    string? Status = null);
+    string? Status = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListDowntimeEventsRequest(
     string OrganizationId,
@@ -570,7 +587,9 @@ public sealed record ListDowntimeEventsRequest(
     DateTimeOffset? WindowStartUtc = null,
     DateTimeOffset? WindowEndUtc = null,
     bool RestrictToWorkCenters = false,
-    string? AuthorizedWorkCenterIds = null);
+    string? AuthorizedWorkCenterIds = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record RecordDowntimeEventRequest(
     string OrganizationId,
@@ -647,7 +666,9 @@ public sealed record ListShiftHandoversRequest(
     string? Keyword = null,
     string? WorkCenterId = null,
     string? DeviceAssetId = null,
-    string? Status = null);
+    string? Status = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record GetShiftHandoverRequest(
     string OrganizationId,
@@ -806,7 +827,9 @@ public sealed class ListProductionPlansEndpoint(ISender sender)
             req.ShiftId,
             req.DeviceAssetId,
             req.Source,
-            req.ReadinessStatus), ct);
+            req.ReadinessStatus,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1242,7 +1265,9 @@ public sealed class ListMaterialIssueRequestsEndpoint(ISender sender)
             req.ShiftId,
             req.DeviceAssetId,
             req.Status,
-            req.OperationTaskId), ct);
+            req.OperationTaskId,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1349,7 +1374,9 @@ public sealed record ListMesDispatchTasksRequest(
     string? WorkCenterId = null,
     string? ShiftId = null,
     string? DeviceAssetId = null,
-    string? AssignedUserId = null);
+    string? AssignedUserId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListDispatchTasksEndpoint(ISender sender)
     : MesEndpoint<ListMesDispatchTasksRequest, MesDispatchTaskListResponse>
@@ -1368,7 +1395,9 @@ public sealed class ListDispatchTasksEndpoint(ISender sender)
             req.WorkCenterId,
             req.ShiftId,
             req.DeviceAssetId,
-            req.AssignedUserId), ct);
+            req.AssignedUserId,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1442,7 +1471,9 @@ public sealed class ListOperationTasksEndpoint(ISender sender)
             AssignedUserIds: req.AssignedUserIds,
             TeamIds: req.TeamIds,
             WorkCenterIds: req.WorkCenterIds,
-            OperationTaskId: req.OperationTaskId), ct);
+            OperationTaskId: req.OperationTaskId,
+            SortBy: req.SortBy,
+            SortOrder: req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1581,7 +1612,9 @@ public sealed class GetWipSummaryEndpoint(ISender sender)
             req.ShiftId,
             req.DeviceAssetId,
             req.WorkOrderId,
-            req.OperationTaskId), ct);
+            req.OperationTaskId,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1651,7 +1684,10 @@ public sealed class ListProductionReportsEndpoint(ISender sender)
             req.Keyword,
             req.WorkCenterId,
             req.ShiftId,
-            req.DeviceAssetId), ct);
+            req.DeviceAssetId,
+            req.SortBy,
+            req.SortOrder,
+            req.Source), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1788,7 +1824,10 @@ public sealed class ListRelatedQualityItemsEndpoint(ISender sender)
             req.Keyword,
             req.WorkCenterId,
             req.ShiftId,
-            req.DeviceAssetId), ct);
+            req.DeviceAssetId,
+            req.Status,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1836,7 +1875,9 @@ public sealed class ListFinishedGoodsReceiptRequestsEndpoint(ISender sender)
             req.ShiftId,
             req.DeviceAssetId,
             req.Status,
-            req.RequestNo), ct);
+            req.RequestNo,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1895,7 +1936,9 @@ public sealed class ListDowntimeEventsEndpoint(ISender sender)
             req.WindowEndUtc,
             req.RestrictToWorkCenters
                 ? (req.AuthorizedWorkCenterIds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                : null), ct);
+                : null,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -1998,7 +2041,9 @@ public sealed class ListShiftHandoversEndpoint(ISender sender)
             req.Keyword,
             req.WorkCenterId,
             req.DeviceAssetId,
-            req.Status), ct);
+            req.Status,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }
@@ -2125,7 +2170,9 @@ public sealed class ListCapacityImpactsEndpoint(ISender sender)
             req.WorkCenterId,
             req.Keyword,
             req.ShiftId,
-            req.Status), ct);
+            req.Status,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response, ct);
     }
 }

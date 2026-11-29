@@ -30,12 +30,19 @@ public sealed record ListMaintenanceWorkOrdersQuery(
     string? AssignedTechnicianUserIds = null,
     string? AssignedTeamIds = null,
     string? WorkOrderId = null,
-    string[]? DeviceAssetReferences = null) : IQuery<PagedMaintenanceListResponse<MaintenanceWorkOrderListItem>>;
+    string[]? DeviceAssetReferences = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Priority = null,
+    bool? Overdue = null) : IQuery<PagedMaintenanceListResponse<MaintenanceWorkOrderListItem>>;
 
 public sealed class ListMaintenanceWorkOrdersQueryValidator : AbstractValidator<ListMaintenanceWorkOrdersQuery>
 {
-    public ListMaintenanceWorkOrdersQueryValidator() =>
+    public ListMaintenanceWorkOrdersQueryValidator()
+    {
         this.AddTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Maintenance.MaintenanceLedgerSortKeys.WorkOrder, out _));
+    }
 }
 
 public sealed record MaintenanceWorkOrderListItem(
@@ -63,6 +70,15 @@ public sealed record MaintenanceWorkOrderListItem(
 public sealed class ListMaintenanceWorkOrdersQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListMaintenanceWorkOrdersQuery, PagedMaintenanceListResponse<MaintenanceWorkOrderListItem>>
 {
+    private static readonly ListSortColumns<MaintenanceWorkOrder> SortColumns = new ListSortColumns<MaintenanceWorkOrder>()
+        .Add("workOrderNo", x => x.WorkOrderNo)
+        .Add("priority", x => x.Priority == "critical" || x.Priority == "urgent" ? 5
+            : x.Priority == "high" ? 4 : x.Priority == "medium" || x.Priority == "normal" ? 3
+            : x.Priority == "low" ? 2 : x.Priority == "planned" ? 1 : 0)
+        .Add("openedAtUtc", x => x.OpenedAtUtc)
+        .Add("expectedRestoreAtUtc", x => x.ExpectedRestoreAtUtc)
+        .Add("status", x => x.Status);
+
     public async Task<PagedMaintenanceListResponse<MaintenanceWorkOrderListItem>> Handle(ListMaintenanceWorkOrdersQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -101,9 +117,22 @@ public sealed class ListMaintenanceWorkOrdersQueryHandler(ApplicationDbContext d
                 || (x.SourceReferenceId != null && x.SourceReferenceId.ToLower().Contains(keyword))
                 || (x.AssignedTechnicianUserId != null && x.AssignedTechnicianUserId.ToLower().Contains(keyword))
                 || (x.AssignedTeamId != null && x.AssignedTeamId.ToLower().Contains(keyword)));
+        query = request.Priority switch
+        {
+            null => query,
+            "urgent" => query.Where(x => x.Priority == "urgent" || x.Priority == "critical"),
+            "medium" => query.Where(x => x.Priority == "medium" || x.Priority == "normal"),
+            _ => query.Where(x => x.Priority == request.Priority),
+        };
+        if (request.Overdue is true)
+        {
+            var now = DateTimeOffset.UtcNow;
+            query = query.Where(x => x.ExpectedRestoreAtUtc < now && x.CompletedAtUtc == null
+                && x.Status != MaintenanceWorkOrderStatus.Cancelled && x.Status != MaintenanceWorkOrderStatus.Closed);
+        }
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.OpenedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.OpenedAtUtc);
+        var items = await ordered
             .ThenByDescending(x => x.Id)
             .Select(x => new MaintenanceWorkOrderListItem(
                 x.Id,
@@ -419,7 +448,18 @@ public sealed class ListMaintenancePlansQueryHandler(ApplicationDbContext dbCont
     }
 }
 
-public sealed record ListMaintenanceInspectionsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null) : IQuery<PagedMaintenanceListResponse<MaintenanceInspectionListItem>>;
+public sealed record ListMaintenanceInspectionsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Keyword = null) : IQuery<PagedMaintenanceListResponse<MaintenanceInspectionListItem>>;
+
+public sealed class ListMaintenanceInspectionsQueryValidator : AbstractValidator<ListMaintenanceInspectionsQuery>
+{
+    public ListMaintenanceInspectionsQueryValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Maintenance.MaintenanceLedgerSortKeys.Inspection, out _));
+    }
+}
 
 public sealed record MaintenanceInspectionListItem(
     MaintenanceInspectionId InspectionId,
@@ -443,6 +483,11 @@ public sealed record MaintenanceInspectionMeasurementListItem(
 public sealed class ListMaintenanceInspectionsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListMaintenanceInspectionsQuery, PagedMaintenanceListResponse<MaintenanceInspectionListItem>>
 {
+    private static readonly ListSortColumns<MaintenanceInspection> SortColumns = new ListSortColumns<MaintenanceInspection>()
+        .Add("inspectedAt", x => x.InspectedAtUtc)
+        .Add("inspector", x => x.Inspector)
+        .Add("result", x => x.Result);
+
     public async Task<PagedMaintenanceListResponse<MaintenanceInspectionListItem>> Handle(ListMaintenanceInspectionsQuery request, CancellationToken cancellationToken)
     {
         var skip = ListMaintenanceWorkOrdersQueryHandler.NormalizeSkip(request.Skip);
@@ -458,9 +503,11 @@ public sealed class ListMaintenanceInspectionsQueryHandler(ApplicationDbContext 
                 || dbContext.MaintenanceWorkOrders.Any(order => order.Id == x.WorkOrderId
                     && order.OrganizationId == x.OrganizationId && order.EnvironmentId == x.EnvironmentId
                     && order.DeviceAssetId == request.DeviceAssetId));
+        var keyword = SearchTerm.From(request.Keyword).Value;
+        if (keyword is not null) query = query.Where(x => x.Inspector.ToLower().Contains(keyword) || x.Result.ToLower() == keyword);
         var total = await query.CountAsync(cancellationToken);
-        var page = await query
-            .OrderByDescending(x => x.InspectedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.InspectedAtUtc);
+        var page = await ordered.ThenBy(x => x.Id)
             .Skip(skip)
             .Take(take)
             .Select(x => new
@@ -623,7 +670,18 @@ public sealed class QueryMaintenanceInspectionMeasurementTrendQueryHandler(Appli
     }
 }
 
-public sealed record ListMaintenanceSparePartsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null) : IQuery<PagedMaintenanceListResponse<MaintenanceSparePartListItem>>;
+public sealed record ListMaintenanceSparePartsQuery(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Keyword = null) : IQuery<PagedMaintenanceListResponse<MaintenanceSparePartListItem>>;
+
+public sealed class ListMaintenanceSparePartsQueryValidator : AbstractValidator<ListMaintenanceSparePartsQuery>
+{
+    public ListMaintenanceSparePartsQueryValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Maintenance.MaintenanceLedgerSortKeys.SparePart, out _));
+    }
+}
 
 public sealed record MaintenanceSparePartListItem(
     SparePartLineId SparePartLineId,
@@ -640,6 +698,18 @@ public sealed record MaintenanceSparePartListItem(
 public sealed class ListMaintenanceSparePartsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListMaintenanceSparePartsQuery, PagedMaintenanceListResponse<MaintenanceSparePartListItem>>
 {
+    private sealed class PartWithOrder
+    {
+        public required SparePartLine Part { get; init; }
+        public required MaintenanceWorkOrder Order { get; init; }
+    }
+
+    private static readonly ListSortColumns<PartWithOrder> SortColumns = new ListSortColumns<PartWithOrder>()
+        .Add("skuCode", x => x.Part.SkuCode)
+        .Add("quantity", x => x.Part.Quantity)
+        .Add("locationCode", x => x.Part.LocationCode)
+        .Add("workOrderId", x => x.Order.WorkOrderNo);
+
     public async Task<PagedMaintenanceListResponse<MaintenanceSparePartListItem>> Handle(ListMaintenanceSparePartsQuery request, CancellationToken cancellationToken)
     {
         var skip = ListMaintenanceWorkOrdersQueryHandler.NormalizeSkip(request.Skip);
@@ -653,24 +723,26 @@ public sealed class ListMaintenanceSparePartsQueryHandler(ApplicationDbContext d
             where request.OrganizationId == null || workOrder.OrganizationId == request.OrganizationId
             where request.EnvironmentId == null || workOrder.EnvironmentId == request.EnvironmentId
             where request.DeviceAssetId == null || workOrder.DeviceAssetId == request.DeviceAssetId
-            select new { sparePart, workOrder };
+            select new PartWithOrder { Part = sparePart, Order = workOrder };
+        var keyword = SearchTerm.From(request.Keyword).Value;
+        if (keyword is not null) query = query.Where(x => x.Part.SkuCode.ToLower().Contains(keyword) || x.Order.WorkOrderNo.ToLower().Contains(keyword));
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.sparePart.SkuCode)
-            .ThenBy(x => x.sparePart.Id)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderBy(x => x.Part.SkuCode);
+        var items = await ordered
+            .ThenBy(x => x.Part.Id)
             .Skip(skip)
             .Take(take)
             .Select(x => new MaintenanceSparePartListItem(
-                x.sparePart.Id,
-                x.workOrder.Id,
-                x.workOrder.DeviceAssetId,
-                x.sparePart.SkuCode,
-                x.sparePart.Quantity,
-                x.sparePart.UomCode,
-                x.sparePart.SiteCode,
-                x.sparePart.LocationCode,
-                x.workOrder.WorkOrderNo,
-                x.sparePart.InventoryPostingFailureReason))
+                x.Part.Id,
+                x.Order.Id,
+                x.Order.DeviceAssetId,
+                x.Part.SkuCode,
+                x.Part.Quantity,
+                x.Part.UomCode,
+                x.Part.SiteCode,
+                x.Part.LocationCode,
+                x.Order.WorkOrderNo,
+                x.Part.InventoryPostingFailureReason))
             .ToArrayAsync(cancellationToken);
         return new PagedMaintenanceListResponse<MaintenanceSparePartListItem>(items, skip, take, total);
     }

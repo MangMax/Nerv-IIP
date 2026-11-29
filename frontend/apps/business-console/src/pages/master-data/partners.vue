@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleCreateBusinessPartnerRequest,
@@ -353,6 +353,7 @@ function formatCreditLimit(
 }
 const queryFilters = computed(() => [
   queryFilterField('keyword', '关键字', keyword),
+  includeDisabledField(includeDisabled),
   queryFilterField('role', '伙伴角色', roleFilter, 'all', PARTNER_TYPE_OPTIONS),
 ])
 </script>

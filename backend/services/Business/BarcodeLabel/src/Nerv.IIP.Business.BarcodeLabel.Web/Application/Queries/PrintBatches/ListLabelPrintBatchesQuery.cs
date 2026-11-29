@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.BarcodeLabel.Domain.AggregatesModel.LabelPrintBatchAggregate;
 using Nerv.IIP.Business.BarcodeLabel.Domain.AggregatesModel.LabelTemplateAggregate;
@@ -12,7 +13,9 @@ public sealed record ListLabelPrintBatchesQuery(
     string? SourceDocumentId,
     string? Status,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake) : IQuery<LabelPrintBatchListResult>;
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<LabelPrintBatchListResult>;
 
 public sealed record LabelPrintBatchListResult(IReadOnlyCollection<LabelPrintBatchSummary> Items, int Total);
 
@@ -33,6 +36,7 @@ public sealed class ListLabelPrintBatchesQueryValidator : AbstractValidator<List
 {
     public ListLabelPrintBatchesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListLabelPrintBatchesQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
         RuleFor(x => x.OrganizationId).MaximumLength(100);
         RuleFor(x => x.EnvironmentId).MaximumLength(100);
@@ -47,6 +51,13 @@ public sealed class ListLabelPrintBatchesQueryValidator : AbstractValidator<List
 public sealed class ListLabelPrintBatchesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListLabelPrintBatchesQuery, LabelPrintBatchListResult>
 {
+    internal static readonly ListSortColumns<LabelPrintBatch> SortColumns = new ListSortColumns<LabelPrintBatch>()
+        .Add("sourceDocumentId", x => x.SourceDocumentId)
+        .Add("source", x => x.SourceDocumentType)
+        .Add("requestedQuantity", x => x.RequestedQuantity)
+        .Add("status", x => x.Status)
+        .Add("createdAtUtc", x => x.CreatedAtUtc);
+
     public async Task<LabelPrintBatchListResult> Handle(ListLabelPrintBatchesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -71,8 +82,8 @@ public sealed class ListLabelPrintBatchesQueryHandler(ApplicationDbContext dbCon
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var items = await (ordered ?? query.OrderByDescending(x => x.CreatedAtUtc))
             .ThenByDescending(x => x.Id)
             .Skip(page.Skip)
             .Take(page.Take)

@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Approval.Domain.AggregatesModel.ApprovalChainAggregate;
 using Nerv.IIP.Business.Approval.Domain.AggregatesModel.ApprovalTemplateAggregate;
@@ -14,7 +15,11 @@ public sealed record ListPendingApprovalTasksQuery(
     int Skip,
     int Take,
     string? RoleRefs = null,
-    string? DepartmentRef = null) : IQuery<PendingApprovalTaskListResponse>;
+    string? DepartmentRef = null,
+    string? DocumentType = null,
+    string? DocumentId = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<PendingApprovalTaskListResponse>;
 
 public sealed record PendingApprovalTaskListResponse(
     IReadOnlyCollection<PendingApprovalTaskResponse> Items,
@@ -32,10 +37,21 @@ public sealed record PendingApprovalTaskResponse(
     DateTimeOffset? DueAtUtc,
     string StepId);
 
+internal static class ApprovalTaskOrdering
+{
+    public static readonly ListSortColumns<PendingApprovalTaskResponse> Columns = new ListSortColumns<PendingApprovalTaskResponse>()
+        .Add("documentId", x => x.DocumentId)
+        .Add("stepName", x => x.StepName)
+        .Add("documentType", x => x.DocumentType)
+        .Add("dueAtUtc", x => x.DueAtUtc);
+}
+
 public sealed class ListPendingApprovalTasksQueryValidator : AbstractValidator<ListPendingApprovalTasksQuery>
 {
     public ListPendingApprovalTasksQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) =>
+            ListSort.TryParse(keys, request.SortOrder, ApprovalTaskOrdering.Columns.Fields, out _));
         this.AddRequiredTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
         RuleFor(x => x.ActorType).RequiredApprovalCode(50);
         RuleFor(x => x.ActorRef).RequiredApprovalCode(150);
@@ -58,12 +74,14 @@ public sealed class ListPendingApprovalTasksQueryHandler(ApplicationDbContext db
             .Include(x => x.Steps)
             .Where(x => x.OrganizationId == request.OrganizationId
                 && x.EnvironmentId == request.EnvironmentId
+                && (request.DocumentType == null || x.DocumentReference.DocumentType == request.DocumentType)
+                && (request.DocumentId == null || x.DocumentReference.DocumentId == request.DocumentId)
                 && x.Status == ApprovalChainStatuses.Pending
                 && x.Steps.Any(step =>
                     step.Status == ApprovalStepStatuses.Pending
                     && candidateRefs.Contains(step.ApproverRef)))
             .ToListAsync(cancellationToken);
-        var items = chains
+        var visible = chains
             .SelectMany(chain => chain.Steps
                 .Where(step => step.Status == ApprovalStepStatuses.Pending
                     && actors.Matches(step.ApproverType, step.ApproverRef, chain.DocumentReference.DocumentType)
@@ -83,8 +101,10 @@ public sealed class ListPendingApprovalTasksQueryHandler(ApplicationDbContext db
                     chain.DocumentReference.DocumentId,
                     chain.DocumentReference.DocumentLineId,
                     step.DueAtUtc,
-                    step.Id.ToString())))
-            .OrderBy(x => x.DueAtUtc)
+                    step.Id.ToString()))).AsQueryable();
+        var ordered = ApprovalTaskOrdering.Columns.Apply(visible, request.SortBy, request.SortOrder)
+            ?? visible.OrderBy(x => x.DueAtUtc);
+        var items = ordered
             .ThenBy(x => x.ChainId)
             .ThenBy(x => x.StepNo)
             .ToArray();

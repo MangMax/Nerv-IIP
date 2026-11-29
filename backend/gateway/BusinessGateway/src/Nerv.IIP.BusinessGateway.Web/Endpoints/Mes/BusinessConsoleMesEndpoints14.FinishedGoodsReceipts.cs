@@ -16,16 +16,16 @@ public sealed class ListBusinessConsoleMesFinishedGoodsReceiptRequestsEndpoint(
     IBusinessMesClient mes,
     IBusinessErpCostingClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesListRequest, BusinessConsoleMesReceiptRequestListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesReceiptListRequest, BusinessConsoleMesReceiptRequestListResponse>(
         auth,
         BusinessGatewayPermissions.MesReceiptsRead)
 {
-    protected override string OrganizationId(BusinessConsoleMesListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleMesReceiptListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleMesListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleMesReceiptListRequest request) => request.EnvironmentId;
 
     protected override async Task<BusinessConsoleMesReceiptRequestListResponse> ForwardAsync(
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesReceiptListRequest request,
         string bearerToken,
         CancellationToken cancellationToken)
     {
@@ -137,7 +137,7 @@ public sealed class GetBusinessConsoleMesFinishedGoodsReceiptInventoryLinkEndpoi
 
         var receipts = await mes.ListFinishedGoodsReceiptRequestsAsync(
             tokenProvider.BearerToken,
-            new BusinessConsoleMesListRequest(
+            new BusinessConsoleMesReceiptListRequest(
                 request.OrganizationId,
                 request.EnvironmentId,
                 WorkOrderId: request.WorkOrderId,

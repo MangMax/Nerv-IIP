@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import { useMesDefectNcrs } from '@/composables/mes/useMesDefectNcrs'
@@ -52,6 +53,7 @@ const route = useRoute()
 const router = useRouter()
 const {
   filters,
+  sorts,
   qualityItems,
   qualityItemsError,
   qualityItemsPending,
@@ -172,9 +174,15 @@ const qualitySegments = computed(() =>
 )
 
 type QualityRow = (typeof qualityRows)['value'][number]
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', mesQualityStatusOptions),
+])
+
 const columns: NvDataTableColumn<QualityRow>[] = [
   {
     key: 'qualityItemId',
+    sortable: true,
     header: '质量项',
     cellClass: 'font-medium',
     accessor: (r) => r.qualityItemId ?? '无',
@@ -184,9 +192,14 @@ const columns: NvDataTableColumn<QualityRow>[] = [
     header: '来源类型',
     accessor: (r) => labelFor(QUALITY_SOURCE_TYPE_LABELS, r.sourceType) || '未指定',
   },
-  { key: 'sourceDocumentId', header: '来源单据', accessor: (r) => r.sourceDocumentId ?? '未指定' },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'defectCode', header: '缺陷', accessor: (r) => defectLabel(r.defectCode) },
+  {
+    key: 'sourceDocumentId',
+    sortable: true,
+    header: '来源单据',
+    accessor: (r) => r.sourceDocumentId ?? '未指定',
+  },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'defectCode', sortable: true, header: '缺陷', accessor: (r) => defectLabel(r.defectCode) },
   { key: 'ncrId', header: 'NCR', accessor: (r) => r.ncrId ?? '无' },
 ]
 
@@ -501,6 +514,10 @@ async function submitDefect() {
     </div>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
+      :query-filters="queryFilters"
+      @update:sorts="page = 1"
       manual
       :page="page"
       :page-size="pageSize"

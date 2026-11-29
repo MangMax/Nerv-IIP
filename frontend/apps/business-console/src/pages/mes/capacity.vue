@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useMesCapacityImpacts } from '@/composables/mes'
 import {
@@ -45,6 +46,7 @@ const {
   capacityImpactsPending,
   capacityImpactsTotal,
   filters,
+  sorts,
   refreshCapacityImpacts,
 } = useMesCapacityImpacts()
 const auth = useAuthStore()
@@ -90,28 +92,37 @@ function codeText(code: string, name: string | undefined, fallback: string) {
   return name ? `${name} ${code}` : code
 }
 
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', mesCapacityStatusOptions),
+])
+
 const columns: NvDataTableColumn<ImpactRow>[] = [
   {
     key: 'impactId',
+    sortable: true,
     header: '影响编号',
     cellClass: 'font-medium',
     accessor: (r) => r.impactId ?? '无',
   },
   {
     key: 'workCenterId',
+    sortable: true,
     header: '工作中心',
     accessor: (r) => codeText(workCenterCode(r), workCenterName(r), '无'),
   },
   {
     key: 'deviceAssetId',
+    sortable: true,
     header: '设备',
     accessor: (r) => codeText(deviceCode(r), deviceName(r), '未指定'),
   },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'effectiveFromUtc', header: '开始', width: 'w-44' },
-  { key: 'effectiveToUtc', header: '结束', width: 'w-44' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'effectiveFromUtc', sortable: true, header: '开始', width: 'w-44' },
+  { key: 'effectiveToUtc', sortable: true, header: '结束', width: 'w-44' },
   {
     key: 'reasonCode',
+    sortable: true,
     header: '原因',
     // 产能影响的原因来自设备不可用/停机口径（equipment.*），与设备页同一份说法；
     // 非标准码（工厂自定义文本）原样显示。
@@ -158,6 +169,10 @@ function formatDateTime(value?: string | null) {
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
+      :query-filters="queryFilters"
+      @update:sorts="page = 1"
       manual
       :page="page"
       :page-size="pageSize"

@@ -11,6 +11,7 @@ import {
   bindBusinessContext,
   hasBusinessContext,
 } from '@/composables/shared/businessContextBinding'
+import { useListSort } from '@/composables/shared/useListSort'
 import { useAuthStore } from '@/stores/auth'
 import { errorStatusCode } from '@/utils/notify'
 import { useMesPrincipalWorkScope } from '@/composables/mes'
@@ -18,6 +19,7 @@ import { useMesPrincipalWorkScope } from '@/composables/mes'
 export type AndonAction = 'claim' | 'close'
 
 export function useMesAndon(initial: Partial<ListBusinessConsoleMesAndonCallsData['query']> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const auth = useAuthStore()
   const filters = bindBusinessContext(
     reactive<ListBusinessConsoleMesAndonCallsData['query']>({
@@ -34,7 +36,12 @@ export function useMesAndon(initial: Partial<ListBusinessConsoleMesAndonCallsDat
   const pendingAction = ref<string | null>(null)
   const query = useQuery(() => {
     const selected = scope.selectedScope.value
-    const request = { ...filters, scopeKind: selected?.kind, scopeId: selected?.id }
+    const request = {
+      ...filters,
+      ...sortQuery.value,
+      scopeKind: selected?.kind,
+      scopeId: selected?.id,
+    }
     return {
       key: ['mes-andon', auth.principal?.principalId ?? null, request],
       enabled: hasBusinessContext(filters) && scope.scopeReady.value,
@@ -99,6 +106,7 @@ export function useMesAndon(initial: Partial<ListBusinessConsoleMesAndonCallsDat
   }
   return {
     filters,
+    sorts,
     scope,
     items: computed(() => query.data.value?.items ?? []),
     total: computed(() => query.data.value?.total ?? 0),

@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Approval.Domain.AggregatesModel.ApprovalTemplateAggregate;
 using Nerv.IIP.Business.Approval.Web.Application.Validation;
@@ -10,7 +11,9 @@ public sealed record ListApprovalTemplatesQuery(
     string? DocumentType,
     bool? IsActive,
     int Skip,
-    int Take) : IQuery<ApprovalTemplateListResponse>;
+    int Take,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ApprovalTemplateListResponse>;
 
 public sealed record ApprovalTemplateListResponse(
     IReadOnlyCollection<ApprovalTemplateResponse> Items,
@@ -37,10 +40,21 @@ public sealed record ApprovalTemplateStepResponse(
     string? ConditionExpression,
     ApprovalRoutingCondition? Condition);
 
+internal static class ApprovalTemplateOrdering
+{
+    public static readonly ListSortColumns<ApprovalTemplate> Columns = new ListSortColumns<ApprovalTemplate>()
+        .Add("templateCode", x => x.TemplateCode)
+        .Add("documentType", x => x.DocumentType)
+        .Add("version", x => x.Version)
+        .Add("isActive", x => x.IsActive);
+}
+
 public sealed class ListApprovalTemplatesQueryValidator : AbstractValidator<ListApprovalTemplatesQuery>
 {
     public ListApprovalTemplatesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) =>
+            ListSort.TryParse(keys, request.SortOrder, ApprovalTemplateOrdering.Columns.Fields, out _));
         this.AddOffsetPageRules(query => query.Skip, query => query.Take);
     }
 }
@@ -72,10 +86,9 @@ public sealed class ListApprovalTemplatesQueryHandler(ApplicationDbContext dbCon
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var templates = await query
-            .OrderBy(x => x.OrganizationId)
-            .ThenBy(x => x.EnvironmentId)
-            .ThenBy(x => x.TemplateCode)
+        var ordered = ApprovalTemplateOrdering.Columns.Apply(query, request.SortBy, request.SortOrder)
+            ?? query.OrderBy(x => x.OrganizationId).ThenBy(x => x.EnvironmentId).ThenBy(x => x.TemplateCode);
+        var templates = await ordered.ThenBy(x => x.Id)
             .Skip(request.Skip)
             .Take(request.Take)
             .ToListAsync(cancellationToken);

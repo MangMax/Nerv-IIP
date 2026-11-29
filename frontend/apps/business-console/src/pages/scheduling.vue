@@ -72,6 +72,7 @@ const {
   historyInvalidated,
   historyStatus,
   historyStatuses,
+  historySorts,
   horizonInput,
   includeWorkbenchOrders,
   insertion,
@@ -200,6 +201,7 @@ const {
       />
 
       <SchedulingPlanHistorySection
+        v-model:sorts="historySorts"
         v-model:history-status="historyStatus"
         v-model:history-invalidated="historyInvalidated"
         v-model:page="page"

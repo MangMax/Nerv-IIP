@@ -216,7 +216,11 @@ public sealed record ListMaintenanceWorkOrdersRequest(
     string? AssignedTechnicianUserIds = null,
     string? AssignedTeamIds = null,
     string? WorkOrderId = null,
-    string[]? DeviceAssetReferences = null)
+    string[]? DeviceAssetReferences = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Priority = null,
+    bool? Overdue = null)
 {
     internal ListMaintenanceWorkOrdersQuery ToQuery() => new(
         OrganizationId,
@@ -230,7 +234,7 @@ public sealed record ListMaintenanceWorkOrdersRequest(
         AssignedTechnicianUserIds,
         AssignedTeamIds,
         WorkOrderId,
-        DeviceAssetReferences);
+        DeviceAssetReferences, SortBy, SortOrder, Priority, Overdue);
 }
 
 public sealed class ListMaintenanceWorkOrdersRequestValidator : Validator<ListMaintenanceWorkOrdersRequest>
@@ -260,7 +264,11 @@ public sealed record QueryInternalMaintenanceWorkOrdersRequest(
     string? AssignedTechnicianUserIds = null,
     string? AssignedTeamIds = null,
     string? WorkOrderId = null,
-    string[] DeviceAssetReferences = null!)
+    string[] DeviceAssetReferences = null!,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Priority = null,
+    bool? Overdue = null)
 {
     internal ListMaintenanceWorkOrdersQuery ToQuery() => new ListMaintenanceWorkOrdersRequest(
         OrganizationId,
@@ -274,7 +282,7 @@ public sealed record QueryInternalMaintenanceWorkOrdersRequest(
         AssignedTechnicianUserIds,
         AssignedTeamIds,
         WorkOrderId,
-        DeviceAssetReferences).ToQuery();
+        DeviceAssetReferences, SortBy, SortOrder, Priority, Overdue).ToQuery();
 }
 
 public sealed class QueryInternalMaintenanceWorkOrdersRequestValidator
@@ -458,7 +466,10 @@ public sealed record RecordMaintenanceInspectionRequest(
 
 public sealed record RecordMaintenanceInspectionResponse(MaintenanceInspectionId InspectionId);
 
-public sealed record ListMaintenanceInspectionsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null);
+public sealed record ListMaintenanceInspectionsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Keyword = null);
 
 public sealed record QueryMaintenanceInspectionMeasurementTrendRequest(
     string OrganizationId,
@@ -468,7 +479,10 @@ public sealed record QueryMaintenanceInspectionMeasurementTrendRequest(
     DateTimeOffset WindowStartUtc,
     DateTimeOffset WindowEndUtc);
 
-public sealed record ListMaintenanceSparePartsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null);
+public sealed record ListMaintenanceSparePartsRequest(string? OrganizationId, string? EnvironmentId, int Skip = 0, int Take = 100, string? DeviceAssetId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Keyword = null);
 
 public sealed record CreateMaintenanceSparePartRequest(
     string OrganizationId,
@@ -837,7 +851,7 @@ public sealed class ListMaintenanceInspectionsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListMaintenanceInspectionsRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListMaintenanceInspectionsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take, req.DeviceAssetId), ct);
+        var result = await sender.Send(new ListMaintenanceInspectionsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take, req.DeviceAssetId, req.SortBy, req.SortOrder, req.Keyword), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -861,7 +875,7 @@ public sealed class ListMaintenanceSparePartsEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListMaintenanceSparePartsRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListMaintenanceSparePartsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take, req.DeviceAssetId), ct);
+        var result = await sender.Send(new ListMaintenanceSparePartsQuery(req.OrganizationId, req.EnvironmentId, req.Skip, req.Take, req.DeviceAssetId, req.SortBy, req.SortOrder, req.Keyword), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }

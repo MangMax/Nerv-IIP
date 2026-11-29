@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import WorkOrderQuickView from '@/components/mes/WorkOrderQuickView.vue'
 import { describeMesReadinessReasons, useMesWipSummary } from '@/composables/mes'
@@ -35,7 +36,7 @@ definePage({
   },
 })
 
-const { filters, refreshWip, wipError, wipPending, wipRows, wipTotal } = useMesWipSummary()
+const { sorts, filters, refreshWip, wipError, wipPending, wipRows, wipTotal } = useMesWipSummary()
 const { resolveWorkCenter } = useMesDisplayNames()
 const { statusLabel } = useMesReferenceLabels()
 const { keyword } = useMesKeywordFilter(filters)
@@ -56,25 +57,33 @@ const errorMessage = computed(() => inlineErrorMessage(wipError.value))
 
 type WipRow = (typeof wipRows)['value'][number]
 // facade 回显示字段（workOrderNo / operationTaskNo / workCenterName），accessor 优先取人读显示值。
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', wipStatusOptions),
+])
+
 const columns: NvDataTableColumn<WipRow>[] = [
   {
     key: 'workOrderId',
+    sortable: true,
     header: '工单',
     cellClass: 'font-medium',
     accessor: (r) => r.workOrderNo ?? r.workOrderId ?? '无',
   },
   {
     key: 'operationTaskId',
+    sortable: true,
     header: '工序任务',
     accessor: (r) => r.operationTaskNo ?? r.operationTaskId ?? '无',
   },
   {
     key: 'workCenterId',
+    sortable: true,
     header: '工作中心',
     accessor: (r) =>
       r.workCenterName ?? resolveWorkCenter(r.workCenterCode ?? r.workCenterId) ?? '无',
   },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'progress', header: '在制进度', width: 'w-48', accessor: (r) => r.goodQuantity ?? 0 },
   { key: 'blockingReasons', header: '卡点' },
 ]
@@ -120,6 +129,9 @@ function formatQuantity(value?: number | null) {
 
     <NvDataTable
       manual
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      @update:sorts="page = 1"
       :page="page"
       :page-size="pageSize"
       :total-items="wipTotal"

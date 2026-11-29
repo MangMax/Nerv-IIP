@@ -53,6 +53,7 @@ public sealed class BusinessConsoleQualityReasonListRequestValidator : Validator
 {
     public BusinessConsoleQualityReasonListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.Reason, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Search).MaximumLength(200);
@@ -348,6 +349,7 @@ public sealed class BusinessConsoleQualityInspectionPlanListRequestValidator
 {
     public BusinessConsoleQualityInspectionPlanListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.InspectionPlan, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Status).MaximumLength(50);
@@ -1764,5 +1766,21 @@ public sealed class BusinessConsoleQualityMeasuringDeviceListRequestValidator : 
     public BusinessConsoleQualityMeasuringDeviceListRequestValidator()
     {
         RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.MeasuringDevice, out _));
+    }
+}
+
+public sealed class BusinessConsoleQualityCalibrationRecordListRequestValidator : Validator<BusinessConsoleQualityCalibrationRecordListRequest>
+{
+    public BusinessConsoleQualityCalibrationRecordListRequestValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.CalibrationRecord, out _));
+    }
+}
+
+public sealed class BusinessConsoleQualitySpcControlChartListRequestValidator : Validator<BusinessConsoleQualitySpcControlChartListRequest>
+{
+    public BusinessConsoleQualitySpcControlChartListRequestValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.ControlChart, out _));
     }
 }

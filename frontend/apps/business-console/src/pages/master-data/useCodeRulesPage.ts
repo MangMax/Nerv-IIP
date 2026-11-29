@@ -5,7 +5,7 @@ import type {
 } from '@nerv-iip/api-client'
 import type { NvDataTableColumn, StatusTone } from '@nerv-iip/ui'
 import { useCodeRules } from '@/composables/master-data/useCodeRules'
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef } from 'vue'
 import { inlineErrorMessage, notifyOperationFailure, notifySuccess } from '@/utils/notify'
 
 export function parsePositiveInt32(value: string | number): number | undefined {
@@ -144,32 +144,13 @@ export function useCodeRulesPage() {
   }
   const listErrorMessage = computed(() => inlineErrorMessage(rulesError.value))
 
-  // ── 客户端分页 ──────────────────────────────────────────────────
-  const page = ref(1)
-  const pageSize = ref('10')
-  const pageSizeNumber = computed(() => Number(pageSize.value) || 10)
-  const search = ref('')
-  const filteredRules = computed(() => {
-    const keyword = search.value.trim().toLowerCase()
-    return rules.value.filter((rule) =>
-      [rule.ruleKey, rule.displayName].some((value) => value?.toLowerCase().includes(keyword)),
-    )
-  })
-  watch([search, pageSize], () => {
-    page.value = 1
-  })
-  const pagedRules = computed(() => {
-    const startIndex = (page.value - 1) * pageSizeNumber.value
-    return filteredRules.value.slice(startIndex, startIndex + pageSizeNumber.value)
-  })
-
   const columns: NvDataTableColumn<BusinessConsoleCodeRuleItem>[] = [
-    { key: 'ruleKey', header: '规则键', width: 'w-48' },
-    { key: 'displayName', header: '名称', cellClass: 'font-medium' },
+    { key: 'ruleKey', sortable: true, header: '规则键', width: 'w-48' },
+    { key: 'displayName', sortable: true, header: '名称', cellClass: 'font-medium' },
     { key: 'appliesTo', header: '适用对象' },
-    { key: 'scope', header: '范围', width: 'w-24' },
+    { key: 'scope', sortable: true, header: '范围', width: 'w-24' },
     { key: 'format', header: '格式预览' },
-    { key: 'version', header: '版本', width: 'w-20', align: 'end' },
+    { key: 'version', sortable: true, header: '版本', width: 'w-20', align: 'end' },
     { key: 'status', header: '状态', width: 'w-24' },
     { key: 'actions', header: '操作', align: 'end', width: 'w-32' },
   ]
@@ -513,11 +494,7 @@ export function useCodeRulesPage() {
     onFormOpenChange,
     openCreate,
     openView,
-    page,
-    pageSize,
-    pagedRules,
-    search,
-    filteredRules,
+
     previewFormSample,
     previewViewSample,
     refresh,

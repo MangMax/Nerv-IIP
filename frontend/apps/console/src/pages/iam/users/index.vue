@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { iamTableFilter, useIamTableSort } from '@/composables/useIamTable'
 import { consolePagePermissions } from '@/router/access'
 import type {
   ConsoleCreateIamUserRequest,
@@ -41,6 +42,7 @@ import {
   toast,
 } from '@nerv-iip/ui'
 import { computed, shallowRef, watch } from 'vue'
+import { EllipsisIcon } from '@lucide/vue'
 
 definePage({
   meta: {
@@ -159,17 +161,25 @@ const statusModel = computed({
   },
 })
 
+const sorts = useIamTableSort(filters)
+const queryFilters = computed(() => [
+  iamTableFilter('keyword', '关键字', search),
+  iamTableFilter('status', '状态', statusModel, { enabled: '已启用', disabled: '已禁用' }),
+])
+
 const columns: NvDataTableColumn<UserRow>[] = [
   {
     key: 'loginName',
+    sortable: true,
     header: '登录名',
     cellClass: 'font-medium',
     accessor: (r) => r.loginName || '—',
   },
-  { key: 'email', header: '邮箱', accessor: (r) => r.email || '—' },
+  { key: 'email', sortable: true, header: '邮箱', accessor: (r) => r.email || '—' },
   { key: 'roleNames', header: '当前组织环境角色' },
   {
     key: 'accountExpiresAtUtc',
+    sortable: true,
     header: '有效期',
     accessor: (r) => formatDate(r.accountExpiresAtUtc),
   },
@@ -178,7 +188,7 @@ const columns: NvDataTableColumn<UserRow>[] = [
     header: '密码策略',
     width: 'w-32',
   },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'enabled', sortable: true, header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
@@ -318,30 +328,12 @@ async function handleResetPassword(payload: Required<ConsoleResetIamUserPassword
         </template>
       </NvPageHeader>
 
-      <NvToolbar
-        :search="search"
-        search-label="搜索用户"
-        search-placeholder="搜索用户"
-        @update:search="search = $event"
-      >
-        <template #filters>
-          <Select v-model="statusModel">
-            <SelectTrigger class="h-9 w-36" aria-label="按状态筛选">
-              <SelectValue placeholder="状态" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="enabled">已启用</SelectItem>
-              <SelectItem value="disabled">已禁用</SelectItem>
-            </SelectContent>
-          </Select>
-        </template>
-      </NvToolbar>
-
       <p v-if="pageError" class="text-sm text-destructive" role="alert">{{ pageError.message }}</p>
 
       <NvDataTable
         :pagination="false"
+        v-model:sorts="sorts"
+        :query-filters="queryFilters"
         :searchable="false"
         :client-sort="false"
         preference-key="console.iam.users"
@@ -351,12 +343,33 @@ async function handleResetPassword(payload: Required<ConsoleResetIamUserPassword
         :loading="tablePending"
         empty-message="没有符合当前条件的用户。"
       >
+        <template #toolbar-start>
+          <NvToolbar
+            :search="search"
+            search-label="搜索用户"
+            search-placeholder="搜索用户"
+            @update:search="search = $event"
+          >
+            <template #filters>
+              <Select v-model="statusModel">
+                <SelectTrigger class="h-9 w-36" aria-label="按状态筛选">
+                  <SelectValue placeholder="状态" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部状态</SelectItem>
+                  <SelectItem value="enabled">已启用</SelectItem>
+                  <SelectItem value="disabled">已禁用</SelectItem>
+                </SelectContent>
+              </Select>
+            </template>
+          </NvToolbar>
+        </template>
         <template #cell-roleNames="{ row }">
           <span class="block max-w-44 truncate text-sm" :title="row.roleNames?.join('、')">
             {{ row.roleNames?.join('、') || '—' }}
           </span>
         </template>
-        <template #cell-status="{ row }">
+        <template #cell-enabled="{ row }">
           <NvStatusBadge
             :label="row.enabled === false ? '禁用' : '启用'"
             :tone="row.enabled === false ? 'neutral' : 'success'"
@@ -372,12 +385,13 @@ async function handleResetPassword(payload: Required<ConsoleResetIamUserPassword
           <NvDropdownMenu>
             <NvDropdownMenuTrigger as-child>
               <Button
-                size="sm"
+                size="icon-sm"
                 type="button"
-                variant="outline"
+                variant="ghost"
+                title="更多操作"
                 :aria-label="`操作 ${userLabel(row)}`"
-                >操作</Button
-              >
+                ><EllipsisIcon aria-hidden="true"
+              /></Button>
             </NvDropdownMenuTrigger>
             <NvDropdownMenuContent align="end">
               <NvDropdownMenuItem @select="openEffectiveAccess(row)">有效权限</NvDropdownMenuItem>

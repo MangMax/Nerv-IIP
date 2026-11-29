@@ -9,6 +9,7 @@ import {
   resetPlanningWorkbench,
 } from './planningWorkbenchTestFixture'
 import PlanningWorkbench from './PlanningWorkbench.vue'
+import PlanningSuggestionsAndPeggingTab from './PlanningSuggestionsAndPeggingTab.vue'
 import { useAuthStore } from '@/stores/auth'
 
 describe('PlanningWorkbench', () => {
@@ -84,6 +85,24 @@ describe('PlanningWorkbench', () => {
     await nextTick()
     expect(wrapper.findAll('.cell-skuCode.bg-primary\\/10')).toHaveLength(1)
     expect(wrapper.find('[data-select-value="run-old"]').exists()).toBe(true)
+  })
+
+  it('建议按完整运行结果组合排序后才分页', async () => {
+    const wrapper = mount(PlanningWorkbench)
+    planningSpies.suggestionsRef!.value = Array.from({ length: 13 }, (_, index) => ({
+      suggestionId: `suggestion-${index}`, runId: 'run-001', skuCode: `FG-${index}`,
+      status: 'Open', requiredDate: '2026-06-01', quantity: index,
+    }))
+    await nextTick()
+    const tab = wrapper.getComponent(PlanningSuggestionsAndPeggingTab)
+    tab.vm.$emit('update:suggestionSorts', [
+      { key: 'requiredDate', direction: 'asc' }, { key: 'quantity', direction: 'desc' },
+    ])
+    await nextTick()
+    expect(tab.props('suggestionPageRows').map(row => row.quantity)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3])
+    tab.vm.$emit('update:suggestionPage', 2)
+    await nextTick()
+    expect(tab.props('suggestionPageRows').map(row => row.quantity)).toEqual([2, 1, 0])
   })
 
   it('来源位于批次第十三行时仍在建议首屏可见', async () => {

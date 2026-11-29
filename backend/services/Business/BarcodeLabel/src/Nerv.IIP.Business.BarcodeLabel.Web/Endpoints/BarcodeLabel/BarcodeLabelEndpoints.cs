@@ -62,7 +62,9 @@ public sealed record ListBarcodeRulesRequest(
     string? Status,
     string? Keyword,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListBarcodeRulesResponse(IReadOnlyCollection<BarcodeRuleSummary> Rules, int Total);
 
@@ -82,7 +84,9 @@ public sealed record ListLabelTemplatesRequest(
     string EnvironmentId,
     string? Status,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListLabelTemplatesResponse(IReadOnlyCollection<LabelTemplateSummary> Templates, int Total);
 
@@ -149,7 +153,9 @@ public sealed record ListLabelPrintBatchesRequest(
     string? SourceDocumentId,
     string? Status,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListLabelPrintBatchesResponse(IReadOnlyCollection<LabelPrintBatchSummary> PrintBatches, int Total);
 
@@ -198,7 +204,9 @@ public sealed record ListScansRequest(
     string? SourceWorkflow,
     string? SourceDocumentId,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListScansResponse(IReadOnlyCollection<ScanRecordSummary> Scans, int Total);
 
@@ -218,7 +226,7 @@ public sealed class ListBarcodeRulesEndpoint(ISender sender)
             req.Status,
             req.Keyword,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(new ListBarcodeRulesResponse(result.Items, result.Total).AsResponseData(), cancellation: ct);
     }
 }
@@ -280,7 +288,7 @@ public sealed class ListLabelTemplatesEndpoint(ISender sender)
 
     public override async Task HandleAsync(ListLabelTemplatesRequest req, CancellationToken ct)
     {
-        var result = await sender.Send(new ListLabelTemplatesQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Skip, req.Take), ct);
+        var result = await sender.Send(new ListLabelTemplatesQuery(req.OrganizationId, req.EnvironmentId, req.Status, req.Skip, req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(new ListLabelTemplatesResponse(result.Items, result.Total).AsResponseData(), cancellation: ct);
     }
 }
@@ -526,7 +534,7 @@ public sealed class ListLabelPrintBatchesEndpoint(ISender sender)
             req.SourceDocumentId,
             req.Status,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(new ListLabelPrintBatchesResponse(result.Items, result.Total).AsResponseData(), cancellation: ct);
     }
 }
@@ -581,7 +589,7 @@ public sealed class ListScansEndpoint(ISender sender)
             req.SourceWorkflow,
             req.SourceDocumentId,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(new ListScansResponse(scans.Items, scans.Total).AsResponseData(), cancellation: ct);
     }
 }

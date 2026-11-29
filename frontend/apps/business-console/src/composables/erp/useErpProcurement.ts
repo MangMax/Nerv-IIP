@@ -114,10 +114,17 @@ export function useBusinessErp() {
 }
 
 export function useErpPurchaseRequisitions(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpPurchaseRequisitionItem,
     BusinessConsoleErpPurchaseRequisitionListEnvelope
-  >((query) => listBusinessConsoleErpPurchaseRequisitionsQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpPurchaseRequisitionsQueryOptions({
+        query: { ...query, ...sortQuery.value },
+      }),
+    initialFilters,
+  )
   const convertMutation = useMutation({
     ...convertBusinessConsoleErpPurchaseRequisitionsToPurchaseOrderMutationOptions(),
     onSuccess() {
@@ -127,6 +134,7 @@ export function useErpPurchaseRequisitions(initialFilters: Partial<BusinessErpLi
 
   return {
     ...list,
+    sorts,
     convertToPurchaseOrder: (
       purchaseRequisitionNos: string[],
       options: ConvertPurchaseRequisitionOptions = {},
@@ -149,10 +157,17 @@ export function useErpPurchaseRequisitions(initialFilters: Partial<BusinessErpLi
 }
 
 export function useErpRequestsForQuotation(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpRequestForQuotationItem,
     BusinessConsoleErpRequestForQuotationListEnvelope
-  >((query) => listBusinessConsoleErpRequestsForQuotationQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpRequestsForQuotationQueryOptions({
+        query: { ...query, ...sortQuery.value },
+      }),
+    initialFilters,
+  )
 
   const createMutation = useMutation({
     ...createBusinessConsoleErpRequestForQuotationMutationOptions(),
@@ -163,6 +178,7 @@ export function useErpRequestsForQuotation(initialFilters: Partial<BusinessErpLi
 
   return {
     ...list,
+    sorts,
     createRequestForQuotation: (payload: {
       supplierCodes: string[]
       rfqNo?: string
@@ -208,6 +224,7 @@ export interface BusinessErpSupplierQuotationFilters {
 export function useErpSupplierQuotations(
   initialFilters: Partial<BusinessErpSupplierQuotationFilters> = {},
 ) {
+  const { sorts, sortQuery } = useListSort()
   const businessContext = useBusinessContextStore()
   const filters = reactive<BusinessErpSupplierQuotationFilters>({
     skip: 0,
@@ -222,6 +239,7 @@ export function useErpSupplierQuotations(
         rfqNo: filters.rfqNo,
         supplierCode: filters.supplierCode,
         keyword: filters.keyword,
+        ...sortQuery.value,
         skip: filters.skip,
         take: filters.take,
       },
@@ -239,6 +257,7 @@ export function useErpSupplierQuotations(
   const environmentId = computed(() => businessContext.environmentId)
 
   return {
+    sorts,
     filters,
     organizationId,
     environmentId,

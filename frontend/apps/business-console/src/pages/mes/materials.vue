@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -37,6 +38,7 @@ definePage({
 })
 
 const {
+  sorts,
   filters,
   materialIssueRequests,
   materialIssueRequestsError,
@@ -46,6 +48,8 @@ const {
 } = useMesMaterialIssueRequests()
 const {
   lineSideInventoryBalances,
+  lineSideSorts,
+  lineSideFilters,
   lineSideInventoryError,
   lineSideInventoryPage,
   lineSideInventoryPageCount,
@@ -56,7 +60,9 @@ const {
   goToLineSideInventoryPage,
   refreshLineSideInventory,
 } = useMesLineSideInventoryBalances()
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.status] })
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.status, () => filters.keyword],
+})
 const { resolveSku } = useMesDisplayNames()
 const { statusLabel } = useMesReferenceLabels()
 const router = useRouter()
@@ -68,7 +74,8 @@ const statusFilter = shallowRef('all')
 const awaitingReceiptCount = computed(
   () =>
     materialIssueRequests.value.filter(
-      (r) => r.status?.toLowerCase() !== 'closed' && receiptShortfall(r) > 0,
+      (r) =>
+        (r.status === 'Requested' || r.status === 'PartiallyReceived') && receiptShortfall(r) > 0,
     ).length,
 )
 const errorMessage = computed(() => inlineErrorMessage(materialIssueRequestsError.value))
@@ -77,23 +84,40 @@ watch(statusFilter, (value) => {
 })
 
 type RequestRow = (typeof materialIssueRequests)['value'][number]
+const keyword = computed({
+  get: () => filters.keyword ?? '',
+  set: (value: string) => {
+    filters.keyword = value || undefined
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', mesMaterialIssueStatusOptions),
+])
 const columns: NvDataTableColumn<RequestRow>[] = [
   {
     key: 'requestId',
+    sortable: true,
     header: '申请号',
     cellClass: 'font-medium',
     accessor: (r) => r.requestId ?? '无',
   },
-  { key: 'workOrderId', header: '工单', accessor: (r) => r.workOrderNo ?? r.workOrderId ?? '无' },
+  {
+    key: 'workOrderId',
+    sortable: true,
+    header: '工单',
+    accessor: (r) => r.workOrderNo ?? r.workOrderId ?? '无',
+  },
   {
     key: 'materialId',
+    sortable: true,
     header: '物料',
     accessor: (r) => resolveSku(r.materialCode ?? r.materialId) ?? '无',
   },
-  { key: 'receivedQuantity', header: '已收量 / 申请量', width: 'w-44' },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'wmsRequestId', header: '出库单', width: 'w-28' },
-  { key: 'requestedAtUtc', header: '申请时间', width: 'w-44' },
+  { key: 'receivedQuantity', sortable: true, header: '已收量 / 申请量', width: 'w-44' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'wmsRequestId', sortable: true, header: '出库单', width: 'w-28' },
+  { key: 'requestedAtUtc', sortable: true, header: '申请时间', width: 'w-44' },
 ]
 
 // 收料缺口 = 应领 − 已收（缺口 > 0 表示尚未收齐）。
@@ -153,20 +177,11 @@ function formatDateTime(value?: string | null) {
       >
     </div>
 
-    <LineSideInventoryBalancesPanel
-      :items="lineSideInventoryBalances"
-      :page="lineSideInventoryPage"
-      :page-count="lineSideInventoryPageCount"
-      :page-size="lineSideInventoryPageSize"
-      :total="lineSideInventoryTotal"
-      :pending="lineSideInventoryPending"
-      :error="lineSideInventoryError"
-      :ready="lineSideInventoryReady"
-      @update-page="goToLineSideInventoryPage"
-      @refresh="refreshLineSideInventory"
-    />
-
     <NvDataTable
+      v-model:sorts="sorts"
+      @update:sorts="page = 1"
+      :client-sort="false"
+      :query-filters="queryFilters"
       manual
       :page="page"
       :page-size="pageSize"
@@ -181,11 +196,15 @@ function formatDateTime(value?: string | null) {
       :error-message="errorMessage"
       :searchable="false"
       preference-key="business-console.mes.materials"
-      empty-message="暂无领料申请。可从工单详情发起领料，在这里跟踪申请量与已收量。"
+      :empty-message="
+        filters.keyword || filters.status
+          ? '没有符合条件的领料申请。'
+          : '暂无领料申请。可从工单详情发起领料，在这里跟踪申请量与已收量。'
+      "
       @retry="refreshMaterialIssueRequests"
     >
       <template #toolbar-start>
-        <NvToolbar :show-search="false">
+        <NvToolbar v-model:search="keyword" search-placeholder="搜索申请号、工单、物料或批次">
           <template #filters>
             <NvSelect v-model="statusFilter">
               <NvSelectTrigger class="h-9 w-32" aria-label="领料状态"
@@ -235,5 +254,20 @@ function formatDateTime(value?: string | null) {
       </template>
       <template #cell-requestedAtUtc="{ row }">{{ formatDateTime(row.requestedAtUtc) }}</template>
     </NvDataTable>
+
+    <LineSideInventoryBalancesPanel
+      v-model:sorts="lineSideSorts"
+      :filters="lineSideFilters"
+      :items="lineSideInventoryBalances"
+      :page="lineSideInventoryPage"
+      :page-count="lineSideInventoryPageCount"
+      :page-size="lineSideInventoryPageSize"
+      :total="lineSideInventoryTotal"
+      :pending="lineSideInventoryPending"
+      :error="lineSideInventoryError"
+      :ready="lineSideInventoryReady"
+      @update-page="goToLineSideInventoryPage"
+      @refresh="refreshLineSideInventory"
+    />
   </BusinessLayout>
 </template>

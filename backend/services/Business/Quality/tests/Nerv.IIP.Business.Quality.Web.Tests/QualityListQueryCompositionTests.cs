@@ -1,5 +1,7 @@
 using FluentValidation;
 using MediatR;
+using Nerv.IIP.Business.Quality.Domain.AggregatesModel.MeasuringDeviceAggregate;
+using Nerv.IIP.Business.Quality.Web.Application.Queries.MeasuringDevices;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.InspectionPlanAggregate;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.InspectionRecordAggregate;
@@ -112,6 +114,12 @@ public sealed class QualityListQueryCompositionTests
         Assert.Equal(2, result.Total);
         Assert.Equal("REC-A", Assert.Single(result.Items).SourceDocumentId);
         Assert.DoesNotContain(result.Items, item => item.SourceDocumentId == "REC-CROSS-TENANT");
+        var sorted = await new ListInspectionRecordsQueryHandler(dbContext).Handle(
+            new ListInspectionRecordsQuery("org-001", "env-dev", null, null, null, null, null,
+                Skip: 1, Take: 1, SortBy: "status,sourceDocumentId", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("REC-B", Assert.Single(sorted.Items).SourceDocumentId);
+
     }
 
     [Fact]
@@ -139,6 +147,31 @@ public sealed class QualityListQueryCompositionTests
 
         Assert.Equal(2, result.Total);
         Assert.Equal("WO-PUMP-B", Assert.Single(result.Items).SourceDocumentId);
+        var reversed = await new ListInspectionTasksQueryHandler(dbContext).Handle(
+            new ListInspectionTasksQuery("org-001", "env-dev", null, null, Skip: 1, Take: 1,
+                Keyword: "pump", SortBy: "sourceType,dueAtUtc", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal(2, reversed.Total);
+        Assert.Equal("WO-PUMP-A", Assert.Single(reversed.Items).SourceDocumentId);
+
+    }
+
+    [Fact]
+    public async Task Measuring_device_list_filters_before_mixed_direction_sort_and_paging()
+    {
+        await using var dbContext = CreateDbContext();
+        var calibrated = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+        dbContext.MeasuringDevices.AddRange(
+            MeasuringDevice.Create("org-001", "env-dev", "MD-B", "Gauge", "0.01", 30, calibrated),
+            MeasuringDevice.Create("org-001", "env-dev", "MD-C", "Gauge", "0.01", 90, calibrated),
+            MeasuringDevice.Create("org-001", "env-dev", "MD-A", "Gauge", "0.01", 30, calibrated),
+            MeasuringDevice.Create("org-001", "env-dev", "MD-D", "Caliper", "0.01", 120, calibrated));
+        await dbContext.SaveChangesAsync();
+
+        var result = await new ListMeasuringDevicesQueryHandler(dbContext, TimeProvider.System).Handle(
+            new ListMeasuringDevicesQuery("org-001", "env-dev", DeviceType: "Gauge", Skip: 1, Take: 1,
+                SortBy: "calibrationIntervalDays,deviceCode", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(3, result.Total);
+        Assert.Equal("MD-A", Assert.Single(result.Items).DeviceCode);
     }
 
     [Fact]
@@ -164,6 +197,10 @@ public sealed class QualityListQueryCompositionTests
         Assert.Equal(2, result.Total);
         Assert.Equal("SKU-PUMP-B", Assert.Single(result.Items).SkuCode);
         Assert.Equal(0, result.LockedCount);
+        var sorted = await new ListSpcControlChartsQueryHandler(dbContext).Handle(
+            new ListSpcControlChartsQuery("org-001", "env-dev", Locked: false, Skip: 1, Take: 1,
+                SortBy: "subgroupSize,skuCode", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal("SKU-PUMP-A", Assert.Single(sorted.Items).SkuCode);
     }
 
     [Fact]
@@ -191,6 +228,10 @@ public sealed class QualityListQueryCompositionTests
 
         Assert.Equal(2, result.Total);
         Assert.Equal("PLAN-PUMP-A", Assert.Single(result.Items).PlanCode);
+        var sorted = await new ListInspectionPlansQueryHandler(dbContext).Handle(
+            new ListInspectionPlansQuery("org-001", "env-dev", null, null, null, null, "draft",
+                Keyword: "pump", Skip: 1, Take: 1, SortBy: "status,code", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal("PLAN-PUMP-A", Assert.Single(sorted.Items).PlanCode);
     }
 
     private static ApplicationDbContext CreateDbContext()

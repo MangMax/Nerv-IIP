@@ -304,7 +304,7 @@ public sealed class MasterDataResourceListHttpTests
         using var client = CreateAuthenticatedClient(factory);
         var response = await client.GetAsync(
             "/api/business/v1/master-data/product-categories" +
-            "?organizationId=%20org-001%20&environmentId=%20env-dev%20&search=%20PuMp%20&skip=1&take=1");
+            "?organizationId=%20org-001%20&environmentId=%20env-dev%20&search=%20PuMp%20&skip=1&take=1&sortBy=status,categoryCode&sortOrder=asc,desc");
 
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}: {body}");
@@ -314,7 +314,7 @@ public sealed class MasterDataResourceListHttpTests
         Assert.Equal(2, data.GetProperty("total").GetInt32());
         var items = data.GetProperty("items").EnumerateArray().ToArray();
         Assert.Single(items);
-        Assert.Equal("CAT-PUMP-B", items[0].GetProperty("categoryCode").GetString());
+        Assert.Equal("CAT-PUMP-A", items[0].GetProperty("categoryCode").GetString());
         var categoryCodes = items.Select(item => item.GetProperty("categoryCode").GetString()).ToArray();
         Assert.DoesNotContain("CAT-PUMP-OTHER-ORG", categoryCodes);
         Assert.DoesNotContain("CAT-PUMP-OTHER-ENV", categoryCodes);
@@ -339,7 +339,7 @@ public sealed class MasterDataResourceListHttpTests
         using var client = CreateAuthenticatedClient(factory);
         var response = await client.GetAsync(
             "/api/business/v1/master-data/skills" +
-            "?organizationId=%20org-001%20&environmentId=%20env-dev%20&search=%20PuMp%20&skip=1&take=1");
+            "?organizationId=%20org-001%20&environmentId=%20env-dev%20&search=%20PuMp%20&skip=1&take=1&sortBy=status,skillCode&sortOrder=asc,desc");
 
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}: {body}");
@@ -349,7 +349,7 @@ public sealed class MasterDataResourceListHttpTests
         Assert.Equal(2, data.GetProperty("total").GetInt32());
         var items = data.GetProperty("items").EnumerateArray().ToArray();
         Assert.Single(items);
-        Assert.Equal("SK-PUMP-B", items[0].GetProperty("skillCode").GetString());
+        Assert.Equal("SK-PUMP-A", items[0].GetProperty("skillCode").GetString());
         var skillCodes = items.Select(item => item.GetProperty("skillCode").GetString()).ToArray();
         Assert.DoesNotContain("SK-PUMP-OTHER-ORG", skillCodes);
         Assert.DoesNotContain("SK-PUMP-OTHER-ENV", skillCodes);

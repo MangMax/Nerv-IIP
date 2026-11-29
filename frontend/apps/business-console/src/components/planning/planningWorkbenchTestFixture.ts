@@ -347,7 +347,8 @@ vi.mock('@/utils/notify', async (importOriginal) => ({
   notifyError: vi.fn(),
 }))
 
-vi.mock('@nerv-iip/ui', async () => {
+vi.mock('@nerv-iip/ui', async (importOriginal) => {
+  const { sortDataTableRows } = await importOriginal<typeof import('@nerv-iip/ui')>()
   const { defineComponent, h, inject, provide } = await vi.importActual<typeof import('vue')>('vue')
   // 下拉要能真的选中一项（需求池类型筛选用例靠它）：Root 负责回传值，Item 渲染成可点按钮。
   const SELECT_SETTER = Symbol.for('nv-select-setter')
@@ -429,6 +430,7 @@ vi.mock('@nerv-iip/ui', async () => {
     },
     NvButton: Button,
     NvDataTable: DataTable,
+    sortDataTableRows,
     NvDatePicker: Shell,
     NvDialog: Shell,
     NvDialogContent: Shell,

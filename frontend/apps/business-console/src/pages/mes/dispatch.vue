@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import type { DispatchAssignTarget } from '@/components/mes/DispatchAssignDialog.vue'
 import DispatchAssignDialog from '@/components/mes/DispatchAssignDialog.vue'
@@ -66,6 +67,7 @@ const {
   dispatchTasksTotal,
   filters,
   refreshDispatchTasks,
+  sorts,
 } = useMesDispatchTasks()
 
 const keyword = ref('')
@@ -84,6 +86,13 @@ const { page, pageSize, pageSizeNumber, resetPage } = usePagedList(filters, {
     () => filters.shiftId,
     () => filters.assignedUserId,
   ],
+})
+
+watch(viewMode, (mode) => {
+  if (mode === 'grouped' && sorts.value.length) {
+    sorts.value = []
+    resetPage()
+  }
 })
 
 const { resources: workCenters } = useBusinessMasterDataResources('work-center')
@@ -197,7 +206,8 @@ const groups = computed<DispatchGroup[]>(() => {
 })
 
 function groupSummary(group: DispatchGroup) {
-  const parts = [`${group.rows.length} 道工序`]
+  const prefix = dispatchTasksTotal.value > dispatchTasks.value.length ? '本页 ' : ''
+  const parts = [`${prefix}${group.rows.length} 道工序`]
   if (group.pending > 0) parts.push(`${group.pending} 道待派工`)
   if (group.blocked > 0) parts.push(`${group.blocked} 道有阻塞`)
   return parts.join(' · ')
@@ -230,23 +240,36 @@ const flatColumns: NvDataTableColumn<DispatchRow>[] = [
     cellClass: 'font-medium whitespace-normal [overflow-wrap:anywhere]',
     accessor: (r) => r.operationCode ?? r.operationTaskNo ?? r.operationTaskId ?? '无',
   },
-  { key: 'workOrderNo', header: '工单', accessor: (r) => r.workOrderNo ?? r.workOrderId ?? '无' },
-  { key: 'status', header: '执行状态', width: 'w-28' },
+  {
+    key: 'workOrderId',
+    sortable: true,
+    header: '工单',
+    accessor: (r) => r.workOrderNo ?? r.workOrderId ?? '无',
+  },
+  { key: 'status', sortable: true, header: '执行状态', width: 'w-28' },
   { key: 'dispatchState', header: '派工', width: 'w-40' },
   { key: 'scheduleState', header: '排程', width: 'w-40' },
   {
     key: 'workCenterId',
+    sortable: true,
     header: '工作中心',
     accessor: (r) =>
       r.workCenterName ?? resolveWorkCenter(r.workCenterCode ?? r.workCenterId) ?? '无',
   },
   {
     key: 'deviceAssetId',
+    sortable: true,
     header: '设备',
     accessor: (r) => deviceText(r),
   },
-  { key: 'shiftId', header: '班次', width: 'w-28', accessor: (r) => resolveShiftLabel(r.shiftId) },
-  { key: 'plannedStartUtc', header: '计划开始', width: 'w-44' },
+  {
+    key: 'shiftId',
+    sortable: true,
+    header: '班次',
+    width: 'w-28',
+    accessor: (r) => resolveShiftLabel(r.shiftId),
+  },
+  { key: 'plannedStartUtc', sortable: true, header: '计划开始', width: 'w-44' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
@@ -269,6 +292,13 @@ function formatDateTime(value?: string | null) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '执行状态', statusFilter, 'all', mesOperationTaskStatusOptions),
+  queryFilterField('workCenterId', '工作中心', workCenterFilter, 'all'),
+  queryFilterField('shiftId', '班次', shiftFilter, 'all'),
+  queryFilterField('assignedUserId', '受派工人', workerFilter, 'all', workerFilterOptions.value),
+])
 </script>
 
 <template>
@@ -506,6 +536,10 @@ function formatDateTime(value?: string | null) {
     <!-- 平铺视图：跨工单横向比对（按工作中心 / 按人看负荷）时用。 -->
     <NvDataTable
       v-else
+      v-model:sorts="sorts"
+      :client-sort="false"
+      @update:sorts="page = 1"
+      :query-filters="queryFilters"
       manual
       :page="page"
       :page-size="pageSize"
@@ -527,7 +561,7 @@ function formatDateTime(value?: string | null) {
           : '暂无工序。工单下达后，它的工序会出现在这里等待派工。'
       "
     >
-      <template #cell-workOrderNo="{ row }">
+      <template #cell-workOrderId="{ row }">
         <RouterLink
           v-if="row.workOrderId && canReadWorkOrders"
           :to="`/mes/work-orders/${encodeURIComponent(row.workOrderId)}`"

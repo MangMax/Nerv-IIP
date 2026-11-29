@@ -2221,6 +2221,12 @@ public sealed class MesEndpointContractTests
             new SourcePlanReference("StockPlan", "PlanningSuggestion", "STOCK-001", "DEMAND-STOCK")));
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
+        var sortedPlans = await new ListProductionPlansQueryHandler(dbContext).Handle(
+            new ListProductionPlansQuery("org-001", "env-dev", null, Take: 1, ReadinessStatus: "Ready",
+                SortBy: "plannedQuantity,plannedEndUtc", SortOrder: "asc,desc"), CancellationToken.None);
+        Assert.Equal(2, sortedPlans.Total);
+        Assert.Equal("STOCK-001", Assert.Single(sortedPlans.Items).ProductionPlanId);
+
         var salesPlans = await new ListProductionPlansQueryHandler(dbContext).Handle(
             new ListProductionPlansQuery("org-001", "env-dev", null, Skip: 0, Take: 10, Keyword: "SalesOrder", Source: "sales", ReadinessStatus: "Ready"),
             CancellationToken.None);
@@ -2521,6 +2527,12 @@ public sealed class MesEndpointContractTests
         var row = Assert.Single(response.Items);
         Assert.True(row.IsSupplementary);
         Assert.Equal("MIR-LIST-ORIGINAL", row.OriginalMaterialIssueRequestNo);
+
+        var sorted = await new ListMaterialIssueRequestsQueryHandler(dbContext).Handle(
+            new ListMaterialIssueRequestsQuery("org-001", "env-dev", "WO-LIST", Take: 1, Keyword: "SUP",
+                SortBy: "materialId,requestId", SortOrder: "asc,asc"), CancellationToken.None);
+        Assert.Equal(2, sorted.Total);
+        Assert.Equal("MIR-LIST-SUP-1", Assert.Single(sorted.Items).RequestId);
     }
 
     // Contract: HttpApi + Isolation + Regression. Authority: Issue #2224 acceptance 1-2.
@@ -3599,7 +3611,7 @@ public sealed class MesEndpointContractTests
         dbContext.ProductionReports.AddRange(
             Domain.AggregatesModel.ProductionReportAggregate.ProductionReport.Record("org-001", "env-dev", "PRPT-001", "WO-001", "OP-10", 1m, 0m, false, now.AddMinutes(1)),
             Domain.AggregatesModel.ProductionReportAggregate.ProductionReport.Record("org-001", "env-dev", "PRPT-002", "WO-001", "OP-20", 1m, 0m, false, now.AddMinutes(2), reportedBy: "user-emp-020"),
-            Domain.AggregatesModel.ProductionReportAggregate.ProductionReport.Record("org-001", "env-dev", "PRPT-003", "WO-001", "OP-30", 1m, 0m, false, now.AddMinutes(3)));
+            Domain.AggregatesModel.ProductionReportAggregate.ProductionReport.Record("org-001", "env-dev", "PRPT-003", "WO-001", "OP-30", 1m, 0m, false, now.AddMinutes(3), source: "telemetry"));
         dbContext.FinishedGoodsReceiptRequests.AddRange(
             Domain.AggregatesModel.FinishedGoodsReceiptRequestAggregate.FinishedGoodsReceiptRequest.Create("org-001", "env-dev", "FGR-001", "WO-001", "SKU-001", 1m, "PCS", now.AddMinutes(1)),
             Domain.AggregatesModel.FinishedGoodsReceiptRequestAggregate.FinishedGoodsReceiptRequest.Create("org-001", "env-dev", "FGR-002", "WO-001", "SKU-001", 1m, "PCS", now.AddMinutes(2)),
@@ -3619,6 +3631,17 @@ public sealed class MesEndpointContractTests
         Assert.Equal("user-emp-020", pagedReport.ReportedBy);
         Assert.Equal(3, receipts.Total);
         Assert.Equal("FGR-002", Assert.Single(receipts.Items).RequestNo);
+        var sortedReports = await new ListProductionReportsQueryHandler(dbContext).Handle(
+            new ListProductionReportsQuery("org-001", "env-dev", "WO-001", Take: 1, Keyword: "PRPT", Source: "manual",
+                SortBy: "output,reportNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(2, sortedReports.Total);
+        Assert.Equal("PRPT-001", Assert.Single(sortedReports.Items).ReportNo);
+
+        var sortedReceipts = await new ListFinishedGoodsReceiptRequestsQueryHandler(dbContext).Handle(
+            new ListFinishedGoodsReceiptRequestsQuery("org-001", "env-dev", "WO-001", Take: 1, Keyword: "SKU-001",
+                Status: "requested", SortBy: "quantity,requestNo", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(3, sortedReceipts.Total);
+        Assert.Equal("FGR-001", Assert.Single(sortedReceipts.Items).RequestNo);
     }
 
     [Fact]

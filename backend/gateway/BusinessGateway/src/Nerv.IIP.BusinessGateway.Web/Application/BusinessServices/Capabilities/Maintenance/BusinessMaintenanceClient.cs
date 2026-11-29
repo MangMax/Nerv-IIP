@@ -415,7 +415,7 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
                     request.AssignedTechnicianUserIds,
                     request.AssignedTeamIds,
                     request.WorkOrderId,
-                    request.DeviceAssetReferences),
+                    request.DeviceAssetReferences, request.SortBy, request.SortOrder, request.Priority, request.Overdue),
                 cancellationToken);
         }
         else
@@ -431,7 +431,8 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
                 ("keyword", request.Keyword),
                 ("assignedTechnicianUserIds", request.AssignedTechnicianUserIds),
                 ("assignedTeamIds", request.AssignedTeamIds),
-                ("workOrderId", request.WorkOrderId));
+                ("workOrderId", request.WorkOrderId), ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
+                ("priority", request.Priority), ("overdue", request.Overdue));
             workOrders = await SendAsync<DownstreamMaintenancePagedResponse<DownstreamMaintenanceWorkOrderListItem>>(
                 internalBearerToken,
                 HttpMethod.Get,
@@ -874,7 +875,7 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
         var inspections = await SendAsync<DownstreamMaintenancePagedResponse<DownstreamMaintenanceInspectionListItem>>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/maintenance/inspections?" + ListQuery(request.OrganizationId, request.EnvironmentId, request.Skip, request.Take, request.DeviceAssetId),
+            "/api/business/v1/maintenance/inspections?" + ListQuery(request),
             null,
             cancellationToken);
         return new BusinessConsoleMaintenanceInspectionListResponse(inspections.Items.Select(inspection =>
@@ -931,7 +932,7 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
         var spareParts = await SendAsync<DownstreamMaintenancePagedResponse<DownstreamMaintenanceSparePartListItem>>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/maintenance/spare-parts?" + ListQuery(request.OrganizationId, request.EnvironmentId, request.Skip, request.Take, request.DeviceAssetId),
+            "/api/business/v1/maintenance/spare-parts?" + ListQuery(request),
             null,
             cancellationToken);
         return new BusinessConsoleMaintenanceSparePartListResponse(spareParts.Items.Select(sparePart =>
@@ -1057,8 +1058,9 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
     private static string ContextQuery(string organizationId, string environmentId) =>
         Query(("organizationId", organizationId), ("environmentId", environmentId));
 
-    private static string ListQuery(string organizationId, string environmentId, int skip, int take, string? deviceAssetId) =>
-        Query(("organizationId", organizationId), ("environmentId", environmentId), ("skip", skip), ("take", take), ("deviceAssetId", deviceAssetId));
+    private static string ListQuery(BusinessConsoleMaintenanceListRequest request) =>
+        Query(("organizationId", request.OrganizationId), ("environmentId", request.EnvironmentId), ("skip", request.Skip), ("take", request.Take), ("deviceAssetId", request.DeviceAssetId),
+            ("sortBy", request.SortBy), ("sortOrder", request.SortOrder), ("keyword", request.Keyword));
 
     private static string FormatJsonScalar(JsonElement value) => value.ValueKind switch
     {
@@ -1100,7 +1102,11 @@ public sealed class HttpBusinessMaintenanceClient(HttpClient httpClient)
         string? AssignedTechnicianUserIds,
         string? AssignedTeamIds,
         string? WorkOrderId,
-        string[] DeviceAssetReferences);
+        string[] DeviceAssetReferences,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Priority = null,
+    bool? Overdue = null);
 
     private sealed record DownstreamDowntimeReasonDirectoryItem(
         JsonElement DowntimeReasonId,

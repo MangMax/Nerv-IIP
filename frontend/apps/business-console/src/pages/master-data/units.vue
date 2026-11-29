@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleCreateUnitOfMeasureRequest,
@@ -501,9 +501,13 @@ async function submitConversion() {
     notifyOperationFailure('创建换算关系失败', error, '创建换算关系失败，请稍后重试。')
   }
 }
-const queryFilters = computed(() => [queryFilterField('keyword', '关键字', keyword)])
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  includeDisabledField(includeDisabled),
+])
 const conversionQueryFilters = computed(() => [
   queryFilterField('keyword', '关键字', conversionKeyword),
+  includeDisabledField(includeDisabled),
 ])
 </script>
 

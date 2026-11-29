@@ -11,7 +11,9 @@ public sealed record LineSideInventoryBalancesRequest(
     string? SkuCode = null,
     DateOnly? AsOfDate = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record LineSideInventoryBalancesResponse(
     IReadOnlyCollection<LineSideInventoryBalanceItem> Items,

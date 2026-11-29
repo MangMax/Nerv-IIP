@@ -27,10 +27,11 @@ definePage({
 const route = useRoute()
 const router = useRouter()
 const deliveries = useErpDeliveryOrders({ keyword: firstQueryParam(route.query.keyword) })
+const { sorts } = deliveries
 // 客户列显名称：读面只回 customerCode，中文名在主数据业务伙伴里，前端按编码 join。
 const { resolvePartner } = useBusinessPartnerNames()
 const { page, pageSize, resetPage } = usePagedList(deliveries.filters, {
-  resetOn: [() => deliveries.filters.keyword],
+  resetOn: [() => sorts?.value, () => deliveries.filters.keyword],
 })
 
 watch(
@@ -44,19 +45,22 @@ watch(
 const columns: NvDataTableColumn<BusinessConsoleErpDeliveryOrderItem>[] = [
   {
     key: 'deliveryOrderNo',
+    sortable: true,
     header: '发货单号',
     cellClass: 'font-medium',
     accessor: (r) => r.deliveryOrderNo ?? '-',
   },
-  { key: 'salesOrderNo', header: '销售单', accessor: (r) => r.salesOrderNo ?? '-' },
+  { key: 'salesOrderNo', sortable: true, header: '销售单', accessor: (r) => r.salesOrderNo ?? '-' },
   {
     key: 'customerCode',
+    sortable: true,
     header: '客户',
     accessor: (r) => resolvePartner(r.customerCode) ?? r.customerCode ?? '-',
   },
-  { key: 'status', header: '状态', width: 'w-28' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
   {
     key: 'releasedAtUtc',
+    sortable: true,
     header: '发货时间',
     width: 'w-40',
     accessor: (r) => formatDateTime(r.releasedAtUtc),
@@ -109,6 +113,7 @@ function clearFilters() {
 
     <NvDataTable
       :query-filters="documentFilterFields(deliveries.filters)"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

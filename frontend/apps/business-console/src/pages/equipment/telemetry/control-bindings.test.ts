@@ -36,6 +36,7 @@ vi.mock('@/composables/master-data/useMasterDataDisplayNames', async () => {
   return {
     useMasterDataDisplayNames: () => ({
       resolveDevice: () => undefined,
+      resolveDeviceCode: () => undefined,
       resolveLocation: () => undefined,
       resolveWorkCenter: () => undefined,
       resolveTeam: () => undefined,
@@ -85,11 +86,12 @@ const authState = vi.hoisted(() => ({
 
 vi.mock('@/composables/equipment/useBusinessDeviceControlBinding', () => ({
   useBusinessDeviceControlBindings: () => ({
+    sorts: shallowRef([]),
     bindings: computed(() => bindingState.rows),
     bindingsError: computed(() => bindingState.error),
     bindingsPending: shallowRef(false),
     bindingsTotal: computed(() => bindingState.rows.length),
-    filters: reactive({ deviceAssetId: '', skip: 0, take: 100 }),
+    filters: reactive({ deviceAssetId: '', status: 'all', skip: 0, take: 100 }),
     refreshBindings: stub.refreshBindings,
     saveBinding: stub.saveBinding,
     saveBindingError: shallowRef(),

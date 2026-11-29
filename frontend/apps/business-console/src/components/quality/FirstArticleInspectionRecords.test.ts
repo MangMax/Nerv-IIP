@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/composables/quality/useBusinessQuality', () => ({
   useQualityFirstArticleInspections: () => ({
+    sorts: shallowRef([]),
     firstArticleRecords: shallowRef([
       {
         id: 'record-1',

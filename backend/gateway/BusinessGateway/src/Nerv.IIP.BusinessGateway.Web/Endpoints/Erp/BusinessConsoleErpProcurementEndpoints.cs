@@ -58,16 +58,16 @@ public sealed class ListBusinessConsoleErpRequestsForQuotationEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpRequestForQuotationListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpSortedListRequest, BusinessConsoleErpRequestForQuotationListResponse>(
         auth,
         BusinessGatewayPermissions.ErpProcurementRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpSortedListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpSortedListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpRequestForQuotationListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListRequestsForQuotationAsync(tokenProvider.BearerToken, request, cancellationToken);
@@ -102,16 +102,16 @@ public sealed class ListBusinessConsoleErpPurchaseRequisitionsEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessErpClient erp,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpListRequest, BusinessConsoleErpPurchaseRequisitionListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleErpSortedListRequest, BusinessConsoleErpPurchaseRequisitionListResponse>(
         auth,
         BusinessGatewayPermissions.ErpProcurementRead)
 {
-    protected override string OrganizationId(BusinessConsoleErpListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleErpSortedListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleErpListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleErpSortedListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleErpPurchaseRequisitionListResponse> ForwardAsync(
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         erp.ListPurchaseRequisitionsAsync(tokenProvider.BearerToken, request, cancellationToken);

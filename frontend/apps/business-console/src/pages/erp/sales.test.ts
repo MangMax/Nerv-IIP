@@ -121,6 +121,7 @@ function listShape(itemsRef: () => Array<Record<string, unknown>>) {
 vi.mock('@/composables/erp/useBusinessErp', () => ({
   useErpQuotations: () => ({
     ...listShape(() => state.quotations),
+    sorts: shallowRef([]),
     approveQuotation: state.approveQuotation,
     approveQuotationPending: shallowRef(false),
     approveQuotationError: shallowRef(undefined),
@@ -553,8 +554,10 @@ describe('ERP sales order and delivery pages', () => {
     )
     const status = wrapper.get('select:has(option[value="credit-held"])')
     await status.setValue('credit-held')
-    expect(status.findAll('option').map(option => option.text())).toContain('信用冻结')
-    expect((wrapper.get('[aria-label="销售订单关键字"]').element as HTMLInputElement).value).toBe('SO-DEMO-001')
+    expect(status.findAll('option').map((option) => option.text())).toContain('信用冻结')
+    expect((wrapper.get('[aria-label="销售订单关键字"]').element as HTMLInputElement).value).toBe(
+      'SO-DEMO-001',
+    )
     const urgency = wrapper.get('select:has(option[value="dynamicUrgency"])')
     expect(urgency.findAll('option').map((o) => o.attributes('value'))).toEqual([
       'level',

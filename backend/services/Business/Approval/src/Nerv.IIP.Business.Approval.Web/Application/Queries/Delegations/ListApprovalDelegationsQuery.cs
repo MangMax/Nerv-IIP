@@ -1,3 +1,5 @@
+using Nerv.IIP.Business.Approval.Domain.AggregatesModel.ApprovalDelegationAggregate;
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Approval.Web.Application.Validation;
 
@@ -11,7 +13,9 @@ public sealed record ListApprovalDelegationsQuery(
     string? DelegateActorRef,
     string? DocumentType,
     int Skip,
-    int Take) : IQuery<ApprovalDelegationListResponse>;
+    int Take,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ApprovalDelegationListResponse>;
 
 public sealed record ApprovalDelegationListResponse(
     IReadOnlyCollection<ApprovalDelegationListItem> Items,
@@ -35,10 +39,22 @@ public sealed record ApprovalDelegationListItem(
     string? RevokedBy,
     DateTimeOffset? RevokedAtUtc);
 
+internal static class ApprovalDelegationOrdering
+{
+    public static readonly ListSortColumns<ApprovalDelegation> Columns = new ListSortColumns<ApprovalDelegation>()
+        .Add("delegatorActorRef", x => x.DelegatorActorRef)
+        .Add("delegateActorRef", x => x.DelegateActorRef)
+        .Add("documentType", x => x.DocumentType)
+        .Add("status", x => x.Status)
+        .Add("effectiveToUtc", x => x.EffectiveToUtc);
+}
+
 public sealed class ListApprovalDelegationsQueryValidator : AbstractValidator<ListApprovalDelegationsQuery>
 {
     public ListApprovalDelegationsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) =>
+            ListSort.TryParse(keys, request.SortOrder, ApprovalDelegationOrdering.Columns.Fields, out _));
         RuleFor(x => x.OrganizationId).RequiredApprovalCode(100);
         RuleFor(x => x.EnvironmentId).RequiredApprovalCode(100);
         RuleFor(x => x.Status).MaximumLength(50);
@@ -80,8 +96,9 @@ public sealed class ListApprovalDelegationsQueryHandler(ApplicationDbContext dbC
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = ApprovalDelegationOrdering.Columns.Apply(query, request.SortBy, request.SortOrder)
+            ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered
             .ThenByDescending(x => x.Id)
             .Skip(request.Skip)
             .Take(request.Take)

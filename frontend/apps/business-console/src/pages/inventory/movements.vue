@@ -79,11 +79,16 @@ const filterLabels = {
   toDate: '过账止日',
 } as const
 type MovementFilterKey = keyof typeof filterLabels
-const appliedFilters = computed(() =>
-  (Object.keys(filterLabels) as MovementFilterKey[]).flatMap(key => {
-    const value = filters[key]
-    return value ? [{ key, header: filterLabels[key], text: value, clear: () => { filters[key] = undefined } }] : []
-  }),
+const queryFilters = computed(() =>
+  (Object.keys(filterLabels) as MovementFilterKey[]).map((key) => ({
+    key,
+    header: filterLabels[key],
+    value: filters[key] ?? '',
+    text: filters[key] ?? '',
+    set: (next: string) => {
+      filters[key] = next || undefined
+    },
+  })),
 )
 // 物料 / 工厂走主数据目录；库位/批次/序列号走库存可搜目录（服务端搜索）。
 const { siteOptions, sitesPending, resolveUomCode } = useInventoryScopeCatalog()
@@ -196,7 +201,8 @@ function sourceDocumentLabel(row: MovementRow) {
 const columns: NvDataTableColumn<MovementRow>[] = [
   // 来源单据号（如 MWO-yyyyMMdd-NNNNNN）较长，固定列宽避免挤进类型列
   {
-    key: 'sourceDocumentId', sortable: true,
+    key: 'sourceDocumentId',
+    sortable: true,
     header: '来源单据',
     width: 'w-52',
     cellClass: 'font-medium whitespace-nowrap',
@@ -215,7 +221,12 @@ const columns: NvDataTableColumn<MovementRow>[] = [
   },
   { key: 'lotNo', header: '批次', accessor: (r) => r.lotNo || '—' },
   { key: 'quantity', sortable: true, header: '数量', align: 'end', width: 'w-28' },
-  { key: 'postedAtUtc', sortable: true, header: '过账时间', accessor: (r) => formatDateTime(r.postedAtUtc) },
+  {
+    key: 'postedAtUtc',
+    sortable: true,
+    header: '过账时间',
+    accessor: (r) => formatDateTime(r.postedAtUtc),
+  },
 ]
 
 function formatQuantity(value: number | null | undefined) {
@@ -310,7 +321,7 @@ function isNonEmpty(value: string) {
       manual
       v-model:sorts="sorts"
       :client-sort="false"
-      :applied-filters="appliedFilters"
+      :query-filters="queryFilters"
       :error="movementsError"
       error-message="库存流水读取失败，请重试。"
       @retry="refreshMovements"
@@ -328,11 +339,28 @@ function isNonEmpty(value: string) {
       <template #toolbar-start>
         <NvToolbar :show-search="false">
           <template #filters>
-            <NvInput v-model="filters.sourceDocumentId" class="w-40" placeholder="来源单据号" aria-label="按来源单据筛选"/>
-            <DirectoryPicker v-model="filters.skuCode" class="w-44" directory-type="material" placeholder="全部物料" aria-label="按物料筛选" clearable />
-            <NvInput v-model="filters.lotNo" class="w-32" placeholder="批次" aria-label="按批次筛选"/>
-            <NvDatePicker v-model="filters.fromDate" placeholder="过账起日" aria-label="过账起日"/>
-            <NvDatePicker v-model="filters.toDate" placeholder="过账止日" aria-label="过账止日"/>
+            <NvInput
+              v-model="filters.sourceDocumentId"
+              class="w-40"
+              placeholder="来源单据号"
+              aria-label="按来源单据筛选"
+            />
+            <DirectoryPicker
+              v-model="filters.skuCode"
+              class="w-44"
+              directory-type="material"
+              placeholder="全部物料"
+              aria-label="按物料筛选"
+              clearable
+            />
+            <NvInput
+              v-model="filters.lotNo"
+              class="w-32"
+              placeholder="批次"
+              aria-label="按批次筛选"
+            />
+            <NvDatePicker v-model="filters.fromDate" placeholder="过账起日" aria-label="过账起日" />
+            <NvDatePicker v-model="filters.toDate" placeholder="过账止日" aria-label="过账止日" />
           </template>
         </NvToolbar>
       </template>

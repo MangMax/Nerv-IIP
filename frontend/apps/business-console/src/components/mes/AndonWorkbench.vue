@@ -46,8 +46,20 @@ function filtersFromRoute(): Partial<ListBusinessConsoleMesAndonCallsData['query
     take,
   }
 }
-const { filters, scope, items, total, ready, error, pending, pendingAction, refresh, canAct, act } =
-  useMesAndon(filtersFromRoute())
+const {
+  filters,
+  sorts,
+  scope,
+  items,
+  total,
+  ready,
+  error,
+  pending,
+  pendingAction,
+  refresh,
+  canAct,
+  act,
+} = useMesAndon(filtersFromRoute())
 const page = computed({
   get: () => filters.skip / filters.take + 1,
   set: (value: number) => {
@@ -64,6 +76,45 @@ const pageSize = computed({
 function changeFilters(patch: Partial<typeof filters>) {
   Object.assign(filters, patch, { skip: 0 })
 }
+watch(
+  () => sorts?.value,
+  () => {
+    filters.skip = 0
+  },
+)
+const queryFilters = computed(() => [
+  {
+    key: 'queue',
+    header: '队列',
+    value: filters.queue === 'awaitingResponse' ? '' : filters.queue,
+    text: filters.queue === 'all' ? '全部呼叫' : '待响应与处理中',
+    set(value: string) {
+      changeFilters({
+        queue: value === 'all' ? 'all' : value === 'unclosed' ? 'unclosed' : 'awaitingResponse',
+      })
+    },
+  },
+  {
+    key: 'category',
+    header: '分类',
+    value: filters.category ?? '',
+    text: filters.category ? categories[filters.category] : '',
+    set(value: string) {
+      changeFilters({
+        category: Object.hasOwn(categories, value) ? (value as keyof typeof categories) : undefined,
+      })
+    },
+  },
+  {
+    key: 'workCenterId',
+    header: '工作中心',
+    value: filters.workCenterId ?? '',
+    text: filters.workCenterId ?? '',
+    set(value: string) {
+      changeFilters({ workCenterId: value || undefined })
+    },
+  },
+])
 const hasFilters = computed(
   () => filters.queue !== 'awaitingResponse' || !!filters.category || !!filters.workCenterId,
 )
@@ -102,14 +153,25 @@ const statuses = { open: '待响应', claimed: '处理中', closed: '已关闭' 
 const columns: NvDataTableColumn<BusinessConsoleMesAndonCallResponse>[] = [
   {
     key: 'category',
+    sortable: true,
     header: '呼叫分类',
     accessor: (row) => (row.category ? categories[row.category] : '—'),
   },
-  { key: 'source', header: '来源工单 / 工序' },
-  { key: 'workCenterId', header: '工作中心' },
-  { key: 'status', header: '状态' },
-  { key: 'raisedAtUtc', header: '发起时间', accessor: (row) => formatDateTime(row.raisedAtUtc) },
-  { key: 'responderId', header: '响应人', accessor: (row) => row.responderId ?? '未认领' },
+  { key: 'workOrderId', sortable: true, header: '来源工单 / 工序' },
+  { key: 'workCenterId', sortable: true, header: '工作中心' },
+  { key: 'status', sortable: true, header: '状态' },
+  {
+    key: 'raisedAtUtc',
+    sortable: true,
+    header: '发起时间',
+    accessor: (row) => formatDateTime(row.raisedAtUtc),
+  },
+  {
+    key: 'responderId',
+    sortable: true,
+    header: '响应人',
+    accessor: (row) => row.responderId ?? '未认领',
+  },
   {
     key: 'responseDurationSeconds',
     header: '首次响应时长',
@@ -144,6 +206,8 @@ async function submit(row: BusinessConsoleMesAndonCallResponse, action: AndonAct
 
   <NvDataTable
     preference-key="business-console.mes.andon-workbench"
+    v-model:sorts="sorts"
+    :query-filters="queryFilters"
     :columns="columns"
     :rows="items"
     row-key="id"
@@ -221,7 +285,7 @@ async function submit(row: BusinessConsoleMesAndonCallResponse, action: AndonAct
         <NvButton variant="outline" @click="changeFilters({ queue: 'all' })">查看全部呼叫</NvButton>
       </template>
     </template>
-    <template #cell-source="{ row }">
+    <template #cell-workOrderId="{ row }">
       <div class="grid gap-1">
         <RouterLink
           v-if="canReadSource"

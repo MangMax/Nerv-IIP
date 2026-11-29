@@ -45,7 +45,7 @@ public sealed class HttpBusinessMesAndonClient(HttpClient httpClient)
     public Task<BusinessConsoleMesAndonCallListResponse> ListAsync(string token, BusinessConsoleMesListAndonCallsRequest request, PrincipalWorkScopeSelection scope, CancellationToken ct) =>
         SendAsync<BusinessConsoleMesAndonCallListResponse>(token, HttpMethod.Get, Root + "?" + JoinQuery(
             ScopeQuery(request, scope),
-            Query(("queue", request.Queue), ("category", request.Category), ("workCenterId", request.WorkCenterId), ("skip", request.Skip), ("take", request.Take))), null, ct, BusinessConsoleMesAndonJson.Options);
+            Query(("queue", request.Queue), ("category", request.Category), ("workCenterId", request.WorkCenterId), ("skip", request.Skip), ("take", request.Take), ("sortBy", request.SortBy), ("sortOrder", request.SortOrder))), null, ct, BusinessConsoleMesAndonJson.Options);
 
     private static string ScopeQuery(IBusinessConsoleMesAndonScopeRequest request, PrincipalWorkScopeSelection scope) =>
         Query(("organizationId", request.OrganizationId), ("environmentId", request.EnvironmentId),

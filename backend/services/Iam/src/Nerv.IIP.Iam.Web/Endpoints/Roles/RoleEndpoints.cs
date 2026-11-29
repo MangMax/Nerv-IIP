@@ -21,7 +21,8 @@ public sealed record ListRolesRequest(
     int? PageSize,
     string? SortBy,
     string? SortOrder,
-    string? FilterSearch);
+    string? FilterSearch,
+    string? FilterPermission = null);
 
 [HttpGet("/api/iam/v1/roles")]
 [AllowAnonymous]
@@ -41,7 +42,7 @@ public sealed class ListRolesEndpoint(
             req.PageSize,
             req.SortBy,
             req.SortOrder,
-            req.FilterSearch), ct);
+            req.FilterSearch, filterPermission: req.FilterPermission), ct);
         await Send.OkAsync(response.AsResponseData(), ct);
     }
 }

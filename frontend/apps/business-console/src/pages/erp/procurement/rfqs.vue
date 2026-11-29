@@ -55,17 +55,26 @@ definePage({
 })
 
 const rfqs = useErpRequestsForQuotation()
+const { sorts } = rfqs
 // 询价对象与物料从主数据目录里选；供应商是多选，用应用侧的多选组合件。
 const { supplierOptions, partnersPending } = useErpPartnerCatalog()
 const { siteOptions, sitesPending } = useErpSiteCatalog()
 const { uomOptions, uomsPending, baseUomBySku } = useErpItemCatalog()
 // 列表侧另需 code→name 反查（目录只给下拉选项，不做反查）；底层同一份查询，不会重复请求。
 const { resolvePartnerLabel } = useBusinessPartnerNames()
-const { page, pageSize } = usePagedList(rfqs.filters, { resetOn: [() => rfqs.filters.keyword] })
+const { page, pageSize } = usePagedList(rfqs.filters, {
+  resetOn: [() => sorts?.value, () => rfqs.filters.keyword],
+})
 
 const columns: NvDataTableColumn<BusinessConsoleErpRequestForQuotationItem>[] = [
   { key: 'actions', header: '操作' },
-  { key: 'rfqNo', header: 'RFQ', cellClass: 'font-medium', accessor: (r) => r.rfqNo ?? '-' },
+  {
+    key: 'rfqNo',
+    sortable: true,
+    header: 'RFQ',
+    cellClass: 'font-medium',
+    accessor: (r) => r.rfqNo ?? '-',
+  },
   {
     key: 'supplierCodes',
     header: '供应商',
@@ -74,14 +83,16 @@ const columns: NvDataTableColumn<BusinessConsoleErpRequestForQuotationItem>[] = 
   },
   {
     key: 'lineCount',
+    sortable: true,
     header: '明细',
     align: 'end',
     width: 'w-20',
     accessor: (r) => r.lines?.length ?? 0,
   },
-  { key: 'status', header: '状态', width: 'w-28' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
   {
     key: 'createdAtUtc',
+    sortable: true,
     header: '创建时间',
     width: 'w-40',
     accessor: (r) => formatDate(r.createdAtUtc),
@@ -229,6 +240,7 @@ async function submit() {
 
     <NvDataTable
       :query-filters="documentFilterFields(rfqs.filters)"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

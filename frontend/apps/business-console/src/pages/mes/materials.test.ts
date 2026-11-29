@@ -73,6 +73,8 @@ vi.mock('@/composables/mes', () => ({
     refreshMaterialIssueRequests: vi.fn(async () => {}),
   }),
   useMesLineSideInventoryBalances: () => ({
+    lineSideFilters: reactive({ siteCode: '', locationCode: '', skuCode: '' }),
+    lineSideSorts: ref([]),
     lineSideInventoryBalances: computed(() => lineSideInventoryBalances.value),
     lineSideInventoryTotal,
     lineSideInventoryPending,

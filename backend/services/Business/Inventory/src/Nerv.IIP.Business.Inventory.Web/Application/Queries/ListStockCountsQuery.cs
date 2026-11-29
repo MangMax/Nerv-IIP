@@ -1,3 +1,5 @@
+using Nerv.IIP.Web;
+using Nerv.IIP.Contracts.Inventory;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Inventory.Domain.AggregatesModel.StockCountAdjustmentAggregate;
 using Nerv.IIP.Business.Inventory.Domain.AggregatesModel.StockCountTaskAggregate;
@@ -22,7 +24,9 @@ public sealed record ListStockCountTasksQuery(
     string? LocationCode = null,
     string? CountTaskCode = null,
     int Page = 1,
-    int PageSize = 50) : IQuery<StockCountTaskListResponse>;
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<StockCountTaskListResponse>;
 
 public sealed record StockCountTaskListResponse(
     IReadOnlyCollection<StockCountTaskLineResponse> Items,
@@ -58,6 +62,7 @@ public sealed class ListStockCountTasksQueryValidator : AbstractValidator<ListSt
 {
     public ListStockCountTasksQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, InventoryLedgerSort.CountTasks, out _));
         RuleFor(x => x.OrganizationId).RequiredInventoryCode(100);
         RuleFor(x => x.EnvironmentId).RequiredInventoryCode(100);
         RuleFor(x => x.Status).OptionalInventoryCode(50);
@@ -78,6 +83,15 @@ public static class StockCountQueryLimits
 public sealed class ListStockCountTasksQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListStockCountTasksQuery, StockCountTaskListResponse>
 {
+    private static readonly ListSortColumns<StockCountTask> SortColumns = new ListSortColumns<StockCountTask>()
+        .Add("countTaskCode", x => x.CountTaskCode)
+        .Add("skuCode", x => x.SkuCode)
+        .Add("location", x => x.LocationCode)
+        .Add("lotNo", x => x.LotNo)
+        .Add("countedQuantity", x => x.CountedQuantity)
+        .Add("varianceQuantity", x => x.VarianceQuantity)
+        .Add("status", x => x.Status);
+
     public async Task<StockCountTaskListResponse> Handle(
         ListStockCountTasksQuery request,
         CancellationToken cancellationToken)
@@ -123,10 +137,8 @@ public sealed class ListStockCountTasksQueryHandler(ApplicationDbContext dbConte
             ? statusCounts.Sum(x => x.Count)
             : await filtered.CountAsync(cancellationToken);
 
-        var items = await filtered
-            // 次序键取业务码而不是强类型 id：强类型 id 在 InMemory provider 下不可比较，
-            // 而分页必须有稳定序，否则翻页会漏行或重行。
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(filtered, request.SortBy, request.SortOrder) ?? filtered.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered
             .ThenBy(x => x.CountTaskCode)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)

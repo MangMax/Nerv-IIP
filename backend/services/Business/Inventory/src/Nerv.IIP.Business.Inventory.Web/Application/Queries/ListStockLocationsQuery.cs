@@ -1,3 +1,6 @@
+using Nerv.IIP.Business.Inventory.Domain.AggregatesModel.StockLocationAggregate;
+using Nerv.IIP.Contracts.Inventory;
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Inventory.Infrastructure;
 
@@ -12,7 +15,9 @@ public sealed record ListStockLocationsQuery(
     string EnvironmentId,
     string? Keyword = null,
     int Page = 1,
-    int PageSize = 50) : IQuery<StockLocationListResponse>;
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<StockLocationListResponse>;
 
 public sealed record StockLocationListResponse(
     IReadOnlyCollection<StockLocationLineResponse> Items,
@@ -33,6 +38,7 @@ public sealed class ListStockLocationsQueryValidator : AbstractValidator<ListSto
 {
     public ListStockLocationsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, InventoryLedgerSort.Locations, out _));
         RuleFor(x => x.OrganizationId).RequiredInventoryCode(100);
         RuleFor(x => x.EnvironmentId).RequiredInventoryCode(100);
         RuleFor(x => x.Keyword).MaximumLength(100);
@@ -44,6 +50,13 @@ public sealed class ListStockLocationsQueryValidator : AbstractValidator<ListSto
 public sealed class ListStockLocationsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListStockLocationsQuery, StockLocationListResponse>
 {
+    private static readonly ListSortColumns<StockLocation> SortColumns = new ListSortColumns<StockLocation>()
+        .Add("locationCode", x => x.LocationCode)
+        .Add("locationType", x => x.LocationType)
+        .Add("siteCode", x => x.SiteCode)
+        .Add("parentLocationCode", x => x.ParentLocationCode)
+        .Add("status", x => x.Status);
+
     public async Task<StockLocationListResponse> Handle(
         ListStockLocationsQuery request,
         CancellationToken cancellationToken)
@@ -59,8 +72,8 @@ public sealed class ListStockLocationsQueryHandler(ApplicationDbContext dbContex
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.LocationCode)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var items = await (ordered is null ? query.OrderBy(x => x.LocationCode) : ordered.ThenBy(x => x.LocationCode))
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
             .Select(x => new StockLocationLineResponse(

@@ -887,7 +887,7 @@ const queryFilters = computed(() => [
       empty-message="当前范围没有工程变更。可发布变更，登记变更原因、审批参考与受影响版本。"
     >
       <template #toolbar-start>
-        <NvToolbar>
+        <NvToolbar :show-search="false">
           <template #filters>
             <NvSelect v-model="statusFilter">
               <NvSelectTrigger class="h-9 w-32" aria-label="状态筛选"

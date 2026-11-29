@@ -98,6 +98,8 @@ describe('maintenancePriorityLabel', () => {
   })
 
   it('falls back for unknown / empty values', () => {
+    expect(maintenancePriorityLabel('warning')).toBe('预警')
+    expect(maintenancePriorityLabel('blocked')).toBe('阻塞')
     expect(maintenancePriorityLabel('future-priority')).toBe('未知优先级')
     expect(maintenancePriorityLabel(undefined)).toBe('未知优先级')
   })

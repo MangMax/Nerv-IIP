@@ -279,7 +279,14 @@ public sealed class MasterDataPostgresProfileTests
         using (var scope = provider.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            Assert.Equal(1, await db.Set<Sku>().CountAsync());
+            db.Skus.Add(Sku.Create("org-001", "env-dev", "SKU-002", "Zinc Coil", "kg", "raw-material"));
+            await db.SaveChangesAsync();
+
+            var directory = await new ListMasterDataResourcesQueryHandler(db).Handle(
+                new ListMasterDataResourcesQuery("org-001", "env-dev", "sku", Take: 1, Category: "raw-material",
+                    SortBy: "category,displayName", SortOrder: "asc,desc"), CancellationToken.None);
+            Assert.Equal(2, directory.Total);
+            Assert.Equal("SKU-002", Assert.Single(directory.Resources).Code);
             Assert.Equal(1, await db.Set<WorkCalendar>().CountAsync());
             Assert.Equal(1, await CountRowsAsync(db, "work_calendar_working_times"));
         }

@@ -74,7 +74,11 @@ const { uomOptions, uomsPending, baseUomBySku } = useErpItemCatalog()
 // 列表侧另需 code→name 反查（目录只给下拉选项，不做反查）；底层同一份查询，不会重复请求。
 const { resolvePartner } = useBusinessPartnerNames()
 const { page, pageSize } = usePagedList(quotations.filters, {
-  resetOn: [() => quotations.filters.status, () => quotations.filters.keyword],
+  resetOn: [
+    () => quotations.sorts?.value,
+    () => quotations.filters.status,
+    () => quotations.filters.keyword,
+  ],
 })
 const statusFilter = computed({
   get: () => quotations.filters.status || 'all',
@@ -87,19 +91,28 @@ const columns: NvDataTableColumn<BusinessConsoleErpQuotationItem>[] = [
   { key: 'opportunityNo', header: '来源商机', accessor: (row) => row.opportunityNo ?? '—' },
   {
     key: 'quotationNo',
+    sortable: true,
     header: '报价单号',
     cellClass: 'font-medium',
     accessor: (r) => r.quotationNo ?? '-',
   },
   {
     key: 'customerCode',
+    sortable: true,
     header: '客户',
     accessor: (r) => resolvePartner(r.customerCode) ?? r.customerCode ?? '-',
   },
-  { key: 'status', header: '状态', width: 'w-28' },
-  { key: 'expiresOn', header: '有效期至', width: 'w-32', accessor: (r) => formatDate(r.expiresOn) },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
+  {
+    key: 'expiresOn',
+    sortable: true,
+    header: '有效期至',
+    width: 'w-32',
+    accessor: (r) => formatDate(r.expiresOn),
+  },
   {
     key: 'totalAmount',
+    sortable: true,
     header: '金额',
     align: 'end',
     width: 'w-32',
@@ -274,6 +287,7 @@ async function approve(row: BusinessConsoleErpQuotationItem) {
           Expired: '已过期',
         })
       "
+      v-model:sorts="quotations.sorts.value"
       manual
       :page="page"
       :page-size="pageSize"

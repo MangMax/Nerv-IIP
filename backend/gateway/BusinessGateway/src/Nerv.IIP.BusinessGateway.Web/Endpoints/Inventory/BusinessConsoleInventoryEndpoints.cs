@@ -1,3 +1,6 @@
+using Nerv.IIP.Contracts.Inventory;
+
+using Nerv.IIP.Web;
 using FastEndpoints;
 using FluentValidation;
 using Nerv.IIP.BusinessGateway.Web.Application.Auth;
@@ -381,4 +384,16 @@ public sealed class BusinessConsoleCancelStockCountTaskRequestValidator
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Reason).NotEmpty().MaximumLength(300);
     }
+}
+
+public sealed class BusinessConsoleInventoryExpiryAlertsRequestSortValidator : FastEndpoints.Validator<BusinessConsoleInventoryExpiryAlertsRequest>
+{
+    public BusinessConsoleInventoryExpiryAlertsRequestSortValidator() =>
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, InventoryLedgerSort.ExpiryAlerts, out _));
+}
+
+public sealed class BusinessConsoleInventoryCountTaskListRequestSortValidator : FastEndpoints.Validator<BusinessConsoleInventoryCountTaskListRequest>
+{
+    public BusinessConsoleInventoryCountTaskListRequestSortValidator() =>
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, InventoryLedgerSort.CountTasks, out _));
 }

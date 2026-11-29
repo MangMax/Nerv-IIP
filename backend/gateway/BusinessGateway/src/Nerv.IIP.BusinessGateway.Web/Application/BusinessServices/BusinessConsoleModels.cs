@@ -350,7 +350,9 @@ public sealed record BusinessConsoleListProductCategoriesRequest(
     string? Search = null,
     string? ParentCode = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleProductCategoryRequest(
     [property: RouteParam] string CategoryCode,
@@ -400,7 +402,9 @@ public sealed record BusinessConsoleListSkillsRequest(
     string? Search = null,
     string? GroupName = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleSkillRequest(
     [property: RouteParam] string SkillCode,
@@ -471,7 +475,9 @@ public sealed record BusinessConsoleWorkerDirectoryRequest(
     bool IncludeDisabled = false,
     // 员工名册页要求带出关联账号的登录名（#3924）。只在网关处理，不下传 MasterData；
     // 即便请求了，也只有持有 masterdata.resources.manage 且组织级授权的主体才会拿到。
-    bool IncludeLoginNames = false);
+    bool IncludeLoginNames = false,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleWorkerDirectoryResponse(
     int PageIndex,
@@ -1116,7 +1122,11 @@ public sealed record BusinessConsoleApprovalTaskListRequest(
     string ActorType,
     string ActorRef,
     int Skip = 0,
-    int Take = 100)
+    int Take = 100,
+    string? DocumentType = null,
+    string? DocumentId = null,
+    string? SortBy = null,
+    string? SortOrder = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     internal ApprovalRoutingMembership? RoutingMembership { get; init; }
@@ -1216,7 +1226,9 @@ public sealed record BusinessConsoleInventoryExpiryAlertsRequest(
     int? NearExpiryThresholdDays,
     bool IncludeZeroAvailable = false,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleInventoryExpiryAlertsResponse(
     IReadOnlyCollection<BusinessConsoleInventoryExpiryAlertLineResponse> Items,
@@ -1308,7 +1320,9 @@ public sealed record BusinessConsoleInventoryLocationListRequest(
     string EnvironmentId,
     string? Keyword = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleInventoryLocationListResponse(
     IReadOnlyCollection<BusinessConsoleInventoryLocationResponse> Items,
@@ -1345,7 +1359,9 @@ public sealed record BusinessConsoleInventoryCountTaskListRequest(
     string? LocationCode = null,
     string? CountTaskCode = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleInventoryCountTaskListResponse(
     IReadOnlyCollection<BusinessConsoleInventoryCountTaskLineResponse> Items,
@@ -1520,7 +1536,9 @@ public sealed record BusinessConsoleQualityInspectionPlanListRequest(
     string? Keyword = null,
     string? Category = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualityInspectionRecordListRequest(
     string OrganizationId,
@@ -1746,7 +1764,9 @@ public sealed record BusinessConsoleQualityCalibrationRecordListRequest(
     DateTimeOffset? CalibratedFromUtc = null,
     DateTimeOffset? CalibratedToUtc = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualityCalibrationRecordItem(
     string CalibrationRecordId,
@@ -1862,7 +1882,9 @@ public sealed record BusinessConsoleQualitySpcControlChartListRequest(
     bool? Locked = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleQualitySpcControlChartItem(
     string SpcControlChartId,
@@ -1897,7 +1919,9 @@ public sealed record BusinessConsoleQualityReasonListRequest(
     string? GroupName = null,
     int Skip = 0,
     int Take = 100,
-    string? DefaultDisposition = null);
+    string? DefaultDisposition = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleScrapQualityReasonCodeListRequest(
     string OrganizationId,
@@ -3266,7 +3290,9 @@ public sealed record BusinessConsoleSchedulingHistoryRequest(
     int PageSize = 100,
     Nerv.IIP.Contracts.Scheduling.SchedulePlanStatusContract? Status = null,
     DateOnly? ReleasedOn = null,
-    bool? IsInvalidated = null);
+    bool? IsInvalidated = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleSchedulingHistoryResponse(
     IReadOnlyCollection<BusinessConsoleSchedulePlanSummaryResponse> Items,
@@ -3454,7 +3480,62 @@ public sealed record BusinessConsoleErpPurchaseOrderListRequest(
     string? SortOrder = null)
     : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
 
+public sealed record BusinessConsoleErpPayableListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
+
+public sealed record BusinessConsoleErpReceivableListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
+
 public sealed record BusinessConsoleErpSalesOrderListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
+
+public sealed record BusinessConsoleErpQuotationListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
+
+public sealed record BusinessConsoleErpSortedListRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string? Status = null,
+    string? Keyword = null,
+    int Skip = 0,
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null)
+    : BusinessConsoleErpListRequest(OrganizationId, EnvironmentId, Status, Keyword, Skip, Take);
+
+public sealed record BusinessConsoleErpCostCandidateListRequest(
     string OrganizationId,
     string EnvironmentId,
     string? Status = null,
@@ -3923,7 +4004,9 @@ public sealed record BusinessConsoleErpSupplierQuotationListRequest(
     string? SupplierCode = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleErpSupplierQuotationListResponse(
     IReadOnlyCollection<BusinessConsoleErpSupplierQuotationItem> Items,
@@ -4422,7 +4505,9 @@ public sealed record BusinessConsoleApprovalTemplateListRequest(
     string? DocumentType = null,
     bool? IsActive = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleApprovalTemplateListResponse(
     IReadOnlyCollection<BusinessConsoleApprovalTemplateItem> Items,
@@ -4491,7 +4576,9 @@ public sealed record BusinessConsoleApprovalChainListRequest(
     string? DocumentType = null,
     string? DocumentId = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleApprovalChainListResponse(
     IReadOnlyCollection<BusinessConsoleApprovalChainItem> Items,
@@ -4560,7 +4647,9 @@ public sealed record BusinessConsoleApprovalDecisionListRequest(
     string? DocumentType = null,
     string? DocumentId = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleApprovalDecisionListResponse(
     IReadOnlyCollection<BusinessConsoleApprovalDecisionListItem> Items,
@@ -4601,7 +4690,9 @@ public sealed record BusinessConsoleApprovalDelegationListRequest(
     string? DelegateActorRef = null,
     string? DocumentType = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleApprovalDelegationListResponse(
     IReadOnlyCollection<BusinessConsoleApprovalDelegationItem> Items,
@@ -4666,7 +4757,9 @@ public sealed record BusinessConsoleBarcodeRuleListRequest(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleBarcodeRuleListResponse(
     IReadOnlyCollection<BusinessConsoleBarcodeRuleItem> Rules,
@@ -4688,7 +4781,9 @@ public sealed record BusinessConsoleBarcodeTemplateListRequest(
     string EnvironmentId,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleBarcodeTemplateListResponse(
     IReadOnlyCollection<BusinessConsoleBarcodeTemplateItem> Templates,
@@ -4739,7 +4834,9 @@ public sealed record BusinessConsoleBarcodePrintBatchListRequest(
     string? SourceDocumentId = null,
     string? Status = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleBarcodePrintBatchListResponse(
     IReadOnlyCollection<BusinessConsoleBarcodePrintBatchItem> PrintBatches,
@@ -4814,7 +4911,9 @@ public sealed record BusinessConsoleBarcodeScanListRequest(
     string? SourceWorkflow = null,
     string? SourceDocumentId = null,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleBarcodeScanListResponse(
     IReadOnlyCollection<BusinessConsoleBarcodeScanRecordItem> Scans,

@@ -201,6 +201,16 @@ public sealed class BarcodeLabelListQueryTests
         Assert.Equal(2, scans.Total);
         Assert.Single(scans.Items);
         Assert.Equal("BC-001", scans.Items.Single().ScannedValue);
+
+        var allTemplates = await new ListLabelTemplatesQueryHandler(dbContext)
+            .Handle(new ListLabelTemplatesQuery("org-001", "env-dev", "all", Take: 1,
+                SortBy: "status,templateCode", SortOrder: "desc,asc"), CancellationToken.None);
+        Assert.Equal(3, allTemplates.Total);
+        Assert.Equal("tpl-c", Assert.Single(allTemplates.Items).TemplateCode);
+        var oldestScan = await new ListScansQueryHandler(dbContext)
+            .Handle(new ListScansQuery("org-001", "env-dev", "PDA-01", null, null, null, Take: 1,
+                SortBy: "deviceCode,scannedValue", SortOrder: "asc,asc"), CancellationToken.None);
+        Assert.Equal("BC-001", Assert.Single(oldestScan.Items).ScannedValue);
     }
 
     private static ApplicationDbContext CreateDbContext()

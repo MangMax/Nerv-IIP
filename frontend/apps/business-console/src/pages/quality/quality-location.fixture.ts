@@ -255,6 +255,7 @@ vi.mock('@/composables/quality/useBusinessQuality', async () => {
       createFirstArticlePlanPending: shallowRef(false),
     }),
     useQualityFirstArticleInspections: () => ({
+      sorts: shallowRef([]),
       firstArticleRecords: shallowRef([]),
       firstArticleRecordsError: shallowRef(),
       firstArticleRecordsPending: shallowRef(false),
@@ -295,6 +296,7 @@ vi.mock('@/composables/quality/useBusinessQuality', async () => {
       qualityState.inspectionFilters = filters
 
       return {
+        sorts: shallowRef([]),
         createInspectionRecord: createRecordSpy,
         createInspectionRecordError: shallowRef(),
         createInspectionRecordPending: shallowRef(false),

@@ -351,6 +351,7 @@ public sealed class BusinessConsoleEquipmentAlarmListRequestValidator : Validato
 {
     public BusinessConsoleEquipmentAlarmListRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.AlarmListSortKeys.Event, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.DeviceAssetId).MaximumLength(150);

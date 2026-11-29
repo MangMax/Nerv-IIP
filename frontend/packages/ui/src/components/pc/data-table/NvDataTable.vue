@@ -101,6 +101,8 @@ const props = withDefaults(
     /** Sort rows client-side. Turn off (`:client-sort="false"`) when the parent sorts
      *  (server-side / page-controlled) and feeds already-sorted rows. */
     clientSort?: boolean
+    /** Allow local sorting on a server page only while it contains the entire result. */
+    sortCompleteResult?: boolean
     pageSizeOptions?: number[]
     /** Initial density. */
     density?: NvDataTableDensity

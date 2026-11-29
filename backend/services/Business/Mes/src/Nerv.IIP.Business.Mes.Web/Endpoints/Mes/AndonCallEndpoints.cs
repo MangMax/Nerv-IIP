@@ -39,6 +39,8 @@ public sealed class ListAndonCallsRequest : AndonCallScopeRequest
     public AndonCallQueue Queue { get; init; } = AndonCallQueue.Unclosed;
     public AndonCallCategory? Category { get; init; }
     public string? WorkCenterId { get; init; }
+    public string? SortBy { get; init; }
+    public string? SortOrder { get; init; }
     public int Skip { get; init; }
     public int Take { get; init; } = 50;
 }
@@ -96,5 +98,5 @@ public sealed class ListAndonCallsEndpoint(ISender sender) : MesEndpoint<ListAnd
     public override void Configure() => ConfigureMesContract(MesEndpointContracts.Get<ListAndonCallsEndpoint>());
     public override async Task HandleAsync(ListAndonCallsRequest req, CancellationToken ct) =>
         await Send.OkAsync(await sender.Send(new ListAndonCallsQuery(req.ToScope(), req.Queue, req.Category,
-            req.WorkCenterId, req.Skip, req.Take), ct), ct);
+            req.WorkCenterId, req.Skip, req.Take, req.SortBy, req.SortOrder), ct), ct);
 }

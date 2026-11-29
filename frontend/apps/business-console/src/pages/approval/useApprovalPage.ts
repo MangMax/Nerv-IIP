@@ -38,11 +38,37 @@ export function useApprovalPage() {
 
   const approval = useBusinessApproval(actor)
   const route = useRoute() as { query?: Record<string, unknown> } | undefined
-  const taskPager = usePagedList(approval.taskFilters)
-  const chainPager = usePagedList(approval.chainFilters)
-  const decisionPager = usePagedList(approval.decisionFilters)
-  const delegationPager = usePagedList(approval.delegationFilters)
-  const templatePager = usePagedList(approval.templateFilters)
+  const taskPager = usePagedList(approval.taskFilters, {
+    resetOn: [
+      () => approval.taskFilters.documentId,
+      () => approval.taskFilters.documentType,
+      () => approval.taskSorts.value,
+    ],
+  })
+  const chainPager = usePagedList(approval.chainFilters, {
+    resetOn: [
+      () => approval.chainQueryFilters.value.map((f) => f.value),
+      () => approval.chainSorts.value,
+    ],
+  })
+  const decisionPager = usePagedList(approval.decisionFilters, {
+    resetOn: [
+      () => approval.decisionQueryFilters.value.map((f) => f.value),
+      approval.decisionSorts,
+    ],
+  })
+  const delegationPager = usePagedList(approval.delegationFilters, {
+    resetOn: [
+      () => approval.delegationQueryFilters.value.map((f) => f.value),
+      approval.delegationSorts,
+    ],
+  })
+  const templatePager = usePagedList(approval.templateFilters, {
+    resetOn: [
+      () => approval.templateQueryFilters.value.map((f) => f.value),
+      approval.templateSorts,
+    ],
+  })
 
   const taskDecisionOpen = shallowRef(false)
   // 所选审批任务行：弹窗里的单据/步骤/到期全部从它带出，不让审批人再找一遍。
@@ -166,28 +192,58 @@ export function useApprovalPage() {
   })
 
   const taskColumns: NvDataTableColumn<BusinessConsoleApprovalTaskItem>[] = [
-    { key: 'documentId', header: '单据', cellClass: 'font-medium', accessor: documentLabel },
+    {
+      key: 'documentId',
+      sortable: true,
+      header: '单据',
+      cellClass: 'font-medium',
+      accessor: documentLabel,
+    },
     {
       key: 'stepName',
+      sortable: true,
       header: '当前步骤',
       accessor: (row) => row.stepName ?? `第 ${row.stepNo ?? '—'} 步`,
     },
     {
       key: 'documentType',
+      sortable: true,
       header: '单据类型',
       accessor: (row) => documentTypeLabel(row.documentType),
     },
-    { key: 'dueAtUtc', header: '到期时间', accessor: (row) => formatDateTime(row.dueAtUtc) },
+    {
+      key: 'dueAtUtc',
+      sortable: true,
+      header: '到期时间',
+      accessor: (row) => formatDateTime(row.dueAtUtc),
+    },
     { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
   ]
 
   const chainColumns: NvDataTableColumn<BusinessConsoleApprovalChainItem>[] = [
-    { key: 'documentId', header: '单据', cellClass: 'font-medium', accessor: documentLabel },
-    { key: 'status', header: '状态', width: 'w-24' },
-    { key: 'templateCode', header: '模板', accessor: (row) => row.templateCode ?? '—' },
-    { key: 'startedBy', header: '发起人', accessor: (row) => initiatorLabel(row.startedBy) },
+    {
+      key: 'documentId',
+      sortable: true,
+      header: '单据',
+      cellClass: 'font-medium',
+      accessor: documentLabel,
+    },
+    { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+    {
+      key: 'templateCode',
+      sortable: true,
+      header: '模板',
+      accessor: (row) => row.templateCode ?? '—',
+    },
+    {
+      key: 'startedBy',
+      sortable: true,
+      header: '发起人',
+      accessor: (row) => initiatorLabel(row.startedBy),
+    },
     {
       key: 'startedAtUtc',
+      sortable: true,
       header: '发起时间',
       accessor: (row) => formatDateTime(row.startedAtUtc),
     },
@@ -202,12 +258,19 @@ export function useApprovalPage() {
   ]
 
   const decisionColumns: NvDataTableColumn<BusinessConsoleApprovalDecisionListItem>[] = [
-    { key: 'documentId', header: '单据', cellClass: 'font-medium', accessor: documentLabel },
-    { key: 'decision', header: '决策', width: 'w-24' },
-    { key: 'actorRef', header: '处理人', accessor: (row) => row.actorRef ?? '—' },
+    {
+      key: 'documentId',
+      sortable: true,
+      header: '单据',
+      cellClass: 'font-medium',
+      accessor: documentLabel,
+    },
+    { key: 'decision', sortable: true, header: '决策', width: 'w-24' },
+    { key: 'actorRef', sortable: true, header: '处理人', accessor: (row) => row.actorRef ?? '—' },
     { key: 'comment', header: '意见', accessor: (row) => row.comment ?? '—' },
     {
       key: 'decidedAtUtc',
+      sortable: true,
       header: '处理时间',
       accessor: (row) => formatDateTime(row.decidedAtUtc),
     },
@@ -216,19 +279,27 @@ export function useApprovalPage() {
   const delegationColumns: NvDataTableColumn<BusinessConsoleApprovalDelegationItem>[] = [
     {
       key: 'delegatorActorRef',
+      sortable: true,
       header: '委托人',
       cellClass: 'font-medium',
       accessor: (row) => row.delegatorActorRef ?? '—',
     },
-    { key: 'delegateActorRef', header: '代理人', accessor: (row) => row.delegateActorRef ?? '—' },
+    {
+      key: 'delegateActorRef',
+      sortable: true,
+      header: '代理人',
+      accessor: (row) => row.delegateActorRef ?? '—',
+    },
     {
       key: 'documentType',
+      sortable: true,
       header: '单据范围',
       accessor: (row) => documentTypeLabel(row.documentType, '全部业务单据'),
     },
-    { key: 'status', header: '状态', width: 'w-24' },
+    { key: 'status', sortable: true, header: '状态', width: 'w-24' },
     {
       key: 'effectiveToUtc',
+      sortable: true,
       header: '截止时间',
       accessor: (row) => formatDateTime(row.effectiveToUtc),
     },
@@ -238,32 +309,29 @@ export function useApprovalPage() {
   const templateColumns: NvDataTableColumn<BusinessConsoleApprovalTemplateItem>[] = [
     {
       key: 'templateCode',
+      sortable: true,
       header: '模板',
       cellClass: 'font-medium',
       accessor: (row) => row.templateCode ?? '—',
     },
     {
       key: 'documentType',
+      sortable: true,
       header: '单据类型',
       accessor: (row) => documentTypeLabel(row.documentType),
     },
     {
       key: 'version',
+      sortable: true,
       header: '版本',
       width: 'w-20',
       accessor: (row) => String(row.version ?? '—'),
     },
-    { key: 'isActive', header: '状态', width: 'w-24' },
+    { key: 'isActive', sortable: true, header: '状态', width: 'w-24' },
     { key: 'steps', header: '步骤', accessor: (row) => `${row.steps?.length ?? 0} 步` },
     { key: 'actions', header: '操作', align: 'end' },
   ]
 
-  const activeDelegations = computed(
-    () =>
-      approval.delegations.value.filter((item) => (item.status ?? '').toLowerCase() === 'active')
-        .length,
-  )
-  const pendingTasks = computed(() => approval.tasks.value.length)
   const activeTab = shallowRef('tasks')
   const runningChains = approval.runningChainsTotal
   const runningChainsState = computed(() =>
@@ -395,7 +463,7 @@ export function useApprovalPage() {
   const headerCount = computed(() => {
     if (tasksState.value.awaitingScope) return '—'
     if (!tasksState.value.trustworthy) return '待处理任务数取不到'
-    return `${approval.tasksTotal.value} 个待处理任务`
+    return `${approval.tasksTotal.value} 个${approval.taskQueryFilters.value.some((f) => f.value) ? '匹配的' : ''}待处理任务`
   })
 
   applyRouteApprovalFilters()
@@ -685,7 +753,6 @@ export function useApprovalPage() {
 
   return {
     APPROVAL_AWAITING_MESSAGE,
-    activeDelegations,
     activeTab,
     approval,
     approverLabel,
@@ -719,7 +786,6 @@ export function useApprovalPage() {
     openDelegation,
     openTaskDecision,
     openTemplate,
-    pendingTasks,
     quickResolveTask,
     revokeDelegation,
     rowKey,

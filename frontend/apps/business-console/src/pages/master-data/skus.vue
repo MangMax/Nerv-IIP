@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import type { BusinessConsoleResourceItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -69,6 +69,8 @@ const pageSize = ref('10')
 // Show an optimistic row only until the (invalidated) query refetches it from the
 // server — otherwise the created SKU would appear twice with a colliding rowKey.
 const pendingLocalSkus = computed(() => {
+  // Sorted pages and category membership must be confirmed by the server.
+  if (page.value !== 1 || sorts?.value?.length || filters.category) return []
   const serverCodes = new Set(skus.value.map((s) => s.code).filter(Boolean))
   const search = keyword.value.trim().toLowerCase()
   return localSkus.value.filter(
@@ -205,15 +207,7 @@ function onCreated(item: DirectoryCreatedItem) {
 const queryFilters = computed(() => [
   queryFilterField('keyword', '关键字', keyword),
   queryFilterField('category', '分类', categoryFilter, 'all', productCategoryOptions.value),
-  {
-    key: 'includeDisabled',
-    header: '状态范围',
-    value: includeDisabled.value ? 'true' : '',
-    text: '含停用',
-    set: (value: string) => {
-      includeDisabled.value = value === 'true'
-    },
-  },
+  includeDisabledField(includeDisabled),
 ])
 </script>
 

@@ -1,13 +1,19 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { computed } from 'vue'
 import { useEquipmentDeviceCatalog } from '@/composables/equipment/useEquipmentPickerCatalog'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import {
   NvBadge,
   NvButton,
   NvDataTable,
+  NvSelect,
+  NvSelectTrigger,
+  NvSelectValue,
+  NvSelectContent,
+  NvSelectItem,
   NvDropdownMenuItem,
   NvEntityPicker,
-  NvMetricStrip,
   NvPageHeader,
   NvRowActions,
   NvTooltip,
@@ -44,8 +50,9 @@ definePage({
 const { can } = usePermission()
 const { deviceOptions, devicesPending } = useEquipmentDeviceCatalog()
 const {
+  sorts,
+  severity,
   deviceAssetId,
-  kpis,
   DURATION_PRESETS,
   MAX_SHELVE_MINUTES,
   VIEW_TABS,
@@ -99,6 +106,33 @@ const {
   totalItems,
   updatePageSize,
 } = useAlarmPage()
+const severityOptions = [
+  { value: 'info', label: '信息' },
+  { value: 'minor', label: '次要' },
+  { value: 'warning', label: '预警' },
+  { value: 'major', label: '重要' },
+  { value: 'blocked', label: '阻塞' },
+  { value: 'critical', label: '严重' },
+]
+const deviceFilter = computed({
+  get: () => deviceAssetId.value,
+  set: (next: string) => {
+    deviceAssetId.value = next
+    page.value = 1
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField('device', '设备', deviceFilter, '', deviceOptions.value),
+  queryFilterField('severity', '级别', severity, 'all', severityOptions),
+  {
+    key: 'view',
+    header: '处置',
+    value: activeView.value === 'all' ? '' : activeView.value,
+    text: VIEW_TABS.find((tab) => tab.value === activeView.value)?.label ?? '',
+    set: (value: string) =>
+      selectView(VIEW_TABS.find((tab) => tab.value === value)?.value ?? 'all'),
+  },
+])
 </script>
 
 <template>
@@ -135,24 +169,6 @@ const {
         </NvButton>
       </template>
     </NvPageHeader>
-    <NvMetricStrip :cells="kpis" />
-    <NvEntityPicker
-      :model-value="deviceAssetId"
-      :options="deviceOptions"
-      :loading="devicesPending"
-      title="选择设备"
-      placeholder="全部设备"
-      aria-label="筛选设备"
-      clearable
-      class="w-72"
-      @update:model-value="
-        (value) => {
-          deviceAssetId = value
-          page = 1
-        }
-      "
-    />
-
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <!-- 快捷筛选:升级是与处置正交的独立视图(可与已确认/已搁置重叠) -->
@@ -172,6 +188,9 @@ const {
     </div>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       v-model:selected="selectedKeys"
       :columns="columns"
       :rows="alarms"
@@ -189,6 +208,29 @@ const {
       @update:page="page = $event"
       @update:page-size="updatePageSize"
     >
+      <template #toolbar-start
+        ><div class="flex flex-wrap items-center gap-2">
+          <NvEntityPicker
+            v-model="deviceFilter"
+            :options="deviceOptions"
+            :loading="devicesPending"
+            title="选择设备"
+            placeholder="全部设备"
+            aria-label="筛选设备"
+            clearable
+            class="w-72"
+          />
+          <NvSelect v-model="severity"
+            ><NvSelectTrigger aria-label="报警级别" class="w-32"><NvSelectValue /></NvSelectTrigger>
+            <NvSelectContent
+              ><NvSelectItem value="all">全部级别</NvSelectItem
+              ><NvSelectItem v-for="o in severityOptions" :key="o.value" :value="o.value">{{
+                o.label
+              }}</NvSelectItem></NvSelectContent
+            ></NvSelect
+          >
+        </div></template
+      >
       <template #bulk-actions>
         <NvButton
           size="sm"

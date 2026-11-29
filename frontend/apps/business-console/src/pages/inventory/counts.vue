@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleConfirmStockCountAdjustmentRequest,
   BusinessConsoleCreateStockCountTaskRequest,
@@ -62,6 +63,7 @@ const {
   countTasksPageSize,
   countTasksPending,
   countTasksTotal,
+  sorts,
   createCountTask,
   createCountTaskPending,
   filters,
@@ -218,9 +220,22 @@ const canConfirmAdjustment = computed(
 )
 
 type CountTaskRow = BusinessConsoleInventoryCountTaskLineResponse
+const taskFilterFields = computed(() => [
+  ...documentFilterFields(filters, STATUS_LABELS, ['skuCode', 'locationCode']),
+  {
+    key: 'countTaskCode',
+    header: '盘点任务号',
+    value: filters.countTaskCode ?? '',
+    text: filters.countTaskCode ?? '',
+    set: (value: string) => {
+      filters.countTaskCode = value || undefined
+    },
+  },
+])
 const columns: NvDataTableColumn<CountTaskRow>[] = [
   {
     key: 'countTaskCode',
+    sortable: true,
     header: '任务号',
     width: 'w-56',
     cellClass: 'font-medium whitespace-normal break-all',
@@ -228,6 +243,7 @@ const columns: NvDataTableColumn<CountTaskRow>[] = [
   // 物料 / 库位读面只回编码，名称在主数据里，按编码 join 出中文名。
   {
     key: 'skuCode',
+    sortable: true,
     header: '物料',
     width: 'w-56',
     cellClass: 'whitespace-normal break-all',
@@ -235,6 +251,7 @@ const columns: NvDataTableColumn<CountTaskRow>[] = [
   },
   {
     key: 'location',
+    sortable: true,
     header: '库位',
     width: 'w-56',
     cellClass: 'whitespace-normal break-all',
@@ -242,6 +259,7 @@ const columns: NvDataTableColumn<CountTaskRow>[] = [
   },
   {
     key: 'lotNo',
+    sortable: true,
     header: '批次',
     width: 'w-40',
     cellClass: 'whitespace-normal break-all',
@@ -249,6 +267,7 @@ const columns: NvDataTableColumn<CountTaskRow>[] = [
   },
   {
     key: 'countedQuantity',
+    sortable: true,
     header: '实盘',
     width: 'w-28',
     align: 'end',
@@ -256,6 +275,7 @@ const columns: NvDataTableColumn<CountTaskRow>[] = [
   },
   {
     key: 'varianceQuantity',
+    sortable: true,
     header: '差异',
     width: 'w-28',
     align: 'end',
@@ -268,7 +288,13 @@ const columns: NvDataTableColumn<CountTaskRow>[] = [
     cellClass: 'whitespace-normal break-all',
     accessor: (r) => approvalChainByCountTaskCode.value[r.countTaskCode ?? ''] ?? '—',
   },
-  { key: 'status', header: '状态', width: 'w-24', accessor: (r) => statusLabel(r.status) },
+  {
+    key: 'status',
+    sortable: true,
+    header: '状态',
+    width: 'w-24',
+    accessor: (r) => statusLabel(r.status),
+  },
   { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
@@ -439,7 +465,10 @@ function isNonEmpty(value: string) {
     </NvPageHeader>
 
     <NvDataTable
+      :query-filters="taskFilterFields"
       manual
+      :client-sort="false"
+      v-model:sorts="sorts"
       v-model:page="countTasksPage"
       v-model:page-size="countTasksPageSize"
       :total-items="countTasksTotal"
@@ -451,6 +480,47 @@ function isNonEmpty(value: string) {
       preference-key="business-console.inventory.counts"
       empty-message="暂无盘点任务。"
     >
+      <template #toolbar-start>
+        <NvInput
+          v-model="filters.countTaskCode"
+          aria-label="盘点任务号"
+          placeholder="盘点任务号"
+          class="h-9 w-40"
+        />
+        <NvInput
+          v-model="filters.skuCode"
+          aria-label="盘点物料编码"
+          placeholder="物料编码"
+          class="h-9 w-36"
+        />
+        <DirectoryPicker
+          v-model="filters.locationCode"
+          class="w-36"
+          directory-type="location"
+          title="选择盘点库位"
+          placeholder="库位"
+          clearable
+          aria-label="盘点库位"
+        />
+        <NvSelect
+          :model-value="filters.status || 'all'"
+          @update:model-value="
+            (value) => {
+              filters.status = value === 'all' ? undefined : String(value)
+            }
+          "
+        >
+          <NvSelectTrigger class="h-9 w-32" aria-label="盘点状态"
+            ><NvSelectValue
+          /></NvSelectTrigger>
+          <NvSelectContent
+            ><NvSelectItem value="all">全部状态</NvSelectItem>
+            <NvSelectItem v-for="(label, value) in STATUS_LABELS" :key="value" :value="value">{{
+              label
+            }}</NvSelectItem>
+          </NvSelectContent>
+        </NvSelect>
+      </template>
       <template #empty>
         <p class="text-sm font-medium">暂无盘点任务</p>
         <p class="max-w-md text-sm text-muted-foreground">

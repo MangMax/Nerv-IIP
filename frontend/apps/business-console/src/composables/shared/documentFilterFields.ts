@@ -1,6 +1,8 @@
 const fieldLabels = {
   keyword: '关键字',
   externalTaskId: '外部任务号',
+  sourceDocumentId: '来源单据',
+  scannedValue: '扫码原文',
   warehouseTaskId: '仓库任务',
   status: '状态',
   locationCode: '库位',
@@ -53,6 +55,18 @@ export function queryFilterField(
     text: options.find((option) => option.value === value)?.label ?? value,
     set(next: string) {
       model.value = next || empty
+    },
+  }
+}
+
+export function includeDisabledField(model: { value: boolean }) {
+  return {
+    key: 'includeDisabled',
+    header: '状态范围',
+    value: model.value ? 'true' : '',
+    text: '含停用',
+    set(value: string) {
+      model.value = value === 'true'
     },
   }
 }

@@ -150,6 +150,7 @@ const {
   submitMrpRun,
   submitRejectSuggestion,
   successorRunLabel,
+  suggestionSorts,
   suggestionColumns,
   suggestionFilters,
   suggestionPage,
@@ -434,6 +435,7 @@ const {
 
     <PlanningSuggestionsAndPeggingTab
       v-model:suggestion-run-choice="suggestionRunChoice"
+      v-model:suggestion-sorts="suggestionSorts"
       v-model:suggestion-page="suggestionPage"
       v-model:suggestion-page-size="suggestionPageSize"
       v-model:schedule-target="scheduleTarget"

@@ -16,12 +16,15 @@ public sealed record ListRequestsForQuotationQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListRequestsForQuotationResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListRequestsForQuotationResponse>;
 
 public sealed class ListRequestsForQuotationQueryValidator : AbstractValidator<ListRequestsForQuotationQuery>
 {
     public ListRequestsForQuotationQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListRequestsForQuotationQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -47,6 +50,12 @@ public sealed record RequestForQuotationLineResponse(
 public sealed class ListRequestsForQuotationQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListRequestsForQuotationQuery, ListRequestsForQuotationResponse>
 {
+    internal static readonly ListSortColumns<RequestForQuotation> SortColumns = new ListSortColumns<RequestForQuotation>()
+        .Add("rfqNo", x => x.RfqNo)
+        .Add("status", x => x.Status)
+        .Add("createdAtUtc", x => x.CreatedAtUtc)
+        .Add("lineCount", x => x.Lines.Count);
+
     public async Task<ListRequestsForQuotationResponse> Handle(ListRequestsForQuotationQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -77,8 +86,8 @@ public sealed class ListRequestsForQuotationQueryHandler(ApplicationDbContext db
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.RfqNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new RequestForQuotationResponse(
@@ -120,12 +129,15 @@ public sealed record ListSupplierQuotationsQuery(
     string? SupplierCode = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListSupplierQuotationsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListSupplierQuotationsResponse>;
 
 public sealed class ListSupplierQuotationsQueryValidator : AbstractValidator<ListSupplierQuotationsQuery>
 {
     public ListSupplierQuotationsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListSupplierQuotationsQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -153,6 +165,13 @@ public sealed record SupplierQuotationLineResponse(
 public sealed class ListSupplierQuotationsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListSupplierQuotationsQuery, ListSupplierQuotationsResponse>
 {
+    internal static readonly ListSortColumns<SupplierQuotation> SortColumns = new ListSortColumns<SupplierQuotation>()
+        .Add("quotationNo", x => x.QuotationNo)
+        .Add("rfqNo", x => x.RfqNo)
+        .Add("supplierCode", x => x.SupplierCode)
+        .Add("totalAmount", x => x.Lines.Sum(line => line.Quantity * line.UnitPrice))
+        .Add("receivedAtUtc", x => x.ReceivedAtUtc);
+
     public async Task<ListSupplierQuotationsResponse> Handle(ListSupplierQuotationsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -184,9 +203,8 @@ public sealed class ListSupplierQuotationsQueryHandler(ApplicationDbContext dbCo
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.ReceivedAtUtc)
-            .ThenBy(x => x.QuotationNo)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.ReceivedAtUtc);
+        var items = await ordered.ThenBy(x => x.QuotationNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new SupplierQuotationResponse(
@@ -219,12 +237,15 @@ public sealed record ListPurchaseRequisitionsQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListPurchaseRequisitionsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListPurchaseRequisitionsResponse>;
 
 public sealed class ListPurchaseRequisitionsQueryValidator : AbstractValidator<ListPurchaseRequisitionsQuery>
 {
     public ListPurchaseRequisitionsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListPurchaseRequisitionsQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -248,6 +269,17 @@ public sealed record PurchaseRequisitionResponse(
 public sealed class ListPurchaseRequisitionsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListPurchaseRequisitionsQuery, ListPurchaseRequisitionsResponse>
 {
+    internal static readonly ListSortColumns<PurchaseRequisition> SortColumns = new ListSortColumns<PurchaseRequisition>()
+        .Add("requisitionNo", x => x.RequisitionNo)
+        .Add("skuCode", x => x.SkuCode)
+        .Add("quantity", x => x.Quantity)
+        .Add("uomCode", x => x.UomCode)
+        .Add("requiredDate", x => x.RequiredDate)
+        .Add("siteCode", x => x.SiteCode)
+        .Add("status", x => x.Status)
+        .Add("convertedPurchaseOrderNo", x => x.ConvertedPurchaseOrderNo)
+        .Add("suggestionId", x => x.SuggestionId);
+
     public async Task<ListPurchaseRequisitionsResponse> Handle(ListPurchaseRequisitionsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -277,8 +309,8 @@ public sealed class ListPurchaseRequisitionsQueryHandler(ApplicationDbContext db
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.RequisitionNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new PurchaseRequisitionResponse(

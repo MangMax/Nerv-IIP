@@ -1,3 +1,4 @@
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import {
   emptyLine,
@@ -65,6 +66,7 @@ export function useInspectionPage(onDirectRecordCreated: () => void) {
   )
   const initialInspectionPlanKeyword = firstQuery(route.query.inspectionPlanId)
   const {
+    sorts: planSorts,
     createInspectionRecord,
     createInspectionRecordPending,
     filters,
@@ -87,8 +89,37 @@ export function useInspectionPage(onDirectRecordCreated: () => void) {
     },
   })
   const { page, pageSize } = usePagedList(filters, {
-    resetOn: [() => filters.category, () => filters.status, () => filters.keyword],
+    resetOn: [planSorts, () => filters.category, () => filters.status, () => filters.keyword],
   })
+
+  const planKeyword = computed({
+    get: () => filters.keyword ?? '',
+    set: (value: string) => {
+      filters.keyword = value.trim() || undefined
+    },
+  })
+  const planStatus = computed({
+    get: () => filters.status ?? 'all',
+    set: (value: string) => {
+      filters.status = value === 'all' ? undefined : value
+    },
+  })
+  const planStatusOptions = [
+    { value: 'draft', label: '草稿' },
+    { value: 'active', label: '启用' },
+    { value: 'superseded', label: '已替代' },
+  ]
+  const planQueryFilters = computed(() => [
+    queryFilterField('keyword', '方案', planKeyword),
+    queryFilterField(
+      'category',
+      '检验类别',
+      inspectionPlanCategoryFilter,
+      'all',
+      INSPECTION_PLAN_CATEGORY_OPTIONS,
+    ),
+    queryFilterField('status', '方案状态', planStatus, 'all', planStatusOptions),
+  ])
 
   const recordSheetOpen = shallowRef(false)
   const firstArticlePlanSheetOpen = shallowRef(false)
@@ -552,8 +583,14 @@ export function useInspectionPage(onDirectRecordCreated: () => void) {
 
   type PlanRow = BusinessConsoleQualityItem
   const columns: NvDataTableColumn<PlanRow>[] = [
-    { key: 'code', header: '方案', cellClass: 'font-medium', accessor: (r) => r.code ?? '无' },
-    { key: 'status', header: '状态', width: 'w-28' },
+    {
+      key: 'code',
+      sortable: true,
+      header: '方案',
+      cellClass: 'font-medium',
+      accessor: (r) => r.code ?? '无',
+    },
+    { key: 'status', sortable: true, header: '状态', width: 'w-28' },
     { key: 'summary', header: '摘要', accessor: (r) => qualityItemSummary(r) },
     { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
   ]
@@ -856,6 +893,11 @@ export function useInspectionPage(onDirectRecordCreated: () => void) {
     defectContinuationRoute,
     filters,
     firstArticlePlanSheetOpen,
+    planSorts,
+    planKeyword,
+    planStatus,
+    planStatusOptions,
+    planQueryFilters,
     inspectionPlanCategoryFilter,
     inspectionPlans,
     inspectionPlansPending,

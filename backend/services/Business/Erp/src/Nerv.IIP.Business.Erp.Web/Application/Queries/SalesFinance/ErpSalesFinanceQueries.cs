@@ -1,3 +1,6 @@
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.DeliveryOrderAggregate;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.AccountReceivableAggregate;
+using Nerv.IIP.Business.Erp.Domain.AggregatesModel.AccountPayableAggregate;
 using Nerv.IIP.Web;
 using Nerv.IIP.Contracts.Erp;
 using Nerv.IIP.Business.Erp.Domain.AggregatesModel.SalesOrderAggregate;
@@ -21,12 +24,15 @@ public sealed record ListOpportunitiesQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListOpportunitiesResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListOpportunitiesResponse>;
 
 public sealed class ListOpportunitiesQueryValidator : AbstractValidator<ListOpportunitiesQuery>
 {
     public ListOpportunitiesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListOpportunitiesQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -44,6 +50,13 @@ public sealed record OpportunityListItem(
 public sealed class ListOpportunitiesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListOpportunitiesQuery, ListOpportunitiesResponse>
 {
+    internal static readonly ListSortColumns<Opportunity> SortColumns = new ListSortColumns<Opportunity>()
+        .Add("opportunityNo", x => x.OpportunityNo)
+        .Add("customerCode", x => x.CustomerCode)
+        .Add("topic", x => x.Topic)
+        .Add("status", x => x.Status)
+        .Add("openedAtUtc", x => x.OpenedAtUtc);
+
     public async Task<ListOpportunitiesResponse> Handle(ListOpportunitiesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -71,8 +84,8 @@ public sealed class ListOpportunitiesQueryHandler(ApplicationDbContext dbContext
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.OpenedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.OpenedAtUtc);
+        var items = await ordered.ThenBy(x => x.OpportunityNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new OpportunityListItem(x.OpportunityNo, x.CustomerCode, x.Topic, x.Status, x.OpenedAtUtc, x.Id))
@@ -88,12 +101,15 @@ public sealed record ListQuotationsQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListQuotationsResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListQuotationsResponse>;
 
 public sealed class ListQuotationsQueryValidator : AbstractValidator<ListQuotationsQuery>
 {
     public ListQuotationsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.Quotations, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -123,6 +139,13 @@ public sealed record QuotationLineListItem(
 public sealed class ListQuotationsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListQuotationsQuery, ListQuotationsResponse>
 {
+    private static readonly ListSortColumns<Quotation> SortColumns = new ListSortColumns<Quotation>()
+        .Add("quotationNo", x => x.QuotationNo)
+        .Add("customerCode", x => x.CustomerCode)
+        .Add("status", x => x.Status)
+        .Add("expiresOn", x => x.ExpiresOn)
+        .Add("totalAmount", x => x.TotalAmount);
+
     public async Task<ListQuotationsResponse> Handle(ListQuotationsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -151,8 +174,8 @@ public sealed class ListQuotationsQueryHandler(ApplicationDbContext dbContext)
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.QuotationNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(QuotationProjection.Item(dbContext))
@@ -260,12 +283,15 @@ public sealed record ListDeliveryOrdersQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListDeliveryOrdersResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListDeliveryOrdersResponse>;
 
 public sealed class ListDeliveryOrdersQueryValidator : AbstractValidator<ListDeliveryOrdersQuery>
 {
     public ListDeliveryOrdersQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListDeliveryOrdersQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -295,6 +321,13 @@ public sealed record DeliveryOrderLineListItem(
 public sealed class ListDeliveryOrdersQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListDeliveryOrdersQuery, ListDeliveryOrdersResponse>
 {
+    internal static readonly ListSortColumns<DeliveryOrder> SortColumns = new ListSortColumns<DeliveryOrder>()
+        .Add("deliveryOrderNo", x => x.DeliveryOrderNo)
+        .Add("salesOrderNo", x => x.SalesOrderNo)
+        .Add("customerCode", x => x.CustomerCode)
+        .Add("status", x => x.Status)
+        .Add("releasedAtUtc", x => x.ReleasedAtUtc);
+
     public async Task<ListDeliveryOrdersResponse> Handle(ListDeliveryOrdersQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -321,9 +354,8 @@ public sealed class ListDeliveryOrdersQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.ReleasedAtUtc)
-            .ThenBy(x => x.DeliveryOrderNo)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.ReleasedAtUtc);
+        var items = await ordered.ThenBy(x => x.DeliveryOrderNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new DeliveryOrderListItem(
@@ -425,12 +457,15 @@ public sealed record ListAccountPayablesQuery(
     string? Keyword = null,
     int Skip = 0,
     int Take = 100,
-    DateOnly? AsOfDate = null) : IQuery<ListAccountPayablesResponse>;
+    DateOnly? AsOfDate = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListAccountPayablesResponse>;
 
 public sealed class ListAccountPayablesQueryValidator : AbstractValidator<ListAccountPayablesQuery>
 {
     public ListAccountPayablesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.Payables, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -454,6 +489,15 @@ public sealed record AccountPayableListItem(
 public sealed class ListAccountPayablesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListAccountPayablesQuery, ListAccountPayablesResponse>
 {
+    private static readonly ListSortColumns<AccountPayable> SortColumns = new ListSortColumns<AccountPayable>()
+        .Add("payableNo", x => x.PayableNo)
+        .Add("sourceDocumentNo", x => x.SourceDocumentNo)
+        .Add("supplierCode", x => x.SupplierCode)
+        .Add("currencyCode", x => x.CurrencyCode)
+        .Add("amount", x => x.Amount)
+        .Add("openAmount", x => x.Amount - x.PaidAmount)
+        .Add("status", x => x.Amount <= x.PaidAmount);
+
     public async Task<ListAccountPayablesResponse> Handle(ListAccountPayablesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -486,8 +530,8 @@ public sealed class ListAccountPayablesQueryHandler(ApplicationDbContext dbConte
 
         var total = await query.CountAsync(cancellationToken);
         var asOfDate = request.AsOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        var rows = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var rows = await ordered.ThenBy(x => x.PayableNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .ToArrayAsync(cancellationToken);
@@ -518,12 +562,15 @@ public sealed record ListAccountReceivablesQuery(
     string? Keyword = null,
     int Skip = 0,
     int Take = 100,
-    DateOnly? AsOfDate = null) : IQuery<ListAccountReceivablesResponse>;
+    DateOnly? AsOfDate = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListAccountReceivablesResponse>;
 
 public sealed class ListAccountReceivablesQueryValidator : AbstractValidator<ListAccountReceivablesQuery>
 {
     public ListAccountReceivablesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.Receivables, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -547,6 +594,15 @@ public sealed record AccountReceivableListItem(
 public sealed class ListAccountReceivablesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListAccountReceivablesQuery, ListAccountReceivablesResponse>
 {
+    private static readonly ListSortColumns<AccountReceivable> SortColumns = new ListSortColumns<AccountReceivable>()
+        .Add("receivableNo", x => x.ReceivableNo)
+        .Add("sourceDocumentNo", x => x.SourceDocumentNo)
+        .Add("customerCode", x => x.CustomerCode)
+        .Add("currencyCode", x => x.CurrencyCode)
+        .Add("amount", x => x.Amount)
+        .Add("openAmount", x => x.Amount - x.CollectedAmount)
+        .Add("status", x => x.Amount <= x.CollectedAmount);
+
     public async Task<ListAccountReceivablesResponse> Handle(ListAccountReceivablesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -579,9 +635,8 @@ public sealed class ListAccountReceivablesQueryHandler(ApplicationDbContext dbCo
 
         var total = await query.CountAsync(cancellationToken);
         var asOfDate = request.AsOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        var rows = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ThenBy(x => x.ReceivableNo)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var rows = await ordered.ThenBy(x => x.ReceivableNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .ToArrayAsync(cancellationToken);
@@ -611,12 +666,15 @@ public sealed record ListCostCandidatesQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListCostCandidatesResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListCostCandidatesResponse>;
 
 public sealed class ListCostCandidatesQueryValidator : AbstractValidator<ListCostCandidatesQuery>
 {
     public ListCostCandidatesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ErpLedgerSort.CostCandidates, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -636,6 +694,15 @@ public sealed record CostCandidateListItem(
 public sealed class ListCostCandidatesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListCostCandidatesQuery, ListCostCandidatesResponse>
 {
+    private static readonly ListSortColumns<CostCandidateListItem> SortColumns = new ListSortColumns<CostCandidateListItem>()
+        .Add("candidateNo", x => x.CandidateNo)
+        .Add("currencyCode", x => x.CurrencyCode)
+        .Add("sourceType", x => x.SourceType)
+        .Add("sourceDocumentNo", x => x.SourceDocumentNo)
+        .Add("amount", x => x.Amount)
+        .Add("status", x => x.Status)
+        .Add("voucherNo", x => x.VoucherNo);
+
     public async Task<ListCostCandidatesResponse> Handle(ListCostCandidatesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -675,10 +742,7 @@ public sealed class ListCostCandidatesQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await rows.CountAsync(cancellationToken);
-        var items = await rows
-            .OrderByDescending(x => x.Candidate.CreatedAtUtc)
-            .Skip(page.Skip)
-            .Take(page.Take)
+        var projected = rows
             .Select(x => new CostCandidateListItem(
                 x.Candidate.CandidateNo,
                 x.Candidate.SourceType,
@@ -687,7 +751,11 @@ public sealed class ListCostCandidatesQueryHandler(ApplicationDbContext dbContex
                 x.Candidate.CurrencyCode,
                 x.VoucherNo == null ? "pending" : "posted",
                 x.Candidate.CreatedAtUtc,
-                x.VoucherNo))
+                x.VoucherNo));
+        var ordered = SortColumns.Apply(projected, request.SortBy, request.SortOrder) ?? projected.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.CandidateNo)
+            .Skip(page.Skip)
+            .Take(page.Take)
             .ToArrayAsync(cancellationToken);
 
         return new ListCostCandidatesResponse(items, total);

@@ -61,3 +61,8 @@ public sealed class BusinessConsoleErpPurchaseOrderListRequestValidator : Valida
         RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, PurchaseOrderSort.Fields, out _));
     }
 }
+
+public sealed class BusinessConsoleErpSortedListRequestValidator : Validator<BusinessConsoleErpSortedListRequest>
+{
+    public BusinessConsoleErpSortedListRequestValidator() => Include(new BusinessConsoleErpListRequestValidator());
+}

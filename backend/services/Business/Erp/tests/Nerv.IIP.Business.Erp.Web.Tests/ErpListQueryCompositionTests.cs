@@ -121,17 +121,17 @@ public sealed class ErpListQueryCompositionTests
 
         var listContracts = new Dictionary<string, string[]>
         {
-            ["/api/business/v1/erp/rfqs"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
-            ["/api/business/v1/erp/supplier-quotations"] = ["organizationId", "environmentId", "rfqNo", "supplierCode", "keyword", "skip", "take"],
-            ["/api/business/v1/erp/purchase-requisitions"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
+            ["/api/business/v1/erp/rfqs"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
+            ["/api/business/v1/erp/supplier-quotations"] = ["organizationId", "environmentId", "rfqNo", "supplierCode", "keyword", "skip", "take", "sortBy", "sortOrder"],
+            ["/api/business/v1/erp/purchase-requisitions"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
             ["/api/business/v1/erp/purchase-orders"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
-            ["/api/business/v1/erp/opportunities"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
-            ["/api/business/v1/erp/quotations"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
+            ["/api/business/v1/erp/opportunities"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
+            ["/api/business/v1/erp/quotations"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
             ["/api/business/v1/erp/sales-orders"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
-            ["/api/business/v1/erp/delivery-orders"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
-            ["/api/business/v1/erp/finance/payables"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "asOfDate"],
-            ["/api/business/v1/erp/finance/receivables"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "asOfDate"],
-            ["/api/business/v1/erp/finance/cost-candidates"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "asOfDate"],
+            ["/api/business/v1/erp/delivery-orders"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
+            ["/api/business/v1/erp/finance/payables"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "asOfDate", "sortBy", "sortOrder"],
+            ["/api/business/v1/erp/finance/receivables"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "asOfDate", "sortBy", "sortOrder"],
+            ["/api/business/v1/erp/finance/cost-candidates"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "asOfDate", "sortBy", "sortOrder"],
             ["/api/business/v1/erp/finance/vouchers"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "asOfDate", "sortBy", "sortOrder"],
             ["/api/business/v1/erp/finance/work-order-costs"] = ["organizationId", "environmentId", "workOrderId", "sourceNcrId", "sourceWorkOrderId", "keyword", "skip", "take"],
         };

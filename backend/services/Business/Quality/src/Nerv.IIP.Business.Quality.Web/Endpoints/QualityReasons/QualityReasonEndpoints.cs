@@ -14,7 +14,9 @@ public sealed record ListQualityReasonsRequest(
     string? GroupName,
     int Skip = 0,
     int Take = 100,
-    string? DefaultDisposition = null);
+    string? DefaultDisposition = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListScrapQualityReasonCodesRequest(
     string OrganizationId,
@@ -71,7 +73,7 @@ public sealed class ListQualityReasonsEndpoint(ISender sender)
             req.GroupName,
             req.Skip,
             req.Take,
-            req.DefaultDisposition), ct);
+            req.DefaultDisposition, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }

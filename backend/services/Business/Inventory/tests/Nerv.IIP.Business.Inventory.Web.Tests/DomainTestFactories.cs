@@ -65,13 +65,13 @@ internal static class DomainMovementFactory
 
 internal static class DomainCountTaskFactory
 {
-    public static StockCountTask NewTask(StockLedger ledger)
+    public static StockCountTask NewTask(StockLedger ledger, string code = "COUNT-001")
     {
         return StockCountTask.Create(
             "org-001",
             "env-dev",
-            "COUNT-001",
-            "COUNT-001",
+            code,
+            code,
             ledger.OrganizationId,
             ledger.EnvironmentId,
             ledger.SkuCode,

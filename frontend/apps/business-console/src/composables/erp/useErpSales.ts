@@ -142,10 +142,15 @@ export function useErpSalesOrders(initialFilters: Partial<BusinessErpListFilters
 
 // 报价单：读面 + 审批（approve）+ 创建（多明细行）。
 export function useErpQuotations(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpQuotationItem,
     BusinessConsoleErpQuotationListEnvelope
-  >((query) => listBusinessConsoleErpQuotationsQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpQuotationsQueryOptions({ query: { ...query, ...sortQuery.value } }),
+    initialFilters,
+  )
 
   const approveMutation = useMutation({
     ...approveBusinessConsoleErpQuotationMutationOptions(),
@@ -162,6 +167,7 @@ export function useErpQuotations(initialFilters: Partial<BusinessErpListFilters>
 
   return {
     ...list,
+    sorts,
     approveQuotation: (quotationNo: string) =>
       approveMutation.mutateAsync({
         path: { quotationNo },
@@ -205,10 +211,15 @@ export function useErpQuotations(initialFilters: Partial<BusinessErpListFilters>
 
 // 商机：读面 + 开立（open）。
 export function useErpOpportunities(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpOpportunityItem,
     BusinessConsoleErpOpportunityListEnvelope
-  >((query) => listBusinessConsoleErpOpportunitiesQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpOpportunitiesQueryOptions({ query: { ...query, ...sortQuery.value } }),
+    initialFilters,
+  )
 
   const openMutation = useMutation({
     ...openBusinessConsoleErpOpportunityMutationOptions(),
@@ -219,6 +230,7 @@ export function useErpOpportunities(initialFilters: Partial<BusinessErpListFilte
 
   return {
     ...list,
+    sorts,
     openOpportunity: (payload: { customerCode: string; topic: string; opportunityNo?: string }) =>
       openMutation.mutateAsync({
         body: {
@@ -238,12 +250,18 @@ export function useErpOpportunities(initialFilters: Partial<BusinessErpListFilte
 // 发货单：只读读面。发货单由销售订单释放生成，列表里的行本身就是释放结果，
 // 因此这里没有「释放发货」动作——那个入口在销售订单页（见 useErpSalesOrders）。
 export function useErpDeliveryOrders(initialFilters: Partial<BusinessErpListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const list = useErpDocumentList<
     BusinessConsoleErpDeliveryOrderItem,
     BusinessConsoleErpDeliveryOrderListEnvelope
-  >((query) => listBusinessConsoleErpDeliveryOrdersQueryOptions({ query }), initialFilters)
+  >(
+    (query) =>
+      listBusinessConsoleErpDeliveryOrdersQueryOptions({ query: { ...query, ...sortQuery.value } }),
+    initialFilters,
+  )
 
   return {
     ...list,
+    sorts,
   }
 }

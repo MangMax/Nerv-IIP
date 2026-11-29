@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
@@ -21,7 +22,10 @@ public sealed record ListProductionReportsQuery(
     string? Keyword = null,
     string? WorkCenterId = null,
     string? ShiftId = null,
-    string? DeviceAssetId = null) : IQuery<ListProductionReportsResponse>;
+    string? DeviceAssetId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Source = null) : IQuery<ListProductionReportsResponse>;
 
 public sealed record ListProductionReportsResponse(
     IReadOnlyCollection<ProductionReportFact> Items,
@@ -269,6 +273,13 @@ public sealed class GetProductionReportByIdempotencyKeyQueryHandler(ApplicationD
 public sealed class ListProductionReportsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListProductionReportsQuery, ListProductionReportsResponse>
 {
+    private static readonly ListSortColumns<ProductionReport> SortColumns = new ListSortColumns<ProductionReport>()
+        .Add("reportNo", x => x.ReportNo)
+        .Add("workOrderId", x => x.WorkOrderId)
+        .Add("operationTaskId", x => x.OperationTaskId)
+        .Add("output", x => x.GoodQuantity)
+        .Add("reportedAtUtc", x => x.ReportedAtUtc);
+
     public async Task<ListProductionReportsResponse> Handle(ListProductionReportsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -308,9 +319,19 @@ public sealed class ListProductionReportsQueryHandler(ApplicationDbContext dbCon
                 (deviceAssetId == null || task.DeviceAssetId == deviceAssetId)));
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Source))
+        {
+            var source = request.Source.Trim().ToLowerInvariant();
+            if (!ProductionReport.IsSupportedSource(source))
+                throw new KnownException("未知的报工来源。", errorCode: StatusCodes.Status400BadRequest);
+            query = query.Where(x => x.Source == source);
+        }
+
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("生产报工的排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.ReportedAtUtc)
+        var items = await (ordered ?? query.OrderByDescending(x => x.ReportedAtUtc))
+            .ThenBy(x => x.ReportNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .SelectFacts(dbContext)
@@ -409,7 +430,9 @@ public sealed record ListFinishedGoodsReceiptRequestsQuery(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? Status = null,
-    string? RequestNo = null) : IQuery<ListFinishedGoodsReceiptRequestsResponse>;
+    string? RequestNo = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListFinishedGoodsReceiptRequestsResponse>;
 
 public sealed record ListFinishedGoodsReceiptRequestsResponse(
     IReadOnlyCollection<FinishedGoodsReceiptRequestFact> Items,
@@ -439,6 +462,16 @@ public sealed record FinishedGoodsReceiptRequestFact(
 public sealed class ListFinishedGoodsReceiptRequestsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListFinishedGoodsReceiptRequestsQuery, ListFinishedGoodsReceiptRequestsResponse>
 {
+    private static readonly ListSortColumns<FinishedGoodsReceiptRequest> SortColumns = new ListSortColumns<FinishedGoodsReceiptRequest>()
+        .Add("requestNo", x => x.RequestNo)
+        .Add("workOrderId", x => x.WorkOrderId)
+        .Add("skuId", x => x.SkuId)
+        .Add("producedLotNo", x => x.ProducedLotNo)
+        .Add("quantity", x => x.Quantity)
+        .Add("unitCost", x => x.UnitCost)
+        .Add("receiptStatus", x => x.Status)
+        .Add("requestedAtUtc", x => x.RequestedAtUtc);
+
     public async Task<ListFinishedGoodsReceiptRequestsResponse> Handle(ListFinishedGoodsReceiptRequestsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -489,9 +522,11 @@ public sealed class ListFinishedGoodsReceiptRequestsQueryHandler(ApplicationDbCo
                 (deviceAssetId == null || task.DeviceAssetId == deviceAssetId)));
         }
 
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("完工入库的排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.RequestedAtUtc)
+        var items = await (ordered ?? query.OrderByDescending(x => x.RequestedAtUtc))
+            .ThenBy(x => x.RequestNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new FinishedGoodsReceiptRequestFact(
@@ -528,7 +563,9 @@ public sealed record ListCapacityImpactsQuery(
     string? WorkCenterId = null,
     string? Keyword = null,
     string? ShiftId = null,
-    string? Status = null) : IQuery<ListCapacityImpactsResponse>;
+    string? Status = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListCapacityImpactsResponse>;
 
 public sealed record ListCapacityImpactsResponse(
     IReadOnlyCollection<CapacityImpactFact> Items,
@@ -550,6 +587,15 @@ public sealed record CapacityImpactFact(
 public sealed class ListCapacityImpactsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListCapacityImpactsQuery, ListCapacityImpactsResponse>
 {
+    private static readonly ListSortColumns<WorkCenterUnavailability> SortColumns = new ListSortColumns<WorkCenterUnavailability>()
+        .Add("impactId", x => x.DowntimeEventNo)
+        .Add("workCenterId", x => x.WorkCenterId)
+        .Add("deviceAssetId", x => x.DeviceAssetId)
+        .Add("effectiveFromUtc", x => x.FromUtc)
+        .Add("effectiveToUtc", x => x.ToUtc)
+        .Add("reasonCode", x => x.Reason)
+        .Add("status", x => x.ToUtc != null);
+
     public async Task<ListCapacityImpactsResponse> Handle(ListCapacityImpactsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -601,8 +647,10 @@ public sealed class ListCapacityImpactsQueryHandler(ApplicationDbContext dbConte
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.FromUtc)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
+        var items = await (ordered ?? query.OrderByDescending(x => x.FromUtc))
+            .ThenBy(x => x.DowntimeEventNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new CapacityImpactFact(

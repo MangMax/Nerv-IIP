@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
@@ -104,6 +106,11 @@ const {
   toggleWeekday,
   workingDaySet,
 } = useShiftCalendarPage()
+const { sorts } = shifts
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', shiftKeyword),
+  includeDisabledField(includeDisabled),
+])
 </script>
 
 <template>
@@ -139,6 +146,8 @@ const {
           {{ shiftListError }}
         </p>
         <NvDataTable
+          :query-filters="queryFilters"
+          v-model:sorts="sorts"
           manual
           :page="shiftPage"
           :page-size="shiftPageSize"

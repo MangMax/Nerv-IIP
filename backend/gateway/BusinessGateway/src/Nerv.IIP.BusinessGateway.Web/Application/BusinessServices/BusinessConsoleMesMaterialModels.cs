@@ -15,7 +15,9 @@ public sealed record BusinessConsoleMesMaterialIssueRequestListRequest(
     string? WorkOrderId = null,
     int Skip = 0,
     int Take = 100,
-    string? OperationTaskId = null);
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record BusinessConsoleMesMaterialReadinessRequest(
     [property: RouteParam] string WorkOrderId,

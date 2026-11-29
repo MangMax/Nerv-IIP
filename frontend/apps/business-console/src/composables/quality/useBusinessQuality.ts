@@ -196,11 +196,12 @@ export function useQualityInspectionRecordDetail(source: () => QualityInspection
 }
 
 export function useQualityInspectionPlans(initialFilters: Partial<QualityListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters(initialFilters)
 
   const plansQuery = useQuery(() => ({
     ...listBusinessConsoleQualityInspectionPlansQueryOptions({
-      query: toListQuery(filters),
+      query: { ...toListQuery(filters), ...sortQuery.value },
     }),
     enabled: hasBusinessContext(filters),
   }))
@@ -211,6 +212,7 @@ export function useQualityInspectionPlans(initialFilters: Partial<QualityListFil
   )
 
   return {
+    sorts,
     createInspectionRecord: async (body: BusinessConsoleCreateInspectionRecordRequest) => {
       const result = await createRecordMutation.mutateAsync({ body })
       await queryCache
@@ -238,12 +240,14 @@ export function useQualityInspectionPlans(initialFilters: Partial<QualityListFil
 export function useQualityFirstArticleInspections(
   initialFilters: Partial<FirstArticleRecordFilters> = {},
 ) {
+  const { sorts, sortQuery } = useListSort()
   const recordFilters = defaultFilters(initialFilters) as FirstArticleRecordFilters
   const recordsQuery = useQuery(() => {
     const options = {
       query: {
         organizationId: recordFilters.organizationId,
         environmentId: recordFilters.environmentId,
+        ...sortQuery.value,
         ...optionalQuery('sourceType', recordFilters.sourceType),
         // Gateway 公共查询沿用通用 status / keyword；下游再分别映射为 result / skuCode。
         ...optionalQuery('keyword', recordFilters.skuCode),
@@ -258,6 +262,7 @@ export function useQualityFirstArticleInspections(
     }
   })
   return {
+    sorts,
     firstArticleRecords: computed<BusinessConsoleQualityItem[]>(() =>
       listItems(recordsQuery.data.value),
     ),

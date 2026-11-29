@@ -21,6 +21,25 @@ namespace Nerv.IIP.Business.Inventory.Web.Tests;
 public sealed class LineSideInventoryBalanceQueryTests
 {
     [Fact]
+    public async Task Sorts_aggregated_on_hand_and_sku_before_paging()
+    {
+        await using var db = CreateDbContext();
+        db.StockLocations.Add(StockLocation.CreateOrUpdate(null, "org", "env", "LINE", "line-side", "SITE", null, "active"));
+        foreach (var (sku, lot, quantity) in new[] { ("A", "1", 2m), ("A", "2", 6m), ("C", "1", 8m), ("B", "2", 4m) })
+            AddLedger(db, "org", "env", sku, "EA", "SITE", "LINE", lot, quantity, 0m, null);
+        await db.SaveChangesAsync();
+        var handler = new ListLineSideInventoryBalancesQueryHandler(db, TimeProvider.System);
+        var expected = new[] { "C", "A", "B" };
+        for (var index = 0; index < expected.Length; index++)
+        {
+            var result = await handler.Handle(new("org", "env", "SITE", "LINE", Page: index + 1, PageSize: 1,
+                SortBy: "onHandQuantity,skuCode", SortOrder: "desc,desc"), CancellationToken.None);
+            Assert.Equal(3, result.TotalCount);
+            Assert.Equal(expected[index], Assert.Single(result.Items).SkuCode);
+        }
+    }
+
+    [Fact]
     public async Task Query_aggregates_only_positive_line_side_stock_and_reports_partial_age()
     {
         await using var db = CreateDbContext();

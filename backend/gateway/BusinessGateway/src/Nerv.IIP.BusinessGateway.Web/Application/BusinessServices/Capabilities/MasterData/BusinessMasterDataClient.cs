@@ -468,7 +468,9 @@ public sealed class HttpBusinessMasterDataClient(HttpClient httpClient)
                 ("search", request.Search),
                 ("parentCode", request.ParentCode),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -528,7 +530,9 @@ public sealed class HttpBusinessMasterDataClient(HttpClient httpClient)
                 ("search", request.Search),
                 ("groupName", request.GroupName),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
@@ -652,7 +656,9 @@ public sealed class HttpBusinessMasterDataClient(HttpClient httpClient)
                 ("employmentStatus", request.EmploymentStatus),
                 ("includeDisabled", request.IncludeDisabled),
                 ("pageIndex", request.PageIndex),
-                ("pageSize", request.PageSize)),
+                ("pageSize", request.PageSize),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken,
             failClosedOnFailureEnvelope: true);
@@ -893,7 +899,9 @@ public sealed class HttpBusinessMasterDataClient(HttpClient httpClient)
                 ("keyword", request.Keyword),
                 ("status", request.Status?.ToString().ToLowerInvariant()),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken,
             jsonOptions: ToolingJsonOptions,

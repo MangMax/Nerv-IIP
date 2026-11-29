@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { readFaceText } from '@/utils/readFace'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleTelemetryDeviceControlBindingItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
@@ -38,12 +40,17 @@ import {
   NvInput,
   NvPageHeader,
   NvRowActions,
+  NvSelect,
+  NvSelectTrigger,
+  NvSelectValue,
+  NvSelectContent,
+  NvSelectItem,
   NvStatusBadge,
   NvToolbar,
   NvTextarea,
 } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, toRef } from 'vue'
 
 definePage({
   meta: {
@@ -63,6 +70,7 @@ const {
   bindingsError,
   bindingsPending,
   bindingsTotal,
+  sorts,
   filters,
   refreshBindings,
   saveBinding,
@@ -70,8 +78,18 @@ const {
   disableBinding,
   disableBindingPending,
 } = useBusinessDeviceControlBindings()
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.deviceAssetId, () => filters.status, sorts],
+})
 const { deviceOptions, devicesPending } = useEquipmentDeviceCatalog()
+const statusOptions = [
+  { value: 'enabled', label: '启用' },
+  { value: 'disabled', label: '停用' },
+]
+const queryFilters = computed(() => [
+  queryFilterField('device', '设备', toRef(filters, 'deviceAssetId'), '', deviceOptions.value),
+  queryFilterField('status', '状态', toRef(filters, 'status'), 'all', statusOptions),
+])
 const { connectorInstanceOptions, connectorsPending } = useConnectorInstanceCatalog()
 
 const errorMessage = computed(() => inlineErrorMessage(bindingsError.value))
@@ -86,8 +104,11 @@ const disableOpen = ref(false)
 const disableTarget = ref<BusinessConsoleTelemetryDeviceControlBindingItem | null>(null)
 const disableReason = ref('')
 
-// 绑定读面只回设备编号（DEV-CNC-01），设备名在主数据里，按编号 join 出中文名。
-const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
+const { resolveDevice, resolveDeviceCode } = useMasterDataDisplayNames({ devices: true })
+
+function deviceLabel(reference?: string | null) {
+  return resolveDevice(reference) ?? readFaceText(reference, '设备名称待核对')
+}
 
 const columns: NvDataTableColumn<BusinessConsoleTelemetryDeviceControlBindingItem>[] = [
   {
@@ -95,15 +116,24 @@ const columns: NvDataTableColumn<BusinessConsoleTelemetryDeviceControlBindingIte
     header: '设备',
     cellClass: 'font-medium',
     accessor: (r) =>
-      resolveDevice(r.deviceAssetId)
-        ? `${resolveDevice(r.deviceAssetId)} ${r.deviceAssetId}`
-        : (r.deviceAssetId ?? '无'),
+      [deviceLabel(r.deviceAssetId), resolveDeviceCode(r.deviceAssetId)].filter(Boolean).join(' '),
   },
-  { key: 'connectorHostId', header: '连接主机', accessor: (r) => r.connectorHostId ?? '无' },
-  { key: 'instanceKey', header: '实例标识', accessor: (r) => r.instanceKey ?? '无' },
-  { key: 'isActive', header: '状态', width: 'w-24' },
+  {
+    key: 'connectorHostId',
+    sortable: true,
+    header: '连接主机',
+    accessor: (r) => r.connectorHostId ?? '无',
+  },
+  {
+    key: 'instanceKey',
+    sortable: true,
+    header: '实例标识',
+    accessor: (r) => r.instanceKey ?? '无',
+  },
+  { key: 'isActive', sortable: true, header: '状态', width: 'w-24' },
   {
     key: 'updatedAtUtc',
+    sortable: true,
     header: '更新时间',
     width: 'w-44',
     accessor: (r) => formatDateTime(r.updatedAtUtc),
@@ -317,22 +347,6 @@ function formatDateTime(value?: string | null) {
       </template>
     </NvPageHeader>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <NvEntityPicker
-          v-model="filters.deviceAssetId"
-          class="w-72"
-          :options="deviceOptions"
-          title="选择设备"
-          placeholder="全部设备"
-          empty-text="暂无设备资产，请先在基础数据登记设备"
-          :loading="devicesPending"
-          clearable
-          aria-label="设备"
-        />
-      </template>
-    </NvToolbar>
-
     <div v-if="errorMessage" class="flex items-center gap-3">
       <p class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
       <NvButton size="sm" variant="outline" :disabled="bindingsPending" @click="refreshBindings">
@@ -343,6 +357,9 @@ function formatDateTime(value?: string | null) {
     <NvDataTable
       v-else
       manual
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       :page="page"
       :page-size="pageSize"
       :total-items="bindingsTotal"
@@ -356,19 +373,55 @@ function formatDateTime(value?: string | null) {
       preference-key="business-console.equipment.telemetry.control-bindings"
       empty-message="还没有设备控制通道绑定，点击「新建绑定」为设备配置下发通道。"
     >
+      <template #toolbar-start>
+        <NvToolbar :show-search="false">
+          <template #filters>
+            <NvEntityPicker
+              v-model="filters.deviceAssetId"
+              class="w-72"
+              :options="deviceOptions"
+              title="选择设备"
+              placeholder="全部设备"
+              empty-text="暂无设备资产，请先在基础数据登记设备"
+              :loading="devicesPending"
+              clearable
+              aria-label="设备"
+            />
+            <NvSelect v-model="filters.status">
+              <NvSelectTrigger class="h-9 w-36" aria-label="绑定状态"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部状态</NvSelectItem>
+                <NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
+        </NvToolbar>
+      </template>
       <template #cell-deviceAssetId="{ row }">
         <span class="grid leading-tight">
-          <span>{{ resolveDevice(row.deviceAssetId) ?? row.deviceAssetId ?? '无' }}</span>
-          <span v-if="resolveDevice(row.deviceAssetId)" class="text-xs text-muted-foreground">{{
-            row.deviceAssetId
-          }}</span>
+          <span>{{ deviceLabel(row.deviceAssetId) }}</span>
+          <span
+            v-if="
+              resolveDeviceCode(row.deviceAssetId) &&
+              resolveDeviceCode(row.deviceAssetId) !== deviceLabel(row.deviceAssetId)
+            "
+            class="text-xs text-muted-foreground"
+            >{{ resolveDeviceCode(row.deviceAssetId) }}</span
+          >
         </span>
       </template>
       <template #cell-isActive="{ row }">
         <NvStatusBadge :value="row.isActive === false ? 'disabled' : 'active'" />
       </template>
       <template #cell-actions="{ row }">
-        <NvRowActions :label="`控制通道绑定操作 ${row.deviceAssetId ?? ''}`">
+        <NvRowActions :label="`控制通道绑定操作 ${deviceLabel(row.deviceAssetId)}`">
           <NvDropdownMenuItem :disabled="!canManage" @click="openEdit(row)"
             >编辑</NvDropdownMenuItem
           >

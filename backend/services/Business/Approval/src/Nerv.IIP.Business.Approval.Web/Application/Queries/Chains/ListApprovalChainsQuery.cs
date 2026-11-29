@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Approval.Domain.AggregatesModel.ApprovalChainAggregate;
 using Nerv.IIP.Business.Approval.Web.Application.Validation;
@@ -13,7 +14,9 @@ public sealed record ListApprovalChainsQuery(
     string? DocumentType,
     string? DocumentId,
     int Skip,
-    int Take) : IQuery<ApprovalChainListResponse>;
+    int Take,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ApprovalChainListResponse>;
 
 public sealed record ApprovalChainListResponse(
     IReadOnlyCollection<ApprovalChainListItem> Items,
@@ -34,10 +37,22 @@ public sealed record ApprovalChainListItem(
     DateTimeOffset StartedAtUtc,
     DateTimeOffset? CompletedAtUtc);
 
+internal static class ApprovalChainOrdering
+{
+    public static readonly ListSortColumns<ApprovalChain> Columns = new ListSortColumns<ApprovalChain>()
+        .Add("documentId", x => x.DocumentReference.DocumentId)
+        .Add("status", x => x.Status)
+        .Add("templateCode", x => x.TemplateCode)
+        .Add("startedBy", x => x.StartedBy)
+        .Add("startedAtUtc", x => x.StartedAtUtc);
+}
+
 public sealed class ListApprovalChainsQueryValidator : AbstractValidator<ListApprovalChainsQuery>
 {
     public ListApprovalChainsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) =>
+            ListSort.TryParse(keys, request.SortOrder, ApprovalChainOrdering.Columns.Fields, out _));
         this.AddRequiredTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
         RuleFor(x => x.Status).MaximumLength(50);
         RuleFor(x => x.StartedBy).MaximumLength(150);
@@ -83,8 +98,9 @@ public sealed class ListApprovalChainsQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.StartedAtUtc)
+        var ordered = ApprovalChainOrdering.Columns.Apply(query, request.SortBy, request.SortOrder)
+            ?? query.OrderByDescending(x => x.StartedAtUtc);
+        var items = await ordered
             .ThenByDescending(x => x.Id)
             .Skip(request.Skip)
             .Take(request.Take)

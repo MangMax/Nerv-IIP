@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleBarcodeTemplateItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
@@ -66,6 +67,7 @@ const STATUS_OPTIONS = [
 ]
 
 const {
+  sorts,
   filters,
   refreshTemplates,
   saveTemplate,
@@ -74,7 +76,7 @@ const {
   templatesError,
   templatesPending,
   templatesTotal,
-} = useBarcodeTemplates()
+} = useBarcodeTemplates({ status: 'all' })
 
 const open = shallowRef(false)
 const showErrors = shallowRef(false)
@@ -104,11 +106,17 @@ let uploadGeneration = 0
 const columns: NvDataTableColumn<BusinessConsoleBarcodeTemplateItem>[] = [
   {
     key: 'templateCode',
+    sortable: true,
     header: '模板编码',
     cellClass: 'font-medium',
     accessor: (r) => r.templateCode ?? '无',
   },
-  { key: 'templateName', header: '模板名称', accessor: (r) => r.templateName ?? '无' },
+  {
+    key: 'templateName',
+    sortable: true,
+    header: '模板名称',
+    accessor: (r) => r.templateName ?? '无',
+  },
   {
     key: 'templateFileId',
     header: '模板文件',
@@ -116,13 +124,13 @@ const columns: NvDataTableColumn<BusinessConsoleBarcodeTemplateItem>[] = [
     accessor: (r) => (r.templateFileId ? '已上传' : '未上传'),
   },
   { key: 'variableSchemaJson', header: '标签数据项' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   // 两个操作按钮（资产退役、编辑）要并排放得下，否则「编辑」被挤出表格右缘。
   { key: 'actions', header: '操作', align: 'end', width: 'w-48' },
 ]
 
 watch(statusFilter, (value) => {
-  filters.status = value === 'all' ? undefined : value
+  filters.status = value
   filters.skip = 0
   page.value = 1
 })
@@ -136,7 +144,7 @@ watch(
   { immediate: true },
 )
 
-watch(pageSize, () => {
+watch([pageSize, () => sorts?.value], () => {
   page.value = 1
 })
 
@@ -347,6 +355,9 @@ async function submitTemplate() {
     notifyOperationFailure('保存标签模板失败', error, '保存标签模板失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('status', '状态', statusFilter, 'all', STATUS_OPTIONS),
+])
 </script>
 
 <template>
@@ -599,6 +610,8 @@ async function submitTemplate() {
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"
@@ -614,7 +627,7 @@ async function submitTemplate() {
       preference-key="business-console.barcode.templates"
     >
       <template #toolbar-start>
-        <NvToolbar>
+        <NvToolbar :show-search="false">
           <template #filters>
             <NvSelect v-model="statusFilter">
               <NvSelectTrigger class="h-9 w-28" aria-label="状态筛选"
@@ -658,15 +671,14 @@ async function submitTemplate() {
           :inactive="row.status === 'inactive'"
         />
         <NvButton
-          size="sm"
+          size="icon-sm"
           variant="ghost"
           type="button"
           :disabled="!row.templateCode"
           @click="openEdit(row)"
+          title="编辑"
+          ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
         >
-          <PencilIcon aria-hidden="true" />
-          编辑
-        </NvButton>
       </template>
     </NvDataTable>
   </BusinessLayout>

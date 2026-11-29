@@ -1322,6 +1322,7 @@ export type ListConsoleIamUsersData = {
         filterSearch?: string | null;
         filterEnabled?: boolean | null;
         filterStatus?: string | null;
+        filterPermission?: string | null;
     };
     url: '/api/console/v1/iam/users';
 };
@@ -1558,6 +1559,7 @@ export type ListConsoleIamRolesData = {
         filterSearch?: string | null;
         filterEnabled?: boolean | null;
         filterStatus?: string | null;
+        filterPermission?: string | null;
     };
     url: '/api/console/v1/iam/roles';
 };
@@ -1676,6 +1678,7 @@ export type ListConsoleIamSessionsData = {
         filterSearch?: string | null;
         filterEnabled?: boolean | null;
         filterStatus?: string | null;
+        filterPermission?: string | null;
     };
     url: '/api/console/v1/iam/sessions';
 };

@@ -1,3 +1,4 @@
+using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.ShiftAggregate;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.ReferenceDataAggregate;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.UomConversionAggregate;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.BusinessPartnerAggregate;
@@ -91,9 +92,16 @@ public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbC
         .Add("displayName", x => x.Name)
         .Add("active", x => !x.Disabled);
 
+    private static readonly ListSortColumns<Shift> ShiftSort = new ListSortColumns<Shift>()
+        .Add("code", x => x.Code)
+        .Add("displayName", x => x.Name)
+        .Add("active", x => !x.Disabled)
+        .Add("snapshotVersion", x => x.UpdatedAtUtc);
+
     internal static IReadOnlyCollection<string> SortFields(string type) => type.Trim().ToLowerInvariant() switch
     {
         "sku" => SkuSort.Fields,
+        "shift" => ShiftSort.Fields,
         "device-asset" => DeviceSort.Fields,
         "uom" or "unit-of-measure" => UnitOfMeasureSort.Fields,
         "partner" or "business-partner" => BusinessPartnerSort.Fields,
@@ -496,13 +504,14 @@ public sealed class ListMasterDataResourcesQueryHandler(ApplicationDbContext dbC
 
     private IQueryable<MasterDataResourceItem> ListShifts(ListMasterDataResourcesQuery request, TenantScope tenant, string? keyword, string resourceType)
     {
-        return dbContext.Shifts
+        var query = dbContext.Shifts
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
             .Where(x => request.IncludeDisabled || !x.Disabled)
             .Where(x => string.IsNullOrWhiteSpace(request.ShiftCode) || x.Code == request.ShiftCode)
-            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword))
-            .OrderBy(x => x.Code)
+            .Where(x => keyword == null || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword));
+        var ordered = ShiftSort.Apply(query, request.SortBy, request.SortOrder);
+        return (ordered is null ? query.OrderBy(x => x.Code) : ordered.ThenBy(x => x.Code))
             .Select(x => new MasterDataResourceItem(
                 resourceType,
                 x.Code,

@@ -266,6 +266,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/inspection-plans?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("category", request.Category),
@@ -723,6 +724,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/spc/control-charts?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("skuCode", request.SkuCode),
@@ -765,6 +767,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/calibration-records?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("measuringDeviceId", request.MeasuringDeviceId),
@@ -877,6 +880,7 @@ public sealed class HttpBusinessQualityClient(HttpClient httpClient)
             internalBearerToken,
             HttpMethod.Get,
             "/api/business/v1/quality/reason-codes?" + Query(
+                ("sortBy", request.SortBy), ("sortOrder", request.SortOrder),
                 ("organizationId", request.OrganizationId),
                 ("environmentId", request.EnvironmentId),
                 ("enabled", request.Enabled),

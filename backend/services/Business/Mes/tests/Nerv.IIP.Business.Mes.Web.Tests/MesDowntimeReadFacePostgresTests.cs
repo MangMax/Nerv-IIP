@@ -1,3 +1,6 @@
+using Nerv.IIP.Business.Mes.Domain.AggregatesModel.WorkOrderAggregate;
+using Nerv.IIP.Business.Mes.Domain.AggregatesModel.OperationTaskAggregate;
+using Nerv.IIP.Business.Mes.Domain.AggregatesModel.ShiftHandoverAggregate;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
@@ -49,6 +52,12 @@ public sealed class MesDowntimeReadFacePostgresTests
         Assert.Equal(2, summary.OpenCount);
         Assert.Equal(300m, summary.DurationMinutes);
 
+        var sortedDowntime = await handler.Handle(new ListDowntimeEventsQuery(Org, Env, null, null,
+            Skip: 1, Take: 1, AuthorizedWorkCenterIds: ["WC-A"], SortBy: "reasonCode,startedAtUtc",
+            SortOrder: "asc,asc"), CancellationToken.None);
+        Assert.Equal("DT-A2", Assert.Single(sortedDowntime.Items).DowntimeEventId);
+        Assert.Equal(2, sortedDowntime.Total);
+
         var denied = await handler.Handle(new ListDowntimeEventsQuery(Org, Env, null, null,
             AuthorizedWorkCenterIds: []), CancellationToken.None);
         Assert.Empty(denied.Items);
@@ -58,6 +67,30 @@ public sealed class MesDowntimeReadFacePostgresTests
         var organization = await handler.Handle(new ListDowntimeEventsQuery(Org, Env, null, null), CancellationToken.None);
         Assert.Equal(5, organization.Total);
         Assert.Equal(new[] { "DT-A", "DT-SECRET-B" }, organization.ReasonSummary.Select(x => x.ReasonCode).Order(StringComparer.Ordinal));
+    }
+
+    private static async Task AssertShiftAndWipSecondPagesAsync(ApplicationDbContext dbContext)
+    {
+        for (var i = 1; i <= 3; i++)
+        {
+            dbContext.WorkOrders.Add(WorkOrder.Create(Org, Env, $"WO-{i}", "SKU-A", null, 1m, 1, AsOfUtc));
+            dbContext.ShiftHandovers.Add(ShiftHandover.Create(Org, Env, $"HO-{i}", "SHIFT-A",
+                "TEAM-A", i, AsOfUtc.AddMinutes(i)));
+            dbContext.OperationTasks.Add(OperationTask.Create(Org, Env, $"WO-{i}", $"OP-{i}",
+                OperationTaskLifecycleStatus.InProgress, i, "WC-A", [],
+                AsOfUtc.AddMinutes(i), TimeSpan.FromHours(1), null, null, "SKU-A"));
+        }
+        await dbContext.SaveChangesAsync();
+        var wip = await new GetWipSummaryQueryHandler(dbContext).Handle(new(Org, Env, null,
+            Skip: 2, Take: 1, WorkCenterId: "WC-A", SortBy: "workCenterId,operationTaskId", SortOrder: "asc,desc"),
+            CancellationToken.None);
+        Assert.Equal(3, wip.Total);
+        Assert.Equal("OP-1", Assert.Single(wip.Items).OperationTaskId);
+
+        var handovers = await new ListShiftHandoversQueryHandler(dbContext).Handle(new(Org, Env, "SHIFT-A",
+            Skip: 2, Take: 1, SortBy: "shiftId,handoverId", SortOrder: "asc,asc"), CancellationToken.None);
+        Assert.Equal(3, handovers.Total);
+        Assert.Equal("HO-3", Assert.Single(handovers.Items).HandoverId);
     }
 
     /// <summary>#48/#4442：无来源事件保持空值，不以 WC 猜工单；有来源事件经范围过滤后保留自身来源。</summary>
@@ -83,6 +116,7 @@ public sealed class MesDowntimeReadFacePostgresTests
         Assert.Equal("DT-MECH", row.ReasonCode);
 
         // 复用该已登记的真实 PostgreSQL 读面用例，补 #4443 主体范围不变量；不创建新的 lane 身份。
+        await AssertShiftAndWipSecondPagesAsync(dbContext);
         await AssertAuthorizedWorkCenterReadFaceAsync();
     }
 

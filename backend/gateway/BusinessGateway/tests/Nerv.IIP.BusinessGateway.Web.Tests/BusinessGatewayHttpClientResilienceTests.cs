@@ -127,7 +127,7 @@ public sealed class BusinessGatewayHttpClientResilienceTests
                 CancellationToken.None),
             services => services.GetRequiredService<IBusinessMesClient>().ListShiftHandoversAsync(
                 "internal-token",
-                new BusinessConsoleMesListRequest("org-001", "env-dev"),
+                new BusinessConsoleMesSortedListRequest("org-001", "env-dev"),
                 CancellationToken.None),
         };
 

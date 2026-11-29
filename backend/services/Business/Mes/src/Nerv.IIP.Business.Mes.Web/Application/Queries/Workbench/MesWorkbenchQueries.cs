@@ -1,3 +1,6 @@
+using Nerv.IIP.Business.Mes.Domain.AggregatesModel.QualityAggregate;
+using Nerv.IIP.Business.Mes.Domain.AggregatesModel.ShiftHandoverAggregate;
+using Nerv.IIP.Web;
 using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json.Serialization;
@@ -434,7 +437,9 @@ public sealed record ListProductionPlansQuery(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? Source = null,
-    string? ReadinessStatus = null) : IQuery<MesProductionPlanListResponse>;
+    string? ReadinessStatus = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesProductionPlanListResponse>;
 
 public sealed record MesProductionPlanListResponse(
     IReadOnlyCollection<MesProductionPlanRow> Items,
@@ -458,6 +463,14 @@ public sealed record MesProductionPlanRow(
 public sealed class ListProductionPlansQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListProductionPlansQuery, MesProductionPlanListResponse>
 {
+    private static readonly ListSortColumns<WorkOrder> SortColumns = new ListSortColumns<WorkOrder>()
+        .Add("sourceDemandReference", x => x.SourcePlanReference!.SourceDemandReference)
+        .Add("sourceSystem", x => x.SourcePlanReference!.SourceSystem)
+        .Add("skuId", x => x.SkuId)
+        .Add("plannedQuantity", x => x.Quantity)
+        .Add("plannedEndUtc", x => x.DueUtc)
+        .Add("status", x => x.Status);
+
     public async Task<MesProductionPlanListResponse> Handle(ListProductionPlansQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -529,8 +542,9 @@ public sealed class ListProductionPlansQueryHandler(ApplicationDbContext dbConte
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var rows = await query
-            .OrderBy(x => x.DueUtc)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("生产计划的排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
+        var rows = await (ordered ?? query.OrderBy(x => x.DueUtc))
             .ThenBy(x => x.WorkOrderIdValue)
             .Skip(page.Skip)
             .Take(page.Take)
@@ -1066,6 +1080,26 @@ public sealed class GetMesWorkOrderDetailQueryHandler(
             workOrder.CompletedQuantity);
     }
 
+    private static readonly ListSortColumns<OperationTask> TaskSortColumns = new ListSortColumns<OperationTask>()
+        .Add("operationTaskId", x => x.OperationTaskIdValue)
+        .Add("workOrderId", x => x.WorkOrderId)
+        .Add("operationSequence", x => x.OperationSequence)
+        .Add("status", x => x.Status)
+        .Add("workCenterId", x => x.WorkCenterId)
+        .Add("shiftId", x => x.ShiftId)
+        .Add("deviceAssetId", x => x.DeviceAssetId)
+        .Add("assignedUserName", x => x.AssignedUserName)
+        .Add("plannedStartUtc", x => x.EarliestStartUtc);
+
+    internal static IOrderedQueryable<OperationTask> OrderTasks(IQueryable<OperationTask> tasks, string? sortBy, string? sortOrder)
+    {
+        if (!TaskSortColumns.TryApply(tasks, sortBy, sortOrder, out var ordered))
+            throw new KnownException("工序任务的排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
+        return (ordered ?? tasks.OrderBy(x => x.EarliestStartUtc))
+            .ThenBy(x => x.OperationSequence)
+            .ThenBy(x => x.OperationTaskIdValue);
+    }
+
     internal static IQueryable<MesOperationTaskRow> QueryOperationTasks(
         ApplicationDbContext dbContext,
         TenantScope tenant,
@@ -1081,7 +1115,9 @@ public sealed class GetMesWorkOrderDetailQueryHandler(
         string? teamIds = null,
         string? workCenterIds = null,
         string? operationTaskId = null,
-        bool excludeTerminal = false)
+        bool excludeTerminal = false,
+        string? sortBy = null,
+        string? sortOrder = null)
     {
         var query = QueryOperationTaskEntities(
             dbContext,
@@ -1100,10 +1136,7 @@ public sealed class GetMesWorkOrderDetailQueryHandler(
             operationTaskId,
             excludeTerminal);
 
-        return query
-            .OrderBy(x => x.EarliestStartUtc)
-            .ThenBy(x => x.OperationSequence)
-            .ThenBy(x => x.OperationTaskIdValue)
+        return OrderTasks(query, sortBy, sortOrder)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new MesOperationTaskRow(
@@ -1342,7 +1375,9 @@ public sealed record ListOperationTasksQuery(
     string? AssignedUserIds = null,
     string? TeamIds = null,
     string? WorkCenterIds = null,
-    string? OperationTaskId = null) : IQuery<MesOperationTaskListResponse>;
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesOperationTaskListResponse>;
 
 public sealed record MesOperationTaskListResponse(
     IReadOnlyCollection<MesOperationTaskRow> Items,
@@ -1373,10 +1408,7 @@ public sealed class ListOperationTasksQueryHandler(
             workCenterIds: request.WorkCenterIds,
             operationTaskId: request.OperationTaskId);
         var total = await query.CountAsync(cancellationToken);
-        var tasks = await query
-            .OrderBy(x => x.EarliestStartUtc)
-            .ThenBy(x => x.OperationSequence)
-            .ThenBy(x => x.OperationTaskIdValue)
+        var tasks = await GetMesWorkOrderDetailQueryHandler.OrderTasks(query, request.SortBy, request.SortOrder)
             .Skip(page.Skip)
             .Take(page.Take)
             .ToArrayAsync(cancellationToken);
@@ -1488,7 +1520,9 @@ public sealed record ListMaterialIssueRequestsQuery(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? Status = null,
-    string? OperationTaskId = null) : IQuery<MesMaterialIssueRequestListResponse>;
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesMaterialIssueRequestListResponse>;
 
 public sealed record MesMaterialIssueRequestListResponse(
     IReadOnlyCollection<MesMaterialIssueRequestRow> Items,
@@ -1522,6 +1556,15 @@ public sealed record MesMaterialIssueRequestRow(
 public sealed class ListMaterialIssueRequestsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListMaterialIssueRequestsQuery, MesMaterialIssueRequestListResponse>
 {
+    private static readonly ListSortColumns<MaterialIssueRequest> SortColumns = new ListSortColumns<MaterialIssueRequest>()
+        .Add("requestId", x => x.RequestNo)
+        .Add("workOrderId", x => x.WorkOrderId)
+        .Add("materialId", x => x.MaterialId)
+        .Add("receivedQuantity", x => x.ReceivedQuantity)
+        .Add("status", x => x.Status)
+        .Add("wmsRequestId", x => x.WmsRequestId)
+        .Add("requestedAtUtc", x => x.RequestedAtUtc);
+
     public async Task<MesMaterialIssueRequestListResponse> Handle(ListMaterialIssueRequestsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -1576,10 +1619,12 @@ public sealed class ListMaterialIssueRequestsQueryHandler(ApplicationDbContext d
                 (deviceAssetId == null || task.DeviceAssetId == deviceAssetId)));
         }
 
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("领料申请的排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
         var total = await query.CountAsync(cancellationToken);
         var supplementaryCount = await query.CountAsync(x => x.IsSupplementary, cancellationToken);
-        var items = await ProjectRows(query
-                .OrderByDescending(x => x.RequestedAtUtc)
+        var items = await ProjectRows((ordered ?? query.OrderByDescending(x => x.RequestedAtUtc))
+                .ThenBy(x => x.RequestNo)
                 .Skip(page.Skip)
                 .Take(page.Take), dbContext)
             .ToArrayAsync(cancellationToken);
@@ -1667,7 +1712,9 @@ public sealed record ListDispatchTasksQuery(
     string? WorkCenterId = null,
     string? ShiftId = null,
     string? DeviceAssetId = null,
-    string? AssignedUserId = null) : IQuery<MesDispatchTaskListResponse>;
+    string? AssignedUserId = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesDispatchTaskListResponse>;
 
 public sealed record MesDispatchTaskListResponse(
     IReadOnlyCollection<MesDispatchTaskRow> Items,
@@ -1727,7 +1774,9 @@ public sealed class ListDispatchTasksQueryHandler(ApplicationDbContext dbContext
                 request.WorkCenterId,
                 request.ShiftId,
                 request.DeviceAssetId,
-                request.AssignedUserId)
+                request.AssignedUserId,
+                sortBy: request.SortBy,
+                sortOrder: request.SortOrder)
             .Select(x => new MesDispatchTaskRow(
                 x.OperationTaskId,
                 x.WorkOrderId,
@@ -1971,7 +2020,9 @@ public sealed record GetWipSummaryQuery(
     string? ShiftId = null,
     string? DeviceAssetId = null,
     string? WorkOrderId = null,
-    string? OperationTaskId = null) : IQuery<MesWipSummaryResponse>;
+    string? OperationTaskId = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesWipSummaryResponse>;
 
 public sealed record MesWipSummaryResponse(
     IReadOnlyCollection<MesWipSummaryRow> Items,
@@ -2025,7 +2076,9 @@ public sealed class GetWipSummaryQueryHandler(ApplicationDbContext dbContext)
                 request.ShiftId,
                 request.DeviceAssetId,
                 operationTaskId: request.OperationTaskId,
-                excludeTerminal: string.IsNullOrWhiteSpace(request.Status))
+                excludeTerminal: string.IsNullOrWhiteSpace(request.Status),
+                sortBy: request.SortBy,
+                sortOrder: request.SortOrder)
             .ToArrayAsync(cancellationToken);
         var workOrderIds = tasks.Select(x => x.WorkOrderId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var operationTaskIds = tasks.Select(x => x.OperationTaskId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -2087,7 +2140,9 @@ public sealed record ListRelatedQualityItemsQuery(
     string? WorkCenterId = null,
     string? ShiftId = null,
     string? DeviceAssetId = null,
-    string? Status = null) : IQuery<MesRelatedQualityItemListResponse>;
+    string? Status = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesRelatedQualityItemListResponse>;
 
 public sealed record MesRelatedQualityItemListResponse(
     IReadOnlyCollection<MesRelatedQualityItemRow> Items,
@@ -2106,6 +2161,12 @@ public sealed record MesRelatedQualityItemRow(
 public sealed class ListRelatedQualityItemsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListRelatedQualityItemsQuery, MesRelatedQualityItemListResponse>
 {
+    private static readonly ListSortColumns<DefectRecord> SortColumns = new ListSortColumns<DefectRecord>()
+        .Add("qualityItemId", x => x.DefectNo)
+        .Add("sourceDocumentId", x => x.OperationTaskId ?? x.WorkOrderId)
+        .Add("status", x => x.Status)
+        .Add("defectCode", x => x.DefectCode);
+
     public async Task<MesRelatedQualityItemListResponse> Handle(ListRelatedQualityItemsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -2159,8 +2220,9 @@ public sealed class ListRelatedQualityItemsQueryHandler(ApplicationDbContext dbC
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.RecordedAtUtc)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
+        var items = await (ordered ?? query.OrderByDescending(x => x.RecordedAtUtc))
             .ThenByDescending(x => x.DefectNo)
             .Skip(page.Skip)
             .Take(page.Take)
@@ -2191,7 +2253,9 @@ public sealed record ListDowntimeEventsQuery(
     string? ReasonCode = null,
     DateTimeOffset? WindowStartUtc = null,
     DateTimeOffset? WindowEndUtc = null,
-    IReadOnlyCollection<string>? AuthorizedWorkCenterIds = null) : IQuery<MesDowntimeEventListResponse>;
+    IReadOnlyCollection<string>? AuthorizedWorkCenterIds = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesDowntimeEventListResponse>;
 
 public sealed record MesDowntimeEventListResponse(
     IReadOnlyCollection<MesDowntimeEventRow> Items,
@@ -2226,6 +2290,16 @@ public sealed record MesDowntimeEventRow(
 public sealed class ListDowntimeEventsQueryHandler(ApplicationDbContext dbContext, TimeProvider timeProvider)
     : IQueryHandler<ListDowntimeEventsQuery, MesDowntimeEventListResponse>
 {
+    private static readonly ListSortColumns<WorkCenterUnavailability> SortColumns = new ListSortColumns<WorkCenterUnavailability>()
+        .Add("downtimeEventId", x => x.DowntimeEventNo)
+        .Add("workCenterId", x => x.WorkCenterId)
+        .Add("workOrderId", x => x.WorkOrderId)
+        .Add("deviceAssetId", x => x.DeviceAssetId)
+        .Add("reasonCode", x => x.Reason)
+        .Add("status", x => x.ToUtc == null ? WorkCenterUnavailability.OpenStatus : WorkCenterUnavailability.RecoveredStatus)
+        .Add("startedAtUtc", x => x.FromUtc)
+        .Add("recoveredAtUtc", x => x.ToUtc);
+
     public async Task<MesDowntimeEventListResponse> Handle(ListDowntimeEventsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -2300,8 +2374,10 @@ public sealed class ListDowntimeEventsQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.FromUtc)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
+        var items = await (ordered ?? query.OrderByDescending(x => x.FromUtc))
+            .ThenBy(x => x.DowntimeEventNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new MesDowntimeEventRow(
@@ -2363,7 +2439,9 @@ public sealed record ListShiftHandoversQuery(
     string? Keyword = null,
     string? WorkCenterId = null,
     string? DeviceAssetId = null,
-    string? Status = null) : IQuery<MesShiftHandoverListResponse>;
+    string? Status = null,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<MesShiftHandoverListResponse>;
 
 public sealed record MesShiftHandoverListResponse(
     IReadOnlyCollection<MesShiftHandoverRow> Items,
@@ -2389,6 +2467,16 @@ public sealed record MesShiftHandoverRow(
 public sealed class ListShiftHandoversQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListShiftHandoversQuery, MesShiftHandoverListResponse>
 {
+    private static readonly ListSortColumns<ShiftHandover> SortColumns = new ListSortColumns<ShiftHandover>()
+        .Add("handoverId", x => x.HandoverNo)
+        .Add("shiftId", x => x.ShiftId)
+        .Add("teamId", x => x.TeamId)
+        .Add("outgoingUserName", x => x.OutgoingUserName)
+        .Add("incomingUserName", x => x.IncomingUserName)
+        .Add("handoverStatus", x => x.HandoverStatus)
+        .Add("openIssueCount", x => x.OpenIssueCount)
+        .Add("createdAtUtc", x => x.CreatedAtUtc);
+
     public async Task<MesShiftHandoverListResponse> Handle(ListShiftHandoversQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -2432,8 +2520,9 @@ public sealed class ListShiftHandoversQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        if (!SortColumns.TryApply(query, request.SortBy, request.SortOrder, out var ordered))
+            throw new KnownException("排序字段或方向无效。", errorCode: StatusCodes.Status400BadRequest);
+        var items = await (ordered ?? query.OrderByDescending(x => x.CreatedAtUtc))
             .ThenByDescending(x => x.HandoverNo)
             .Skip(page.Skip)
             .Take(page.Take)

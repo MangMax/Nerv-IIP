@@ -13,6 +13,30 @@ public sealed class InventoryDirectoryQueryTests
     private const string Env = "env-directory";
 
     [Fact]
+    public async Task Movement_pages_sort_filtered_rows_and_keep_the_filtered_quantity_total()
+    {
+        await using var db = CreateDbContext();
+        db.StockMovements.AddRange(
+            DomainMovementFactoryForDirectory.Inbound(Org, "A", "SITE", "L1", "LOT", null, 2m),
+            DomainMovementFactoryForDirectory.Inbound(Org, "A", "SITE", "L2", "LOT", null, 5m),
+            DomainMovementFactoryForDirectory.Inbound(Org, "B", "SITE", "L3", "LOT", null, 8m),
+            DomainMovementFactoryForDirectory.Inbound(Org, "A", "SITE", "L4", "OTHER", null, 99m),
+            DomainMovementFactoryForDirectory.Inbound("other", "A", "SITE", "L5", "LOT", null, 77m));
+        await db.SaveChangesAsync();
+
+        var handler = new ListStockMovementsQueryHandler(db);
+        var query = new ListStockMovementsQuery(Org, Env, SiteCode: "SITE", LotNo: "LOT",
+            PageSize: 1, SortBy: "skuCode,quantity", SortOrder: "asc,desc");
+        foreach (var (page, expected) in new[] { (1, 5m), (2, 2m), (3, 8m) })
+        {
+            var result = await handler.Handle(query with { Page = page }, default);
+            Assert.Equal(3, result.TotalCount);
+            Assert.Equal(15m, result.InboundQuantityTotal);
+            Assert.Equal(expected, Assert.Single(result.Items).Quantity);
+        }
+    }
+
+    [Fact]
     public async Task Location_directory_filters_scope_and_keyword_before_paging()
     {
         await using var db = CreateDbContext();

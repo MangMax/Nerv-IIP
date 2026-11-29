@@ -330,6 +330,24 @@ describe('工单列表完成量与排产', () => {
 })
 
 describe('工单列表中文状态', () => {
+  it('长工艺只预览前两道工序，详情入口显示工序总数', () => {
+    workOrders.items = [
+      {
+        workOrderId: 'WO-TEST',
+        operationTasks: [10, 20, 30, 40].map((sequence) => ({
+          operationTaskId: `OP-${sequence}`,
+          operationSequence: sequence,
+          workCenterName: `中心${sequence}`,
+        })),
+      },
+    ]
+    const operations = mountList().get('[data-testid="operations"]')
+    expect(operations.text()).toContain('中心10')
+    expect(operations.text()).toContain('中心20')
+    expect(operations.text()).not.toContain('中心30')
+    expect(operations.text()).toContain('查看全部 4 道工序')
+  })
+
   it('工单取消、报废与工序暂停、排程失效均中文展示，未知状态不回吐', () => {
     workOrders.items = [
       {

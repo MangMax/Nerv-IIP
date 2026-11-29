@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PencilIcon, BanIcon } from '@lucide/vue'
+import { includeDisabledField, queryFilterField } from '@/composables/shared/documentFilterFields'
 import IncludeDisabledFilter from '@/components/masterData/IncludeDisabledFilter.vue'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -59,6 +61,7 @@ const {
   archivePending,
   createSkill,
   createPending,
+  sorts,
   filters,
   refresh,
   skills,
@@ -80,6 +83,12 @@ const search = computed({
 })
 
 const page = ref(1)
+watch(
+  () => sorts?.value,
+  () => {
+    page.value = 1
+  },
+)
 const includeDisabled = ref(false)
 watch(
   includeDisabled,
@@ -121,11 +130,11 @@ const groupSuggestions = computed(() => {
 })
 
 const columns: NvDataTableColumn<SkillCatalogItem>[] = [
-  { key: 'skillCode', header: '编码', width: 'w-32' },
-  { key: 'skillName', header: '技能', cellClass: 'font-medium' },
-  { key: 'groupName', header: '技能组' },
-  { key: 'cert', header: '证书', width: 'w-40' },
-  { key: 'status', header: '状态', width: 'w-24' },
+  { key: 'skillCode', sortable: true, header: '编码', width: 'w-32' },
+  { key: 'skillName', sortable: true, header: '技能', cellClass: 'font-medium' },
+  { key: 'groupName', sortable: true, header: '技能组' },
+  { key: 'cert', sortable: true, header: '证书', width: 'w-40' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
@@ -259,6 +268,10 @@ async function confirmArchive() {
     notifyOperationFailure('停用技能失败', error, '停用技能失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', search),
+  includeDisabledField(includeDisabled),
+])
 </script>
 
 <template>
@@ -391,6 +404,8 @@ async function confirmArchive() {
     </p>
 
     <NvDataTable
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"
@@ -431,14 +446,17 @@ async function confirmArchive() {
       </template>
       <template v-if="can(P.masterDataResourcesManage)" #cell-actions="{ row }">
         <div class="flex justify-end gap-1">
-          <NvButton type="button" variant="ghost" size="sm" @click="openEdit(row)">编辑</NvButton>
+          <NvButton type="button" variant="ghost" size="icon-sm" @click="openEdit(row)" title="编辑"
+            ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
+          >
           <NvButton
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             :disabled="row.enabled === false"
             @click="openArchive(row)"
-            >停用</NvButton
+            title="停用"
+            ><BanIcon aria-hidden="true" /><span class="sr-only">停用</span></NvButton
           >
         </div>
       </template>

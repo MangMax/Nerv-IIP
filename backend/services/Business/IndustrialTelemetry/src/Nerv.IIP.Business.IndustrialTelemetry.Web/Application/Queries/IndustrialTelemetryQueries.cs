@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using System.Text.Json;
@@ -150,12 +151,13 @@ public sealed class GetConnectorTagCoverageQueryHandler(ApplicationDbContext dbC
         DateTimeOffset ManifestObservedAtUtc);
 }
 
-public sealed record ListTelemetryTagsQuery(string OrganizationId, string EnvironmentId, string? DeviceAssetId, int Skip = 0, int Take = OffsetPage.DefaultTake, bool IncludeDisabled = false) : IQuery<PagedListResponse<TelemetryTagListItem>>;
+public sealed record ListTelemetryTagsQuery(string OrganizationId, string EnvironmentId, string? DeviceAssetId, int Skip = 0, int Take = OffsetPage.DefaultTake, bool IncludeDisabled = false, string? SortBy = null, string? SortOrder = null, string? DeviceAlias = null) : IQuery<PagedListResponse<TelemetryTagListItem>>;
 
 public sealed class ListTelemetryTagsQueryValidator : AbstractValidator<ListTelemetryTagsQuery>
 {
     public ListTelemetryTagsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.TelemetryConfigurationSortKeys.Tags, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -181,6 +183,13 @@ public sealed record TelemetryTagListItem(
 public sealed class ListTelemetryTagsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListTelemetryTagsQuery, PagedListResponse<TelemetryTagListItem>>
 {
+    private static readonly ListSortColumns<TelemetryTag> SortColumns = new ListSortColumns<TelemetryTag>()
+        .Add("displayName", x => x.DisplayName ?? x.TagKey)
+        .Add("tagKey", x => x.TagKey)
+        .Add("valueType", x => x.ValueType)
+        .Add("unitCode", x => x.UnitCode)
+        .Add("samplingPolicy", x => x.SamplingPolicy);
+
     public async Task<PagedListResponse<TelemetryTagListItem>> Handle(ListTelemetryTagsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -188,16 +197,16 @@ public sealed class ListTelemetryTagsQueryHandler(ApplicationDbContext dbContext
         var query = dbContext.TelemetryTags
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
-            .Where(x => request.DeviceAssetId == null || x.DeviceAssetId == request.DeviceAssetId)
+            .Where(x => request.DeviceAssetId == null || x.DeviceAssetId == request.DeviceAssetId || x.DeviceAssetId == request.DeviceAlias)
             // 停用点位默认不进目录（选择器只列在用点位）；设备的点位维护抽屉显式带 includeDisabled 看全量。
             .Where(x => request.IncludeDisabled || x.IsEnabled);
         var total = await query.CountAsync(cancellationToken);
         // Project the raw allowed-values JSON column (ControlAllowedValues is a computed property that is
         // not translatable in LINQ) and deserialize after materialization.
         var rawSamples = dbContext.TelemetryRawSamples.AsNoTracking();
-        var projected = await query
-            .OrderBy(x => x.DeviceAssetId)
-            .ThenBy(x => x.TagKey)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var stable = ordered is null ? query.OrderBy(x => x.DeviceAssetId) : ordered.ThenBy(x => x.DeviceAssetId);
+        var projected = await stable.ThenBy(x => x.TagKey)
             .Select(tag => new
             {
                 Tag = tag,
@@ -281,12 +290,13 @@ public sealed class GetTelemetryTagCurrentValueQueryHandler(ApplicationDbContext
     }
 }
 
-public sealed record ListAlarmRulesQuery(string OrganizationId, string EnvironmentId, string? DeviceAssetId, bool? IsEnabled, int Skip = 0, int Take = OffsetPage.DefaultTake) : IQuery<PagedListResponse<AlarmRuleListItem>>;
+public sealed record ListAlarmRulesQuery(string OrganizationId, string EnvironmentId, string? DeviceAssetId, bool? IsEnabled, int Skip = 0, int Take = OffsetPage.DefaultTake, string? SortBy = null, string? SortOrder = null, string? DeviceAlias = null) : IQuery<PagedListResponse<AlarmRuleListItem>>;
 
 public sealed class ListAlarmRulesQueryValidator : AbstractValidator<ListAlarmRulesQuery>
 {
     public ListAlarmRulesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.TelemetryConfigurationSortKeys.Rules, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -314,6 +324,13 @@ public sealed record AlarmRuleListItem(
 public sealed class ListAlarmRulesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListAlarmRulesQuery, PagedListResponse<AlarmRuleListItem>>
 {
+    private static readonly ListSortColumns<AlarmRule> SortColumns = new ListSortColumns<AlarmRule>()
+        .Add("ruleCode", x => x.RuleCode)
+        .Add("tagKey", x => x.TagKey)
+        .Add("severity", x => x.Severity == "critical" ? 6 : x.Severity == "blocked" ? 5 : x.Severity == "major" ? 4 : x.Severity == "warning" ? 3 : x.Severity == "minor" ? 2 : x.Severity == "info" ? 1 : 0)
+        .Add("isEnabled", x => x.IsEnabled)
+        .Add("updatedAtUtc", x => x.UpdatedAtUtc);
+
     public async Task<PagedListResponse<AlarmRuleListItem>> Handle(ListAlarmRulesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -321,12 +338,12 @@ public sealed class ListAlarmRulesQueryHandler(ApplicationDbContext dbContext)
         var query = dbContext.AlarmRules
             .AsNoTracking()
             .Where(x => x.OrganizationId == tenant.OrganizationId && x.EnvironmentId == tenant.EnvironmentId)
-            .Where(x => request.DeviceAssetId == null || x.DeviceAssetId == request.DeviceAssetId)
+            .Where(x => request.DeviceAssetId == null || x.DeviceAssetId == request.DeviceAssetId || x.DeviceAssetId == request.DeviceAlias)
             .Where(x => request.IsEnabled == null || x.IsEnabled == request.IsEnabled);
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.DeviceAssetId)
-            .ThenBy(x => x.RuleCode)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var stable = ordered is null ? query.OrderBy(x => x.DeviceAssetId) : ordered.ThenBy(x => x.DeviceAssetId);
+        var items = await stable.ThenBy(x => x.RuleCode)
             .Select(x => new AlarmRuleListItem(
                 x.Id,
                 x.OrganizationId,
@@ -361,12 +378,16 @@ public sealed record ListAlarmEventsQuery(
     int Skip = 0,
     int Take = OffsetPage.DefaultTake,
     string? DeviceAssetIds = null,
-    AlarmEventId? AlarmEventId = null) : IQuery<PagedListResponse<AlarmEventListItem>>;
+    AlarmEventId? AlarmEventId = null,
+    string? SortBy = null,
+    string? SortOrder = null,
+    string? Severity = null) : IQuery<PagedListResponse<AlarmEventListItem>>;
 
 public sealed class ListAlarmEventsQueryValidator : AbstractValidator<ListAlarmEventsQuery>
 {
     public ListAlarmEventsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.IndustrialTelemetry.AlarmListSortKeys.Event, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -400,6 +421,14 @@ public sealed record AlarmEventListItem(
 public sealed class ListAlarmEventsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListAlarmEventsQuery, PagedListResponse<AlarmEventListItem>>
 {
+    private static readonly ListSortColumns<AlarmEvent> SortColumns = new ListSortColumns<AlarmEvent>()
+        .Add("alarmCode", x => x.AlarmCode)
+        .Add("severity", x => x.Severity == "critical" ? 6 : x.Severity == "blocked" ? 5
+            : x.Severity == "major" ? 4 : x.Severity == "warning" ? 3 : x.Severity == "minor" ? 2
+            : x.Severity == "info" ? 1 : 0)
+        .Add("status", x => x.Status)
+        .Add("raisedAtUtc", x => x.RaisedAtUtc);
+
     public async Task<PagedListResponse<AlarmEventListItem>> Handle(ListAlarmEventsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -412,6 +441,7 @@ public sealed class ListAlarmEventsQueryHandler(ApplicationDbContext dbContext)
             .Where(x => request.DeviceAssetId == null || x.DeviceAssetId == request.DeviceAssetId)
             .Where(x => deviceAssetIds.Count == 0 || deviceAssetIds.Contains(x.DeviceAssetId))
             .Where(x => request.AlarmEventId == null || x.Id == request.AlarmEventId);
+        if (request.Severity is not null) query = query.Where(x => x.Severity == request.Severity);
         query = status switch
         {
             null => query,
@@ -430,15 +460,14 @@ public sealed class ListAlarmEventsQueryHandler(ApplicationDbContext dbContext)
         // otherwise the DB could swap them between requests and cause cross-page duplicates/omissions.
         // AlarmEventId is IComparable (see AlarmEvent.cs) so this orders on both PostgreSQL (uuid column)
         // and the InMemory test provider.
-        var alarmEvents = await query
-            .OrderBy(x =>
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderBy(x =>
                 x.Status == "raised" ? 0
                 : x.Status == "shelved" ? 1
                 : x.Status == "acknowledged" ? 2
                 : x.Status == "cleared" ? 4
                 : 3)
-            .ThenByDescending(x => x.RaisedAtUtc)
-            .ThenBy(x => x.Id)
+            .ThenByDescending(x => x.RaisedAtUtc);
+        var alarmEvents = await ordered.ThenBy(x => x.Id)
             .Skip(page.Skip)
             .Take(page.Take)
             .ToArrayAsync(cancellationToken);

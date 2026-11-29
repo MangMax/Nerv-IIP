@@ -15,16 +15,16 @@ public sealed class ListBusinessConsoleMesShiftHandoversEndpoint(
     IBusinessGatewayAuthorizationClient auth,
     IBusinessMesClient mes,
     IInternalServiceTokenProvider tokenProvider)
-    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesListRequest, BusinessConsoleMesShiftHandoverListResponse>(
+    : AuthorizedBusinessProxyEndpoint<BusinessConsoleMesSortedListRequest, BusinessConsoleMesShiftHandoverListResponse>(
         auth,
         BusinessGatewayPermissions.MesHandoversRead)
 {
-    protected override string OrganizationId(BusinessConsoleMesListRequest request) => request.OrganizationId;
+    protected override string OrganizationId(BusinessConsoleMesSortedListRequest request) => request.OrganizationId;
 
-    protected override string EnvironmentId(BusinessConsoleMesListRequest request) => request.EnvironmentId;
+    protected override string EnvironmentId(BusinessConsoleMesSortedListRequest request) => request.EnvironmentId;
 
     protected override Task<BusinessConsoleMesShiftHandoverListResponse> ForwardAsync(
-        BusinessConsoleMesListRequest request,
+        BusinessConsoleMesSortedListRequest request,
         string bearerToken,
         CancellationToken cancellationToken) =>
         mes.ListShiftHandoversAsync(tokenProvider.BearerToken, request, cancellationToken);

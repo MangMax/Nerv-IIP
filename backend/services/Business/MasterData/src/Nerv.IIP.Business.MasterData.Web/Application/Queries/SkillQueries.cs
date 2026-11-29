@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.SkillAggregate;
 
@@ -22,7 +23,9 @@ public sealed record ListSkillsQuery(
     string? Search = null,
     string? GroupName = null,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake) : IQuery<SkillListResponse>;
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<SkillListResponse>;
 
 public sealed record GetSkillQuery(
     string OrganizationId,
@@ -33,6 +36,7 @@ public sealed class ListSkillsQueryValidator : AbstractValidator<ListSkillsQuery
 {
     public ListSkillsQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListSkillsQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -40,6 +44,13 @@ public sealed class ListSkillsQueryValidator : AbstractValidator<ListSkillsQuery
 public sealed class ListSkillsQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListSkillsQuery, SkillListResponse>
 {
+    internal static readonly ListSortColumns<Skill> SortColumns = new ListSortColumns<Skill>()
+        .Add("skillCode", x => x.SkillCode)
+        .Add("skillName", x => x.SkillName)
+        .Add("groupName", x => x.GroupName)
+        .Add("cert", x => x.RequiresCertification)
+        .Add("status", x => !x.Disabled);
+
     public async Task<SkillListResponse> Handle(ListSkillsQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -52,8 +63,8 @@ public sealed class ListSkillsQueryHandler(ApplicationDbContext dbContext)
             .Where(x => string.IsNullOrWhiteSpace(request.GroupName) || x.GroupName == request.GroupName)
             .Where(x => keyword == null || x.SkillCode.ToLower().Contains(keyword) || x.SkillName.ToLower().Contains(keyword) || x.GroupName.ToLower().Contains(keyword));
         var total = await query.CountAsync(cancellationToken);
-        var skills = await query
-            .OrderBy(x => x.SkillCode)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var skills = await (ordered is null ? query.OrderBy(x => x.SkillCode) : ordered.ThenBy(x => x.SkillCode))
             .Skip(page.Skip)
             .Take(page.Take)
             .ToListAsync(cancellationToken);

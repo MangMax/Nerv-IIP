@@ -67,6 +67,7 @@ definePage({
 
 // 主列表 = 真正的报价单（erp.supplier_quotations）；询价单只在「录入报价」弹窗里当回价对象来源。
 const quotes = useErpSupplierQuotations()
+const { sorts } = quotes
 const route = useRoute()
 const carriedRfqNo = typeof route.query.rfqNo === 'string' ? route.query.rfqNo : ''
 const rfqs = useErpRequestsForQuotation({
@@ -76,11 +77,14 @@ const rfqs = useErpRequestsForQuotation({
 })
 // 供应商列/下拉显名称：读面只回编码，中文名在主数据业务伙伴里，前端按编码 join。
 const { resolvePartnerLabel } = useBusinessPartnerNames()
-const { page, pageSize } = usePagedList(quotes.filters, { resetOn: [() => quotes.filters.keyword] })
+const { page, pageSize } = usePagedList(quotes.filters, {
+  resetOn: [() => sorts?.value, () => quotes.filters.keyword],
+})
 
 const columns: NvDataTableColumn<BusinessConsoleErpSupplierQuotationItem>[] = [
   {
     key: 'quotationNo',
+    sortable: true,
     header: '报价单号',
     width: 'w-36',
     cellClass: 'font-medium whitespace-normal wrap-anywhere',
@@ -88,6 +92,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpSupplierQuotationItem>[] = [
   },
   {
     key: 'rfqNo',
+    sortable: true,
     header: '关联询价单',
     width: 'w-36',
     cellClass: 'whitespace-normal wrap-anywhere',
@@ -95,6 +100,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpSupplierQuotationItem>[] = [
   },
   {
     key: 'supplierCode',
+    sortable: true,
     header: '供应商',
     width: 'w-36',
     cellClass: 'whitespace-normal wrap-anywhere',
@@ -127,6 +133,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpSupplierQuotationItem>[] = [
   },
   {
     key: 'totalAmount',
+    sortable: true,
     header: '报价金额（元）',
     align: 'end',
     width: 'w-28',
@@ -140,6 +147,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpSupplierQuotationItem>[] = [
   },
   {
     key: 'receivedAtUtc',
+    sortable: true,
     header: '收到时间',
     width: 'w-32',
     cellClass: 'whitespace-normal wrap-anywhere',
@@ -317,6 +325,7 @@ async function submit() {
 
     <NvDataTable
       :query-filters="documentFilterFields(quotes.filters)"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

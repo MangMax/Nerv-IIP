@@ -315,6 +315,7 @@ vi.mock('@/composables/equipment/useEquipmentPickerCatalog', () => ({
     ]),
     tagsPending: shallowRef(false),
     numericTags: computed(() => [{ tagKey: 'temperature' }]),
+    pointDeviceForKey: () => undefined,
     unitByTagKey: computed(() => new Map([['temperature', 'CEL']])),
   }),
 }))
@@ -327,6 +328,7 @@ vi.mock('@/composables/equipment/useBusinessTelemetry', () => ({
   formatOeeRate: (value?: number) =>
     value === undefined ? '无数据' : `${(value * 100).toFixed(1)}%`,
   useBusinessTelemetryAlarmRules: () => ({
+    sorts: shallowRef([]),
     alarmRules: computed(() => [
       {
         alarmRuleId: 'rule-1',
@@ -442,6 +444,7 @@ vi.mock('@/composables/equipment/useBusinessTelemetry', () => ({
     trendPending: shallowRef(telemetryPageMocks.trendPending),
   }),
   useBusinessTelemetryTags: () => ({
+    sorts: shallowRef([]),
     filters: { deviceAssetId: '', isEnabled: 'all', skip: 0, take: 100 },
     refreshTags: vi.fn(),
     tags: computed(() => [

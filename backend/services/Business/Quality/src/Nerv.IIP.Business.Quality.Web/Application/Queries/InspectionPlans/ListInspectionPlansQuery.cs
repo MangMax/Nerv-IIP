@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.Quality.Domain.AggregatesModel.InspectionPlanAggregate;
 
@@ -55,12 +56,15 @@ public sealed record ListInspectionPlansQuery(
     string? Status,
     string? Keyword = null,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake) : IQuery<ListInspectionPlansResponse>;
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListInspectionPlansResponse>;
 
 public sealed class ListInspectionPlansQueryValidator : AbstractValidator<ListInspectionPlansQuery>
 {
     public ListInspectionPlansQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, Nerv.IIP.Contracts.Quality.QualityLedgerSortKeys.InspectionPlan, out _));
         this.AddTenantRules(x => x.OrganizationId, x => x.EnvironmentId);
         this.AddSearchTermRule(x => x.Keyword);
         this.AddOffsetPageRules(x => x.Skip, x => x.Take);
@@ -70,6 +74,10 @@ public sealed class ListInspectionPlansQueryValidator : AbstractValidator<ListIn
 public sealed class ListInspectionPlansQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListInspectionPlansQuery, ListInspectionPlansResponse>
 {
+    private static readonly ListSortColumns<InspectionPlan> SortColumns = new ListSortColumns<InspectionPlan>()
+        .Add("code", x => x.PlanCode)
+        .Add("status", x => x.Status);
+
     public async Task<ListInspectionPlansResponse> Handle(ListInspectionPlansQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -115,8 +123,8 @@ public sealed class ListInspectionPlansQueryHandler(ApplicationDbContext dbConte
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder) ?? query.OrderByDescending(x => x.CreatedAtUtc);
+        var items = await ordered.ThenBy(x => x.PlanCode)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new InspectionPlanResponse(

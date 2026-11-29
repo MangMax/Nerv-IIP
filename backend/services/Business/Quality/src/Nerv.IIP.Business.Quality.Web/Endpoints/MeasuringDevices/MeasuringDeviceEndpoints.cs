@@ -44,7 +44,9 @@ public sealed record ListCalibrationRecordsRequest(
     DateTimeOffset? CalibratedFromUtc,
     DateTimeOffset? CalibratedToUtc,
     int Skip = 0,
-    int Take = 100);
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListCalibrationRecordsEndpointResponse(
     IReadOnlyCollection<CalibrationRecordResponse> Items,
@@ -111,7 +113,7 @@ public sealed class ListCalibrationRecordsEndpoint(ISender sender)
             req.CalibratedFromUtc,
             req.CalibratedToUtc,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(
             new ListCalibrationRecordsEndpointResponse(response.Items, response.Total).AsResponseData(),
             cancellation: ct);

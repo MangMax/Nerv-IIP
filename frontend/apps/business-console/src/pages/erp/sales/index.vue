@@ -42,30 +42,34 @@ definePage({
 })
 
 const opportunities = useErpOpportunities()
+const { sorts } = opportunities
 // 客户从业务伙伴主数据里选，机会一开立就挂在真实客户上。
 const { customerOptions, partnersPending } = useErpPartnerCatalog()
 // 列表侧另需 code→name 反查（目录只给下拉选项，不做反查）；底层同一份查询，不会重复请求。
 const { resolvePartner } = useBusinessPartnerNames()
 const { page, pageSize } = usePagedList(opportunities.filters, {
-  resetOn: [() => opportunities.filters.keyword],
+  resetOn: [() => sorts?.value, () => opportunities.filters.keyword],
 })
 
 const columns: NvDataTableColumn<BusinessConsoleErpOpportunityItem>[] = [
   {
     key: 'opportunityNo',
+    sortable: true,
     header: '商机编号',
     cellClass: 'font-medium',
     accessor: (r) => r.opportunityNo ?? '-',
   },
   {
     key: 'customerCode',
+    sortable: true,
     header: '客户',
     accessor: (r) => resolvePartner(r.customerCode) ?? r.customerCode ?? '-',
   },
-  { key: 'topic', header: '主题', accessor: (r) => r.topic ?? '-' },
-  { key: 'status', header: '阶段', width: 'w-28' },
+  { key: 'topic', sortable: true, header: '主题', accessor: (r) => r.topic ?? '-' },
+  { key: 'status', sortable: true, header: '阶段', width: 'w-28' },
   {
     key: 'openedAtUtc',
+    sortable: true,
     header: '创建时间',
     width: 'w-40',
     accessor: (r) => formatDateTime(r.openedAtUtc),
@@ -151,6 +155,7 @@ async function submit() {
 
     <NvDataTable
       :query-filters="documentFilterFields(opportunities.filters)"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

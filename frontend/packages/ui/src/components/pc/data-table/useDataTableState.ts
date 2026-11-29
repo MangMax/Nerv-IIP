@@ -1,3 +1,4 @@
+import { sortDataTableRows } from './sortDataTableRows'
 import { computed, ref, watch } from 'vue'
 import { useTablePreferences } from './useTablePreferences'
 import type {
@@ -25,6 +26,7 @@ interface DataTableStateProps<T extends object> {
   sorts?: NvDataTableSort[]
   preferenceKey?: string
   clientSort: boolean
+  sortCompleteResult?: boolean
   pageSizeOptions: number[]
   density: NvDataTableDensity
   selected: (string | number)[]
@@ -83,9 +85,21 @@ export function useDataTableState<T extends object>(
   const inferLocalColumns = computed(() =>
     Boolean(props.preferenceKey && !props.manual && props.clientSort),
   )
+  const canSortCompleteResult = computed(() =>
+    Boolean(
+      props.sortCompleteResult &&
+      props.sorts === undefined &&
+      props.sort === undefined &&
+      props.manual &&
+      props.clientSort &&
+      (props.page ?? 1) === 1 &&
+      props.rows.length > 1 &&
+      props.rows.length === props.totalItems,
+    ),
+  )
   const sampleValues = computed(() => {
     const samples = new Map<string, unknown>()
-    if (!inferLocalColumns.value) return samples
+    if (!inferLocalColumns.value && !canSortCompleteResult.value) return samples
     for (const column of props.columns) {
       if (column.key === 'actions') continue
       for (const row of props.rows) {
@@ -103,7 +117,7 @@ export function useDataTableState<T extends object>(
     for (const column of props.columns) {
       if (column.filter) {
         columns.push(column)
-      } else if (column.filter !== false && !hasCellSlot(column.key)) {
+      } else if (inferLocalColumns.value && column.filter !== false && !hasCellSlot(column.key)) {
         const sample = sampleValues.value.get(column.key)
         if (typeof sample === 'string' && !/^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(sample)) {
           columns.push({ ...column, filter: 'text' })
@@ -116,8 +130,8 @@ export function useDataTableState<T extends object>(
 
   function applyPreset(saved: NvDataTableFilters) {
     filters.value = Object.fromEntries(
-      filterableColumns.value
-        .filter((col) => saved[col.key] !== undefined)
+      props.columns
+        .filter((col) => col.filter !== false && saved[col.key] !== undefined)
         .map((col) => [col.key, saved[col.key]]),
     )
     resetPage()
@@ -236,9 +250,15 @@ export function useDataTableState<T extends object>(
 
   // ── Sorting (client-side) ──
   const innerSorts = ref<NvDataTableSort[]>([])
+  watch(canSortCompleteResult, (available) => {
+    if (props.sortCompleteResult && !available) innerSorts.value = []
+  })
   const multipleSort = computed(
     () =>
-      props.sorts !== undefined || (props.sort === undefined && props.clientSort && !props.manual),
+      props.sorts !== undefined ||
+      (props.sort === undefined &&
+        props.clientSort &&
+        (!props.manual || canSortCompleteResult.value)),
   )
   const currentSorts = computed(
     () =>
@@ -249,6 +269,7 @@ export function useDataTableState<T extends object>(
       new Set(
         props.columns
           .filter((col) => {
+            if (props.sortCompleteResult && !canSortCompleteResult.value) return false
             if (col.sortable !== undefined) return col.sortable
             const value = sampleValues.value.get(col.key)
             return (
@@ -298,28 +319,12 @@ export function useDataTableState<T extends object>(
       search.value.trim() || activeFilterCount.value
         ? props.rows.filter((row) => matchesSearch(row) && matchesFilters(row))
         : props.rows
-    if (props.clientSort && currentSorts.value.length) {
-      const rules = currentSorts.value.flatMap(({ key, direction }) => {
-        const col = props.columns.find((c) => c.key === key)
-        return col ? [{ col, sign: direction === 'desc' ? -1 : 1 }] : []
-      })
-      return [...out].sort((a, b) => {
-        for (const { col, sign } of rules) {
-          const av = valueOf(a, col)
-          const bv = valueOf(b, col)
-          if (av == null && bv == null) continue
-          if (av == null) return -sign
-          if (bv == null) return sign
-          const comparison =
-            av instanceof Date && bv instanceof Date
-              ? av.getTime() - bv.getTime()
-              : typeof av === 'number' && typeof bv === 'number'
-                ? av - bv
-                : String(av).localeCompare(String(bv), 'zh-Hans-CN')
-          if (comparison) return comparison * sign
-        }
-        return 0
-      })
+    if (
+      props.clientSort &&
+      (!props.manual || canSortCompleteResult.value) &&
+      currentSorts.value.length
+    ) {
+      return sortDataTableRows(out, props.columns, currentSorts.value)
     }
     return out
   })

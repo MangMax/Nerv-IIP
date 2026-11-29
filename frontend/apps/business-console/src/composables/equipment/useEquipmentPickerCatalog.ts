@@ -146,6 +146,16 @@ export function useTelemetryTagCatalog(deviceAssetId: MaybeRefOrGetter<string>) 
         )
         .sort(byLabel),
     ),
+    // A selected device can have historical code-based points and newer public-id points.
+    // Rules must retain the selected point's actual owner for runtime evaluations.
+    pointDeviceForKey: (key: string) => {
+      const matches = tagCatalog.tags.value.filter((tag) => tag.tagKey === key)
+      const selected = toValue(deviceAssetId)
+      return (
+        matches.find((tag) => tag.deviceAssetId === selected)?.deviceAssetId ??
+        matches[0]?.deviceAssetId
+      )
+    },
     tagsPending: tagCatalog.tagsPending,
     numericTags: computed(() =>
       tagCatalog.tags.value.filter(

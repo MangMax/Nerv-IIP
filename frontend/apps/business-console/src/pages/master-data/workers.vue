@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PencilIcon, BanIcon, RotateCcwIcon } from '@lucide/vue'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleWorkerDirectoryItem } from '@nerv-iip/api-client'
@@ -60,6 +62,7 @@ const {
   disablePending,
   enable,
   enablePending,
+  sorts,
   filters,
   loginNamesVisible,
   refresh,
@@ -103,6 +106,12 @@ watch(departmentFilter, (value) => {
 })
 
 const page = ref(1)
+watch(
+  () => sorts?.value,
+  () => {
+    page.value = 1
+  },
+)
 const pageSize = ref('20')
 watch(pageSize, () => {
   page.value = 1
@@ -120,14 +129,14 @@ const listErrorMessage = computed(() =>
 )
 
 const columns: NvDataTableColumn<BusinessConsoleWorkerDirectoryItem>[] = [
-  { key: 'employeeNo', header: '工号', width: 'w-28' },
-  { key: 'displayName', header: '姓名', width: 'w-28', cellClass: 'font-medium' },
-  { key: 'jobTitle', header: '岗位', width: 'w-32' },
+  { key: 'employeeNo', sortable: true, header: '工号', width: 'w-28' },
+  { key: 'displayName', sortable: true, header: '姓名', width: 'w-28', cellClass: 'font-medium' },
+  { key: 'jobTitle', sortable: true, header: '岗位', width: 'w-32' },
   { key: 'departmentName', header: '部门', width: 'w-28' },
   { key: 'loginName', header: '登录账号', width: 'w-32' },
   { key: 'teams', header: '班组', width: 'w-28' },
   { key: 'skills', header: '技能', width: 'w-28' },
-  { key: 'employmentStatus', header: '在岗状态', width: 'w-24' },
+  { key: 'employmentStatus', sortable: true, header: '在岗状态', width: 'w-24' },
   {
     key: 'actions',
     header: '操作',
@@ -292,6 +301,18 @@ async function confirmRestore() {
     notifyOperationFailure('恢复员工失败', error, '恢复员工失败，请稍后重试。')
   }
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', search),
+  queryFilterField(
+    'department',
+    '部门',
+    departmentFilter,
+    'all',
+    departments.value
+      .filter((d) => !!d.code)
+      .map((d) => ({ value: d.code!, label: d.displayName ?? d.code! })),
+  ),
+])
 </script>
 
 <template>
@@ -431,6 +452,8 @@ async function confirmRestore() {
     </p>
 
     <NvDataTable
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"
@@ -447,18 +470,22 @@ async function confirmRestore() {
     >
       <template #toolbar-start>
         <NvToolbar v-model:search="search" search-placeholder="按姓名或工号筛选">
-          <NvSelect v-model="departmentFilter">
-            <NvSelectTrigger class="w-44"><NvSelectValue placeholder="全部部门" /></NvSelectTrigger>
-            <NvSelectContent>
-              <NvSelectItem value="all">全部部门</NvSelectItem>
-              <NvSelectItem
-                v-for="item in departments"
-                :key="item.code ?? ''"
-                :value="item.code ?? ''"
-                >{{ item.displayName ?? item.code }}</NvSelectItem
-              >
-            </NvSelectContent>
-          </NvSelect>
+          <template #filters>
+            <NvSelect v-model="departmentFilter">
+              <NvSelectTrigger class="w-44"
+                ><NvSelectValue placeholder="全部部门"
+              /></NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="all">全部部门</NvSelectItem>
+                <NvSelectItem
+                  v-for="item in departments"
+                  :key="item.code ?? ''"
+                  :value="item.code ?? ''"
+                  >{{ item.displayName ?? item.code }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </template>
         </NvToolbar>
       </template>
       <template #cell-jobTitle="{ row }">
@@ -507,17 +534,26 @@ async function confirmRestore() {
       </template>
       <template v-if="can(P.masterDataResourcesManage)" #cell-actions="{ row }">
         <div class="flex justify-end gap-1">
-          <NvButton type="button" variant="ghost" size="sm" @click="openEdit(row)">编辑</NvButton>
+          <NvButton type="button" variant="ghost" size="icon-sm" @click="openEdit(row)" title="编辑"
+            ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
+          >
           <NvButton
             v-if="row.active === false"
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             @click="openRestore(row)"
-            >恢复</NvButton
+            title="恢复"
+            ><RotateCcwIcon aria-hidden="true" /><span class="sr-only">恢复</span></NvButton
           >
-          <NvButton v-else type="button" variant="ghost" size="sm" @click="openDisable(row)"
-            >停用</NvButton
+          <NvButton
+            v-else
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            @click="openDisable(row)"
+            title="停用"
+            ><BanIcon aria-hidden="true" /><span class="sr-only">停用</span></NvButton
           >
         </div>
       </template>

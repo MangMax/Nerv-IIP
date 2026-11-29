@@ -604,18 +604,17 @@ public sealed class PostgreSqlIamUserApplicationService(
 
 internal static class UserListSorting
 {
+    private static readonly Dictionary<string, Func<UserResponse, IComparable?>> Keys = new()
+    {
+        ["userid"] = x => x.UserId,
+        ["loginname"] = x => x.LoginName,
+        ["email"] = x => x.Email,
+        ["enabled"] = x => x.Enabled,
+        ["accountexpiresatutc"] = x => x.AccountExpiresAtUtc,
+    };
+
     public static IEnumerable<UserResponse> ApplyUserSort(this IEnumerable<UserResponse> users, IamListQueryOptions options)
     {
-        return (options.SortBy?.ToLowerInvariant(), options.IsDescending) switch
-        {
-            ("userid", true) => users.OrderByDescending(x => x.UserId, StringComparer.Ordinal),
-            ("userid", false) => users.OrderBy(x => x.UserId, StringComparer.Ordinal),
-            ("email", true) => users.OrderByDescending(x => x.Email, StringComparer.Ordinal),
-            ("email", false) => users.OrderBy(x => x.Email, StringComparer.Ordinal),
-            ("enabled", true) => users.OrderByDescending(x => x.Enabled).ThenBy(x => x.LoginName, StringComparer.Ordinal),
-            ("enabled", false) => users.OrderBy(x => x.Enabled).ThenBy(x => x.LoginName, StringComparer.Ordinal),
-            ("loginname", true) => users.OrderByDescending(x => x.LoginName, StringComparer.Ordinal),
-            _ => users.OrderBy(x => x.LoginName, StringComparer.Ordinal)
-        };
+        return options.OrderRows(users, Keys, "loginname").ThenBy(x => x.LoginName, StringComparer.Ordinal).ThenBy(x => x.UserId, StringComparer.Ordinal);
     }
 }

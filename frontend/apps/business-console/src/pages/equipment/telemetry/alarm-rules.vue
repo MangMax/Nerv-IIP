@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePermission } from '@/composables/usePermission'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleTelemetryAlarmRuleItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import {
@@ -44,7 +45,7 @@ import {
   NvToolbar,
 } from '@nerv-iip/ui'
 import { EditIcon, LineChartIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, reactive, shallowRef, watch } from 'vue'
+import { computed, reactive, shallowRef, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import { readFaceText } from '@/utils/readFace'
@@ -66,13 +67,24 @@ const {
   alarmRulesError,
   alarmRulesPending,
   alarmRulesTotal,
+  sorts,
   filters,
   refreshAlarmRules,
   saveAlarmRule,
   saveAlarmRulePending,
 } = useBusinessTelemetryAlarmRules()
-const { page, pageSize } = usePagedList(filters, { resetOn: [() => filters.deviceAssetId] })
+const { page, pageSize } = usePagedList(filters, {
+  resetOn: [() => filters.deviceAssetId, () => filters.isEnabled, sorts],
+})
 const { deviceOptions, devicesPending } = useEquipmentDeviceCatalog()
+const statusOptions = [
+  { value: 'enabled', label: '启用' },
+  { value: 'disabled', label: '停用' },
+]
+const queryFilters = computed(() => [
+  queryFilterField('device', '设备', toRef(filters, 'deviceAssetId'), '', deviceOptions.value),
+  queryFilterField('status', '状态', toRef(filters, 'isEnabled'), 'all', statusOptions),
+])
 const { uomOptions, uomsPending } = useEquipmentUomCatalog()
 
 const formOpen = shallowRef(false)
@@ -91,7 +103,9 @@ const form = reactive<SaveTelemetryAlarmRuleInput>({
 })
 
 // 弹窗里的采集标签跟随所选设备：换设备就只列那台设备的测点，旧测点同时清空。
-const { tagOptions, tagsPending, unitByTagKey } = useTelemetryTagCatalog(() => form.deviceAssetId)
+const { tagOptions, tagsPending, unitByTagKey, pointDeviceForKey } = useTelemetryTagCatalog(
+  () => form.deviceAssetId,
+)
 watch(
   () => form.deviceAssetId,
   () => {
@@ -141,6 +155,7 @@ function deviceLabel(reference?: string | null) {
 const columns: NvDataTableColumn<BusinessConsoleTelemetryAlarmRuleItem>[] = [
   {
     key: 'ruleCode',
+    sortable: true,
     header: '规则',
     cellClass: 'font-medium',
     accessor: (r) => r.ruleCode ?? '无规则',
@@ -151,11 +166,11 @@ const columns: NvDataTableColumn<BusinessConsoleTelemetryAlarmRuleItem>[] = [
     accessor: (r) =>
       [deviceLabel(r.deviceAssetId), resolveDeviceCode(r.deviceAssetId)].filter(Boolean).join(' '),
   },
-  { key: 'tagKey', header: '采集标签', accessor: (r) => r.tagKey ?? '无标签' },
+  { key: 'tagKey', sortable: true, header: '采集标签', accessor: (r) => r.tagKey ?? '无标签' },
   { key: 'condition', header: '触发条件', accessor: (r) => conditionLabel(r) },
-  { key: 'severity', header: '级别', width: 'w-24' },
-  { key: 'isEnabled', header: '状态', width: 'w-24' },
-  { key: 'updatedAtUtc', header: '更新时间', width: 'w-44' },
+  { key: 'severity', sortable: true, header: '级别', width: 'w-24' },
+  { key: 'isEnabled', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'updatedAtUtc', sortable: true, header: '更新时间', width: 'w-44' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
@@ -267,7 +282,10 @@ async function submitRule() {
   try {
     await saveAlarmRule({
       ...form,
-      deviceAssetId: form.deviceAssetId.trim(),
+      deviceAssetId: (formEditing.value
+        ? form.deviceAssetId
+        : (pointDeviceForKey(form.tagKey.trim()) ?? form.deviceAssetId)
+      ).trim(),
       ruleCode: form.ruleCode.trim(),
       alarmCode: form.alarmCode.trim(),
       tagKey: form.tagKey.trim(),
@@ -339,6 +357,9 @@ function rowKey(row: BusinessConsoleTelemetryAlarmRuleItem) {
 
     <NvDataTable
       manual
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       :page="page"
       :page-size="pageSize"
       :total-items="alarmRulesTotal"

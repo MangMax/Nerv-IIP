@@ -504,7 +504,8 @@ public sealed class MembershipRepository(ApplicationDbContext context)
     }
 }
 
-public sealed record UserSessionListFilter(string? Status, string? Search, string? SortBy, bool Descending, int Skip, int Take);
+public sealed record UserSessionListFilter(
+    string? Status, string? Search, int Skip, int Take, (string Field, bool Descending)[] Rules);
 
 public sealed record UserSessionListItem(UserSessionId SessionId, UserId UserId, DateTimeOffset IssuedAtUtc,
     DateTimeOffset ExpiresAtUtc, DateTimeOffset? RevokedAtUtc, int PermissionVersion, string LoginName);
@@ -551,13 +552,19 @@ public interface IUserSessionRepository : IRepository<UserSession, UserSessionId
 public sealed class UserSessionRepository(ApplicationDbContext context)
     : RepositoryBase<UserSession, UserSessionId, ApplicationDbContext>(context), IUserSessionRepository
 {
+    private sealed class SessionQueryRow
+    {
+        public required UserSession Session { get; init; }
+        public required string LoginName { get; init; }
+    }
+
     public async Task<(int Total, IReadOnlyList<UserSessionListItem> Items)> ListPageAsync(
         UserSessionListFilter filter, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var query =
             from session in DbContext.UserSessions.AsNoTracking()
             join user in DbContext.Users.AsNoTracking() on session.UserId equals user.Id
-            select new { Session = session, user.LoginName };
+            select new SessionQueryRow { Session = session, LoginName = user.LoginName };
         query = filter.Status switch
         {
             "active" => query.Where(x => x.Session.RevokedAtUtc == null && x.Session.ExpiresAtUtc > now),
@@ -575,19 +582,29 @@ public sealed class UserSessionRepository(ApplicationDbContext context)
                 || x.LoginName.ToLower().Contains(loginName));
         }
 
-        var ordered = (filter.SortBy?.ToLowerInvariant(), filter.Descending) switch
+        var rules = filter.Rules;
+        if (rules.Length == 0) rules = [("issuedatutc", true)];
+        IOrderedQueryable<SessionQueryRow>? ordered = null;
+        foreach (var (field, descending) in rules)
         {
-            ("sessionid", true) => query.OrderByDescending(x => x.Session.Id),
-            ("sessionid", false) => query.OrderBy(x => x.Session.Id),
-            ("userid", true) => query.OrderByDescending(x => x.Session.UserId),
-            ("userid", false) => query.OrderBy(x => x.Session.UserId),
-            ("expiresatutc", true) => query.OrderByDescending(x => x.Session.ExpiresAtUtc),
-            ("expiresatutc", false) => query.OrderBy(x => x.Session.ExpiresAtUtc),
-            ("issuedatutc", false) => query.OrderBy(x => x.Session.IssuedAtUtc),
-            _ => query.OrderByDescending(x => x.Session.IssuedAtUtc),
-        };
+            switch (field)
+            {
+                case "sessionid": Add(x => x.Session.Id, descending); break;
+                case "userid": Add(x => x.Session.UserId, descending); break;
+                case "permissionversion": Add(x => x.Session.PermissionVersion, descending); break;
+                case "expiresatutc": Add(x => x.Session.ExpiresAtUtc, descending); break;
+                default: Add(x => x.Session.IssuedAtUtc, descending); break;
+            }
+        }
+        void Add<TKey>(System.Linq.Expressions.Expression<Func<SessionQueryRow, TKey>> key, bool descending)
+        {
+            if (ordered is null)
+                ordered = descending ? query.OrderByDescending(key) : query.OrderBy(key);
+            else
+                ordered = descending ? ordered.ThenByDescending(key) : ordered.ThenBy(key);
+        }
         var total = await query.CountAsync(cancellationToken);
-        var page = await ordered.ThenBy(x => x.Session.Id).Skip(filter.Skip).Take(filter.Take)
+        var page = await ordered!.ThenBy(x => x.Session.Id).Skip(filter.Skip).Take(filter.Take)
             .Select(x => new UserSessionListItem(
                 x.Session.Id, x.Session.UserId, x.Session.IssuedAtUtc, x.Session.ExpiresAtUtc,
                 x.Session.RevokedAtUtc, x.Session.PermissionVersion, x.LoginName))

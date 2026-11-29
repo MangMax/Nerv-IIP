@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleMesOperationTaskRow,
   BusinessConsoleResourceItem,
@@ -114,6 +115,7 @@ const {
   operationListScopeMessage,
   operationScopeMessage,
   operationScopeReady,
+  sorts,
   pauseOperationTask,
   refreshOperationTasks,
   resumeOperationTask,
@@ -237,6 +239,7 @@ const columns: NvDataTableColumn<Row>[] = [
   },
   {
     key: 'workOrderId',
+    sortable: true,
     header: '工单',
     width: 'w-40',
     cellClass: 'whitespace-normal break-all',
@@ -244,15 +247,17 @@ const columns: NvDataTableColumn<Row>[] = [
   },
   {
     key: 'deviceAssetId',
+    sortable: true,
     header: '设备',
     width: 'w-48',
     cellClass: 'whitespace-normal break-all',
     accessor: (r) => deviceText(r),
   },
-  { key: 'status', header: '执行状态', width: 'w-24' },
+  { key: 'status', sortable: true, header: '执行状态', width: 'w-24' },
   { key: 'scheduleStatus', header: '排程', width: 'w-40' },
   {
     key: 'operationSequence',
+    sortable: true,
     header: '序号',
     align: 'end',
     width: 'w-20',
@@ -260,6 +265,7 @@ const columns: NvDataTableColumn<Row>[] = [
   },
   {
     key: 'workCenterId',
+    sortable: true,
     header: '工作中心',
     width: 'w-32',
     cellClass: 'whitespace-normal break-all',
@@ -268,15 +274,17 @@ const columns: NvDataTableColumn<Row>[] = [
   },
   {
     key: 'shiftId',
+    sortable: true,
     header: '班次',
     width: 'w-40',
     cellClass: 'whitespace-normal break-all',
     accessor: (r) => resolveShiftLabel(r.shiftId),
   },
-  { key: 'assignedUserName', header: '派工', width: 'w-40' },
+  { key: 'assignedUserName', sortable: true, header: '派工', width: 'w-40' },
   { key: 'actualHours', header: '实际工时', width: 'w-36' },
   {
     key: 'plannedStartUtc',
+    sortable: true,
     header: '计划开始',
     width: 'w-48',
     cellClass: 'whitespace-normal',
@@ -298,6 +306,8 @@ const columns: NvDataTableColumn<Row>[] = [
     cellClass: 'sticky right-0 z-10 bg-card shadow-[-1px_0_0_0_var(--border)]',
   },
 ]
+
+const focusedColumns = columns.map((column) => ({ ...column, sortable: false }))
 
 function rowKey(task: Row) {
   return task.operationTaskId ?? `${task.workOrderId}-${task.operationSequence}`
@@ -563,6 +573,12 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
       value: item.code!,
     }))
 }
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '执行状态', statusFilter, 'all', statusOptions),
+  queryFilterField('workCenterId', '工作中心', workCenterFilter, 'all', workCenterOptions.value),
+  queryFilterField('shiftId', '班次', shiftFilter, 'all', shiftOptions.value),
+])
 </script>
 
 <template>
@@ -613,13 +629,16 @@ function toResourceOptions(items: BusinessConsoleResourceItem[]) {
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      @update:sorts="page = 1"
+      :query-filters="focusedOperationTaskId ? [] : queryFilters"
       manual
       :page="page"
       :page-size="pageSize"
       :total-items="operationTasksTotal"
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
-      :columns="columns"
+      :columns="focusedOperationTaskId ? focusedColumns : columns"
       :rows="visibleTasks"
       :row-key="rowKey"
       :client-sort="false"

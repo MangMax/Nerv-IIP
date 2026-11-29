@@ -59,6 +59,8 @@ public sealed class BusinessConsoleMesListAndonCallsRequest : IBusinessConsoleMe
     public BusinessConsoleMesAndonQueue Queue { get; init; } = BusinessConsoleMesAndonQueue.Unclosed;
     public BusinessConsoleMesAndonCategory? Category { get; init; }
     public string? WorkCenterId { get; init; }
+    public string? SortBy { get; init; }
+    public string? SortOrder { get; init; }
     public int Skip { get; init; }
     public int Take { get; init; } = 50;
 }

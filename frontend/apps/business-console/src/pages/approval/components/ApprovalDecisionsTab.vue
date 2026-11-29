@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ApprovalDocumentFilters from './ApprovalDocumentFilters.vue'
 import { APPROVAL_DECISION_LABELS, labelFor } from '@/data/businessLabels'
 import { NvDataTable, NvStatusBadge, NvTabsContent } from '@nerv-iip/ui'
 import type { ShallowUnwrapRef } from 'vue'
@@ -20,6 +21,9 @@ defineProps<{
   <NvTabsContent value="decisions" class="grid gap-3">
     <NvDataTable
       manual
+      v-model:sorts="approval.decisionSorts.value"
+      :client-sort="false"
+      :query-filters="approval.decisionQueryFilters.value"
       :page="decisionPager.page.value"
       :page-size="decisionPager.pageSize.value"
       :total-items="approval.decisionsTotal.value"
@@ -38,6 +42,14 @@ defineProps<{
       @update:page="decisionPager.page.value = $event"
       @update:page-size="(v) => (decisionPager.pageSize.value = String(v))"
     >
+      <template #toolbar-start>
+        <ApprovalDocumentFilters
+          mode="decision"
+          v-model:document-type="approval.decisionFilters.documentType"
+          v-model:state="approval.decisionStateFilter.value"
+          v-model:document-id="approval.decisionFilters.documentId"
+        />
+      </template>
       <template #cell-decision="{ row }">
         <NvStatusBadge
           :value="row.decision"

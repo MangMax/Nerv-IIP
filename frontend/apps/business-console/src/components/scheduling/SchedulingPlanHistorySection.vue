@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { formatDateTime } from '@/utils/format'
 import { describeScheduleInvalidationReason } from '@/composables/scheduling/useScheduleInvalidation'
 import {
@@ -24,7 +26,7 @@ import type { useSchedulingPageController } from './useSchedulingPageController'
 
 type View = ShallowUnwrapRef<ReturnType<typeof useSchedulingPageController>>
 
-defineProps<{
+const props = defineProps<{
   actionablePlans: View['actionablePlans']
   canRelease: View['canRelease']
   canRevoke: View['canRevoke']
@@ -46,6 +48,7 @@ defineProps<{
   schedulingFilters: View['schedulingFilters']
 }>()
 
+const sorts = defineModel<View['historySorts']>('sorts', { required: true })
 const historyStatus = defineModel<View['historyStatus']>('historyStatus', { required: true })
 
 const historyInvalidated = defineModel<View['historyInvalidated']>('historyInvalidated', {
@@ -57,6 +60,26 @@ const page = defineModel<View['page']>('page', { required: true })
 const pageSize = defineModel<View['pageSize']>('pageSize', { required: true })
 
 const activeView = defineModel<View['activeView']>('activeView', { required: true })
+const releaseDay = computed({
+  get: () => props.schedulingFilters.releasedOn ?? '',
+  set: (value: string) => {
+    props.schedulingFilters.releasedOn = value
+  },
+})
+const queryFilters = computed(() => [
+  queryFilterField(
+    'status',
+    '方案状态',
+    historyStatus,
+    'all',
+    props.historyStatuses.map((value) => ({ value, label: schedulingPlanStatusLabel(value) })),
+  ),
+  queryFilterField('releasedOn', '发布日', releaseDay),
+  queryFilterField('isInvalidated', '失效状态', historyInvalidated, 'all', [
+    { value: 'true', label: '已失效' },
+    { value: 'false', label: '未失效' },
+  ]),
+])
 </script>
 
 <template>
@@ -125,6 +148,8 @@ const activeView = defineModel<View['activeView']>('activeView', { required: tru
     </div>
     <NvDataTable
       class="min-w-0"
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

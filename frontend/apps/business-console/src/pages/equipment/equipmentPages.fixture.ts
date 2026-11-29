@@ -433,12 +433,14 @@ vi.mock('@/composables/equipment/useBusinessTelemetry', () => ({
   formatOeeRate: (value: number | null | undefined) =>
     value == null ? '无数据' : `${(value * 100).toFixed(1)}%`,
   useBusinessTelemetryTags: () => ({
+    sorts: shallowRef([]),
     tags: shallowRef([]),
     filters: { deviceAssetId: '' },
     tagsError: shallowRef(),
     tagsPending: shallowRef(false),
   }),
   useBusinessTelemetryAlarmRules: () => ({
+    sorts: shallowRef([]),
     alarmRules: shallowRef([]),
     filters: { deviceAssetId: '' },
     alarmRulesError: shallowRef(),

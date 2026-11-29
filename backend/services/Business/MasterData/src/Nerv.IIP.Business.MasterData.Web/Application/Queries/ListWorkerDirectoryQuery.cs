@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.WorkerAggregate;
 
@@ -46,11 +47,27 @@ public sealed record ListWorkerDirectoryQuery(
     string? EmploymentStatus = null,
     bool IncludeDisabled = false,
     int PageIndex = 1,
-    int PageSize = 50) : IQuery<ListWorkerDirectoryResponse>;
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListWorkerDirectoryResponse>;
+
+public sealed class ListWorkerDirectoryQueryValidator : AbstractValidator<ListWorkerDirectoryQuery>
+{
+    public ListWorkerDirectoryQueryValidator()
+    {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListWorkerDirectoryQueryHandler.SortColumns.Fields, out _));
+    }
+}
 
 public sealed class ListWorkerDirectoryQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListWorkerDirectoryQuery, ListWorkerDirectoryResponse>
 {
+    internal static readonly ListSortColumns<Worker> SortColumns = new ListSortColumns<Worker>()
+        .Add("employeeNo", x => x.Code)
+        .Add("displayName", x => x.Name)
+        .Add("jobTitle", x => x.JobTitle)
+        .Add("employmentStatus", x => x.EmploymentStatus);
+
     public async Task<ListWorkerDirectoryResponse> Handle(ListWorkerDirectoryQuery request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -156,8 +173,8 @@ public sealed class ListWorkerDirectoryQueryHandler(ApplicationDbContext dbConte
         }
 
         var totalCount = await workers.CountAsync(cancellationToken);
-        var page = await workers
-            .OrderBy(x => x.Code)
+        var ordered = SortColumns.Apply(workers, request.SortBy, request.SortOrder);
+        var page = await (ordered is null ? workers.OrderBy(x => x.Code) : ordered.ThenBy(x => x.Code))
             .Skip((pageIndex - 1) * pageSize)
             .Take(pageSize)
             .Select(x => new

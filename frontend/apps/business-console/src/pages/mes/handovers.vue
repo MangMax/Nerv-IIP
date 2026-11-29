@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleMesCreateShiftHandoverRequest,
   BusinessConsoleMesShiftHandoverOpenIssue,
@@ -74,6 +75,7 @@ const {
   acceptShiftHandover,
   createShiftHandover,
   detailHandoverId,
+  sorts,
   filters,
   handoverDetail,
   handoverDetailError,
@@ -161,9 +163,15 @@ const statusFilter = computed({
 const errorMessage = computed(() => inlineErrorMessage(handoversError.value))
 
 type HandoverRow = (typeof handovers)['value'][number]
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '关键字', keyword),
+  queryFilterField('status', '状态', statusFilter, 'all', mesHandoverStatusOptions),
+])
+
 const columns: NvDataTableColumn<HandoverRow>[] = [
   {
     key: 'handoverId',
+    sortable: true,
     header: '交接单',
     width: 'w-56',
     cellClass: 'font-medium whitespace-normal break-all',
@@ -171,6 +179,7 @@ const columns: NvDataTableColumn<HandoverRow>[] = [
   },
   {
     key: 'shiftId',
+    sortable: true,
     header: '班次',
     width: 'w-48',
     cellClass: 'whitespace-normal break-all',
@@ -178,6 +187,7 @@ const columns: NvDataTableColumn<HandoverRow>[] = [
   },
   {
     key: 'teamId',
+    sortable: true,
     header: '班组',
     width: 'w-56',
     cellClass: 'whitespace-normal break-all',
@@ -185,6 +195,7 @@ const columns: NvDataTableColumn<HandoverRow>[] = [
   },
   {
     key: 'outgoingUserName',
+    sortable: true,
     header: '交班人',
     width: 'w-48',
     cellClass: 'whitespace-normal break-all',
@@ -192,20 +203,21 @@ const columns: NvDataTableColumn<HandoverRow>[] = [
   },
   {
     key: 'incomingUserName',
+    sortable: true,
     header: '接班人',
     width: 'w-48',
     cellClass: 'whitespace-normal break-all',
     accessor: incomingUserLabel,
   },
-  { key: 'handoverStatus', header: '状态', width: 'w-24' },
+  { key: 'handoverStatus', sortable: true, header: '状态', width: 'w-24' },
   {
     key: 'detailCounts',
     header: '交接明细',
     width: 'w-56',
     cellClass: 'whitespace-normal',
   },
-  { key: 'openIssueCount', header: '未结事项', align: 'end', width: 'w-24' },
-  { key: 'createdAtUtc', header: '创建时间', width: 'w-44' },
+  { key: 'openIssueCount', sortable: true, header: '未结事项', align: 'end', width: 'w-24' },
+  { key: 'createdAtUtc', sortable: true, header: '创建时间', width: 'w-44' },
   {
     key: 'actions',
     header: '操作',
@@ -485,6 +497,9 @@ function formatDateTime(value?: string | null) {
 
     <NvDataTable
       manual
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      @update:sorts="page = 1"
       data-testid="handovers-table"
       :page="page"
       :page-size="pageSize"

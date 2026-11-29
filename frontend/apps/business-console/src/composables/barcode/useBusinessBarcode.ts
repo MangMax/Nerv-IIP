@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   confirmBusinessConsoleBarcodePrintBatchMutationOptions,
   dispatchBusinessConsoleBarcodePrintBatchMutationOptions,
@@ -111,6 +112,7 @@ function total(envelope: { success?: boolean; data?: { total?: number } | null }
 }
 
 export function useBarcodeRules(initialFilters: Partial<BarcodeRuleFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<BarcodeRuleFilters>(initialFilters)
   const rulesQuery = useQuery(() =>
     withBusinessContextEnabled(
@@ -118,6 +120,7 @@ export function useBarcodeRules(initialFilters: Partial<BarcodeRuleFilters> = {}
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
           skip: filters.skip,
           take: filters.take,
           ...optionalQuery('status', filters.status),
@@ -136,6 +139,7 @@ export function useBarcodeRules(initialFilters: Partial<BarcodeRuleFilters> = {}
   })
 
   return {
+    sorts,
     filters,
     rules: computed<BusinessConsoleBarcodeRuleItem[]>(() => ruleItems(rulesQuery.data.value)),
     rulesError: rulesQuery.error,
@@ -150,6 +154,7 @@ export function useBarcodeRules(initialFilters: Partial<BarcodeRuleFilters> = {}
 }
 
 export function useBarcodeTemplates(initialFilters: Partial<BarcodeListFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<BarcodeListFilters>(initialFilters)
   const templatesQuery = useQuery(() =>
     withBusinessContextEnabled(
@@ -157,6 +162,7 @@ export function useBarcodeTemplates(initialFilters: Partial<BarcodeListFilters> 
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
           skip: filters.skip,
           take: filters.take,
           ...optionalQuery('status', filters.status),
@@ -174,6 +180,7 @@ export function useBarcodeTemplates(initialFilters: Partial<BarcodeListFilters> 
   })
 
   return {
+    sorts,
     filters,
     templates: computed<BusinessConsoleBarcodeTemplateItem[]>(() =>
       templateItems(templatesQuery.data.value),
@@ -210,6 +217,7 @@ export function useBarcodePrinters() {
 }
 
 export function useBarcodePrintBatches(initialFilters: Partial<BarcodePrintBatchFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<BarcodePrintBatchFilters>(initialFilters)
   const printBatchesQuery = useQuery(() =>
     withBusinessContextEnabled(
@@ -217,6 +225,7 @@ export function useBarcodePrintBatches(initialFilters: Partial<BarcodePrintBatch
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
           skip: filters.skip,
           take: filters.take,
           ...optionalQuery('sourceDocumentType', filters.sourceDocumentType),
@@ -304,6 +313,7 @@ export function useBarcodePrintBatches(initialFilters: Partial<BarcodePrintBatch
   }
 
   return {
+    sorts,
     filters,
     printBatches: computed<BusinessConsoleBarcodePrintBatchItem[]>(() =>
       printBatchItems(printBatchesQuery.data.value),
@@ -347,6 +357,7 @@ export function useBarcodePrintBatches(initialFilters: Partial<BarcodePrintBatch
 }
 
 export function useBarcodeScans(initialFilters: Partial<BarcodeScanFilters> = {}) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters<BarcodeScanFilters>(initialFilters)
   const scansQuery = useQuery(() =>
     withBusinessContextEnabled(
@@ -354,6 +365,7 @@ export function useBarcodeScans(initialFilters: Partial<BarcodeScanFilters> = {}
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...sortQuery.value,
           skip: filters.skip,
           take: filters.take,
           ...optionalQuery('deviceCode', filters.deviceCode),
@@ -375,6 +387,7 @@ export function useBarcodeScans(initialFilters: Partial<BarcodeScanFilters> = {}
   const resolveBarcodeMutation = useMutation(resolveBusinessConsoleBarcodeMutationOptions())
 
   return {
+    sorts,
     filters,
     scans: computed<BusinessConsoleBarcodeScanRecordItem[]>(() => scanItems(scansQuery.data.value)),
     scansError: scansQuery.error,

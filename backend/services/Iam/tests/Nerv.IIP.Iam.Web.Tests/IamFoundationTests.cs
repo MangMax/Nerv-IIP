@@ -628,6 +628,11 @@ public sealed class IamFoundationTests : IClassFixture<WebApplicationFactory<Pro
         Assert.Equal(1, users.PageSize);
         var user = Assert.Single(users.Items);
         Assert.Equal($"beta-{suffix}", user.LoginName);
+
+        var first = await GetPagedUsersAsync(
+            $"/api/iam/v1/users?pageIndex=1&pageSize=1&sortBy=enabled,loginName&sortOrder=asc,desc&filterEnabled=true&filterSearch={suffix}");
+        Assert.Equal(3, first.TotalCount);
+        Assert.Equal($"gamma-{suffix}", Assert.Single(first.Items).LoginName);
     }
 
     [Fact]

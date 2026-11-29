@@ -69,6 +69,40 @@ describe('NvDataTable 服务端分页 + 受控排序（公共契约回归）', (
     expect(wrapper.text()).not.toContain('/ 10 条') // 若 totalItems 未绑定 → 回退 rows.length=10
   })
 
+  it('受控服务端排序保留数据库返回的顺序，即使显示值与排序字段不同', () => {
+    const wrapper = mount(NvDataTable, {
+      props: {
+        ...base,
+        rows: [
+          { id: 'B', name: 'b' },
+          { id: 'A', name: 'a' },
+        ],
+        manual: true,
+        totalItems: 95,
+        sorts: [{ key: 'id', direction: 'asc' }],
+      },
+    })
+    expect(wrapper.get('tbody tr td').text()).toBe('B')
+  })
+
+  it('完整的服务端结果允许本地排序，出现跨页记录后恢复服务端顺序', async () => {
+    const rows = [
+      { id: 'B', name: '乙' },
+      { id: 'A', name: '甲' },
+    ]
+    const wrapper = mount(NvDataTable, {
+      props: { ...base, rows, manual: true, sortCompleteResult: true, totalItems: 2 },
+    })
+    const firstId = () => wrapper.get('tbody tr td').text()
+    await wrapper.get('th button.nv-dt-sort').trigger('click')
+    expect(firstId()).toBe('A')
+    await wrapper.setProps({ totalItems: 30 })
+    expect(wrapper.find('th button.nv-dt-sort').exists()).toBe(false)
+    expect(firstId()).toBe('B')
+    await wrapper.setProps({ totalItems: 2 })
+    expect(firstId()).toBe('B')
+  })
+
   it('组合排序保持首列优先级，同值按第二列降序，移除第二列后恢复原同值顺序', async () => {
     const rows = [
       { id: 'B', name: '乙' },

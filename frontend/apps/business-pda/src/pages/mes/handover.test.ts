@@ -255,6 +255,14 @@ describe('PDA 交班录入页', () => {
     await wrapper.get('[data-testid="add-wip"]').trigger('click')
     await nextTick()
 
+    await wrapper.get('[data-testid="issues-section"] input').setValue('尚未确认的遗留问题')
+    expect(wrapper.get('[data-testid="confirm-details"]').attributes('disabled')).toBeDefined()
+    const discard = wrapper
+      .findAll('button')
+      .find((button) => button.text() === '清除未添加的输入')!
+    await discard.trigger('click')
+    expect(wrapper.get('[data-testid="confirm-details"]').attributes('disabled')).toBeUndefined()
+
     const input = wrapper.get('[data-testid="photo-input"]').element as HTMLInputElement
     Object.defineProperty(input, 'files', {
       configurable: true,

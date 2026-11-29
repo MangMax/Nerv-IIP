@@ -158,6 +158,8 @@ vi.mock('@/composables/mes', () => ({
     recoverDowntimeEventPending: ref(false),
     refreshDowntimeWriteScope,
     refreshDowntimeEvents,
+    usesCurrentWindow: ref(true),
+    resetDowntimeWindow: vi.fn(),
     setDowntimeWindow: (window: Partial<typeof filters>) => Object.assign(filters, window),
   }),
   useMesOperationTasks: () => ({

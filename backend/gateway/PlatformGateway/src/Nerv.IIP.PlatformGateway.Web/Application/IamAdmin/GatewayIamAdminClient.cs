@@ -187,7 +187,7 @@ public sealed class HttpGatewayIamAdminClient(HttpClient httpClient) : IGatewayI
         SendForJsonAsync<PagedListResponse<ConsoleIamRoleResponse>>(
             () => null,
             HttpMethod.Get,
-            "/api/iam/v1/roles" + BuildListQuery(request, includeUserFilters: false, includeSessionFilters: false),
+            "/api/iam/v1/roles" + BuildListQuery(request, includeUserFilters: false, includeSessionFilters: false, includeRoleFilters: true),
             bearerToken,
             cancellationToken);
 
@@ -340,7 +340,8 @@ public sealed class HttpGatewayIamAdminClient(HttpClient httpClient) : IGatewayI
     private static string BuildListQuery(
         ConsoleIamListRequest request,
         bool includeUserFilters = true,
-        bool includeSessionFilters = true)
+        bool includeSessionFilters = true,
+        bool includeRoleFilters = false)
     {
         var values = new List<string>();
         Add(values, "pageIndex", request.PageIndex?.ToString());
@@ -348,6 +349,7 @@ public sealed class HttpGatewayIamAdminClient(HttpClient httpClient) : IGatewayI
         Add(values, "sortBy", request.SortBy);
         Add(values, "sortOrder", request.SortOrder);
         Add(values, "filterSearch", request.FilterSearch);
+        if (includeRoleFilters) Add(values, "filterPermission", request.FilterPermission);
         if (includeUserFilters)
         {
             Add(values, "filterEnabled", request.FilterEnabled?.ToString().ToLowerInvariant());

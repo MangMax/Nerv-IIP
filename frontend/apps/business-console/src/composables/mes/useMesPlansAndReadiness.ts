@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   convertBusinessConsoleMesPlanToWorkOrderMutationOptions,
   getBusinessConsoleMesFoundationReadinessQueryOptions,
@@ -34,13 +35,14 @@ import {
 } from './mesShared'
 
 export function useMesProductionPlans() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters()
   const queryCache = useQueryCache()
 
   const plansQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMesProductionPlansQueryOptions({
-        query: toListQuery(filters),
+        query: { ...toListQuery(filters), ...sortQuery.value },
       }),
       filters,
     ),
@@ -58,6 +60,7 @@ export function useMesProductionPlans() {
   })
 
   return {
+    sorts,
     convertPlanToWorkOrder: (
       productionPlanId: string,
       body: {

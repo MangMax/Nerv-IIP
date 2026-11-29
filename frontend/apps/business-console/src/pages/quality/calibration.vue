@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import {
   createBusinessConsoleQualityMeasuringDevice,
@@ -56,7 +57,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from '@lucide/vue'
-import { computed, reactive, shallowRef, watch } from 'vue'
+import { computed, reactive, shallowRef } from 'vue'
 
 definePage({
   meta: {
@@ -67,6 +68,7 @@ definePage({
 })
 
 const {
+  sorts,
   filters: deviceFilters,
   measuringDevices,
   measuringDevicesError,
@@ -79,6 +81,7 @@ const {
   refreshMeasuringDevices,
 } = useQualityMeasuringDevices()
 const {
+  sorts: recordSorts,
   filters: recordFilters,
   calibrationRecords,
   calibrationRecordsError,
@@ -90,6 +93,7 @@ const {
 const devicePaging = usePagedList(deviceFilters, {
   initialPageSize: '20',
   resetOn: [
+    sorts,
     () => deviceFilters.calibrationState,
     () => deviceFilters.status,
     () => deviceFilters.keyword,
@@ -97,7 +101,7 @@ const devicePaging = usePagedList(deviceFilters, {
 })
 const recordPaging = usePagedList(recordFilters, {
   initialPageSize: '20',
-  resetOn: [() => recordFilters.measuringDeviceId, () => recordFilters.keyword],
+  resetOn: [recordSorts, () => recordFilters.measuringDeviceId, () => recordFilters.keyword],
 })
 
 const calibrationStateOptions = [
@@ -133,6 +137,17 @@ const deviceKeyword = computed({
     deviceFilters.keyword = value.trim() ? value : undefined
   },
 })
+const queryFilters = computed(() => [
+  queryFilterField('keyword', '搜索', deviceKeyword),
+  queryFilterField(
+    'calibrationState',
+    '校准状态',
+    calibrationStateFilter,
+    'all',
+    calibrationStateOptions,
+  ),
+  queryFilterField('status', '器具状态', deviceStatusFilter, 'all', deviceStatusOptions),
+])
 const recordKeyword = computed({
   get: () => recordFilters.keyword ?? '',
   set: (value: string) => {
@@ -142,16 +157,34 @@ const recordKeyword = computed({
 
 // 点器具行即把下方流水收窄到该器具；再点一次「全部器具」放开。
 const selectedDevice = shallowRef<QualityMeasuringDeviceItem>()
-watch(selectedDevice, (device) => {
-  recordFilters.measuringDeviceId = device?.measuringDeviceId || undefined
-})
-function selectDevice(device: QualityMeasuringDeviceItem) {
-  selectedDevice.value =
-    selectedDevice.value?.measuringDeviceId === device.measuringDeviceId ? undefined : device
+function selectDevice(device?: QualityMeasuringDeviceItem) {
+  const selected =
+    device && recordFilters.measuringDeviceId !== device.measuringDeviceId ? device : undefined
+  selectedDevice.value = selected
+  recordFilters.measuringDeviceId = selected?.measuringDeviceId || undefined
 }
-const selectedDeviceLabel = computed(
-  () => selectedDevice.value?.deviceCode?.trim() || selectedDevice.value?.measuringDeviceId || '',
-)
+const selectedDeviceLabel = computed(() => {
+  const id = recordFilters.measuringDeviceId
+  if (!id) return ''
+  return (
+    selectedDevice.value?.deviceCode ??
+    calibrationRecords.value.find((row) => row.measuringDeviceId === id)?.deviceCode ??
+    '所选器具'
+  )
+})
+const recordQueryFilters = computed(() => [
+  queryFilterField('keyword', '证书或机构', recordKeyword),
+  {
+    key: 'device',
+    header: '计量器具',
+    value: recordFilters.measuringDeviceId ?? '',
+    text: selectedDeviceLabel.value,
+    set(next: string) {
+      recordFilters.measuringDeviceId = next || undefined
+      selectedDevice.value = measuringDevices.value.find((row) => row.measuringDeviceId === next)
+    },
+  },
+])
 
 const deviceErrorMessage = computed(() =>
   measuringDevicesError.value
@@ -165,9 +198,16 @@ const recordErrorMessage = computed(() =>
 )
 
 const deviceColumns: NvDataTableColumn<QualityMeasuringDeviceItem>[] = [
-  { key: 'deviceCode', header: '器具编码', width: 'w-28', cellClass: 'font-medium' },
+  {
+    key: 'deviceCode',
+    sortable: true,
+    header: '器具编码',
+    width: 'w-28',
+    cellClass: 'font-medium',
+  },
   {
     key: 'deviceType',
+    sortable: true,
     header: '类别',
     width: 'w-20',
     accessor: (row) => row.deviceType?.trim() || '未分类',
@@ -180,13 +220,14 @@ const deviceColumns: NvDataTableColumn<QualityMeasuringDeviceItem>[] = [
   },
   {
     key: 'calibrationIntervalDays',
+    sortable: true,
     header: '检定周期',
     align: 'end',
     width: 'w-20',
     accessor: (row) =>
       typeof row.calibrationIntervalDays === 'number' ? `${row.calibrationIntervalDays} 天` : '无',
   },
-  { key: 'status', header: '器具状态', width: 'w-20' },
+  { key: 'status', sortable: true, header: '器具状态', width: 'w-20' },
   {
     key: 'lastCalibratedAtUtc',
     header: '末次校准',
@@ -195,6 +236,7 @@ const deviceColumns: NvDataTableColumn<QualityMeasuringDeviceItem>[] = [
   },
   {
     key: 'calibrationDueAtUtc',
+    sortable: true,
     header: '下次到期',
     width: 'w-24',
     accessor: (row) => formatDate(row.calibrationDueAtUtc),
@@ -224,16 +266,23 @@ const deviceColumns: NvDataTableColumn<QualityMeasuringDeviceItem>[] = [
 ]
 
 const recordColumns: NvDataTableColumn<QualityCalibrationRecordItem>[] = [
-  { key: 'calibrationNo', header: '证书号', cellClass: 'font-medium' },
-  { key: 'deviceCode', header: '器具编码' },
-  { key: 'deviceType', header: '器具类别', accessor: (row) => row.deviceType?.trim() || '未分类' },
+  { key: 'calibrationNo', sortable: true, header: '证书号', cellClass: 'font-medium' },
+  { key: 'deviceCode', sortable: true, header: '器具编码' },
+  {
+    key: 'deviceType',
+    sortable: true,
+    header: '器具类别',
+    accessor: (row) => row.deviceType?.trim() || '未分类',
+  },
   {
     key: 'calibratedAtUtc',
+    sortable: true,
     header: '校准时间',
     accessor: (row) => formatDateTime(row.calibratedAtUtc),
   },
   {
     key: 'calibrationProvider',
+    sortable: true,
     header: '校准机构',
     accessor: (row) => row.calibrationProvider?.trim() || '无',
   },
@@ -251,7 +300,7 @@ function recordRowKey(row: QualityCalibrationRecordItem) {
   return row.calibrationRecordId ?? row.calibrationNo ?? '未知'
 }
 function deviceRowClass(row: QualityMeasuringDeviceItem) {
-  return selectedDevice.value?.measuringDeviceId === row.measuringDeviceId
+  return recordFilters.measuringDeviceId === row.measuringDeviceId
     ? 'cursor-pointer bg-muted/60'
     : 'cursor-pointer'
 }
@@ -465,6 +514,9 @@ async function submitWrite() {
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :query-filters="queryFilters"
+      :client-sort="false"
       v-else
       manual
       :page="devicePaging.page.value"
@@ -517,7 +569,7 @@ async function submitWrite() {
             size="sm"
             type="button"
             variant="outline"
-            @click="selectedDevice = undefined"
+            @click="selectDevice()"
           >
             <XIcon aria-hidden="true" />
             查看全部器具
@@ -535,6 +587,9 @@ async function submitWrite() {
 
       <NvDataTable
         v-else
+        v-model:sorts="recordSorts"
+        :query-filters="recordQueryFilters"
+        :client-sort="false"
         manual
         :page="recordPaging.page.value"
         :page-size="recordPaging.pageSize.value"

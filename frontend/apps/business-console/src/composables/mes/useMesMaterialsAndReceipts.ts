@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   createBusinessConsoleMesFinishedGoodsReceiptRequestMutationOptions,
   retryBusinessConsoleMesFinishedGoodsReceiptInventoryPostingMutationOptions,
@@ -49,13 +50,14 @@ import {
 } from './mesShared'
 
 export function useMesMaterialIssueRequests() {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters()
   const queryCache = useQueryCache()
 
   const requestsQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMesMaterialIssueRequestsQueryOptions({
-        query: toListQuery(filters),
+        query: { ...toListQuery(filters), ...sortQuery.value },
       }),
       filters,
     ),
@@ -84,6 +86,7 @@ export function useMesMaterialIssueRequests() {
       }),
     createMaterialIssueRequestPending: createRequestMutation.isLoading,
     filters,
+    sorts,
     materialIssueRequests: computed<BusinessConsoleMesMaterialIssueRequestRow[]>(() =>
       envelopeItems<
         BusinessConsoleMesMaterialIssueRequestRow,
@@ -102,9 +105,22 @@ export function useMesLineSideInventoryBalances() {
   const pageSize = 200
   const filters = defaultContext()
   const queryCache = useQueryCache()
+  const lineSideFilters = reactive({ siteCode: '', locationCode: '', skuCode: '' })
+  const { sorts, sortQuery } = useListSort()
+  const criteria = computed(() => ({
+    ...Object.fromEntries(
+      Object.entries(lineSideFilters)
+        .map(([key, value]) => [key, value.trim()])
+        .filter(([, value]) => value),
+    ),
+    ...sortQuery.value,
+  }))
+  const criteriaIdentity = computed(() =>
+    Object.keys(criteria.value).length ? ':' + JSON.stringify(criteria.value) : '',
+  )
   const scopeIdentity = computed(() =>
     hasBusinessContext(filters)
-      ? `${filters.organizationId.trim()}:${filters.environmentId.trim()}`
+      ? `${filters.organizationId.trim()}:${filters.environmentId.trim()}${criteriaIdentity.value}`
       : '',
   )
   const pagination = shallowRef(createServerPaginationState(pageSize, scopeIdentity.value))
@@ -127,6 +143,7 @@ export function useMesLineSideInventoryBalances() {
         query: {
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
+          ...criteria.value,
           page: targetPage,
           pageSize,
         },
@@ -253,6 +270,8 @@ export function useMesLineSideInventoryBalances() {
   }
 
   return {
+    lineSideFilters,
+    lineSideSorts: sorts,
     lineSideInventoryBalances: computed<BusinessConsoleMesLineSideInventoryBalanceItem[]>(() =>
       envelopeItems<
         BusinessConsoleMesLineSideInventoryBalanceItem,
@@ -371,6 +390,7 @@ export function useMesWorkOrderProducedLots(workOrderId: () => string) {
 export function useMesFinishedGoodsReceipts(
   initial: { workOrderId?: string; requestNo?: string } = {},
 ) {
+  const { sorts, sortQuery } = useListSort()
   const filters = defaultFilters()
   filters.workOrderId = initial.workOrderId
   filters.keyword = initial.requestNo
@@ -379,7 +399,11 @@ export function useMesFinishedGoodsReceipts(
   const receiptsQuery = useQuery(() =>
     withBusinessContextEnabled(
       listBusinessConsoleMesFinishedGoodsReceiptRequestsQueryOptions({
-        query: { ...toListQuery(filters), workOrderId: filters.workOrderId || undefined },
+        query: {
+          ...toListQuery(filters),
+          ...sortQuery.value,
+          workOrderId: filters.workOrderId || undefined,
+        },
       }),
       filters,
     ),
@@ -449,6 +473,7 @@ export function useMesFinishedGoodsReceipts(
     retryInventoryPostingError: retryMutation.error,
     isRetrying: (requestNo: string) => retryingRequestNos.has(requestNo),
     filters,
+    sorts,
     receiptRequests: computed<BusinessConsoleMesReceiptRequestRow[]>(() =>
       envelopeItems<
         BusinessConsoleMesReceiptRequestRow,

@@ -49,6 +49,24 @@ public sealed class IndustrialTelemetryListQueryCompositionTests
         Assert.Empty(data.GetProperty("items").EnumerateArray());
     }
 
+    [Fact]
+    public async Task Active_control_bindings_sort_across_pages_by_host_then_instance()
+    {
+        await using var factory = new IndustrialTelemetryListQueryHttpTestFactory();
+        await factory.SeedAsync(3);
+        using var client = CreateAuthorizedClient(factory);
+        for (var page = 0; page < 2; page++)
+        {
+            using var response = await client.GetAsync(
+                $"/api/business/v1/iiot/device-control-bindings?organizationId=org-001&environmentId=env-dev&isActive=true&sortBy=connectorHostId,instanceKey&sortOrder=asc,desc&skip={page}&take=1");
+            response.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var data = document.RootElement.GetProperty("data");
+            Assert.Equal(3, data.GetProperty("total").GetInt32());
+            Assert.Equal($"opcua-cell-{2 - page:D4}", Assert.Single(data.GetProperty("items").EnumerateArray()).GetProperty("instanceKey").GetString());
+        }
+    }
+
     [Theory]
     [MemberData(nameof(ListRoutes))]
     [Trait("Category", "PublicContract")]
@@ -231,7 +249,7 @@ public sealed class IndustrialTelemetryListQueryCompositionTests
                     null,
                     new DateTimeOffset(2026, 8, 30, 8, 0, 0, TimeSpan.Zero)));
                 dbContext.DeviceControlChannelBindings.Add(DeviceControlChannelBinding.Configure(
-                    "org-001", "env-dev", $"DEV-LIST-{index:D4}", "connector-host-001", "opcua-cell-01"));
+                    "org-001", "env-dev", $"DEV-LIST-{index:D4}", "connector-host-001", $"opcua-cell-{index:D4}"));
             }
             await dbContext.SaveChangesAsync();
         }

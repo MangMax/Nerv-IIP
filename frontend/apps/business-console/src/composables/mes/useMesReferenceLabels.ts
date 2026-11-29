@@ -140,7 +140,11 @@ export const mesOperationTaskStatusOptions = statusOptions([
 export const mesMaterialIssueStatusOptions = statusOptions([
   'Requested',
   'PartiallyReceived',
+  'ReceiptPosting',
   'Received',
+  'ReturnRequested',
+  'ReservationExpired',
+  'Cancelled',
 ])
 
 export const mesQualityStatusOptions = statusOptions(
@@ -154,6 +158,7 @@ export const mesReceiptStatusOptions = statusOptions([
   'PartiallyPosted',
   'Posted',
   'InventoryPostingFailed',
+  'Cancelled',
 ])
 
 // 完工入库状态的可读标签 + 徽章色。与 mesReceiptStatusOptions 同域集中，避免与页面本地映射漂移。

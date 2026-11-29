@@ -186,6 +186,7 @@ export function useInventoryExpiryAlerts(enabledWhen: () => boolean = () => true
       siteCode: '',
     }),
   )
+  const { sorts, sortQuery } = useListSort()
   const page = shallowRef(1)
   const pageSize = shallowRef(50)
   const enabled = computed(
@@ -197,7 +198,10 @@ export function useInventoryExpiryAlerts(enabledWhen: () => boolean = () => true
   )
   const query = useQuery(() => ({
     ...listBusinessConsoleInventoryExpiryAlertsQueryOptions({
-      query: buildInventoryExpiryAlertsQuery(filters, page.value, pageSize.value),
+      query: {
+        ...buildInventoryExpiryAlertsQuery(filters, page.value, pageSize.value),
+        ...sortQuery.value,
+      },
     }),
     enabled: enabled.value,
   }))
@@ -206,7 +210,7 @@ export function useInventoryExpiryAlerts(enabledWhen: () => boolean = () => true
     return query.data.value.data ?? undefined
   })
   watch(
-    () => inventoryExpiryPagingScope(filters),
+    () => [...inventoryExpiryPagingScope(filters), sorts.value],
     () => {
       page.value = 1
     },
@@ -215,6 +219,7 @@ export function useInventoryExpiryAlerts(enabledWhen: () => boolean = () => true
 
   return {
     filters,
+    expirySorts: sorts,
     expiryAlertsResponse: response,
     expiryAlerts: computed<BusinessConsoleInventoryExpiryAlertLineResponse[]>(
       () => response.value?.items ?? [],
@@ -360,6 +365,7 @@ export interface InventoryCountFilters extends BusinessContextFields {
  * 新建的任务刷新之后仍然在。
  */
 export function useInventoryCounts() {
+  const { sorts, sortQuery } = useListSort()
   const queryCache = useQueryCache()
   const filters = bindBusinessContext(
     reactive<InventoryCountFilters>({
@@ -381,6 +387,7 @@ export function useInventoryCounts() {
         ...optionalQuery('skuCode', filters.skuCode),
         ...optionalQuery('siteCode', filters.siteCode),
         ...optionalQuery('locationCode', filters.locationCode),
+        ...sortQuery.value,
         page: page.value,
         pageSize: pageSize.value,
       },
@@ -416,6 +423,7 @@ export function useInventoryCounts() {
       filters.organizationId,
       filters.environmentId,
       filters.status,
+      sorts.value,
       filters.countTaskCode,
       filters.skuCode,
       filters.siteCode,
@@ -501,6 +509,7 @@ export function useInventoryCounts() {
     cancelCountTaskError: cancelCountTaskMutation.error,
     cancelCountTaskPending: cancelCountTaskMutation.isLoading,
     countTasks,
+    sorts,
     countTaskRows: computed<BusinessConsoleInventoryCountTaskLineResponse[]>(
       () => countTasks.value?.items ?? [],
     ),
@@ -532,6 +541,7 @@ export function useInventoryLocations() {
       environmentId: '',
     }),
   )
+  const { sorts, sortQuery } = useListSort()
   const page = shallowRef(1)
   const pageSize = shallowRef(20)
   const enabled = computed(() => hasBusinessScope(filters))
@@ -542,6 +552,7 @@ export function useInventoryLocations() {
         organizationId: filters.organizationId,
         environmentId: filters.environmentId,
         ...optionalQuery('keyword', filters.keyword?.trim()),
+        ...sortQuery.value,
         page: page.value,
         pageSize: pageSize.value,
       },
@@ -554,7 +565,7 @@ export function useInventoryLocations() {
   })
 
   watch(
-    () => [filters.organizationId, filters.environmentId, filters.keyword],
+    () => [filters.organizationId, filters.environmentId, filters.keyword, sorts.value],
     () => {
       page.value = 1
     },
@@ -565,6 +576,7 @@ export function useInventoryLocations() {
 
   return {
     filters,
+    sorts,
     locationRows: computed<BusinessConsoleInventoryLocationResponse[]>(
       () => locations.value?.items ?? [],
     ),

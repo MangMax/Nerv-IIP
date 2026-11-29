@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inventoryFilterFields } from '@/composables/inventory/inventoryFilterFields'
 import type { BusinessConsoleInventoryAvailabilityLineResponse } from '@nerv-iip/api-client'
 import type { NvDataTableColumn, NvMetricSegment, NvMetricStripCell } from '@nerv-iip/ui'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
@@ -77,6 +78,7 @@ const {
   expiryAlertsPending,
   expiryAlertsPage,
   expiryAlertsPageSize,
+  expirySorts,
   expiryAlertsSuccessful,
   expiryAlertsTotal,
   expirySummary,
@@ -139,6 +141,15 @@ const qualityStatusOptions = [
   { label: '冻结', value: 'blocked' },
   { label: '不合格', value: 'rejected' },
 ]
+const ledgerQueryFilters = computed(() =>
+  inventoryFilterFields(
+    filters,
+    nearExpiryOnly.value
+      ? ['skuCode', 'locationCode']
+      : ['skuCode', 'locationCode', 'lotNo', 'serialNo', 'qualityStatus'],
+    qualityStatusOptions,
+  ),
+)
 const qualityStatusFilter = computed({
   get: () => filters.qualityStatus || 'all',
   set: (value: string) => {
@@ -267,24 +278,48 @@ type DisplayLine = InventoryExpiryDisplayLine
  * 主要列只留下仓管据以决策的字段；单位、序列号、生产日期、保质期、效期来源、
  * 货主收进对应单元格的第二行，避免十七列表格逼出横向滚动。
  */
+const canSortLoadedStock = computed(
+  () =>
+    hasSkuSelection.value ||
+    (!siteStockHasMore.value && !siteStockScanning.value && !siteStockFailedCount.value),
+)
 const columns: NvDataTableColumn<DisplayLine>[] = [
-  { key: 'lotNo', header: '批次', cellClass: 'font-medium', accessor: (r) => r.lotNo ?? '无批次' },
-  { key: 'skuCode', header: '物料', accessor: (r) => skuLabelOf(r) },
+  {
+    key: 'lotNo',
+    sortable: true,
+    header: '批次',
+    cellClass: 'font-medium',
+    accessor: (r) => r.lotNo ?? '无批次',
+  },
+  { key: 'skuCode', sortable: true, header: '物料', accessor: (r) => skuLabelOf(r) },
   {
     key: 'expiryDate',
+    sortable: true,
     header: '效期',
     headerTitle: 'FEFO：预留与拣货建议优先选择更早到期的批次。',
     accessor: (r) => formatInventoryExpiryDate(r.expiryDate),
   },
   { key: 'expiryStatus', header: '效期状态' },
-  { key: 'locationCode', header: '库位', width: 'w-28', accessor: (r) => locationLabelOf(r) },
+  {
+    key: 'locationCode',
+    sortable: true,
+    header: '库位',
+    headerTitle: '按库位编码排序',
+    width: 'w-28',
+    accessor: (r) => locationLabelOf(r),
+  },
   { key: 'qualityStatus', header: '质量状态', width: 'w-28' },
-  { key: 'onHandQuantity', header: '现存量', align: 'end', width: 'w-24' },
+  { key: 'onHandQuantity', sortable: true, header: '现存量', align: 'end', width: 'w-24' },
   { key: 'reservedQuantity', header: '预留量', align: 'end', width: 'w-24' },
-  { key: 'availableQuantity', header: '可用量', align: 'end', width: 'w-24' },
+  { key: 'availableQuantity', sortable: true, header: '可用量', align: 'end', width: 'w-24' },
   { key: 'blockedQuantity', header: '冻结/其他', align: 'end', width: 'w-24' },
   { key: 'actions', header: '关联', align: 'end', width: 'w-40' },
 ]
+const visibleColumns = computed(() =>
+  nearExpiryOnly.value || canSortLoadedStock.value
+    ? columns
+    : columns.map((column) => ({ ...column, sortable: false })),
+)
 
 function lineKey(line: DisplayLine) {
   return inventoryExpiryRowKey(line, filters.skuCode)
@@ -444,12 +479,20 @@ async function refreshCurrentView() {
       效期预警走服务端分页（manual），其余两种来源在前端切页。
     -->
     <NvDataTable
-      :columns="columns"
       :rows="rows"
       :row-key="lineKey"
       :loading="tablePending"
       :searchable="false"
       preference-key="business-console.inventory.lots"
+      :sorts="nearExpiryOnly ? expirySorts : undefined"
+      :client-sort="!nearExpiryOnly"
+      :query-filters="ledgerQueryFilters"
+      :columns="visibleColumns"
+      @update:sorts="
+        (value) => {
+          if (nearExpiryOnly) expirySorts = value
+        }
+      "
       :manual="nearExpiryOnly"
       :page="expiryAlertsPage"
       :page-size="expiryAlertsPageSize"

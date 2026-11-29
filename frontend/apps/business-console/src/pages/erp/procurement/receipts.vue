@@ -52,11 +52,12 @@ definePage({
 })
 
 const receipts = useErpPurchaseReceipts()
+const { sorts } = receipts
 // 供应商 / 物料列显名称：读面只回编码，中文名在主数据里，前端按编码 join。
 const { resolvePartner } = useBusinessPartnerNames()
 const { resolveSkuName } = useSkuNames()
 const { page, pageSize } = usePagedList(receipts.filters, {
-  resetOn: [() => receipts.filters.keyword],
+  resetOn: [() => sorts?.value, () => receipts.filters.keyword],
 })
 
 const rows = computed(() =>
@@ -79,8 +80,8 @@ const rows = computed(() =>
 )
 
 const columns: NvDataTableColumn<(typeof rows.value)[number]>[] = [
-  { key: 'purchaseOrderNo', header: '采购单', cellClass: 'font-medium' },
-  { key: 'supplierCode', header: '供应商' },
+  { key: 'purchaseOrderNo', sortable: true, header: '采购单', cellClass: 'font-medium' },
+  { key: 'supplierCode', sortable: true, header: '供应商' },
   { key: 'lineNo', header: '行号', width: 'w-20' },
   { key: 'skuCode', header: '物料' },
   { key: 'orderedQuantity', header: '订单数量', align: 'end', width: 'w-28' },
@@ -228,6 +229,7 @@ async function submit() {
 
     <NvDataTable
       :query-filters="documentFilterFields(receipts.filters)"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

@@ -243,7 +243,9 @@ public sealed record ListSchedulePlanHistoryRequest(
     int PageSize = 100,
     SchedulePlanStatusContract? Status = null,
     DateOnly? ReleasedOn = null,
-    bool? IsInvalidated = null);
+    bool? IsInvalidated = null,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed class ListSchedulePlanHistoryEndpoint(ISender sender)
     : SchedulingEndpoint<ListSchedulePlanHistoryRequest, ResponseData<SchedulePlanHistoryResponse>>
@@ -253,7 +255,7 @@ public sealed class ListSchedulePlanHistoryEndpoint(ISender sender)
     public override async Task HandleAsync(ListSchedulePlanHistoryRequest req, CancellationToken ct)
     {
         var response = await sender.Send(new ListSchedulePlanHistoryQuery(req.OrganizationId, req.EnvironmentId,
-            req.PageIndex, req.PageSize, req.Status, req.ReleasedOn, req.IsInvalidated), ct);
+            req.PageIndex, req.PageSize, req.Status, req.ReleasedOn, req.IsInvalidated, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -262,6 +264,7 @@ public sealed class ListSchedulePlanHistoryRequestValidator : Validator<ListSche
 {
     public ListSchedulePlanHistoryRequestValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => Nerv.IIP.Web.ListSort.TryParse(keys, request.SortOrder, ListSchedulePlanHistoryQueryHandler.SortColumns.Fields, out _));
         RuleFor(x => x.OrganizationId).NotEmpty().MaximumLength(64);
         RuleFor(x => x.EnvironmentId).NotEmpty().MaximumLength(64);
         RuleFor(x => x.PageIndex).InclusiveBetween(0, int.MaxValue / ListSchedulePlansQueryHandler.MaxPageSize);

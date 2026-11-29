@@ -1,3 +1,4 @@
+import { useListSort } from '@/composables/shared/useListSort'
 import {
   changeBusinessConsoleToolingStatusMutationOptions,
   listBusinessConsoleToolingAssetsQueryOptions,
@@ -82,6 +83,7 @@ export function toolingTypeLabel(value: string | null | undefined) {
 }
 
 export function useBusinessTooling() {
+  const { sorts, sortQuery } = useListSort()
   const filters = bindBusinessContext(
     reactive<ToolingFilters>({
       organizationId: '',
@@ -97,6 +99,7 @@ export function useBusinessTooling() {
     withBusinessContextEnabled(
       listBusinessConsoleToolingAssetsQueryOptions({
         query: {
+          ...sortQuery.value,
           organizationId: filters.organizationId,
           environmentId: filters.environmentId,
           ...optionalQuery('keyword', filters.keyword?.trim()),
@@ -126,6 +129,7 @@ export function useBusinessTooling() {
   )
 
   return {
+    sorts,
     filters,
     toolingAssets: computed<BusinessConsoleToolingAssetItem[]>(() =>
       (response.value?.items ?? []).map((item) => ({

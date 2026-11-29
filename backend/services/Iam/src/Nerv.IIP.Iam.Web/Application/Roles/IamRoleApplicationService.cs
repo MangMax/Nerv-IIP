@@ -56,6 +56,7 @@ public sealed class InMemoryIamRoleApplicationService(InMemoryIamStore store) : 
                 || role.RoleName.Contains(options.FilterSearch, StringComparison.OrdinalIgnoreCase)
                 || role.PermissionCodes.Any(code => code.Contains(options.FilterSearch, StringComparison.OrdinalIgnoreCase)))
             .Select(ToResponse)
+            .Where(role => options.FilterPermission is null || role.PermissionCodes.Contains(options.FilterPermission, StringComparer.Ordinal))
             .ApplyRoleSort(options)
             .ToPagedResponse(options);
         return Task.FromResult(roles);
@@ -133,6 +134,7 @@ public sealed class PostgreSqlIamRoleApplicationService(
                 || role.RoleName.Contains(options.FilterSearch, StringComparison.OrdinalIgnoreCase)
                 || role.Permissions.Any(permission => permission.PermissionCode.Contains(options.FilterSearch, StringComparison.OrdinalIgnoreCase)))
             .Select(ToResponse)
+            .Where(role => options.FilterPermission is null || role.PermissionCodes.Contains(options.FilterPermission, StringComparer.Ordinal))
             .ApplyRoleSort(options)
             .ToPagedResponse(options);
     }
@@ -203,15 +205,16 @@ public sealed class PostgreSqlIamRoleApplicationService(
 
 internal static class RoleListSorting
 {
+    private static readonly Dictionary<string, Func<RoleResponse, IComparable?>> Keys = new()
+    {
+        ["roleid"] = x => x.RoleId,
+        ["rolename"] = x => x.RoleName,
+        ["permissioncount"] = x => x.PermissionCodes.Count,
+    };
+
     public static IEnumerable<RoleResponse> ApplyRoleSort(this IEnumerable<RoleResponse> roles, IamListQueryOptions options)
     {
-        return (options.SortBy?.ToLowerInvariant(), options.IsDescending) switch
-        {
-            ("roleid", true) => roles.OrderByDescending(x => x.RoleId, StringComparer.Ordinal),
-            ("roleid", false) => roles.OrderBy(x => x.RoleId, StringComparer.Ordinal),
-            ("rolename", true) => roles.OrderByDescending(x => x.RoleName, StringComparer.Ordinal),
-            _ => roles.OrderBy(x => x.RoleName, StringComparer.Ordinal)
-        };
+        return options.OrderRows(roles, Keys, "rolename").ThenBy(x => x.RoleId, StringComparer.Ordinal);
     }
 }
 

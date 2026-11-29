@@ -70,7 +70,9 @@ public sealed record ListStockLocationsRequest(
     string EnvironmentId,
     string? Keyword = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListInventoryDirectoryRequest(
     string OrganizationId,
@@ -200,7 +202,9 @@ public sealed record ListStockCountTasksRequest(
     string? LocationCode = null,
     string? CountTaskCode = null,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListStockCountAdjustmentsRequest(
     string OrganizationId,
@@ -288,7 +292,9 @@ public sealed record StockExpiryAlertsRequest(
     int? NearExpiryThresholdDays = null,
     bool IncludeZeroAvailable = false,
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ReleaseStockReservationRequest(StockReservationId ReservationId, decimal Quantity);
 
@@ -362,7 +368,9 @@ public sealed class ListStockLocationsEndpoint(ISender sender)
             req.EnvironmentId,
             req.Keyword,
             req.Page,
-            req.PageSize), ct);
+            req.PageSize,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -409,7 +417,9 @@ public sealed class ListLineSideInventoryBalancesEndpoint(ISender sender)
             req.SkuCode,
             req.AsOfDate,
             req.Page,
-            req.PageSize), ct);
+            req.PageSize,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }
@@ -610,7 +620,9 @@ public sealed class ListStockExpiryAlertsEndpoint(ISender sender)
             req.NearExpiryThresholdDays,
             req.IncludeZeroAvailable,
             req.Page,
-            req.PageSize), ct);
+            req.PageSize,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(result.AsResponseData(), cancellation: ct);
     }
 }
@@ -828,7 +840,9 @@ public sealed class ListStockCountTasksEndpoint(ISender sender)
             req.LocationCode,
             req.CountTaskCode,
             req.Page,
-            req.PageSize), ct);
+            req.PageSize,
+            req.SortBy,
+            req.SortOrder), ct);
         await Send.OkAsync(response.AsResponseData(), cancellation: ct);
     }
 }

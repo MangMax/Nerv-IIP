@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { documentFilterFields, queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleBarcodeScanRecordItem } from '@nerv-iip/api-client'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -65,6 +66,7 @@ const RESULT_OPTIONS = [
 
 const route = useRoute()
 const {
+  sorts,
   filters,
   recordScan,
   recordScanPending,
@@ -78,6 +80,7 @@ const {
 } = useBarcodeScans()
 const { page, pageSize } = usePagedList(filters, {
   resetOn: [
+    () => sorts?.value,
     () => filters.deviceCode,
     () => filters.scannedValue,
     () => filters.sourceWorkflow,
@@ -171,16 +174,33 @@ const filterDeviceOptions = computed(() => {
 const columns: NvDataTableColumn<BusinessConsoleBarcodeScanRecordItem>[] = [
   {
     key: 'scannedValue',
+    sortable: true,
     header: '扫码原文',
     cellClass: 'font-mono text-xs',
     accessor: (r) => r.scannedValue ?? '无',
   },
   { key: 'parsed', header: '解析结果' },
-  { key: 'sourceWorkflow', header: '动作来源', width: 'w-36' },
-  { key: 'sourceDocumentId', header: '业务对象', accessor: (r) => r.sourceDocumentId ?? '无' },
-  { key: 'deviceCode', header: '设备/终端', width: 'w-32', accessor: (r) => r.deviceCode ?? '无' },
-  { key: 'result', header: '状态', width: 'w-28' },
-  { key: 'scannedAtUtc', header: '时间', accessor: (r) => formatDateTime(r.scannedAtUtc) },
+  { key: 'sourceWorkflow', sortable: true, header: '动作来源', width: 'w-36' },
+  {
+    key: 'sourceDocumentId',
+    sortable: true,
+    header: '业务对象',
+    accessor: (r) => r.sourceDocumentId ?? '无',
+  },
+  {
+    key: 'deviceCode',
+    sortable: true,
+    header: '设备/终端',
+    width: 'w-32',
+    accessor: (r) => r.deviceCode ?? '无',
+  },
+  { key: 'result', sortable: true, header: '状态', width: 'w-28' },
+  {
+    key: 'scannedAtUtc',
+    sortable: true,
+    header: '时间',
+    accessor: (r) => formatDateTime(r.scannedAtUtc),
+  },
 ]
 
 watch(
@@ -317,6 +337,13 @@ function firstQuery(value: unknown) {
   if (Array.isArray(value)) return typeof value[0] === 'string' ? value[0] : ''
   return typeof value === 'string' ? value : ''
 }
+const queryFilters = computed(() => [
+  queryFilterField('sourceWorkflow', '动作来源', workflowFilter, 'all', WORKFLOW_OPTIONS),
+  queryFilterField('deviceCode', '设备', deviceFilterValue, '', filterDeviceOptions.value),
+  ...documentFilterFields(filters, undefined, ['scannedValue', 'sourceDocumentId']).filter(
+    (field) => field.key !== 'keyword',
+  ),
+])
 </script>
 
 <template>
@@ -454,6 +481,8 @@ function firstQuery(value: unknown) {
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
     <NvDataTable
+      :query-filters="queryFilters"
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

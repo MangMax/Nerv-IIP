@@ -425,7 +425,7 @@ public sealed class ApprovalEndpointContractTests
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         var chains = await new ListApprovalChainsQueryHandler(dbContext).Handle(
-            new ListApprovalChainsQuery("org-001", "env-dev", "pending", "u-requester", null, "engineering-change-order", null, 1, 1),
+            new ListApprovalChainsQuery("org-001", "env-dev", "pending", "u-requester", null, "engineering-change-order", null, 1, 1, "status,documentId", "asc,desc"),
             CancellationToken.None);
         var decisions = await new ListApprovalDecisionsQueryHandler(dbContext).Handle(
             new ListApprovalDecisionsQuery("org-001", "env-dev", first.Id.ToString(), "user", "u-engineering", "approve", null, null, 0, 10),
@@ -433,9 +433,52 @@ public sealed class ApprovalEndpointContractTests
 
         Assert.Equal(2, chains.Total);
         Assert.Single(chains.Items);
-        Assert.Contains(chains.Items.Single().DocumentId, new[] { "ECO-1001", "ECO-1002" });
+        Assert.Equal("ECO-1001", chains.Items.Single().DocumentId);
+        var tasks = new ListPendingApprovalTasksQueryHandler(dbContext);
+        var request = new ListPendingApprovalTasksQuery("org-001", "env-dev", "user", "u-engineering", 0, 1,
+            DocumentType: "engineering-change-order", SortBy: "stepName,documentId", SortOrder: "asc,desc");
+        var pending = await tasks.Handle(request, CancellationToken.None);
+        Assert.Equal(1, pending.Total);
+        Assert.Equal("ECO-1002", Assert.Single(pending.Items).DocumentId);
+        Assert.Empty((await tasks.Handle(request with { DocumentId = "ECO-1001" }, CancellationToken.None)).Items);
         Assert.Equal(1, decisions.Total);
         Assert.Equal("ECO-1001", decisions.Items.Single().DocumentId);
+    }
+
+    [Fact]
+    public async Task Approval_configuration_and_decision_pages_apply_mixed_sorts_before_paging()
+    {
+        await using var provider = CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var template = NewTemplate();
+        db.ApprovalTemplates.Add(template);
+        var start = DateTimeOffset.UtcNow;
+        foreach (var code in new[] { "001", "002", "003" })
+        {
+            var chain = ApprovalChain.Start(template, new ApprovalDocumentReference("eco", "engineering-change-order", code, null), "requester");
+            chain.ResolveStep(1, "user", "u-engineering", "approve", "ok");
+            db.ApprovalChains.Add(chain);
+            db.ApprovalDelegations.Add(ApprovalDelegation.Create("org-001", "env-dev", "user", "requester",
+                "user", "agent-" + code, "engineering-change-order", start, start.AddDays(1), null, "admin"));
+            db.ApprovalTemplates.Add(ApprovalTemplate.Create("org-001", "env-dev", "TPL-" + code,
+                "engineering-change-order", 1, true, [new ApprovalTemplateStepDefinition(1, "Review", null, "user", "agent", 1)]));
+        }
+        await db.SaveChangesAsync();
+        var decisions = await new ListApprovalDecisionsQueryHandler(db).Handle(new ListApprovalDecisionsQuery(
+            "org-001", "env-dev", null, "user", "u-engineering", "approve", "engineering-change-order", null,
+            1, 1, "decision,documentId", "asc,desc"), default);
+        Assert.Equal(3, decisions.Total);
+        Assert.Equal("002", Assert.Single(decisions.Items).DocumentId);
+        var delegations = await new ListApprovalDelegationsQueryHandler(db).Handle(new ListApprovalDelegationsQuery(
+            "org-001", "env-dev", "active", "requester", null, "engineering-change-order", 0, 1,
+            "status,delegateActorRef", "asc,desc"), default);
+        Assert.Equal(3, delegations.Total);
+        Assert.Equal("agent-003", Assert.Single(delegations.Items).DelegateActorRef);
+        var templates = await new ListApprovalTemplatesQueryHandler(db).Handle(new ListApprovalTemplatesQuery(
+            "org-001", "env-dev", "engineering-change-order", true, 1, 1, "version,templateCode", "asc,desc"), default);
+        Assert.Equal(4, templates.Total);
+        Assert.Equal("TPL-002", Assert.Single(templates.Items).TemplateCode);
     }
 
     [Fact]

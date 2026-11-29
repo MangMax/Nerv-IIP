@@ -1,3 +1,4 @@
+using Nerv.IIP.Web;
 using Microsoft.EntityFrameworkCore;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.ProductCategoryAggregate;
 
@@ -21,7 +22,9 @@ public sealed record ListProductCategoriesQuery(
     string? Search = null,
     string? ParentCode = null,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake) : IQuery<ProductCategoryListResponse>;
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ProductCategoryListResponse>;
 
 public sealed record GetProductCategoryQuery(
     string OrganizationId,
@@ -32,6 +35,7 @@ public sealed class ListProductCategoriesQueryValidator : AbstractValidator<List
 {
     public ListProductCategoriesQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must((request, keys) => ListSort.TryParse(keys, request.SortOrder, ListProductCategoriesQueryHandler.SortColumns.Fields, out _));
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -39,6 +43,13 @@ public sealed class ListProductCategoriesQueryValidator : AbstractValidator<List
 public sealed class ListProductCategoriesQueryHandler(ApplicationDbContext dbContext)
     : IQueryHandler<ListProductCategoriesQuery, ProductCategoryListResponse>
 {
+    internal static readonly ListSortColumns<ProductCategory> SortColumns = new ListSortColumns<ProductCategory>()
+        .Add("categoryCode", x => x.CategoryCode)
+        .Add("categoryName", x => x.CategoryName)
+        .Add("parent", x => x.ParentCode)
+        .Add("description", x => x.Description)
+        .Add("status", x => !x.Disabled);
+
     public async Task<ProductCategoryListResponse> Handle(ListProductCategoriesQuery request, CancellationToken cancellationToken)
     {
         var tenant = TenantScope.From(request.OrganizationId, request.EnvironmentId);
@@ -52,8 +63,8 @@ public sealed class ListProductCategoriesQueryHandler(ApplicationDbContext dbCon
             .Where(x => keyword == null || x.CategoryCode.ToLower().Contains(keyword) || x.CategoryName.ToLower().Contains(keyword));
         var total = await query.CountAsync(cancellationToken);
         var categories = await LoadCategoriesAsync(dbContext, tenant.OrganizationId, tenant.EnvironmentId, cancellationToken);
-        var items = await query
-            .OrderBy(x => x.CategoryCode)
+        var ordered = SortColumns.Apply(query, request.SortBy, request.SortOrder);
+        var items = await (ordered is null ? query.OrderBy(x => x.CategoryCode) : ordered.ThenBy(x => x.CategoryCode))
             .Skip(page.Skip)
             .Take(page.Take)
             .ToListAsync(cancellationToken);

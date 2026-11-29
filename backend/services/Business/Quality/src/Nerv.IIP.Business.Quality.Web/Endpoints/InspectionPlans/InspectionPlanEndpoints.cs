@@ -38,7 +38,9 @@ public sealed record ListInspectionPlansRequest(
     string? Status,
     string? Keyword,
     int Skip = 0,
-    int Take = OffsetPage.DefaultTake);
+    int Take = OffsetPage.DefaultTake,
+    string? SortBy = null,
+    string? SortOrder = null);
 
 public sealed record ListInspectionPlansEndpointResponse(IReadOnlyCollection<InspectionPlanResponse> Items, int Total);
 
@@ -106,7 +108,7 @@ public sealed class ListInspectionPlansEndpoint(ISender sender)
             req.Status,
             req.Keyword,
             req.Skip,
-            req.Take), ct);
+            req.Take, req.SortBy, req.SortOrder), ct);
         await Send.OkAsync(new ListInspectionPlansEndpointResponse(response.Items, response.Total).AsResponseData(), cancellation: ct);
     }
 }

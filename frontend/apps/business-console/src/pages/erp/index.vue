@@ -6,7 +6,7 @@ import type {
   BusinessConsoleErpPurchaseRequisitionItem,
   BusinessConsoleResourceItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import {
   useErpPurchaseRequisitions,
   useErpSupplierQuotations,
@@ -15,7 +15,6 @@ import {
 import { useBusinessPartners } from '@/composables/master-data'
 import { useMasterDataDisplayNames } from '@/composables/master-data/useMasterDataDisplayNames'
 import { useSkuNames } from '@/composables/master-data/useSkuNames'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import { usePagedList } from '@/composables/shared/usePagedList'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import { notifyOperationFailure, notifySuccess, notifyWarning } from '@/utils/notify'
@@ -32,7 +31,6 @@ import {
   NvDialogHeader,
   NvDialogTitle,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -46,7 +44,7 @@ import { computed, reactive, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
-import { erpReadState, firstQueryParam, formatDate, formatQuantity, readCount } from './shared'
+import { erpReadState, firstQueryParam, formatDate, formatQuantity } from './shared'
 
 const { can } = usePermission()
 
@@ -62,6 +60,7 @@ const route = useRoute()
 const auth = useAuthStore()
 const canReadMrp = computed(() => auth.principal?.permissionCodes?.includes(P.planningMrpRead))
 const requisitions = useErpPurchaseRequisitions()
+const { sorts } = requisitions
 const suppliers = useBusinessPartners()
 const supplierQuotations = useErpSupplierQuotations()
 const conversionRow = shallowRef<BusinessConsoleErpPurchaseRequisitionItem | null>(null)
@@ -92,7 +91,11 @@ const selectedRfqId = computed(
 const { resolveSkuName } = useSkuNames()
 const { formatUom } = useMasterDataDisplayNames({ uoms: true })
 const { page, pageSize } = usePagedList(requisitions.filters, {
-  resetOn: [() => requisitions.filters.status, () => requisitions.filters.keyword],
+  resetOn: [
+    () => sorts?.value,
+    () => requisitions.filters.status,
+    () => requisitions.filters.keyword,
+  ],
 })
 suppliers.filters.includeDisabled = false
 
@@ -128,30 +131,6 @@ const readState = computed(() =>
   }),
 )
 
-const openCount = computed(() => requisitions.items.value.filter((r) => r.status === 'Open').length)
-const convertedCount = computed(
-  () => requisitions.items.value.filter((r) => r.status === 'Converted').length,
-)
-const cancelledCount = computed(
-  () => requisitions.items.value.filter((r) => r.status === 'Cancelled').length,
-)
-// 采购申请的决策点是「还有多少没转出去」——总量与流转进度放在一张构成卡里，
-// 分段只能按已取回的行统计，差额由 pagedBreakdownSegments 补齐，保证分母守恒。
-const requisitionSegments = computed(() => {
-  const segments: NvMetricSegment[] = [
-    { key: 'open', label: '待处理', value: openCount.value, tone: 'warning' },
-    { key: 'converted', label: '已转单', value: convertedCount.value, tone: 'success' },
-  ]
-  if (cancelledCount.value > 0) {
-    segments.push({
-      key: 'cancelled',
-      label: '已取消',
-      value: cancelledCount.value,
-      tone: 'neutral',
-    })
-  }
-  return pagedBreakdownSegments(requisitions.total.value, segments)
-})
 const rfqDialogOpen = shallowRef(false)
 const rfqRow = shallowRef<BusinessConsoleErpPurchaseRequisitionItem | null>(null)
 const rfqSupplierSelection = reactive<Record<string, boolean>>({})
@@ -161,39 +140,57 @@ const rfqShowErrors = shallowRef(false)
 const columns: NvDataTableColumn<BusinessConsoleErpPurchaseRequisitionItem>[] = [
   {
     key: 'requisitionNo',
+    sortable: true,
     header: '采购申请',
     cellClass: 'font-medium',
     accessor: (r) => r.requisitionNo ?? '-',
   },
   {
     key: 'skuCode',
+    sortable: true,
     header: '物料',
     accessor: (r) => resolveSkuName(r.skuCode) ?? r.skuCode ?? '-',
   },
   {
     key: 'quantity',
+    sortable: true,
     header: '申请数量',
     align: 'end',
     width: 'w-28',
     accessor: (r) => r.quantity ?? 0,
   },
-  { key: 'uomCode', header: '单位', width: 'w-20', accessor: (r) => formatUom(r.uomCode, '-') },
+  {
+    key: 'uomCode',
+    sortable: true,
+    header: '单位',
+    width: 'w-20',
+    accessor: (r) => formatUom(r.uomCode, '-'),
+  },
   {
     key: 'requiredDate',
+    sortable: true,
     header: '需求日期',
     width: 'w-32',
     accessor: (r) => formatDate(r.requiredDate),
   },
-  { key: 'siteCode', header: '工厂', width: 'w-28', accessor: (r) => r.siteCode ?? '-' },
-  { key: 'status', header: '状态', width: 'w-28' },
+  {
+    key: 'siteCode',
+    sortable: true,
+    header: '工厂',
+    width: 'w-28',
+    accessor: (r) => r.siteCode ?? '-',
+  },
+  { key: 'status', sortable: true, header: '状态', width: 'w-28' },
   {
     key: 'convertedPurchaseOrderNo',
+    sortable: true,
     header: '采购订单',
     width: 'w-36',
     accessor: (r) => r.convertedPurchaseOrderNo ?? '-',
   },
   {
     key: 'suggestionId',
+    sortable: true,
     header: 'MRP 建议',
     width: 'w-40',
     accessor: (r) => r.suggestionId ?? '-',
@@ -363,44 +360,15 @@ async function submitRfq() {
       </template>
     </NvPageHeader>
 
-    <!--
-      读数不可信时（未选范围 / 在途 / 失败）构成卡不出结论：数值显 `—`、不画分段、
-      不给"无待办 / 均已完成流转"这类断言——那等于用故障冒充业务清爽。
-    -->
-    <div class="grid gap-4 sm:grid-cols-2">
-      <NvMetricCard
-        variant="breakdown"
-        label="采购申请"
-        :value="readCount(readState, requisitions.total.value)"
-        :unit="readState.trustworthy ? '张' : ''"
-        :segments="readState.trustworthy ? requisitionSegments : []"
-        :foot-start="readState.trustworthy ? undefined : readState.emptyMessage"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="待转采购订单"
-        :value="readCount(readState, openCount)"
-        :unit="readState.trustworthy ? '张' : ''"
-        :tone="readState.trustworthy && openCount > 0 ? 'warning' : 'neutral'"
-        :status="
-          !readState.trustworthy
-            ? { label: '无法判断', tone: 'neutral' }
-            : openCount > 0
-              ? { label: '待采购处理', tone: 'warning' }
-              : { label: '无待办', tone: 'success' }
-        "
-        :foot-start="
-          !readState.trustworthy
-            ? readState.emptyMessage
-            : openCount > 0
-              ? '确认供应策略后转为采购订单。'
-              : '当前采购申请均已完成流转。'
-        "
-      />
-    </div>
-
     <NvDataTable
-      :query-filters="documentFilterFields(requisitions.filters)"
+      :query-filters="
+        documentFilterFields(requisitions.filters, {
+          Open: '待处理',
+          Converted: '已转单',
+          Cancelled: '已取消',
+        })
+      "
+      v-model:sorts="sorts"
       manual
       :page="page"
       :page-size="pageSize"

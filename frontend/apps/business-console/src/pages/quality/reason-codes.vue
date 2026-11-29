@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type {
@@ -25,6 +26,9 @@ import {
   NvAlertDialogTitle,
   NvButton,
   NvDataTable,
+  NvRowActions,
+  NvDropdownMenuItem,
+  NvEntityPicker,
   NvDialog,
   NvDialogContent,
   NvDialogDescription,
@@ -62,6 +66,7 @@ definePage({
 })
 
 const {
+  sorts,
   archiveReason,
   archivePending,
   createReason,
@@ -100,11 +105,36 @@ function severityTone(value?: string | null) {
 const search = computed({
   get: () => filters.search ?? '',
   set: (value: string) => {
+    page.value = 1
     filters.search = value.trim() ? value : undefined
   },
 })
 
+const filterStatus = computed({
+  get: () => (filters.enabled === undefined ? 'all' : filters.enabled ? 'enabled' : 'archived'),
+  set: (value: string) => {
+    filters.enabled = value === 'all' ? undefined : value === 'enabled'
+  },
+})
+const filterGroup = computed({
+  get: () => filters.groupName ?? '',
+  set: (value: string) => {
+    filters.groupName = value || undefined
+  },
+})
+const statusOptions = [
+  { value: 'enabled', label: '启用' },
+  { value: 'archived', label: '停用' },
+]
+const queryFilters = computed(() => [
+  queryFilterField('search', '原因或编码', search),
+  queryFilterField('group', '原因组', filterGroup),
+  queryFilterField('status', '状态', filterStatus, 'all', statusOptions),
+])
 const page = ref(1)
+watch([filterStatus, filterGroup, sorts], () => {
+  page.value = 1
+})
 const pageSize = ref('10')
 const pageSizeNumber = computed(() => Number(pageSize.value) || 10)
 watch(
@@ -119,13 +149,13 @@ watch(
 const listErrorMessage = computed(() => inlineErrorMessage(reasonsError.value))
 
 const columns: NvDataTableColumn<QualityReasonItem>[] = [
-  { key: 'reasonCode', header: '编码', width: 'w-32' },
-  { key: 'reasonName', header: '原因', cellClass: 'font-medium' },
-  { key: 'groupName', header: '原因组' },
-  { key: 'severity', header: '严重度', width: 'w-28' },
-  { key: 'defaultDisposition', header: '默认处置' },
-  { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
+  { key: 'reasonCode', sortable: true, header: '编码', width: 'w-32' },
+  { key: 'reasonName', sortable: true, header: '原因', cellClass: 'font-medium' },
+  { key: 'groupName', sortable: true, header: '原因组' },
+  { key: 'severity', sortable: true, header: '严重度', width: 'w-28' },
+  { key: 'defaultDisposition', sortable: true, header: '默认处置' },
+  { key: 'status', sortable: true, header: '状态', width: 'w-24' },
+  { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
 // ── 新建 / 编辑表单 ─────────────────────────────────────────────
@@ -381,7 +411,10 @@ async function confirmArchive() {
     </p>
 
     <NvDataTable
+      v-model:sorts="sorts"
+      :client-sort="false"
       manual
+      :query-filters="queryFilters"
       :page="page"
       :page-size="pageSize"
       :total-items="reasonsTotal"
@@ -393,10 +426,40 @@ async function confirmArchive() {
       :loading="reasonsPending"
       :searchable="false"
       preference-key="business-console.quality.reason-codes"
-      empty-message="原因码目录为空。新建可复用质量原因（按原因组归类、预设严重度与默认处置），供检验 / 不合格品记录引用。"
+      :empty-message="
+        search
+          ? '没有匹配的原因码。请更换关键字或清除筛选。'
+          : '原因码目录为空。新建可复用质量原因（按原因组归类、预设严重度与默认处置），供检验 / 不合格品记录引用。'
+      "
     >
       <template #toolbar-start>
-        <NvToolbar v-model:search="search" search-placeholder="按原因或编码筛选" />
+        <NvToolbar v-model:search="search" search-placeholder="按原因或编码筛选">
+          <template #filters>
+            <NvEntityPicker
+              v-model="filterGroup"
+              :options="reasonGroupSuggestions"
+              title="选择原因组"
+              placeholder="全部原因组"
+              aria-label="原因组"
+              clearable
+              class="w-44"
+            />
+            <NvSelect v-model="filterStatus">
+              <NvSelectTrigger aria-label="原因码状态" class="w-32"
+                ><NvSelectValue
+              /></NvSelectTrigger>
+              <NvSelectContent
+                ><NvSelectItem value="all">全部状态</NvSelectItem
+                ><NvSelectItem
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</NvSelectItem
+                ></NvSelectContent
+              >
+            </NvSelect>
+          </template>
+        </NvToolbar>
       </template>
       <template #cell-groupName="{ row }">
         <span v-if="row.groupName">{{ row.groupName }}</span>
@@ -423,25 +486,14 @@ async function confirmArchive() {
         />
       </template>
       <template #cell-actions="{ row }">
-        <div class="flex justify-end gap-1">
-          <NvButton
-            v-if="can(P.qualityNcrManage)"
-            type="button"
-            variant="ghost"
-            size="sm"
-            @click="openEdit(row)"
-            >{{ row.enabled === false ? '重新启用' : '编辑' }}</NvButton
+        <NvRowActions v-if="can(P.qualityNcrManage)" :label="`原因码操作 ${row.reasonCode}`">
+          <NvDropdownMenuItem @select="openEdit(row)">{{
+            row.enabled === false ? '重新启用' : '编辑'
+          }}</NvDropdownMenuItem>
+          <NvDropdownMenuItem v-if="row.enabled !== false" @select="openArchive(row)"
+            >停用</NvDropdownMenuItem
           >
-          <NvButton
-            v-if="can(P.qualityNcrManage)"
-            type="button"
-            variant="ghost"
-            size="sm"
-            :disabled="row.enabled === false"
-            @click="openArchive(row)"
-            >停用</NvButton
-          >
-        </div>
+        </NvRowActions>
       </template>
     </NvDataTable>
 

@@ -29,7 +29,7 @@ public interface IBusinessErpClient
 
     Task<BusinessConsoleErpRequestForQuotationListResponse> ListRequestsForQuotationAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpSupplierQuotationListResponse> ListSupplierQuotationsAsync(
@@ -39,7 +39,7 @@ public interface IBusinessErpClient
 
     Task<BusinessConsoleErpPurchaseRequisitionListResponse> ListPurchaseRequisitionsAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpPurchaseOrderListResponse> ListPurchaseOrdersAsync(
@@ -72,7 +72,7 @@ public interface IBusinessErpClient
 
     Task<BusinessConsoleErpOpportunityListResponse> ListOpportunitiesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpQuotationItem> GetQuotationAsync(
@@ -82,27 +82,27 @@ public interface IBusinessErpClient
 
     Task<BusinessConsoleErpQuotationListResponse> ListQuotationsAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpQuotationListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpDeliveryOrderListResponse> ListDeliveryOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpPayableListResponse> ListPayablesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPayableListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpReceivableListResponse> ListReceivablesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpReceivableListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpCostCandidateListResponse> ListCostCandidatesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpCostCandidateListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleErpJournalVoucherListResponse> ListJournalVouchersAsync(
@@ -294,12 +294,12 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
 
     public Task<BusinessConsoleErpRequestForQuotationListResponse> ListRequestsForQuotationAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpRequestForQuotationListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/rfqs?" + ErpListQuery(request),
+            "/api/business/v1/erp/rfqs?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
@@ -317,18 +317,20 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
                 ("supplierCode", request.SupplierCode),
                 ("keyword", request.Keyword),
                 ("skip", request.Skip),
-                ("take", request.Take)),
+                ("take", request.Take),
+                ("sortBy", request.SortBy),
+                ("sortOrder", request.SortOrder)),
             null,
             cancellationToken);
 
     public Task<BusinessConsoleErpPurchaseRequisitionListResponse> ListPurchaseRequisitionsAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpPurchaseRequisitionListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/purchase-requisitions?" + ErpListQuery(request),
+            "/api/business/v1/erp/purchase-requisitions?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
@@ -397,12 +399,12 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
 
     public Task<BusinessConsoleErpOpportunityListResponse> ListOpportunitiesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpOpportunityListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/opportunities?" + ErpListQuery(request),
+            "/api/business/v1/erp/opportunities?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
@@ -420,56 +422,56 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
 
     public Task<BusinessConsoleErpQuotationListResponse> ListQuotationsAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpQuotationListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpQuotationListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/quotations?" + ErpListQuery(request),
+            "/api/business/v1/erp/quotations?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
     public Task<BusinessConsoleErpDeliveryOrderListResponse> ListDeliveryOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpSortedListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpDeliveryOrderListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/delivery-orders?" + ErpListQuery(request),
+            "/api/business/v1/erp/delivery-orders?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
     public Task<BusinessConsoleErpPayableListResponse> ListPayablesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPayableListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpPayableListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/finance/payables?" + ErpListQuery(request),
+            "/api/business/v1/erp/finance/payables?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
     public Task<BusinessConsoleErpReceivableListResponse> ListReceivablesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpReceivableListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpReceivableListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/finance/receivables?" + ErpListQuery(request),
+            "/api/business/v1/erp/finance/receivables?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
     public Task<BusinessConsoleErpCostCandidateListResponse> ListCostCandidatesAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpCostCandidateListRequest request,
         CancellationToken cancellationToken) =>
         SendAsync<BusinessConsoleErpCostCandidateListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/finance/cost-candidates?" + ErpListQuery(request),
+            "/api/business/v1/erp/finance/cost-candidates?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 

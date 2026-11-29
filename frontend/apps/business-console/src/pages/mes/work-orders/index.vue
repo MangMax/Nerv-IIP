@@ -327,12 +327,8 @@ const canOpenPlans = computed(() => can(P.mesPlansRead))
       <template #cell-dueUtc="{ row }">{{ formatDateTime(row.dueUtc) }}</template>
       <template #cell-operationCount="{ row }">
         <div class="grid gap-1">
-          <!-- 一行四段斜杠拼接读不出主次：第一行给「第几道 · 在哪做」，第二行只给状态。
-               工序任务号（WO-…-OP-10）此前每道都印一遍——左边〈工单〉列已经有同一个
-               WO-…，前缀完全重复，8 道工序就把真正有用的「第几道 · 在哪做」淹了，
-               行高涨到约 320px 没法扫读。工序号不是这一格要回答的问题。 -->
           <div
-            v-for="task in row.operationTasks ?? []"
+            v-for="task in row.operationTasks?.slice(0, 2) ?? []"
             :key="task.operationTaskId ?? `${row.workOrderId}-${task.operationSequence}`"
             class="grid gap-0.5"
           >
@@ -346,6 +342,13 @@ const canOpenPlans = computed(() => can(P.mesPlansRead))
             </span>
             <span class="text-xs text-muted-foreground">{{ statusLabel(task.status) }}</span>
           </div>
+          <RouterLink
+            v-if="row.workOrderId && (row.operationTasks?.length ?? 0) > 2"
+            :to="`/mes/work-orders/${encodeURIComponent(row.workOrderId)}`"
+            class="text-xs text-primary underline-offset-4 hover:underline"
+          >
+            查看全部 {{ row.operationTasks?.length }} 道工序
+          </RouterLink>
           <span v-if="!row.operationTasks?.length" class="text-xs text-muted-foreground"
             >暂无工序任务</span
           >

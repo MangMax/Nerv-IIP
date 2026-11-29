@@ -13,6 +13,7 @@ export type TelemetryEnabledFilter = 'all' | 'enabled' | 'disabled'
 
 export interface TelemetryListFilters {
   deviceAssetId: string
+  includeDisabled?: boolean
   isEnabled: TelemetryEnabledFilter
   skip: number
   take: number
