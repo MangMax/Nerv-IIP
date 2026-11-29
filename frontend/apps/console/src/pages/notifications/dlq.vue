@@ -5,10 +5,26 @@ import {
   notificationDlqStatusLabel,
 } from '@/components/notifications/notificationFormatters'
 import type { NotificationDeadLetterResponse } from '@nerv-iip/api-client'
-import { useNotificationDeadLetters } from '@/composables/useNotificationDeadLetters'
+import {
+  useNotificationDeadLetters,
+  type DeadLetterStatusFilter,
+} from '@/composables/useNotificationDeadLetters'
 import { useHasPermission } from '@/composables/usePermissions'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
-import { Button, NvPageHeader, NvSectionCard, NvSectionCards, toast } from '@nerv-iip/ui'
+import {
+  Button,
+  NvInput,
+  NvTextarea,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
+  NvPageHeader,
+  NvSectionCard,
+  NvSectionCards,
+  toast,
+} from '@nerv-iip/ui'
 import { BanIcon, PlayIcon, RefreshCwIcon, RotateCwIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
@@ -239,33 +255,37 @@ function formatEventJson(value: string | null | undefined) {
         <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem]">
           <label class="grid gap-1 text-sm font-medium">
             <span>事件类型</span>
-            <input
-              v-model="eventTypeFilter"
-              class="h-9 rounded-md border bg-background px-3 text-sm"
-              placeholder="ops.OperationTaskFailed"
-            />
+            <NvInput v-model="eventTypeFilter" placeholder="ops.OperationTaskFailed" />
           </label>
           <label class="grid gap-1 text-sm font-medium">
             <span>消费者</span>
-            <input
+            <NvInput
               v-model="consumerNameFilter"
-              class="h-9 rounded-md border bg-background px-3 text-sm"
               placeholder="notification.operation-task-failed"
             />
           </label>
-          <label class="grid gap-1 text-sm font-medium">
-            <span>状态</span>
-            <select v-model="statusFilter" class="h-9 rounded-md border bg-background px-3 text-sm">
-              <option value="">全部</option>
-              <option
-                v-for="(label, status) in NOTIFICATION_DLQ_STATUS_LABELS"
-                :key="status"
-                :value="status"
-              >
-                {{ label }}
-              </option>
-            </select>
-          </label>
+          <div class="grid gap-1 text-sm font-medium">
+            <label for="dlq-status">状态</label>
+            <NvSelect
+              :model-value="statusFilter || '__all__'"
+              @update:model-value="
+                statusFilter = $event === '__all__' ? '' : ($event as DeadLetterStatusFilter)
+              "
+            >
+              <NvSelectTrigger id="dlq-status">
+                <NvSelectValue />
+              </NvSelectTrigger>
+              <NvSelectContent>
+                <NvSelectItem value="__all__">全部</NvSelectItem>
+                <NvSelectItem
+                  v-for="(label, status) in NOTIFICATION_DLQ_STATUS_LABELS"
+                  :key="status"
+                  :value="status"
+                  >{{ label }}</NvSelectItem
+                >
+              </NvSelectContent>
+            </NvSelect>
+          </div>
         </div>
       </section>
 
@@ -384,11 +404,7 @@ function formatEventJson(value: string | null | undefined) {
               >{{ formatEventJson(selectedDeadLetter.eventJson) }}</pre>
 
             <div v-if="canManage" class="grid gap-2">
-              <textarea
-                v-model="ignoreReason"
-                class="min-h-20 rounded-md border bg-background px-3 py-2 text-sm"
-                placeholder="忽略原因"
-              />
+              <NvTextarea v-model="ignoreReason" aria-label="忽略原因" placeholder="忽略原因" />
               <div class="flex justify-end gap-2">
                 <Button
                   type="button"

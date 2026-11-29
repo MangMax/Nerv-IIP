@@ -91,7 +91,7 @@ describe('barcode pages', () => {
     await setInput(wrapper, '#barcode-rule-checksum', 'gs1-mod10')
     await setInput(wrapper, '#barcode-rule-gs1-prefix', '7')
     await wrapper.find('select[aria-label="条码类型"]').setValue('gs1-128')
-    await wrapper.find('input[aria-label="适用场景：库存入库"]').setValue(true)
+    await wrapper.get('[role="checkbox"][aria-label="适用场景：库存入库"]').trigger('click')
     await flushPromises()
 
     await wrapper.find('form').trigger('submit')

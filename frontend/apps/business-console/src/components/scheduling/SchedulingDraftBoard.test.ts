@@ -1,3 +1,4 @@
+import { datePickerStub } from '@/test/pickerStubs'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { ScheduleModel } from '@nerv-iip/scheduling'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import { defineComponent, h } from 'vue'
 import { SchedulingToolbar, SchedulingLegend, TaskDetailPanel } from '@nerv-iip/scheduling'
 import SchedulingDraftBoard from './SchedulingDraftBoard.vue'
 import { useWorkingScheduleDraft } from '@/composables/scheduling/useWorkingScheduleDraft'
-import { NvInput } from '@nerv-iip/ui'
+import { NvDatePicker } from '@nerv-iip/ui'
 beforeEach(() => setActivePinia(createPinia()))
 
 function chartStub(name: string) {
@@ -178,7 +179,7 @@ describe('SchedulingDraftBoard', () => {
     expect(wrapper.get('[data-testid="scheduling-draft-task-detail"]').text()).toContain('日历外')
     await switchTab(wrapper, '表格编辑')
     const row = wrapper.get('tbody tr')
-    row.findAllComponents(NvInput)[1]!.vm.$emit('update:modelValue', '2026-09-30T12:00:00')
+    row.findAllComponents(NvDatePicker)[1]!.vm.$emit('update:modelValue', '2026-09-30T12:00:00')
     await flushPromises()
     expect(row.text()).toContain('按期')
     expect(row.text()).not.toContain('日历外')
@@ -194,6 +195,7 @@ describe('SchedulingDraftBoard', () => {
       },
       global: {
         stubs: {
+          NvDatePicker: datePickerStub,
           GanttChart: charts.GanttChart,
           ResourceSchedulerBoard: charts.ResourceSchedulerBoard,
         },
@@ -208,10 +210,10 @@ describe('SchedulingDraftBoard', () => {
     const row = wrapper.get('tbody tr')
     expect(
       (row.get('[aria-label="WO-001 · OP-10 的开始时间"]').element as HTMLInputElement).value,
-    ).toBe('2026-07-24T08:00')
+    ).toBe('2026-07-24T08:00:00')
     expect(
       (row.get('[aria-label="WO-001 · OP-10 的结束时间"]').element as HTMLInputElement).value,
-    ).toBe('2026-07-24T09:00')
+    ).toBe('2026-07-24T09:00:00')
     const start = row.get('[aria-label="WO-001 · OP-10 的开始时间"]')
     await start.setValue('2026-07-24T08:00:00')
     expect(wrapper.emitted('update')).toBeUndefined()
@@ -295,6 +297,7 @@ describe('SchedulingDraftBoard', () => {
       props: { model: riskyModel },
       global: {
         stubs: {
+          NvDatePicker: datePickerStub,
           GanttChart: charts.GanttChart,
           ResourceSchedulerBoard: charts.ResourceSchedulerBoard,
         },
@@ -333,6 +336,7 @@ describe('SchedulingDraftBoard', () => {
       props: { model: riskyModel },
       global: {
         stubs: {
+          NvDatePicker: datePickerStub,
           GanttChart: charts.GanttChart,
           ResourceSchedulerBoard: charts.ResourceSchedulerBoard,
         },
@@ -362,6 +366,7 @@ describe('SchedulingDraftBoard', () => {
       props: { model },
       global: {
         stubs: {
+          NvDatePicker: datePickerStub,
           GanttChart: charts.GanttChart,
           ResourceSchedulerBoard: charts.ResourceSchedulerBoard,
         },
@@ -386,6 +391,7 @@ describe('SchedulingDraftBoard', () => {
       props: { model },
       global: {
         stubs: {
+          NvDatePicker: datePickerStub,
           GanttChart: charts.GanttChart,
           ResourceSchedulerBoard: charts.ResourceSchedulerBoard,
         },

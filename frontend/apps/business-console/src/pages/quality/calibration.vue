@@ -46,6 +46,7 @@ import {
   NvSelectValue,
   NvStatusBadge,
   NvToolbar,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import {
   CalendarClockIcon,
@@ -602,7 +603,7 @@ async function submitWrite() {
           </template>
           <NvField>
             <NvFieldLabel for="cal-calibratedOn">校准日期</NvFieldLabel>
-            <NvInput id="cal-calibratedOn" v-model="writeForm.calibratedOn" type="date" required />
+            <NvDatePicker id="cal-calibratedOn" v-model="writeForm.calibratedOn" clearable />
           </NvField>
           <NvDialogFooter>
             <NvButton type="button" variant="outline" @click="writeOpen = false">取消</NvButton>

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
+import { NvSelect, NvSelectTrigger } from '@nerv-iip/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProductionReportContext } from '@/composables/mes/useProductionReportForm'
@@ -155,6 +156,14 @@ function mountDialog(ctx: ProductionReportContext | null = context) {
   })
 }
 
+async function selectValue(wrapper: ReturnType<typeof mountDialog>, id: string, value: string) {
+  const select = wrapper
+    .findAllComponents(NvSelect)
+    .find((control) => control.findComponent(NvSelectTrigger).attributes('id') === id)!
+  select.vm.$emit('update:modelValue', value)
+  await nextTick()
+}
+
 function seedReportMaterialLot() {
   materialState.rows = [
     {
@@ -278,20 +287,18 @@ describe('ProductionReportDialog — 带出式录入', () => {
           }),
       )
       const wrapper = mountDialog()
-      await wrapper.get('#report-label-template').setValue('template-housing')
+      await selectValue(wrapper, 'report-label-template', 'template-housing')
       await wrapper.get('form').trigger('submit')
       const quantityLocked = wrapper.get<HTMLInputElement>('#report-good').element.disabled
       const templateLocked =
-        wrapper.get<HTMLSelectElement>('#report-label-template').element.disabled
+        wrapper.get<HTMLButtonElement>('#report-label-template').element.disabled
       // 编辑锁阻止用户操作；显式模拟外部 model 更新，另证异步返回后的重校验。
       if (edit === 'fraction') {
         const quantity = wrapper.get<HTMLInputElement>('#report-good').element
         quantity.value = '1.5'
         quantity.dispatchEvent(new Event('input', { bubbles: true }))
       } else {
-        const template = wrapper.get<HTMLSelectElement>('#report-label-template').element
-        template.value = ''
-        template.dispatchEvent(new Event('change', { bubbles: true }))
+        await selectValue(wrapper, 'report-label-template', '__none__')
       }
       resolveSnapshot({ plannedQuantity: 200, reportedGoodQuantity: 0 })
       await flushPromises()
@@ -316,7 +323,7 @@ describe('ProductionReportDialog — 带出式录入', () => {
     await wrapper.get('#report-good').setValue('2')
     await wrapper.get('form').trigger('submit')
     expect(spies.recordProductionReport).not.toHaveBeenCalled()
-    await wrapper.get('#report-label-template').setValue('template-housing')
+    await selectValue(wrapper, 'report-label-template', 'template-housing')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(spies.recordProductionReport.mock.calls[0]?.[0]).toMatchObject({
@@ -405,7 +412,7 @@ describe('ProductionReportDialog — 带出式录入', () => {
       },
     } as never)
     const wrapper = mountDialog()
-    await wrapper.get('#report-label-template').setValue('template-housing')
+    await selectValue(wrapper, 'report-label-template', 'template-housing')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(wrapper.text()).toContain('PRPT-2026-0001')
@@ -428,7 +435,7 @@ describe('ProductionReportDialog — 带出式录入', () => {
     } as never)
     spies.readProductionPrintStatus.mockResolvedValueOnce('failed')
     const wrapper = mountDialog()
-    await wrapper.get('#report-label-template').setValue('template-housing')
+    await selectValue(wrapper, 'report-label-template', 'template-housing')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     await wrapper.get('button[data-testid="refresh-print-status"]').trigger('click')
@@ -492,7 +499,7 @@ describe('ProductionReportDialog — 带出式录入', () => {
 
     await wrapper.find('#report-good').setValue('180')
     await wrapper.find('#report-scrap').setValue('3')
-    await wrapper.find('#report-scrap-reason').setValue('SCRAP-SURFACE')
+    await selectValue(wrapper, 'report-scrap-reason', 'SCRAP-SURFACE')
     await wrapper.find('#report-material-MIR-REPORT-001').setValue(true)
     await wrapper.find('#report-material-quantity-MIR-REPORT-001').setValue('1')
     await wrapper.find('form').trigger('submit')
@@ -639,7 +646,7 @@ describe('ProductionReportDialog — 带出式录入', () => {
 
     await wrapper.find('#report-good').setValue('5')
     await wrapper.find('#report-scrap').setValue('1')
-    await wrapper.find('#report-scrap-reason').setValue('SCRAP-SURFACE')
+    await selectValue(wrapper, 'report-scrap-reason', 'SCRAP-SURFACE')
     await wrapper.find('#report-material-MIR-REPORT-001').setValue(true)
     await wrapper.find('#report-material-quantity-MIR-REPORT-001').setValue('1')
     await wrapper.find('form').trigger('submit')
@@ -667,7 +674,7 @@ describe('ProductionReportDialog — 带出式录入', () => {
 
     await wrapper.find('#report-good').setValue('5')
     await wrapper.find('#report-scrap').setValue('1')
-    await wrapper.find('#report-scrap-reason').setValue('SCRAP-SURFACE')
+    await selectValue(wrapper, 'report-scrap-reason', 'SCRAP-SURFACE')
     await wrapper.find('#report-material-MIR-REPORT-001').setValue(true)
     await wrapper.find('#report-material-quantity-MIR-REPORT-001').setValue('1')
     await wrapper.find('form').trigger('submit')

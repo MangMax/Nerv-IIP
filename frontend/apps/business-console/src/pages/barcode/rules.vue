@@ -29,6 +29,7 @@ import {
   NvSpinner,
   NvStatusBadge,
   NvToolbar,
+  NvCheckbox,
 } from '@nerv-iip/ui'
 import { PencilIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
@@ -263,10 +264,6 @@ function toggleSource(value: string, checked: boolean) {
   }
 }
 
-function onSourceChange(value: string, event: Event) {
-  toggleSource(value, (event.target as HTMLInputElement).checked)
-}
-
 async function submitRule() {
   if (!canSubmit.value) {
     showErrors.value = true
@@ -435,12 +432,10 @@ async function submitRule() {
                       :key="option.value"
                       class="flex items-center gap-2 text-sm"
                     >
-                      <input
-                        type="checkbox"
-                        class="size-4"
+                      <NvCheckbox
                         :aria-label="`适用场景：${option.label}`"
-                        :checked="form.allowedSourceDocumentTypes.includes(option.value)"
-                        @change="onSourceChange(option.value, $event)"
+                        :model-value="form.allowedSourceDocumentTypes.includes(option.value)"
+                        @update:model-value="toggleSource(option.value, Boolean($event))"
                       />
                       {{ option.label }}
                     </label>

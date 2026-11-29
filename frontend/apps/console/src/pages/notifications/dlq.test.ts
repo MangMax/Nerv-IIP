@@ -108,6 +108,7 @@ describe('Notification DLQ page', () => {
 
   function mountPage() {
     return mount(DeadLetterPage, {
+      attachTo: document.body,
       global: {
         stubs: {
           DefaultLayout: {
@@ -118,12 +119,21 @@ describe('Notification DLQ page', () => {
     })
   }
 
-  it('renders filters, dead-letter rows and selected payload', () => {
+  it('renders filters, dead-letter rows and selected payload', async () => {
     const wrapper = mountPage()
 
     expect(wrapper.text()).toContain('死信队列')
-    expect(wrapper.get('option[value="Pending"]').text()).toBe('待重放')
-    expect(wrapper.get('option[value="Failed"]').text()).toBe('重放失败')
+    await flushPromises()
+    const status = wrapper.get('#dlq-status')
+    expect(status.text()).toBe('待重放')
+    await status.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const options = Array.from(document.querySelectorAll('[role="option"]'))
+    expect(options.map((option) => option.textContent?.trim())).toContain('重放失败')
+    const all = options.find((option) => option.textContent?.trim() === '全部')!
+    all.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    expect(deadLetterState.statusFilter.value).toBe('')
     expect(wrapper.text()).not.toContain('Pending')
     expect(wrapper.text()).toContain('ops.OperationTaskFailed')
     expect(wrapper.text()).toContain('notification.operation-task-failed')

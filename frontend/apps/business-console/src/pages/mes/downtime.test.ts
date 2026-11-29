@@ -1,3 +1,4 @@
+import { datePickerStub } from '@/test/pickerStubs'
 import { flushPromises, mount } from '@vue/test-utils'
 import { computed, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -195,6 +196,7 @@ vi.mock('@/utils/notify', async () => {
 })
 
 const stubs = {
+  NvDatePicker: datePickerStub,
   BusinessLayout: { template: '<main><slot /></main>' },
   NvPageHeader: {
     props: ['title', 'count'],

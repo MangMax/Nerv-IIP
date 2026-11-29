@@ -19,9 +19,9 @@ import {
   NvField,
   NvFieldGroup,
   NvFieldLabel,
-  NvInput,
   NvMetricCard,
   NvPageHeader,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { RefreshCwIcon, WrenchIcon } from '@lucide/vue'
 import { computed, watch } from 'vue'
@@ -226,11 +226,11 @@ function formatDateTime(value?: string | null) {
       <NvFieldGroup class="grid gap-3 lg:grid-cols-[220px_220px_minmax(180px,0.8fr)]">
         <NvField>
           <NvFieldLabel for="avail-start">窗口开始</NvFieldLabel>
-          <NvInput id="avail-start" v-model="windowStartLocal" type="datetime-local" />
+          <NvDatePicker id="avail-start" v-model="windowStartLocal" show-time clearable />
         </NvField>
         <NvField>
           <NvFieldLabel for="avail-end">窗口结束</NvFieldLabel>
-          <NvInput id="avail-end" v-model="windowEndLocal" type="datetime-local" />
+          <NvDatePicker id="avail-end" v-model="windowEndLocal" show-time clearable />
         </NvField>
         <NvField>
           <NvFieldLabel for="avail-work-centers">工作中心</NvFieldLabel>

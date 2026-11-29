@@ -522,12 +522,7 @@ async function submitRevision() {
             </NvField>
             <NvField>
               <NvFieldLabel :for="`revision-date-${index}`">交期</NvFieldLabel>
-              <NvInput
-                :id="`revision-date-${index}`"
-                v-model="line.promisedDate"
-                type="date"
-                required
-              />
+              <NvDatePicker :id="`revision-date-${index}`" v-model="line.promisedDate" clearable />
             </NvField>
           </fieldset>
           <NvFieldError v-if="revisionError" :errors="[revisionError]" />

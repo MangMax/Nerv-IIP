@@ -20,6 +20,7 @@ import {
   NvSelectTrigger,
   NvSelectValue,
   NvSpinner,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import type { ShallowUnwrapRef } from 'vue'
 import type { useApprovalPage } from '../useApprovalPage'
@@ -95,18 +96,20 @@ const delegationDocumentType = defineModel<View['delegationDocumentType']>(
           </NvField>
           <NvField>
             <NvFieldLabel for="approval-delegation-from">开始时间</NvFieldLabel>
-            <NvInput
+            <NvDatePicker
               id="approval-delegation-from"
               v-model="delegationForm.effectiveFromUtc"
-              type="datetime-local"
+              show-time
+              clearable
             />
           </NvField>
           <NvField>
             <NvFieldLabel for="approval-delegation-to">截止时间</NvFieldLabel>
-            <NvInput
+            <NvDatePicker
               id="approval-delegation-to"
               v-model="delegationForm.effectiveToUtc"
-              type="datetime-local"
+              show-time
+              clearable
             />
           </NvField>
           <NvField>

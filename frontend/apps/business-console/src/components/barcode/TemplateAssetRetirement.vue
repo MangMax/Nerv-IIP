@@ -13,6 +13,7 @@ import {
   NvFieldLabel,
   NvStatusBadge,
   NvSpinner,
+  NvTextarea,
 } from '@nerv-iip/ui'
 import { useAuthStore } from '@/stores/auth'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -105,12 +106,12 @@ async function confirm() {
         <form v-else-if="context" class="grid gap-4" @submit.prevent="confirm">
           <NvField :data-invalid="showErrors && !reason.trim()">
             <NvFieldLabel :for="reasonId">退役原因</NvFieldLabel>
-            <textarea
+            <NvTextarea
               :id="reasonId"
               v-model="reason"
               :disabled="!!submitted"
               maxlength="500"
-              class="min-h-24 rounded-md border bg-background px-3 py-2 text-sm"
+              class="min-h-24"
             />
             <p v-if="showErrors && !reason.trim()" class="text-sm text-destructive" role="alert">
               请填写退役原因。

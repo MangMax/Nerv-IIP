@@ -14,6 +14,11 @@ import {
   NvFieldLabel,
   NvInput,
   NvSpinner,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
 } from '@nerv-iip/ui'
 import { ClipboardCheckIcon } from '@lucide/vue'
 import { computed, watch } from 'vue'
@@ -102,6 +107,19 @@ const {
   onStateChanged: () => emit('update:open', false),
   onReceiptReady: (query) => void router.push({ path: '/mes/receipts', query }),
 })
+const labelTemplateSelection = computed({
+  get: () => form.labelTemplateId || '__none__',
+  set: (value: string) => {
+    form.labelTemplateId = value === '__none__' ? '' : value
+  },
+})
+const scrapReasonSelection = computed({
+  get: () => form.scrapReasonCode || '__none__',
+  set: (value: string) => {
+    form.scrapReasonCode = value === '__none__' ? '' : value
+  },
+})
+
 const editingLocked = computed(
   () => intentLocked.value || recordProductionReportPending.value || quantitySnapshotPending.value,
 )
@@ -250,23 +268,24 @@ async function onSubmit() {
                 <NvFieldLabel for="report-label-template"
                   >标签模板 <span class="text-destructive">*</span></NvFieldLabel
                 >
-                <select
-                  id="report-label-template"
-                  v-model="form.labelTemplateId"
-                  class="min-h-10 w-full rounded-md border bg-background px-3 text-sm data-[invalid]:border-destructive"
-                  :disabled="editingLocked"
-                  :data-invalid="showErrors && invalidLabelTemplate ? '' : undefined"
-                  :aria-invalid="showErrors && invalidLabelTemplate ? true : undefined"
-                >
-                  <option value="">请选择标签模板</option>
-                  <option
-                    v-for="template in labelTemplates"
-                    :key="template.templateId"
-                    :value="template.templateId"
+                <NvSelect v-model="labelTemplateSelection" :disabled="editingLocked">
+                  <NvSelectTrigger
+                    id="report-label-template"
+                    :data-invalid="showErrors && invalidLabelTemplate ? '' : undefined"
+                    :aria-invalid="showErrors && invalidLabelTemplate ? true : undefined"
+                    class="data-[invalid]:border-destructive"
                   >
-                    {{ template.templateName }} · {{ template.templateCode }}
-                  </option>
-                </select>
+                    <NvSelectValue />
+                  </NvSelectTrigger>
+                  <NvSelectContent>
+                    <NvSelectItem value="__none__">请选择标签模板</NvSelectItem>
+                    <template v-for="template in labelTemplates" :key="template.templateId">
+                      <NvSelectItem v-if="template.templateId" :value="template.templateId">
+                        {{ template.templateName }} · {{ template.templateCode }}
+                      </NvSelectItem>
+                    </template>
+                  </NvSelectContent>
+                </NvSelect>
                 <p
                   v-if="showErrors && invalidLabelTemplate"
                   class="text-sm text-destructive"
@@ -318,10 +337,8 @@ async function onSubmit() {
                   刷新
                 </NvButton>
               </div>
-              <select
-                id="report-scrap-reason"
-                v-model="form.scrapReasonCode"
-                class="min-h-10 w-full rounded-md border bg-background px-3 text-sm"
+              <NvSelect
+                v-model="scrapReasonSelection"
                 :disabled="
                   !qualityInspectionRecordsReadPermission ||
                   scrapReasonCodesPending ||
@@ -329,17 +346,23 @@ async function onSubmit() {
                   editingLocked ||
                   !reportScopeReady
                 "
-                :data-invalid="showErrors && scrapReasonValidationMessage ? '' : undefined"
               >
-                <option value="">请选择报废原因码</option>
-                <option
-                  v-for="reason in scrapReasonCodes"
-                  :key="reason.reasonCode"
-                  :value="reason.reasonCode"
+                <NvSelectTrigger
+                  id="report-scrap-reason"
+                  :data-invalid="showErrors && scrapReasonValidationMessage ? '' : undefined"
+                  class="data-[invalid]:border-destructive"
                 >
-                  {{ reason.reasonCode }} · {{ reason.reasonName }}
-                </option>
-              </select>
+                  <NvSelectValue />
+                </NvSelectTrigger>
+                <NvSelectContent>
+                  <NvSelectItem value="__none__">请选择报废原因码</NvSelectItem>
+                  <template v-for="reason in scrapReasonCodes" :key="reason.reasonCode">
+                    <NvSelectItem v-if="reason.reasonCode" :value="reason.reasonCode">
+                      {{ reason.reasonCode }} · {{ reason.reasonName }}
+                    </NvSelectItem>
+                  </template>
+                </NvSelectContent>
+              </NvSelect>
               <p v-if="scrapReasonCodesError" class="text-sm text-destructive" role="alert">
                 报废原因码读取失败，请刷新后重试。
               </p>

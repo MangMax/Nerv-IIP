@@ -7,7 +7,6 @@ import {
 } from '@/utils/schedulingPlanPresentation'
 import {
   NvButton,
-  NvInput,
   NvDataTable,
   NvSelect,
   NvSelectContent,
@@ -17,6 +16,7 @@ import {
   NvSpinner,
   NvStatusBadge,
   NvTabsContent,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { EyeIcon, SendIcon, Undo2Icon } from '@lucide/vue'
 import type { ShallowUnwrapRef } from 'vue'
@@ -101,10 +101,10 @@ const activeView = defineModel<View['activeView']>('activeView', { required: tru
       </div>
       <div class="grid gap-1">
         <label for="history-released-on" class="text-sm font-medium">发布日（UTC）</label>
-        <NvInput
+        <NvDatePicker
           id="history-released-on"
           v-model="schedulingFilters.releasedOn"
-          type="date"
+          clearable
           class="w-44"
         />
       </div>

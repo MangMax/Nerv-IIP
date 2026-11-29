@@ -31,6 +31,7 @@ import {
   NvFieldLabel,
   NvInput,
   NvSpinner,
+  NvTimePicker,
 } from '@nerv-iip/ui'
 import { computed, reactive, shallowRef } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
@@ -154,11 +155,11 @@ async function submit() {
           </NvField>
           <NvField>
             <NvFieldLabel for="shift-start">开始时间</NvFieldLabel>
-            <NvInput id="shift-start" v-model="form.startsAt" type="time" />
+            <NvTimePicker id="shift-start" v-model="form.startsAt" />
           </NvField>
           <NvField>
             <NvFieldLabel for="shift-end">结束时间</NvFieldLabel>
-            <NvInput id="shift-end" v-model="form.endsAt" type="time" />
+            <NvTimePicker id="shift-end" v-model="form.endsAt" />
             <NvFieldDescription v-if="crossesMidnight"
               >结束早于开始，按跨天班次处理。</NvFieldDescription
             >

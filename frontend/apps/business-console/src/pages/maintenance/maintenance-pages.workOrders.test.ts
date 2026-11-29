@@ -1,3 +1,4 @@
+import { datePickerStub } from '@/test/pickerStubs'
 import {
   state,
   mountOptions,
@@ -9,12 +10,20 @@ import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import WorkOrdersPage from './work-orders.vue'
 
+function workOrderMountOptions() {
+  const options = mountOptions()
+  return {
+    ...options,
+    global: { ...options.global, stubs: { ...options.global.stubs, NvDatePicker: datePickerStub } },
+  }
+}
+
 describe('maintenance work orders page', () => {
   it('开单列与完工上下文固定本地日期时间，不随英文默认语言变化', async () => {
     state.query = {}
     // 使用本地时刻构造 UTC 输入，不改变测试进程时区。
     state.workOrders[0]!.openedAtUtc = new Date(2026, 6, 6, 8, 15).toISOString()
-    const wrapper = mount(WorkOrdersPage, mountOptions())
+    const wrapper = mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
     const headers = [...document.body.querySelectorAll('th')]
     const openedIndex = headers.findIndex((header) => header.textContent?.includes('开单时间'))
@@ -40,7 +49,7 @@ describe('maintenance work orders page', () => {
       },
     ]
 
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     expect(document.body.textContent).toContain('计划保养')
@@ -49,7 +58,7 @@ describe('maintenance work orders page', () => {
   it('只读角色看不到新建和行内菜单，从设备/报警带参进来也不自动弹出建单', async () => {
     signInAsMaintenanceReader()
 
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     expect(document.body.textContent).not.toContain('新建维护工单')
@@ -63,7 +72,7 @@ describe('maintenance work orders page', () => {
     signInAsMaintenanceReader()
     state.query = {}
 
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     // 哨兵：表头确实渲染出来了。
@@ -76,7 +85,7 @@ describe('maintenance work orders page', () => {
   it('有维护工单管理权限时新建按钮与行内菜单都在', async () => {
     state.query = {}
 
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     expect(
@@ -93,7 +102,7 @@ describe('maintenance work orders page', () => {
     '带设备或工单标识时筛选台账且不打开新建表单 %o',
     async (query) => {
       state.query = query
-      const wrapper = mount(WorkOrdersPage, mountOptions())
+      const wrapper = mount(WorkOrdersPage, workOrderMountOptions())
       await flushPromises()
 
       expect(state.maintenanceFilters).toMatchObject(query)
@@ -103,7 +112,7 @@ describe('maintenance work orders page', () => {
   )
 
   it('prefills maintenance work order creation from equipment alarm context', async () => {
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     expect(document.body.textContent).toContain('新建维护工单')
@@ -118,7 +127,7 @@ describe('maintenance work orders page', () => {
   })
 
   it('从报警带入建单时，提交的来源报警就是带入的那一条', async () => {
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     const submit = [
@@ -135,7 +144,7 @@ describe('maintenance work orders page', () => {
 
   it('手工建单：先选设备才能挑报警，选中的报警随提交带出，换设备清掉原先挑的报警', async () => {
     state.query = {}
-    const wrapper = mount(WorkOrdersPage, mountOptions())
+    const wrapper = mount(WorkOrdersPage, workOrderMountOptions())
     ;(wrapper.vm as unknown as { openCreate: () => void }).openCreate()
     await flushPromises()
     function input(selector: string) {
@@ -168,7 +177,7 @@ describe('maintenance work orders page', () => {
   })
 
   it('offers a technician selector and estimated labor on the create sheet', async () => {
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     // 指派技师 + 预估工时进入建单表单（技师是可靠性按技师聚合的前提）。
@@ -177,7 +186,7 @@ describe('maintenance work orders page', () => {
   })
 
   it('submits the selected authority code unchanged without the v1 field', async () => {
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
     await new DOMWrapper(document.body.querySelector('#mwo-unavailability-mode')!).trigger('click')
     const register = [...document.body.querySelectorAll('[role="option"]')].find(
@@ -216,7 +225,7 @@ describe('maintenance work orders page', () => {
   it.each(['scope', 'failed'])(
     'does not silently submit null after a %s change',
     async (change) => {
-      mount(WorkOrdersPage, mountOptions())
+      mount(WorkOrdersPage, workOrderMountOptions())
       await flushPromises()
       await new DOMWrapper(document.body.querySelector('#mwo-unavailability-mode')!).trigger(
         'click',
@@ -258,7 +267,7 @@ describe('maintenance work orders page', () => {
   // 回归：number 输入框经 v-model 可能回传 number；预估工时校验若对 number 调用
   // .trim() 会抛异常，令 submitCreate 静默失败、不发请求（真机走查发现）。
   it('submits create with a numeric estimated-labor value (no silent .trim() crash)', async () => {
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
 
     function setInput(selector: string, value: number | string) {
@@ -289,7 +298,7 @@ describe('maintenance work orders page', () => {
 
 describe('maintenance work orders inline downtime reason and issue location', () => {
   async function openCreateWithReasonMode() {
-    mount(WorkOrdersPage, mountOptions())
+    mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
     await new DOMWrapper(document.body.querySelector('#mwo-unavailability-mode')!).trigger('click')
     await new DOMWrapper(
@@ -384,7 +393,7 @@ describe('maintenance work orders inline downtime reason and issue location', ()
         openedAtUtc: '2026-06-10T08:00:00Z',
       },
     ]
-    const wrapper = mount(WorkOrdersPage, mountOptions())
+    const wrapper = mount(WorkOrdersPage, workOrderMountOptions())
     await flushPromises()
     document.body.querySelector<HTMLButtonElement>('[aria-label^="维护工单操作"]')!.click()
     await flushPromises()

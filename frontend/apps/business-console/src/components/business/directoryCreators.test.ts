@@ -1,3 +1,4 @@
+import { timePickerStub } from '@/test/pickerStubs'
 import { configureApiClient } from '@nerv-iip/api-client'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -19,6 +20,7 @@ vi.mock('@/stores/auth', () => ({
 
 // 弹窗与下拉就地渲染（reka 的 portal 在 jsdom 卸载会崩）；下拉换成原生 <select> 以便填表。
 const stubs = {
+  NvTimePicker: timePickerStub,
   NvDialog: { template: '<div><slot /></div>' },
   NvDialogContent: { template: '<div><slot /></div>' },
   NvDialogHeader: { template: '<div><slot /></div>' },

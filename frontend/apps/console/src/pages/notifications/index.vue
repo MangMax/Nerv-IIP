@@ -4,7 +4,17 @@ import NotificationMessageList from '@/components/notifications/NotificationMess
 import NotificationTaskList from '@/components/notifications/NotificationTaskList.vue'
 import { useNotifications } from '@/composables/useNotifications'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
-import { Button, NvPageHeader, toast } from '@nerv-iip/ui'
+import {
+  Button,
+  NvDatePicker,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
+  NvPageHeader,
+  toast,
+} from '@nerv-iip/ui'
 import { CheckCheckIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, shallowRef } from 'vue'
 
@@ -159,25 +169,35 @@ async function handleMarkAllRead() {
       </p>
 
       <div class="flex flex-wrap items-end gap-3 text-sm">
-        <label v-if="canReadMessages" class="grid gap-1">
-          消息状态
-          <select v-model="messageFilter" class="rounded-md border bg-background p-2">
-            <option value="all">全部消息</option>
-            <option value="unread">未读</option>
-            <option value="read">已读</option>
-          </select>
-        </label>
-        <label v-if="canReadTasks" class="grid gap-1">
-          任务状态
-          <select v-model="taskFilter" class="rounded-md border bg-background p-2">
-            <option value="open">待办</option>
-            <option value="all">全部任务</option>
-          </select>
-        </label>
-        <label class="grid gap-1">
-          创建日期自
-          <input v-model="sinceDate" type="date" class="rounded-md border bg-background p-2" />
-        </label>
+        <div v-if="canReadMessages" class="grid gap-1">
+          <label for="notification-messageFilter">消息状态</label>
+          <NvSelect v-model="messageFilter">
+            <NvSelectTrigger id="notification-messageFilter">
+              <NvSelectValue />
+            </NvSelectTrigger>
+            <NvSelectContent>
+              <NvSelectItem value="all">全部消息</NvSelectItem>
+              <NvSelectItem value="unread">未读</NvSelectItem>
+              <NvSelectItem value="read">已读</NvSelectItem>
+            </NvSelectContent>
+          </NvSelect>
+        </div>
+        <div v-if="canReadTasks" class="grid gap-1">
+          <label for="notification-taskFilter">任务状态</label>
+          <NvSelect v-model="taskFilter">
+            <NvSelectTrigger id="notification-taskFilter">
+              <NvSelectValue />
+            </NvSelectTrigger>
+            <NvSelectContent>
+              <NvSelectItem value="open">待办</NvSelectItem>
+              <NvSelectItem value="all">全部任务</NvSelectItem>
+            </NvSelectContent>
+          </NvSelect>
+        </div>
+        <div class="grid gap-1">
+          <label for="notification-since-date">创建日期自</label>
+          <NvDatePicker id="notification-since-date" v-model="sinceDate" clearable class="w-48" />
+        </div>
       </div>
 
       <div

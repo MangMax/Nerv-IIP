@@ -1,3 +1,4 @@
+import { datePickerStub } from '@/test/pickerStubs'
 import type {
   BusinessConsoleOrderUrgency,
   BusinessConsoleOrderUrgencyDetail,
@@ -76,6 +77,7 @@ const routerLinkStub = {
 }
 
 const stubs = {
+  NvDatePicker: datePickerStub,
   ...routerLinkStub,
   NvTooltipProvider: { template: '<div><slot /></div>' },
   NvTooltip: { template: '<div><slot /></div>' },

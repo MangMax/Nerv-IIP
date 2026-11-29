@@ -55,6 +55,7 @@ import {
   NvSpinner,
   NvStatusBadge,
   NvToolbar,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
@@ -786,7 +787,7 @@ async function submitPayable() {
             </NvField>
             <NvField>
               <NvFieldLabel for="settlement-date">业务日期</NvFieldLabel>
-              <NvInput id="settlement-date" v-model="settlement.date" type="date" required />
+              <NvDatePicker id="settlement-date" v-model="settlement.date" clearable />
             </NvField>
             <NvField>
               <NvFieldLabel for="settlement-account">资金科目</NvFieldLabel>

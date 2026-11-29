@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import type { ConsoleIamPermissionResponse } from '@nerv-iip/api-client'
 import PermissionCodeBadge from '@/components/iam/PermissionCodeBadge.vue'
-import { NvCheckbox, Field, FieldGroup, FieldLabel, NvInput } from '@nerv-iip/ui'
+import {
+  NvCheckbox,
+  Field,
+  FieldGroup,
+  FieldLabel,
+  NvInput,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
+} from '@nerv-iip/ui'
 import { computed, shallowRef } from 'vue'
 
 const props = defineProps<{
@@ -96,12 +107,23 @@ function setSelected(code: string, checked: boolean | 'indeterminate') {
 
     <div class="flex flex-wrap items-center gap-3 text-sm">
       <label for="iam-permission-job">按岗位查看权限</label>
-      <select id="iam-permission-job" v-model="job" class="rounded-md border bg-background p-2">
-        <option value="">全部岗位</option>
-        <option v-for="name in jobs" :key="name" :value="name">{{ name }}</option>
-      </select>
+      <NvSelect
+        :model-value="job || '__all__'"
+        @update:model-value="job = $event === '__all__' ? '' : ($event as string)"
+      >
+        <NvSelectTrigger id="iam-permission-job" class="w-40">
+          <NvSelectValue />
+        </NvSelectTrigger>
+        <NvSelectContent>
+          <NvSelectItem value="__all__">全部岗位</NvSelectItem>
+          <NvSelectItem v-for="name in jobs" :key="name" :value="name">{{ name }}</NvSelectItem>
+        </NvSelectContent>
+      </NvSelect>
       <label class="inline-flex items-center gap-2">
-        <input v-model="selectedOnly" type="checkbox" />
+        <NvCheckbox
+          :model-value="selectedOnly"
+          @update:model-value="selectedOnly = $event === true"
+        />
         仅已选
       </label>
     </div>

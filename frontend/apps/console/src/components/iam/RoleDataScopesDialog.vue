@@ -11,6 +11,11 @@ import {
   NvDialogHeader,
   NvDialogTitle,
   NvInput,
+  NvSelect,
+  NvSelectContent,
+  NvSelectItem,
+  NvSelectTrigger,
+  NvSelectValue,
 } from '@nerv-iip/ui'
 import { ref } from 'vue'
 
@@ -84,13 +89,19 @@ async function save() {
           :key="index"
           class="grid grid-cols-[8rem_minmax(0,1fr)_auto] gap-2"
         >
-          <select
-            v-model="scope.scopeType"
-            class="rounded-md border bg-background px-2 text-sm"
-            :aria-label="`范围类型 ${index + 1}`"
+          <NvSelect
+            :model-value="scope.scopeType ?? undefined"
+            @update:model-value="scope.scopeType = $event as string"
           >
-            <option v-for="type in scopeTypes" :key="type" :value="type">{{ type }}</option>
-          </select>
+            <NvSelectTrigger :aria-label="`范围类型 ${index + 1}`">
+              <NvSelectValue />
+            </NvSelectTrigger>
+            <NvSelectContent>
+              <NvSelectItem v-for="type in scopeTypes" :key="type" :value="type">{{
+                type
+              }}</NvSelectItem>
+            </NvSelectContent>
+          </NvSelect>
           <NvInput
             v-if="scope.scopeType !== 'self'"
             v-model="scope.scopeCode"

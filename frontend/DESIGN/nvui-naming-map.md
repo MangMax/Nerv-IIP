@@ -210,6 +210,7 @@ PR #1093 的指标家族件、演示走查整改前端批 1、演示走查整改
 |                   | TabsProContent                       | NvTabsContent              |
 |                   | TabsProList                          | NvTabsList                 |
 |                   | TabsProTrigger                       | NvTabsTrigger              |
+| textarea          | —                                    | NvTextarea                 |
 | time-picker       | TimePickerPro                        | NvTimePicker               |
 | timeline          | TimelinePro                          | NvTimeline                 |
 | tooltip           | TooltipPro（reka 再导出）            | NvTooltip                  |

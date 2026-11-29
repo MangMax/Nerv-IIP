@@ -24,6 +24,7 @@ import {
   NvSheetHeader,
   NvSheetTitle,
   NvSpinner,
+  NvDatePicker,
 } from '@nerv-iip/ui'
 import { PlusIcon } from '@lucide/vue'
 import type { ShallowUnwrapRef } from 'vue'
@@ -199,11 +200,11 @@ const reasonKeyword = defineModel<View['reasonKeyword']>('reasonKeyword', { requ
           </NvField>
           <NvField v-if="createForm.unavailabilityMode === 'reason'" class="sm:col-span-2">
             <NvFieldLabel for="mwo-create-expected-restore">预计恢复时间</NvFieldLabel>
-            <NvInput
+            <NvDatePicker
               id="mwo-create-expected-restore"
               v-model="createForm.expectedRestoreAtLocal"
-              type="datetime-local"
-              step="1"
+              show-time
+              clearable
             />
             <NvFieldDescription>可选，按本机时区填写；预测不代表设备已恢复。</NvFieldDescription>
           </NvField>
