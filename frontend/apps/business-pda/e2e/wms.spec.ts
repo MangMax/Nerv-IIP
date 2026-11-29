@@ -76,6 +76,22 @@ test('收货入库: select order IN-1, confirm in sheet, see success result', as
   await expect(page.getByText('入库完成，免检')).toBeVisible()
 })
 
+test('从待复核队列完成指定出库单并核对回执', async ({ page }) => {
+  await page.goto('/wms/review')
+  await page.getByText('OUT-1', { exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '完成出库复核' })
+  await expect(dialog).toContainText('出库单 OUT-1')
+  const submitted = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/out-1/complete'),
+  )
+  await dialog.getByRole('button', { name: '确认完成' }).click()
+  expect((await submitted).postDataJSON()).toMatchObject({ passed: true, expectedVersion: 3 })
+  const result = page.locator('[data-result][data-status="success"]')
+  await expect(result).toContainText('出库复核已完成')
+  await expect(result).toContainText('出库单 OUT-1')
+})
+
 test('盘点: select CN-1, enter counted quantity, confirm, see success result', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/wms/count')
