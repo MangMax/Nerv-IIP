@@ -170,6 +170,7 @@ export default defineConfig({
           text: '表单',
           items: [
             { text: 'Input 输入框', link: '/components/desktop/input' },
+            { text: 'Textarea 多行输入', link: '/components/desktop/textarea' },
             { text: 'Field 表单字段', link: '/components/desktop/field' },
             { text: 'FileUpload 文件上传', link: '/components/desktop/file-upload' },
             { text: 'Select 选择器', link: '/components/desktop/select' },

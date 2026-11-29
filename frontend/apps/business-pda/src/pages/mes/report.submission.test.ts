@@ -118,15 +118,21 @@ describe('PDA MES production reporting page', () => {
     scrapInput.value = '1'
     scrapInput.dispatchEvent(new Event('input'))
     await flushPromises()
-    const scrapReason = document.body.querySelector<HTMLSelectElement>(
-      '[data-testid="scrap-reason-code"]',
-    )!
-    scrapReason.value = 'SCRAP-SURFACE'
-    scrapReason.dispatchEvent(new Event('change'))
-    const materialCheckbox = document.body.querySelector<HTMLInputElement>(
-      '[data-testid="material-lot-MIR-PDA-001"]',
-    )!
-    materialCheckbox.click()
+    document.body.querySelector<HTMLButtonElement>('[data-testid="scrap-reason-code"]')!.click()
+    await flushPromises()
+    const picker = document.body.querySelector<HTMLElement>('[role="dialog"] .nv-m-picker')!
+    const wheel = picker.querySelector<HTMLElement>('.nv-m-picker-scroll')!
+    expect(wheel.textContent).toContain('SCRAP-SURFACE')
+    wheel.scrollTop = 40
+    wheel.dispatchEvent(new Event('scroll'))
+    Array.from(picker.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === '确定')!
+      .click()
+    await flushPromises()
+    document.body
+      .querySelector<HTMLButtonElement>('[data-testid="material-lot-MIR-PDA-001"]')!
+      .click()
+    await flushPromises()
     const materialQuantity = document.body.querySelector<HTMLInputElement>(
       '[data-testid="material-quantity-MIR-PDA-001"]',
     )!

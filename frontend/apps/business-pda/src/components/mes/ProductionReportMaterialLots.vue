@@ -2,6 +2,8 @@
 import type { BusinessConsoleMesMaterialIssueRequestRow } from '@nerv-iip/api-client'
 import type { AvailableMaterialLotFields } from '@nerv-iip/business-core'
 
+import { NvMobileCheckbox } from '@nerv-iip/ui-mobile'
+
 type AvailableMaterialLot = BusinessConsoleMesMaterialIssueRequestRow & AvailableMaterialLotFields
 
 defineProps<{
@@ -43,15 +45,12 @@ defineProps<{
       当前工序暂无可用已收料批次。
     </p>
     <div v-for="row in availableMaterialLots" :key="row.requestId" class="space-y-2">
-      <label class="flex items-center gap-2 text-sm text-foreground">
-        <input
-          :checked="materialSelected(row.requestId)"
-          :data-testid="`material-lot-${row.requestId}`"
-          type="checkbox"
-          class="size-5"
-          :disabled="submitting"
-          @change="setMaterialSelected(row.requestId, ($event.target as HTMLInputElement).checked)"
-        />
+      <NvMobileCheckbox
+        :model-value="materialSelected(row.requestId)"
+        :data-testid="`material-lot-${row.requestId}`"
+        :disabled="submitting"
+        @update:model-value="setMaterialSelected(row.requestId, $event)"
+      >
         <span>
           {{ row.materialId }} · {{ row.materialLotId }}
           <span class="text-muted-foreground">
@@ -59,7 +58,7 @@ defineProps<{
             {{ row.uomCode }}）
           </span>
         </span>
-      </label>
+      </NvMobileCheckbox>
       <input
         :value="materialQuantity(row.requestId)"
         :data-testid="`material-quantity-${row.requestId}`"

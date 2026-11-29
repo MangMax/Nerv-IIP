@@ -16,6 +16,8 @@ const props = withDefaults(
     modelValue?: string | null
     /** 仅本地化已选日期展示；省略时保留 YYYY-MM-DD。 */
     locale?: string
+    showTime?: boolean
+    minuteStep?: number
     id?: string
     placeholder?: string
     disabled?: boolean
@@ -25,12 +27,20 @@ const props = withDefaults(
     ariaDescribedby?: string
     class?: HTMLAttributes['class']
   }>(),
-  { modelValue: null, placeholder: '选择日期', disabled: false, clearable: false },
+  {
+    modelValue: null,
+    placeholder: '选择日期',
+    disabled: false,
+    clearable: false,
+    showTime: false,
+    minuteStep: 1,
+  },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const displayValue = computed(() => {
   if (!props.modelValue) return props.placeholder
+  if (props.showTime) return props.modelValue.replace('T', ' ')
   if (!props.locale) return props.modelValue
   // 模型是日历日期，固定 UTC 解析与格式化，避免宿主时区把日期移到前一天。
   return new Intl.DateTimeFormat(props.locale, {
@@ -43,6 +53,19 @@ const displayValue = computed(() => {
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 const open = ref(false)
+const dateKey = computed(() =>
+  props.showTime ? props.modelValue?.split('T')[0] : props.modelValue,
+)
+const timeParts = computed(() => props.modelValue?.split('T')[1]?.split(':') ?? ['00', '00'])
+const timeColumns = computed(() => [
+  { label: '小时', values: Array.from({ length: 24 }, (_, i) => pad(i)) },
+  {
+    label: '分钟',
+    values: Array.from({ length: Math.ceil(60 / props.minuteStep) }, (_, i) =>
+      pad(i * props.minuteStep),
+    ),
+  },
+])
 
 function pad(n: number) {
   return String(n).padStart(2, '0')
@@ -57,7 +80,7 @@ const todayKey = fmt(today.getFullYear(), today.getMonth(), today.getDate())
 const cursor = ref({ y: today.getFullYear(), m: today.getMonth() })
 
 function syncCursor() {
-  const v = (props.modelValue ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const v = (dateKey.value ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/)
   cursor.value = v
     ? { y: Number(v[1]), m: Number(v[2]) - 1 }
     : { y: today.getFullYear(), m: today.getMonth() }
@@ -80,7 +103,7 @@ const grid = computed(() => {
       day: d.getDate(),
       outside: d.getMonth() !== m,
       today: key === todayKey,
-      selected: key === props.modelValue,
+      selected: key === dateKey.value,
     }
   })
 })
@@ -90,11 +113,27 @@ function shift(delta: number) {
   cursor.value = { y: d.getFullYear(), m: d.getMonth() }
 }
 function pick(key: string) {
+  if (props.showTime) {
+    emit('update:modelValue', `${key}T${timeParts.value.join(':')}`)
+    return
+  }
   emit('update:modelValue', key)
   open.value = false
 }
 function pickToday() {
-  pick(todayKey)
+  if (!props.showTime) {
+    pick(todayKey)
+    return
+  }
+  const now = new Date()
+  cursor.value = { y: now.getFullYear(), m: now.getMonth() }
+  const key = fmt(now.getFullYear(), now.getMonth(), now.getDate())
+  emit('update:modelValue', `${key}T${pad(now.getHours())}:${pad(now.getMinutes())}`)
+}
+function pickTime(column: number, value: string) {
+  const parts = [...timeParts.value]
+  parts[column] = value
+  emit('update:modelValue', `${dateKey.value || todayKey}T${parts.join(':')}`)
 }
 function clear() {
   emit('update:modelValue', '')
@@ -150,51 +189,74 @@ function clear() {
       </button>
     </div>
     <PopoverContent class="w-auto p-3" align="start">
-      <div class="mb-2 flex items-center justify-between">
-        <button
-          type="button"
-          class="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="上个月"
-          @click="shift(-1)"
-        >
-          <ChevronLeftIcon class="size-4" aria-hidden="true" />
-        </button>
-        <span class="text-sm font-medium tabular-nums">{{ monthLabel }}</span>
-        <button
-          type="button"
-          class="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="下个月"
-          @click="shift(1)"
-        >
-          <ChevronRightIcon class="size-4" aria-hidden="true" />
-        </button>
-      </div>
-      <div class="grid grid-cols-7 gap-0.5">
-        <span
-          v-for="w in WEEKDAYS"
-          :key="w"
-          class="grid h-8 place-items-center text-xs text-muted-foreground"
-          >{{ w }}</span
-        >
-        <button
-          v-for="cell in grid"
-          :key="cell.key"
-          type="button"
-          :class="
-            cn(
-              'nv-dp-cell grid size-8 place-items-center rounded-md text-sm tabular-nums transition-colors',
-              cell.outside ? 'text-muted-foreground/40' : 'text-foreground hover:bg-accent',
-              cell.today && !cell.selected && 'ring-1 ring-brand/40',
-              cell.selected && 'bg-brand text-brand-foreground hover:bg-brand',
-            )
-          "
-          @click="pick(cell.key)"
-        >
-          {{ cell.day }}
-        </button>
+      <div class="flex gap-3">
+        <div>
+          <div class="mb-2 flex items-center justify-between">
+            <button
+              type="button"
+              class="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              aria-label="上个月"
+              @click="shift(-1)"
+            >
+              <ChevronLeftIcon class="size-4" aria-hidden="true" />
+            </button>
+            <span class="text-sm font-medium tabular-nums">{{ monthLabel }}</span>
+            <button
+              type="button"
+              class="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              aria-label="下个月"
+              @click="shift(1)"
+            >
+              <ChevronRightIcon class="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div class="grid grid-cols-7 gap-0.5">
+            <span
+              v-for="w in WEEKDAYS"
+              :key="w"
+              class="grid h-8 place-items-center text-xs text-muted-foreground"
+              >{{ w }}</span
+            >
+            <button
+              v-for="cell in grid"
+              :key="cell.key"
+              type="button"
+              :class="
+                cn(
+                  'nv-dp-cell grid size-8 place-items-center rounded-md text-sm tabular-nums transition-colors',
+                  cell.outside ? 'text-muted-foreground/40' : 'text-foreground hover:bg-accent',
+                  cell.today && !cell.selected && 'ring-1 ring-brand/40',
+                  cell.selected && 'bg-brand text-brand-foreground hover:bg-brand',
+                )
+              "
+              @click="pick(cell.key)"
+            >
+              {{ cell.day }}
+            </button>
+          </div>
+        </div>
+        <div v-if="showTime" class="flex divide-x divide-border">
+          <div v-for="(column, index) in timeColumns" :key="column.label">
+            <div class="text-center text-xs text-muted-foreground">{{ column.label }}</div>
+            <div class="nv-tp-col" role="group" :aria-label="column.label">
+              <button
+                v-for="value in column.values"
+                :key="value"
+                type="button"
+                :aria-pressed="timeParts[index] === value"
+                :class="cn('nv-tp-cell', timeParts[index] === value && 'nv-tp-cell-active')"
+                @click="pickTime(index, value)"
+              >
+                {{ value }}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="mt-2 flex items-center gap-1 border-t border-border pt-2">
-        <NvButton variant="ghost" size="sm" class="flex-1" @click="pickToday">今天</NvButton>
+        <NvButton variant="ghost" size="sm" class="flex-1" @click="pickToday">
+          {{ showTime ? '此刻' : '今天' }}
+        </NvButton>
         <!-- 清除留在浮层里与「今天」同排，触发器上的叉是第二道（也是原生 date
              替换掉之后唯一那条无键盘路径的替代：浮层能用 Tab 走到这里）。 -->
         <NvButton
@@ -206,6 +268,7 @@ function clear() {
         >
           清除
         </NvButton>
+        <NvButton v-if="showTime" size="sm" class="flex-1" @click="open = false">确定</NvButton>
       </div>
     </PopoverContent>
   </Popover>
@@ -218,3 +281,5 @@ function clear() {
   }
 }
 </style>
+
+<style scoped src="../time-picker/time-columns.css"></style>

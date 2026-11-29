@@ -16,6 +16,7 @@ const model = defineModel<Value>()
 const props = withDefaults(
   defineProps<{
     options?: { label: string; value: Value }[]
+    ariaLabel?: string
     placeholder?: string
     disabled?: boolean
   }>(),
@@ -111,6 +112,7 @@ onBeforeUnmount(() => {
       type="button"
       class="nv-scr-sel-trigger"
       role="combobox"
+      :aria-label="ariaLabel"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :disabled="disabled"
