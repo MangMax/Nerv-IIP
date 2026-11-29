@@ -20,12 +20,14 @@ public sealed partial class FileStorageTusProviderTests
             using var s3 = new TestS3Handler { StalledGet = stalled };
             var clock = new FakeTimeProvider();
             await using var factory = new FileStorageWebApplicationFactory();
-            await using var host = ConfigureStorage(factory, "s3", s3, root, clock);
+            // Expire the stalled read before the recovery worker's first tick so the caller performs the retry.
+            await using var host = ConfigureStorage(factory, "s3", s3, root, clock,
+                values => values["FileStorage:S3:ReadIdleTimeoutSeconds"] = "2");
             using var client = CreateInternalServiceClient(host);
             var bytes = "hello"u8.ToArray();
             var upload = await CreateTusUploadSessionAsync(client, bytes.Length, CreateTextAttachmentRequest());
             using var request = CreateTusPatchRequest(upload.Upload.Url, 0, bytes);
-            using var response = await ExpireStalledReadAsync(stalled, clock, ct => client.SendAsync(request, ct));
+            using var response = await ExpireStalledReadAsync(stalled, clock, ct => client.SendAsync(request, ct), idleSeconds: 2);
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
             Assert.Null(await ReadFileAsync(host, upload.FileId));
             Assert.True(CreateTusStore(root).Exists(upload.UploadSessionId));
