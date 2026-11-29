@@ -119,7 +119,7 @@ const columns: NvDataTableColumn<(typeof rows.value)[number]>[] = [
     sortable: true,
     hideable: false,
     header: '采购单',
-    width: 'w-40',
+    width: 'w-56',
     cellClass: 'font-medium whitespace-normal break-all',
   },
   { key: 'status', header: '订单状态', sortable: true, width: 'w-24' },

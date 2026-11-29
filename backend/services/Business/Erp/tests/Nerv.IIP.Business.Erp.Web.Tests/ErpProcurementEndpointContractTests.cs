@@ -678,10 +678,12 @@ public sealed class ErpProcurementEndpointContractTests
         await dbContext.SaveChangesAsync(CancellationToken.None);
 
         var list = new ListPurchaseOrdersQueryHandler(dbContext);
-        var query = new ListPurchaseOrdersQuery("org", "env", Take: 2, SortBy: "supplierCode", SortOrder: "desc");
-        var first = await list.Handle(query, CancellationToken.None);
-        var next = await list.Handle(query with { Skip = 2 }, CancellationToken.None);
-        var ascending = await list.Handle(query with { SortOrder = "asc", Take = 1 }, CancellationToken.None);
+        static ListPurchaseOrdersQuery Page(int offset, int size, string direction) =>
+            new("org", "env", Skip: offset, Take: size, SortBy: "supplierCode", SortOrder: direction);
+
+        var first = await list.Handle(Page(0, 2, "desc"), CancellationToken.None);
+        var next = await list.Handle(Page(2, 2, "desc"), CancellationToken.None);
+        var ascending = await list.Handle(Page(0, 1, "asc"), CancellationToken.None);
 
         Assert.Equal(3, first.Total);
         Assert.Equal(["PO-01", "PO-02"], first.Items.Select(order => order.PurchaseOrderNo));
