@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { DowntimeTarget } from './downtimeTarget'
-import type { DateRange, NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
+import type { DateRange, NvDataTableColumn } from '@nerv-iip/ui'
 import { makeIdempotencyKey, useMesDowntimeEvents, useMesOperationTasks } from '@/composables/mes'
 import {
   mesDowntimeStatusOptions,
@@ -23,7 +23,6 @@ import {
   NvDialogHeader,
   NvDialogTitle,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -111,12 +110,12 @@ const route = useRoute()
 
 // 停机时长按原因分类汇总：读面随列表一起返回，不受原因筛选影响，所以选中一个原因后仍能换到别的原因。
 // 分段之和必须恒等于卡片主数值，所以主数值直接由分段求和，不另行取整（见 metricSegments 的语义前提）。
-const downtimeHoursSegments = computed<NvMetricSegment[]>(() =>
+const downtimeHoursSegments = computed(() =>
   downtimeReasonSummary.value.map((row) => ({
     key: row.reasonCode ?? '',
     label: reasonText(row.reasonName, row.reasonCode),
     value: Number(((row.durationMinutes ?? 0) / 60).toFixed(1)),
-    tone: (row.openCount ?? 0) > 0 ? 'danger' : 'brand',
+    openCount: row.openCount ?? 0,
   })),
 )
 const downtimeHoursTotal = computed(() =>
@@ -710,13 +709,25 @@ function formatDateTime(value?: string | null) {
       class="text-sm"
     >
       <summary class="cursor-pointer py-2 font-medium">停机时长按原因</summary>
-      <NvMetricCard
-        variant="breakdown"
-        label="停机时长按原因"
-        :value="downtimeHoursTotal"
-        unit="小时"
-        :segments="downtimeHoursSegments"
-      />
+      <p class="py-2 font-medium">合计 {{ downtimeHoursTotal }} 小时</p>
+      <dl class="max-w-xl divide-y">
+        <div
+          v-for="reason in downtimeHoursSegments"
+          :key="reason.key"
+          class="flex justify-between gap-4 py-2"
+        >
+          <dt>
+            {{ reason.label
+            }}<span v-if="reason.openCount" class="ml-2 text-muted-foreground"
+              >未恢复 {{ reason.openCount }} 起</span
+            >
+          </dt>
+          <dd class="shrink-0 tabular-nums">
+            {{ reason.value }} 小时 ·
+            {{ downtimeHoursTotal ? ((reason.value / downtimeHoursTotal) * 100).toFixed(1) : 0 }}%
+          </dd>
+        </div>
+      </dl>
       <p class="mt-2 text-xs text-muted-foreground">
         未恢复停机按窗口结束或当前时刻（取较早者）累计。
       </p>
