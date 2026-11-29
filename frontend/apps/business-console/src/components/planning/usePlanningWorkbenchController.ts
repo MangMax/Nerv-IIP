@@ -529,7 +529,7 @@ export function usePlanningWorkbenchController() {
     { key: 'quantity', header: '数量', align: 'end', width: 'w-28' },
     { key: 'status', header: '状态', width: 'w-28' },
     { key: 'reviewRelease', header: '评审/发布', width: 'w-40' },
-    { key: 'actions', header: '', align: 'end', width: 'w-44' },
+    { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
   ]
   const runColumns: NvDataTableColumn<BusinessConsoleMrpRunItem>[] = [
     // runId 是 GUID，不显裸 GUID；以「计划范围」(horizon) 作人读锚点，追溯按钮内部用 runId。

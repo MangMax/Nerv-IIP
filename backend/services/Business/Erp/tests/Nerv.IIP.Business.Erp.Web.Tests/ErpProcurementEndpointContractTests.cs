@@ -661,6 +661,38 @@ public sealed class ErpProcurementEndpointContractTests
     }
 
     [Fact]
+    public async Task List_purchase_orders_sorts_all_matches_before_paging_and_keeps_each_orders_lines_together()
+    {
+        await using var provider = CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var create = new CreatePurchaseOrderCommandHandler(dbContext);
+        foreach (var (orderNo, supplier) in new[] { ("PO-03", "A"), ("PO-02", "B"), ("PO-01", "B") })
+        {
+            await create.Handle(new CreatePurchaseOrderCommand("org", "env", orderNo, supplier, "SITE",
+                [
+                    new PurchaseOrderCommandLine("20", "SKU-2", "EA", 1m, 2m, new DateOnly(2026, 6, 5)),
+                    new PurchaseOrderCommandLine("10", "SKU-1", "EA", 2m, 3m, new DateOnly(2026, 6, 5))
+                ]), CancellationToken.None);
+        }
+        await dbContext.SaveChangesAsync(CancellationToken.None);
+
+        var list = new ListPurchaseOrdersQueryHandler(dbContext);
+        static ListPurchaseOrdersQuery Page(int offset, int size, string direction) =>
+            new("org", "env", Skip: offset, Take: size, SortBy: "supplierCode", SortOrder: direction);
+
+        var first = await list.Handle(Page(0, 2, "desc"), CancellationToken.None);
+        var next = await list.Handle(Page(2, 2, "desc"), CancellationToken.None);
+        var ascending = await list.Handle(Page(0, 1, "asc"), CancellationToken.None);
+
+        Assert.Equal(3, first.Total);
+        Assert.Equal(["PO-01", "PO-02"], first.Items.Select(order => order.PurchaseOrderNo));
+        Assert.All(first.Items, order => Assert.Equal(["10", "20"], order.Lines.Select(line => line.LineNo)));
+        Assert.Equal("PO-03", Assert.Single(next.Items).PurchaseOrderNo);
+        Assert.Equal("PO-03", Assert.Single(ascending.Items).PurchaseOrderNo);
+    }
+
+    [Fact]
     public async Task List_purchase_orders_query_rejects_unknown_status_and_caps_take()
     {
         await using var provider = CreateInMemoryProvider();

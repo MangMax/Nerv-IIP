@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CalendarClockIcon, CheckIcon, XIcon } from '@lucide/vue'
 import PlanningSuggestionRejectDialog from './PlanningSuggestionRejectDialog.vue'
 import {
   runHorizonLabel,
@@ -43,7 +44,6 @@ import {
   NvStatusBadge,
   NvTabsContent,
 } from '@nerv-iip/ui'
-import { CalendarCogIcon, CheckIcon, XIcon } from '@lucide/vue'
 import { hasBusinessContext } from '@/composables/shared/businessContextBinding'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { shallowRef, type ShallowUnwrapRef } from 'vue'
@@ -209,7 +209,7 @@ function restoreEvidenceFocus(event: Event) {
       :awaiting-scope="!hasScope"
       awaiting-scope-message="请先选择组织与环境。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.planning.planning-suggestions-and-pegging-tab"
       :empty-message="
         latestCompletedRun ? '该次运行在当前状态下没有计划建议。' : '尚无已完成的 MRP 运行。'
       "
@@ -316,36 +316,36 @@ function restoreEvidenceFocus(event: Event) {
         >
           <NvButton
             v-if="isAcceptableSuggestion(row.suggestionType)"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :disabled="acceptingSuggestionId === row.suggestionId"
             @click="acceptPlanningSuggestion(row)"
+            title="接受"
           >
             <NvSpinner v-if="acceptingSuggestionId === row.suggestionId" aria-hidden="true" />
             <CheckIcon v-else aria-hidden="true" />
-            接受
+            <span class="sr-only">接受</span>
           </NvButton>
           <span v-else class="text-sm text-muted-foreground">异常待处理</span>
           <NvButton
-            size="sm"
+            size="icon-sm"
             type="button"
             variant="ghost"
             :aria-label="`拒绝计划建议 ${skuLabel(row.skuCode)}`"
             :disabled="rejectSuggestionPending"
             @click="openRejectDialog(row)"
+            title="拒绝"
+            ><XIcon aria-hidden="true" /><span class="sr-only">拒绝</span></NvButton
           >
-            <XIcon aria-hidden="true" />
-            拒绝
-          </NvButton>
         </div>
         <!-- 已承接成 MES 工单的行：可直接对这一张单排产（新建只含该单的方案）。 -->
         <div v-else-if="!isOpen(row.status)" class="flex flex-wrap items-center justify-end gap-1">
           <NvButton
             v-if="suggestionWorkOrderId(row)"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             data-testid="planning-suggestion-schedule-single"
             :disabled="!canScheduleSingleOrder"
             :title="
@@ -354,10 +354,10 @@ function restoreEvidenceFocus(event: Event) {
                 : '当前账号没有排产管理权限'
             "
             @click="scheduleTarget = row"
+            ><CalendarClockIcon aria-hidden="true" /><span class="sr-only"
+              >对该单排产</span
+            ></NvButton
           >
-            <CalendarCogIcon aria-hidden="true" />
-            对该单排产
-          </NvButton>
           <span v-else-if="suggestionScheduleHint(row)" class="text-sm text-muted-foreground">
             {{ suggestionScheduleHint(row) }}
           </span>

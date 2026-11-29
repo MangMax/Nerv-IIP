@@ -195,7 +195,7 @@ function rowKey(row: BusinessConsoleTelemetryTagItem) {
       :row-key="rowKey"
       :loading="tagsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.equipment.telemetry.tags"
       empty-message="暂无采集点位。请在设备详情的「采集点位」里为设备添加点位。"
     >
       <template #cell-deviceAssetId="{ row }">

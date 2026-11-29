@@ -179,7 +179,7 @@ const unknownColumns: NvDataTableColumn<BusinessConsoleMaterialDeliveryUnknownRe
       awaiting-scope-message="完成 MRP 后选择运行，查看物料交付。"
       :searchable="false"
       :pagination="false"
-      :column-settings="false"
+      preference-key="business-console.planning.planning-material-delivery-panel.delivery"
       empty-message="本次运行没有可识别的净需求。"
     >
       <template #cell-sources="{ row }">

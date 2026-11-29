@@ -37,7 +37,7 @@ defineProps<{
       :row-key="rowKey"
       :loading="approval.templatesPending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.approval.approval-templates-tab"
       :empty-message="templatesState.emptyMessage"
       :error="templatesState.error"
       :error-message="templatesState.errorMessage"

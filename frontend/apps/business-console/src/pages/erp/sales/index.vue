@@ -2,12 +2,11 @@
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpOpportunityItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpOpportunities } from '@/composables/erp/useBusinessErp'
 import { useErpPartnerCatalog } from '@/composables/erp/useErpPickerCatalog'
 import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPartnerNames'
 import { usePagedList } from '@/composables/shared/usePagedList'
-import { buildKpiTrend, seriesFromDatedItems } from '@/utils/kpiTrend'
 import PartnerNameCell from '@/components/erp/PartnerNameCell.vue'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import {
@@ -25,7 +24,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSpinner,
   NvStatusBadge,
@@ -34,7 +32,7 @@ import {
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
-import { erpReadState, formatDateTime, pickerInvalidClass, readCount } from '../shared'
+import { erpReadState, formatDateTime, pickerInvalidClass } from '../shared'
 
 const { can } = usePermission()
 
@@ -74,14 +72,6 @@ const columns: NvDataTableColumn<BusinessConsoleErpOpportunityItem>[] = [
   { key: 'actions', header: '操作' },
 ]
 
-const activeCount = computed(
-  () => opportunities.items.value.filter((o) => (o.status ?? '').toLowerCase() === 'open').length,
-)
-const customerCount = computed(
-  () => new Set(opportunities.items.value.map((o) => o.customerCode).filter(Boolean)).size,
-)
-// 机会页的两个数字是同一句话的两半（还在谈几单 / 覆盖几个客户），通栏一条即可，
-// 不必占满两张大卡把表格挤到首屏之外。
 const readState = computed(() =>
   erpReadState({
     noun: '销售机会',
@@ -94,49 +84,6 @@ const readState = computed(() =>
     emptyHint: '还没有销售机会。先登记客户意向，再推进报价和销售订单。',
   }),
 )
-
-const opportunityCells = computed<NvMetricStripCell[]>(() => {
-  // 机会明细带 openedAtUtc，跟进中机会走真实开立节奏；
-  // 涉及客户是去重口径，按天累加会把同一客户重复计进桶里，只能补形状。
-  const active = readState.value.trustworthy
-    ? buildKpiTrend('erp.sales.opportunities', activeCount.value, {
-        kind: 'count',
-        realSeries: seriesFromDatedItems(opportunities.items.value, {
-          date: (o) => o.openedAtUtc,
-          value: () => 1,
-          mode: 'cumulative',
-        }),
-      })
-    : undefined
-  const customers = readState.value.trustworthy
-    ? buildKpiTrend('erp.sales.opportunityCustomers', customerCount.value, { kind: 'count' })
-    : undefined
-
-  return [
-    {
-      key: 'active',
-      label: '跟进中机会',
-      value: readCount(readState.value, activeCount.value),
-      unit: readState.value.trustworthy ? '个' : '',
-      meta: readState.value.trustworthy ? undefined : readState.value.emptyMessage,
-      delta: active?.delta,
-      series: active?.series,
-      seriesLabels: active?.seriesLabels,
-      seriesUnit: '个',
-    },
-    {
-      key: 'customers',
-      label: '涉及客户',
-      value: readCount(readState.value, customerCount.value),
-      unit: readState.value.trustworthy ? '家' : '',
-      meta: readState.value.trustworthy ? undefined : readState.value.emptyMessage,
-      delta: customers?.delta,
-      series: customers?.series,
-      seriesLabels: customers?.seriesLabels,
-      seriesUnit: '家',
-    },
-  ]
-})
 
 const open = shallowRef(false)
 const form = reactive({ customerCode: '', topic: '' })
@@ -201,8 +148,6 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="opportunityCells" />
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -224,7 +169,7 @@ async function submit() {
       :row-key="(r: BusinessConsoleErpOpportunityItem) => r.opportunityNo ?? '销售机会'"
       :loading="opportunities.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.sales"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

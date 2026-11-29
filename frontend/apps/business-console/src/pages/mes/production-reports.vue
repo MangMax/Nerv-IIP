@@ -469,7 +469,7 @@ function openWorkOrder(workOrderId?: string | null) {
       :error-message="errorMessage"
       empty-message="暂无报工记录。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.production-reports"
       @retry="refreshProductionReports"
     >
       <template #empty>

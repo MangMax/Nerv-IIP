@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue'
+import { useTablePreferences } from './useTablePreferences'
 import type {
   NvDataTableColumn,
   NvDataTableDensity,
@@ -21,6 +22,7 @@ interface DataTableStateProps<T extends object> {
   totalItems?: number
   pageSize: number | string
   sort?: NvDataTableSort | null
+  preferenceKey?: string
   clientSort: boolean
   pageSizeOptions: number[]
   density: NvDataTableDensity
@@ -39,6 +41,7 @@ interface DataTableStateEmit {
 export function useDataTableState<T extends object>(
   props: DataTableStateProps<T>,
   emit: DataTableStateEmit,
+  hasCellSlot: (key: string) => boolean,
 ) {
   function keyOf(row: T): string | number {
     if (typeof props.rowKey === 'function') return props.rowKey(row)
@@ -49,20 +52,8 @@ export function useDataTableState<T extends object>(
   }
 
   // ── Column visibility & density ──
-  const hiddenKeys = ref(new Set(props.columns.filter((c) => c.defaultHidden).map((c) => c.key)))
-  const visibleColumns = computed(() => props.columns.filter((c) => !hiddenKeys.value.has(c.key)))
-  function toggleColumn(key: string, visible: boolean) {
-    const next = new Set(hiddenKeys.value)
-    if (visible) next.delete(key)
-    else next.add(key)
-    hiddenKeys.value = next
-  }
-  function resetColumns() {
-    hiddenKeys.value = new Set(props.columns.filter((c) => c.defaultHidden).map((c) => c.key))
-  }
-  const hideableColumns = computed(() => props.columns.filter((c) => c.hideable !== false))
-
-  const innerDensity = ref<NvDataTableDensity>(props.density)
+  const preferences = useTablePreferences(props)
+  const { innerDensity } = preferences
   const rowPad = computed(() => (innerDensity.value === 'compact' ? 'h-9 py-0' : 'h-12 py-2'))
   const cellText = computed(() =>
     innerDensity.value === 'compact' ? 'text-[0.8125rem]' : 'text-sm',
@@ -70,13 +61,10 @@ export function useDataTableState<T extends object>(
 
   // ── Search ──
   const search = ref('')
-  const searchKeys = computed(() => props.columns.map((c) => c.key))
   function matchesSearch(row: T): boolean {
     const q = search.value.trim().toLowerCase()
     if (!q) return true
-    return searchKeys.value.some((k) => {
-      const col = props.columns.find((c) => c.key === k)
-      if (!col) return false
+    return props.columns.some((col) => {
       const v = valueOf(row, col)
       return v != null && String(v).toLowerCase().includes(q)
     })
@@ -90,7 +78,38 @@ export function useDataTableState<T extends object>(
   watch(search, () => resetPage())
 
   // ── Per-column filters ──
-  const filterableColumns = computed(() => props.columns.filter((c) => c.filter))
+  const inferLocalColumns = computed(() =>
+    Boolean(props.preferenceKey && !props.manual && props.clientSort),
+  )
+  const sampleValues = computed(() => {
+    const samples = new Map<string, unknown>()
+    if (!inferLocalColumns.value) return samples
+    for (const column of props.columns) {
+      if (column.key === 'actions') continue
+      for (const row of props.rows) {
+        const value = valueOf(row, column)
+        if (value != null && value !== '') {
+          samples.set(column.key, value)
+          break
+        }
+      }
+    }
+    return samples
+  })
+  const filterableColumns = computed(() => {
+    const columns: NvDataTableColumn<T>[] = []
+    for (const column of props.columns) {
+      if (column.filter) {
+        columns.push(column)
+      } else if (column.filter !== false && !hasCellSlot(column.key)) {
+        const sample = sampleValues.value.get(column.key)
+        if (typeof sample === 'string' && !/^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(sample)) {
+          columns.push({ ...column, filter: 'text' })
+        }
+      }
+    }
+    return columns
+  })
   const filters = ref<NvDataTableFilters>({})
 
   function distinctOptions(col: NvDataTableColumn<T>): NvDataTableFilterOption[] {
@@ -209,8 +228,29 @@ export function useDataTableState<T extends object>(
   const innerSort = ref<NvDataTableSort | null>(null)
   // Controlled when the parent passes `sort` (including null); otherwise internal.
   const currentSort = computed(() => (props.sort !== undefined ? props.sort : innerSort.value))
+  const sortableKeys = computed(
+    () =>
+      new Set(
+        props.columns
+          .filter((col) => {
+            if (col.sortable !== undefined) return col.sortable
+            const value = sampleValues.value.get(col.key)
+            return (
+              typeof value === 'number' ||
+              typeof value === 'string' ||
+              typeof value === 'boolean' ||
+              value instanceof Date
+            )
+          })
+          .map((col) => col.key),
+      ),
+  )
+  function ariaSort(key: string) {
+    if (currentSort.value?.key !== key) return undefined
+    return currentSort.value.direction === 'asc' ? 'ascending' : 'descending'
+  }
   function cycleSort(col: NvDataTableColumn<T>) {
-    if (!col.sortable) return
+    if (!sortableKeys.value.has(col.key)) return
     const cur = currentSort.value
     let next: NvDataTableSort | null
     if (!cur || cur.key !== col.key) next = { key: col.key, direction: 'asc' }
@@ -225,17 +265,21 @@ export function useDataTableState<T extends object>(
 
   // ── Data pipeline: filter → search → sort ──
   const processed = computed(() => {
-    let out = props.rows.filter((r) => matchesSearch(r) && matchesFilters(r))
+    const out =
+      search.value.trim() || activeFilterCount.value
+        ? props.rows.filter((row) => matchesSearch(row) && matchesFilters(row))
+        : props.rows
     if (props.clientSort && currentSort.value) {
       const { key, direction } = currentSort.value
       const col = props.columns.find((c) => c.key === key)
       const sign = direction === 'desc' ? -1 : 1
-      out = [...out].sort((a, b) => {
+      return [...out].sort((a, b) => {
         const av = col ? valueOf(a, col) : (a as Record<string, unknown>)[key]
         const bv = col ? valueOf(b, col) : (b as Record<string, unknown>)[key]
         if (av == null && bv == null) return 0
         if (av == null) return -sign
         if (bv == null) return sign
+        if (av instanceof Date && bv instanceof Date) return (av.getTime() - bv.getTime()) * sign
         const r =
           typeof av === 'number' && typeof bv === 'number'
             ? av - bv
@@ -356,12 +400,7 @@ export function useDataTableState<T extends object>(
   return {
     keyOf,
     valueOf,
-    hiddenKeys,
-    visibleColumns,
-    toggleColumn,
-    resetColumns,
-    hideableColumns,
-    innerDensity,
+    ...preferences,
     rowPad,
     cellText,
     search,
@@ -378,6 +417,8 @@ export function useDataTableState<T extends object>(
     tabsWithCount,
     activeTab,
     filterChips,
+    sortableKeys,
+    ariaSort,
     cycleSort,
     sortStateOf,
     currentPage,

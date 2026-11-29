@@ -520,7 +520,7 @@ function formatDateTime(value?: string | null) {
       :error-message="errorMessage"
       @retry="refreshDispatchTasks"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.dispatch.tasks"
       :empty-message="
         hasActiveFilter
           ? '当前筛选条件下没有工序，换个条件或重置筛选。'

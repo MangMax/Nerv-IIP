@@ -4,7 +4,7 @@ import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import MasterDataLifecycleDialog from '@/components/masterData/MasterDataLifecycleDialog.vue'
 import TeamMembersDialog from '@/components/masterData/TeamMembersDialog.vue'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
-import { NvButton, NvMetricStrip, NvPageHeader } from '@nerv-iip/ui'
+import { NvButton, NvPageHeader } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import OrganizationDirectory from './components/OrganizationDirectory.vue'
 import DepartmentCreateDialog from './components/DepartmentCreateDialog.vue'
@@ -119,20 +119,6 @@ const {
         </NvButton>
       </template>
     </NvPageHeader>
-
-    <!-- 部门与班组是层级归属关系，不是同一总量的构成，用并列 Strip 而非环形卡。 -->
-    <NvMetricStrip
-      :cells="[
-        { key: 'department', label: '部门', value: departments.total.value, unit: '个' },
-        {
-          key: 'team',
-          label: '班组',
-          value: teams.total.value,
-          unit: '个',
-          meta: '挂靠部门与班次',
-        },
-      ]"
-    />
 
     <OrganizationDirectory
       v-model:tree-search="treeSearch"

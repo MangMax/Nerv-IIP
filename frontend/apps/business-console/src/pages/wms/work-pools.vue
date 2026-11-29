@@ -74,7 +74,7 @@ type PoolRow = BusinessConsoleWmsWorkPool
 const columns: NvDataTableColumn<PoolRow>[] = [
   { key: 'displayName', header: '作业池', cellClass: 'font-medium' },
   { key: 'poolCode', header: '编码', width: 'w-32' },
-  { key: 'siteCode', header: '工厂', accessor: (r) => siteName(r.siteCode) },
+  { key: 'siteCode', header: '工厂', filter: 'enum', accessor: (r) => siteName(r.siteCode) },
   { key: 'members', header: '成员' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-28' },
 ]
@@ -174,7 +174,7 @@ async function submitRemoveMember(principalId?: string | null) {
       :error="poolsError"
       error-message="作业池列表取不到，请重试。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.wms.work-pools"
       empty-message="还没有作业池。"
       @retry="refresh"
     >

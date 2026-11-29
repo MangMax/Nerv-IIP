@@ -124,7 +124,7 @@ function openEdit(row: BusinessConsoleInventoryLocationResponse) {
       row-key="locationCode"
       :loading="locationsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.inventory.locations"
       empty-message="还没有库位。"
     >
       <template #empty>

@@ -46,21 +46,15 @@ const latestOperationPath = computed(() => {
   return canReadTasks.value && operationTaskId ? `/operations/${operationTaskId}` : undefined
 })
 
-async function handleRestart(instanceKey: string) {
+async function handleRestart(instanceKey: string, close: () => void) {
   const principal = auth.principal
   if (!canRestart.value || !principal?.organizationId || !principal.environmentId) return
 
   const instance = instances.value.find((row) => row.instanceKey === instanceKey)
   if (!instance) return
-  if (
-    !window.confirm(
-      `重启实例 ${instance.instanceName ?? instanceKey}（${instanceKey}）？\n组织：${principal.organizationId}\n环境：${principal.environmentId}`,
-    )
-  )
-    return
-
   const task = await restartInstance(instanceKey)
   const operationTaskId = task?.operationTaskId
+  if (operationTaskId) close()
   if (operationTaskId && canReadTasks.value) {
     await router.push(`/operations/${operationTaskId}`)
   }
@@ -113,7 +107,10 @@ async function handleRefreshDetail() {
             :instances="instances"
             :pending="listPending"
             :can-restart="canRestart"
+            :organization-id="auth.principal?.organizationId"
+            :environment-id="auth.principal?.environmentId"
             :restart-pending="restartPending"
+            :restart-error="restartError?.message"
             :selected-instance-key="effectiveInstanceKey"
             @restart-instance="handleRestart"
             @select-instance="selectInstance"

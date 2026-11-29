@@ -312,7 +312,7 @@ describe('ERP sales quotation page', () => {
     expect(wrapper.text()).not.toContain('待审批')
   })
 
-  it('renders approve action only for Draft quotations and counts Draft KPI', async () => {
+  it('renders approve action only on the Draft quotation row', async () => {
     state.quotations = [
       {
         quotationNo: 'QUO-DRAFT-1',
@@ -336,7 +336,9 @@ describe('ERP sales quotation page', () => {
 
     expect(wrapper.findAll('[data-testid="row-actions"]')).toHaveLength(1)
     expect(wrapper.findAll('button').filter((b) => b.text().includes('审批通过'))).toHaveLength(1)
-    expect(wrapper.text()).toMatch(/待审报价[^0-9]*1/)
+    expect(wrapper.get('[data-testid="row-actions"]').element.closest('tr')?.textContent).toContain(
+      'QUO-DRAFT-1',
+    )
   })
 
   // #1312：已转出的报价在列表上标注既有订单号，用户不用真的再点一次转订单才发现。

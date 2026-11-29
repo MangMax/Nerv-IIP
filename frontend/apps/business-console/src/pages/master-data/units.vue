@@ -663,7 +663,7 @@ async function submitConversion() {
           :row-key="rowKey"
           :loading="uomsPending"
           :searchable="false"
-          :column-settings="false"
+          preference-key="business-console.master-data.units"
           empty-message="还没有计量单位，点击「新建计量单位」创建第一条。"
         >
           <template #cell-active="{ row }">
@@ -729,7 +729,7 @@ async function submitConversion() {
           :row-key="rowKey"
           :loading="conversionsPending"
           :searchable="false"
-          :column-settings="false"
+          preference-key="business-console.master-data.units.conversions"
           empty-message="还没有换算关系，点击「新建换算关系」创建第一条。"
         >
           <template #cell-active="{ row }">

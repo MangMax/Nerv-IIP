@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useMesCapacityImpacts } from '@/composables/mes'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import {
   mesCapacityStatusOptions,
   useMesReferenceLabels,
@@ -19,7 +18,6 @@ import {
   NvButton,
   NvDataTable,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -60,18 +58,6 @@ const statusFilter = shallowRef('all')
 
 const openCount = computed(
   () => capacityImpacts.value.filter((item) => item.status?.toLowerCase() === 'open').length,
-)
-// 产能影响的决策点是「还有多少没恢复」——一张构成卡把总量与恢复进度放在一起。
-const impactSegments = computed(() =>
-  pagedBreakdownSegments(capacityImpactsTotal.value, [
-    { key: 'open', label: '未恢复', value: openCount.value, tone: 'danger' },
-    {
-      key: 'recovered',
-      label: '已恢复',
-      value: capacityImpacts.value.length - openCount.value,
-      tone: 'success',
-    },
-  ]),
 )
 const errorMessage = computed(() => inlineErrorMessage(capacityImpactsError.value))
 watch(statusFilter, (value) => {
@@ -164,30 +150,12 @@ function formatDateTime(value?: string | null) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <NvMetricCard
-        variant="breakdown"
-        label="影响记录"
-        :value="capacityImpactsTotal"
-        unit="条"
-        :segments="impactSegments"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="未恢复影响"
-        :value="openCount"
-        unit="条"
-        :tone="openCount > 0 ? 'danger' : 'neutral'"
-        :status="
-          openCount > 0
-            ? { label: '影响产能', tone: 'danger' }
-            : { label: '全部恢复', tone: 'success' }
-        "
-        :foot-start="
-          openCount > 0 ? '优先处理仍在影响排产的设备与停机事件。' : '当前没有未恢复的产能影响。'
-        "
-      />
-    </div>
+    <p
+      v-if="!capacityImpactsError && !capacityImpactsPending && openCount > 0"
+      class="text-sm font-medium text-destructive"
+    >
+      本页有 {{ openCount }} 条产能影响尚未恢复
+    </p>
 
     <NvToolbar :show-search="false">
       <template #filters>
@@ -227,7 +195,7 @@ function formatDateTime(value?: string | null) {
       :error="capacityImpactsError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.capacity"
       empty-message="暂无产能影响记录。"
       @retry="refreshCapacityImpacts"
     >

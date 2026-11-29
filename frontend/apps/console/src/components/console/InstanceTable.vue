@@ -2,18 +2,22 @@
 import type { InstanceListItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { Button, NvDataTable, NvStatusBadge } from '@nerv-iip/ui'
+import ConfirmAction from './ConfirmAction.vue'
 import { instanceStatusLabel, instanceTone } from './instanceStatus'
 
 const props = defineProps<{
   instances: InstanceListItem[]
   pending?: boolean
+  organizationId?: string | null
+  environmentId?: string | null
   canRestart?: boolean
+  restartError?: string
   restartPending?: boolean
   selectedInstanceKey?: string
 }>()
 
 const emit = defineEmits<{
-  restartInstance: [instanceKey: string]
+  restartInstance: [instanceKey: string, close: () => void]
   selectInstance: [instanceKey: string]
 }>()
 
@@ -31,8 +35,20 @@ const columns: NvDataTableColumn<InstanceRow>[] = [
     accessor: (r) => r.instanceName ?? r.instanceKey ?? '未知实例',
   },
   { key: 'node', header: '节点', accessor: (r) => r.nodeName ?? r.nodeKey ?? '未分配' },
-  { key: 'reportedStatus', header: '状态', width: 'w-24' },
-  { key: 'healthStatus', header: '健康', width: 'w-24' },
+  {
+    key: 'reportedStatus',
+    header: '状态',
+    width: 'w-24',
+    filter: 'enum',
+    accessor: (row) => instanceStatusLabel(row.reportedStatus),
+  },
+  {
+    key: 'healthStatus',
+    header: '健康',
+    width: 'w-24',
+    filter: 'enum',
+    accessor: (row) => instanceStatusLabel(row.healthStatus),
+  },
   { key: 'actions', header: '操作', align: 'end', width: 'w-40' },
 ]
 
@@ -49,7 +65,7 @@ function rowKey(instance: InstanceListItem) {
   <NvDataTable
     :pagination="false"
     :searchable="false"
-    :column-settings="false"
+    preference-key="console.console.instance-table"
     :columns="columns"
     :rows="props.instances"
     :row-key="rowKey"
@@ -90,17 +106,30 @@ function rowKey(instance: InstanceListItem) {
         >
           查看
         </Button>
-        <Button
-          size="sm"
-          type="button"
-          variant="outline"
-          :aria-label="`重启 ${instanceLabel(row)}`"
-          v-if="props.canRestart"
+        <ConfirmAction
+          v-if="props.canRestart && organizationId && environmentId"
+          :key="JSON.stringify([organizationId, environmentId, row.instanceKey])"
+          title="重启实例"
+          action="确认重启"
           :disabled="props.restartPending || !row.instanceKey"
-          @click="row.instanceKey && emit('restartInstance', row.instanceKey)"
+          :pending="props.restartPending"
+          :error="props.restartError"
+          @confirm="(close) => row.instanceKey && emit('restartInstance', row.instanceKey, close)"
         >
-          重启
-        </Button>
+          <Button
+            size="sm"
+            type="button"
+            variant="outline"
+            :aria-label="`重启 ${instanceLabel(row)}`"
+            :disabled="props.restartPending || !row.instanceKey"
+          >
+            重启
+          </Button>
+          <template #description
+            >重启 {{ instanceLabel(row) }}（{{ row.instanceKey }}）。组织 {{ organizationId }}，环境
+            {{ environmentId }}。</template
+          >
+        </ConfirmAction>
       </div>
     </template>
   </NvDataTable>

@@ -5,7 +5,6 @@ import type {
 } from '@nerv-iip/api-client'
 import type {
   NvDataTableColumn,
-  NvMetricStripCell,
   FileUploadCreateSessionRequest,
   FileUploadCompleteSessionRequest,
   FileUploadTransportContext,
@@ -42,7 +41,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -138,21 +136,6 @@ watch(
   },
   { immediate: true },
 )
-
-const docTypeCount = computed(
-  () => new Set(documents.value.map((d) => d.documentType).filter(Boolean)).size,
-)
-const linkedCount = computed(() => documents.value.filter((d) => d.itemCode).length)
-const documentCells = computed<NvMetricStripCell[]>(() => [
-  { key: 'types', label: '文档类型', value: docTypeCount.value, unit: '类' },
-  {
-    key: 'linked',
-    label: '已关联物料',
-    value: linkedCount.value,
-    unit: '个',
-    meta: '未关联物料的文档无法在物料页看到',
-  },
-])
 
 const listErrorMessage = computed(() => inlineErrorMessage(documentsError.value))
 
@@ -670,8 +653,6 @@ async function openView(row: BusinessConsoleEngineeringDocumentItem) {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="documentCells" />
-
     <NvToolbar v-model:search="itemSearch" search-placeholder="按关联物料编码筛选">
       <template #filters>
         <NvSelect v-model="documentTypeFilter">
@@ -707,7 +688,7 @@ async function openView(row: BusinessConsoleEngineeringDocumentItem) {
       :row-key="(r) => `${r.documentNumber}:${r.revision}`"
       :loading="documentsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.documents"
       empty-message="当前范围没有工程文档。上传文件并登记修订后即可查看。"
     >
       <template #cell-documentType="{ row }">{{ documentTypeLabel(row.documentType) }}</template>

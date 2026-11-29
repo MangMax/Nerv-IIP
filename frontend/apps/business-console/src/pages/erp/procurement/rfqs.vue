@@ -2,7 +2,7 @@
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpRequestForQuotationItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpRequestsForQuotation } from '@/composables/erp/useBusinessErp'
 import {
   useErpItemCatalog,
@@ -31,7 +31,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSpinner,
   NvStatusBadge,
@@ -40,14 +39,7 @@ import {
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
-import {
-  UNAVAILABLE_TEXT,
-  erpReadState,
-  formatDate,
-  formatQuantity,
-  pickerInvalidClass,
-  readCount,
-} from '../shared'
+import { erpReadState, formatDate, pickerInvalidClass } from '../shared'
 
 const { locale } = i18n.global
 
@@ -95,14 +87,6 @@ const columns: NvDataTableColumn<BusinessConsoleErpRequestForQuotationItem>[] = 
   },
 ]
 
-const openCount = computed(
-  () => rfqs.items.value.filter((r) => (r.status ?? '').toLowerCase() === 'open').length,
-)
-const requestedQuantity = computed(() =>
-  rfqs.items.value
-    .flatMap((r) => r.lines ?? [])
-    .reduce((sum, line) => sum + (line.quantity ?? 0), 0),
-)
 const readState = computed(() =>
   erpReadState({
     noun: '询价单',
@@ -115,24 +99,6 @@ const readState = computed(() =>
     emptyHint: '还没有询价单。可从采购申请或供应商策略发起真实询价。',
   }),
 )
-
-const rfqCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'open',
-    label: '询价中',
-    value: readCount(readState.value, openCount.value),
-    unit: readState.value.trustworthy ? '单' : '',
-    meta: readState.value.trustworthy ? '等待供应商回价' : readState.value.emptyMessage,
-  },
-  {
-    key: 'quantity',
-    label: '询价数量',
-    value: readState.value.trustworthy ? formatQuantity(requestedQuantity.value) : UNAVAILABLE_TEXT,
-    meta: readState.value.trustworthy
-      ? `当前列表 ${rfqs.items.value.length} 张询价单合计`
-      : readState.value.emptyMessage,
-  },
-])
 
 const open = shallowRef(false)
 const form = reactive({ suppliers: '', siteCode: '' })
@@ -260,8 +226,6 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="rfqCells" />
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -283,7 +247,7 @@ async function submit() {
       :row-key="(r: BusinessConsoleErpRequestForQuotationItem) => r.rfqNo ?? 'RFQ'"
       :loading="rfqs.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.procurement.rfqs"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

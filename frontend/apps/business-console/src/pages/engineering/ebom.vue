@@ -5,10 +5,9 @@ import type {
   BusinessConsoleEngineeringBomItem,
   BusinessConsoleReleaseEngineeringBomRequest,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricSegment, StatusTone } from '@nerv-iip/ui'
+import type { NvDataTableColumn, StatusTone } from '@nerv-iip/ui'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 import FormSectionTitle from '@/components/masterData/FormSectionTitle.vue'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import { useBusinessSkus, useBusinessUoms } from '@/composables/master-data'
 import { useBomRevisionSuggestions, useEngineeringEboms } from '@/composables/engineering'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
@@ -31,7 +30,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -146,25 +144,6 @@ function engStatus(status?: string | null): { label: string; tone: StatusTone } 
   if (s === 'archived') return { label: '已归档', tone: 'neutral' }
   return { label: status || '未知', tone: 'neutral' }
 }
-
-const publishedCount = computed(
-  () => eboms.value.filter((b) => (b.status ?? '').toLowerCase() === 'published').length,
-)
-const draftCount = computed(
-  () => eboms.value.filter((b) => (b.status ?? '').toLowerCase() === 'draft').length,
-)
-// 已发布/草稿是同一批版本的两种状态，用一张构成卡表达；已归档等其余状态单列，
-// 未取回的行由 pagedBreakdownSegments 补齐，分段之和恒等于版本总数。
-const ebomSegments = computed(() => {
-  const others = eboms.value.length - publishedCount.value - draftCount.value
-  const segments: NvMetricSegment[] = [
-    { key: 'published', label: '已发布', value: publishedCount.value, tone: 'success' },
-    { key: 'draft', label: '草稿', value: draftCount.value, tone: 'warning' },
-  ]
-  if (others > 0)
-    segments.push({ key: 'others', label: '已归档等', value: others, tone: 'neutral' })
-  return pagedBreakdownSegments(ebomsTotal.value, segments)
-})
 
 const listErrorMessage = computed(() => inlineErrorMessage(ebomsError.value))
 
@@ -596,31 +575,6 @@ function uomLabel(code?: string | null) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <NvMetricCard
-        variant="breakdown"
-        label="设计 BOM 版本"
-        :value="ebomsTotal"
-        unit="个"
-        :segments="ebomSegments"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="草稿待发布"
-        :value="draftCount"
-        unit="个"
-        :tone="draftCount > 0 ? 'warning' : 'neutral'"
-        :status="
-          draftCount > 0
-            ? { label: '待评审', tone: 'warning' }
-            : { label: '无待办', tone: 'success' }
-        "
-        :foot-start="
-          draftCount > 0 ? '确认组件行后发布，供生产版本引用。' : '当前没有待发布的设计 BOM。'
-        "
-      />
-    </div>
-
     <NvToolbar v-model:search="parentSearch" search-placeholder="按父项物料编码筛选">
       <template #filters>
         <NvSelect v-model="statusFilter">
@@ -652,7 +606,7 @@ function uomLabel(code?: string | null) {
       :row-key="(r) => `${r.bomCode}:${r.revision}`"
       :loading="ebomsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.ebom"
       empty-message="当前范围没有设计 BOM。可发布新版本，把父项物料与其组件行登记为一个不可变版本。"
     >
       <template #cell-parentItemCode="{ row }">

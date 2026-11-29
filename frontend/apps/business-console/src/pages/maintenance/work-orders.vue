@@ -190,7 +190,7 @@ const {
       :row-key="rowKey"
       :loading="workOrdersPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.maintenance.work-orders"
       empty-message="暂无维护工单。设备报警或巡检发现异常时在此开单。"
     >
       <template #cell-warrantyStatus="{ row }"

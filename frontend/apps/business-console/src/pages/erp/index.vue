@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FilePlusIcon, FileSearchIcon, MailPlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleErpPurchaseRequisitionItem,
@@ -40,7 +41,6 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { FileSearchIcon, RefreshCwIcon, ShoppingCartIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -197,7 +197,7 @@ const columns: NvDataTableColumn<BusinessConsoleErpPurchaseRequisitionItem>[] = 
     width: 'w-40',
     accessor: (r) => r.suggestionId ?? '-',
   },
-  { key: 'actions', header: '', align: 'end', width: 'w-56' },
+  { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
 function statusLabel(value?: string | null) {
@@ -433,7 +433,7 @@ async function submitRfq() {
       "
       :loading="requisitions.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"
@@ -461,29 +461,25 @@ async function submitRfq() {
       <template #cell-actions="{ row }">
         <div v-if="can(P.erpProcurementManage)" class="flex justify-end gap-2">
           <NvButton
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :disabled="!canConvert(row) || requisitions.convertToPurchaseOrderPending.value"
             class="disabled:pointer-events-auto"
-            :title="canConvert(row) ? undefined : '仅待处理的采购申请可继续采购'"
+            :title="canConvert(row) ? '发起 RFQ' : '仅待处理的采购申请可继续采购'"
             @click="openRfqDialog(row)"
+            ><MailPlusIcon aria-hidden="true" /><span class="sr-only">发起 RFQ</span></NvButton
           >
-            <FileSearchIcon aria-hidden="true" />
-            发起 RFQ
-          </NvButton>
           <NvButton
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :disabled="!canConvert(row) || requisitions.convertToPurchaseOrderPending.value"
             class="disabled:pointer-events-auto"
-            :title="canConvert(row) ? undefined : '仅待处理的采购申请可继续采购'"
+            :title="canConvert(row) ? '转采购订单' : '仅待处理的采购申请可继续采购'"
             @click="openConversion(row)"
+            ><FilePlusIcon aria-hidden="true" /><span class="sr-only">转采购订单</span></NvButton
           >
-            <ShoppingCartIcon aria-hidden="true" />
-            转采购订单
-          </NvButton>
         </div>
       </template>
     </NvDataTable>

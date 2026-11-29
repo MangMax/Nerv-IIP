@@ -40,18 +40,28 @@ export default defineConfig({
     sidebar: [
       {
         text: '开始',
-        items: [{ text: '产品主线', link: '/' }],
+        items: [
+          { text: '用户手册', link: '/' },
+          { text: '安装与首次初始化', link: '/how-to/first-install' },
+        ],
       },
       {
         text: '按角色入门',
         items: [
           { text: '角色总览', link: '/roles/' },
+          { text: '平台管理员', link: '/roles/platform-admin' },
+          { text: '主数据维护员', link: '/roles/master-data' },
+          { text: '产品工程师', link: '/roles/product-engineering' },
           { text: '计划员', link: '/roles/planner' },
           { text: '班组长', link: '/roles/team-leader' },
           { text: '仓管员', link: '/roles/warehouse' },
           { text: '质检员', link: '/roles/quality-inspector' },
           { text: '设备工程师', link: '/roles/equipment-engineer' },
-          { text: '采购与财务', link: '/roles/procurement-finance' },
+          { text: '维修人员', link: '/roles/maintenance' },
+          { text: '现场 PDA', link: '/roles/pda' },
+          { text: '采购员', link: '/roles/procurement' },
+          { text: '销售跟单员', link: '/roles/sales' },
+          { text: '财务专员', link: '/roles/finance' },
         ],
       },
       {
@@ -64,7 +74,10 @@ export default defineConfig({
       },
       {
         text: '操作指南',
-        items: [{ text: '指南总览', link: '/how-to/' }],
+        items: [
+          { text: '指南总览', link: '/how-to/' },
+          { text: '设备接入与模拟', link: '/how-to/connect-equipment' },
+        ],
       },
       {
         text: '概念解释',

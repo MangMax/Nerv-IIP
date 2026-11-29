@@ -353,7 +353,7 @@ function formatDateTime(value?: string | null) {
       :row-key="rowKey"
       :loading="bindingsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.equipment.telemetry.control-bindings"
       empty-message="还没有设备控制通道绑定，点击「新建绑定」为设备配置下发通道。"
     >
       <template #cell-deviceAssetId="{ row }">

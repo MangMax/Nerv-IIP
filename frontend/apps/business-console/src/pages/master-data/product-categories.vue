@@ -382,7 +382,7 @@ async function confirmArchive() {
       row-key="categoryCode"
       :loading="categoriesPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.product-categories"
       empty-message="产品分类为空。新建分类（支持上级分类）以形成分类树，供选型与统计聚合。"
     >
       <template #cell-parent="{ row }">

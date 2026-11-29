@@ -44,7 +44,7 @@ public interface IBusinessErpClient
 
     Task<BusinessConsoleErpPurchaseOrderListResponse> ListPurchaseOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPurchaseOrderListRequest request,
         CancellationToken cancellationToken);
 
     Task<BusinessConsoleReviseErpPurchaseOrderResponse> RevisePurchaseOrderAsync(
@@ -334,7 +334,7 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
 
     public Task<BusinessConsoleErpPurchaseOrderListResponse> ListPurchaseOrdersAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPurchaseOrderListRequest request,
         CancellationToken cancellationToken) =>
         ListPurchaseOrdersCoreAsync(internalBearerToken, request, cancellationToken);
 
@@ -764,13 +764,13 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
 
     private async Task<BusinessConsoleErpPurchaseOrderListResponse> ListPurchaseOrdersCoreAsync(
         string internalBearerToken,
-        BusinessConsoleErpListRequest request,
+        BusinessConsoleErpPurchaseOrderListRequest request,
         CancellationToken cancellationToken)
     {
         var response = await SendAsync<DownstreamPurchaseOrderListResponse>(
             internalBearerToken,
             HttpMethod.Get,
-            "/api/business/v1/erp/purchase-orders?" + ErpListQuery(request),
+            "/api/business/v1/erp/purchase-orders?" + ErpListQuery(request, request.SortBy, request.SortOrder),
             null,
             cancellationToken);
 
@@ -791,7 +791,8 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
                     line.OpenQuantity,
                     line.FinalDelivery,
                     line.UnitPrice,
-                    line.PromisedDate)).ToArray(),
+                    line.PromisedDate,
+                    line.Sources)).ToArray(),
                 x.ApprovalChainId,
                 x.CanReviseBeforeApproval)).ToArray(),
             response.Total);
@@ -824,14 +825,16 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
             ("sourceDocumentNo", request.SourceDocumentNo),
             ("sourceType", request.SourceType));
 
-    private static string ErpListQuery(BusinessConsoleErpListRequest request) =>
+    private static string ErpListQuery(BusinessConsoleErpListRequest request, string? sortBy = null, string? sortOrder = null) =>
         Query(
             ("organizationId", request.OrganizationId),
             ("environmentId", request.EnvironmentId),
             ("status", request.Status),
             ("keyword", request.Keyword),
             ("skip", request.Skip),
-            ("take", request.Take));
+            ("take", request.Take),
+            ("sortBy", sortBy),
+            ("sortOrder", sortOrder));
 
     private sealed record DownstreamPurchaseOrderListResponse(IReadOnlyCollection<DownstreamPurchaseOrderItem> Items, int Total);
 
@@ -854,5 +857,6 @@ public sealed class HttpBusinessErpClient(HttpClient httpClient)
         decimal OpenQuantity,
         bool FinalDelivery,
         decimal UnitPrice,
-        DateOnly PromisedDate);
+        DateOnly PromisedDate,
+        IReadOnlyCollection<BusinessConsoleErpPurchaseOrderLineSourceItem>? Sources);
 }

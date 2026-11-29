@@ -61,7 +61,6 @@ import {
   NvEntityPicker,
   NvInput,
   NvSearchSelect,
-  NvMetricCard,
   NvMetricStrip,
   NvPageHeader,
   NvRowActions,
@@ -582,30 +581,25 @@ function refreshAll() {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-      <NvMetricStrip
-        :cells="[
-          { key: 'total', label: '盘点单', value: countExecutionsTotal, unit: '张' },
-          { key: 'pending', label: '本页待实盘录入', value: pendingCount, unit: '张' },
-          {
-            key: 'variance',
-            label: '本页账实不符',
-            value: varianceCardReady ? varianceCount : '—',
-            unit: varianceCardReady ? '张' : undefined,
-            valueTone: varianceCardReady && varianceCount > 0 ? 'danger' : undefined,
-          },
-        ]"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="本页账实不符"
-        :value="varianceCardReady ? varianceCount : '—'"
-        :unit="varianceCardReady ? '张' : undefined"
-        :tone="varianceCardReady && varianceCount > 0 ? 'danger' : 'neutral'"
-        :status="varianceCardStatus"
-        :foot-start="varianceCardNote"
-      />
-    </div>
+    <NvMetricStrip
+      :cells="[
+        {
+          key: 'pending',
+          label: '本页待实盘录入',
+          value:
+            contextReady && !countExecutionsError && !countExecutionsPending ? pendingCount : '—',
+          unit: '张',
+        },
+        {
+          key: 'variance',
+          label: '本页账实不符',
+          value: varianceCardReady ? varianceCount : '—',
+          unit: varianceCardReady ? '张' : undefined,
+          valueTone: varianceCardStatus.tone,
+          meta: varianceCardStatus.label + ' · ' + varianceCardNote,
+        },
+      ]"
+    />
 
     <NvToolbar :show-search="false">
       <template #filters>
@@ -659,7 +653,7 @@ function refreshAll() {
       :row-key="rowKey"
       :loading="contextReady && countExecutionsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.wms.counts"
       :error="contextReady && !countExecutionsPending && countExecutionsError"
       :error-message="listErrorMessage"
       :awaiting-scope="!contextReady"

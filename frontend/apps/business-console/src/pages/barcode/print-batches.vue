@@ -747,7 +747,7 @@ function firstQuery(value: unknown) {
         :loading="printBatchesPending"
         empty-message="暂无打印批次。请从工单、收货、盘点或质量检验上下文发起打印。"
         :searchable="false"
-        :column-settings="false"
+        preference-key="business-console.barcode.print-batches"
       >
         <template #cell-sourceDocumentId="{ row }">
           <RouterLink

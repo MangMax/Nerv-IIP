@@ -630,7 +630,7 @@ async function submitTemplate() {
       :loading="templatesPending"
       empty-message="暂无标签模板。请先维护模板文件和标签数据项。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.barcode.templates"
     >
       <template #cell-variableSchemaJson="{ row }">
         <div class="grid gap-1">

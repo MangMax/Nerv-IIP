@@ -305,12 +305,16 @@ public sealed record ListPurchaseOrdersQuery(
     string? Status = null,
     string? Keyword = null,
     int Skip = 0,
-    int Take = 100) : IQuery<ListPurchaseOrdersResponse>;
+    int Take = 100,
+    string? SortBy = null,
+    string? SortOrder = null) : IQuery<ListPurchaseOrdersResponse>;
 
 public sealed class ListPurchaseOrdersQueryValidator : AbstractValidator<ListPurchaseOrdersQuery>
 {
     public ListPurchaseOrdersQueryValidator()
     {
+        RuleFor(x => x.SortBy).Must(key => key is null or "purchaseOrderNo" or "supplierCode" or "status");
+        RuleFor(x => x.SortOrder).Must(order => order is null or "asc" or "desc");
         this.AddTenantRules(query => query.OrganizationId, query => query.EnvironmentId);
     }
 }
@@ -376,8 +380,18 @@ public sealed class ListPurchaseOrdersQueryHandler(ApplicationDbContext dbContex
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var orders = await query
-            .OrderByDescending(x => x.CreatedAtUtc)
+        var ordered = (request.SortBy, request.SortOrder == "desc") switch
+        {
+            ("purchaseOrderNo", true) => query.OrderByDescending(x => x.PurchaseOrderNo),
+            ("purchaseOrderNo", false) => query.OrderBy(x => x.PurchaseOrderNo),
+            ("supplierCode", true) => query.OrderByDescending(x => x.SupplierCode),
+            ("supplierCode", false) => query.OrderBy(x => x.SupplierCode),
+            ("status", true) => query.OrderByDescending(x => x.Status),
+            ("status", false) => query.OrderBy(x => x.Status),
+            _ => query.OrderByDescending(x => x.CreatedAtUtc)
+        };
+        var orders = await ordered
+            .ThenBy(x => x.PurchaseOrderNo)
             .Skip(page.Skip)
             .Take(page.Take)
             .Select(x => new PurchaseOrderResponse(

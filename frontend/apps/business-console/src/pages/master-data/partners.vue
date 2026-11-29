@@ -559,7 +559,7 @@ function formatCreditLimit(
       :client-sort="false"
       :loading="partnersPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.partners"
       empty-message="未找到业务伙伴。可清空筛选或新建伙伴。"
     >
       <template #cell-roles="{ row }">

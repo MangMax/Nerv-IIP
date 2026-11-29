@@ -161,7 +161,7 @@ function resize(pageSize: number) {
           inlineErrorMessage(costs.workOrderError.value, '工单成本读取失败，请重试。')
         "
         :searchable="false"
-        :column-settings="false"
+        preference-key="business-console.erp.finance.cost-variance"
         :awaiting-scope="!hasQuery"
         :awaiting-scope-message="
           costs.ready.value ? '选择工单后，点击「查询工单」。' : '请选择业务范围。'

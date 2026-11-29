@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmAction from '@/components/console/ConfirmAction.vue'
 import { consolePagePermissions } from '@/router/access'
 import {
   NOTIFICATION_DLQ_STATUS_LABELS,
@@ -40,6 +41,7 @@ const {
   allError,
   actionableCount,
   consumerNameFilter,
+  consoleContext,
   deadLetters,
   detailPending,
   eventTypeFilter,
@@ -113,17 +115,18 @@ async function handleReplay(deadLetterId: string | undefined) {
   }
 }
 
-async function handleReplayFiltered() {
-  if (!canManage.value || !canReplay(batchStatus.value)) return
+async function handleReplayFiltered(close: () => void) {
   if (
-    !window.confirm(
-      `重放当前事件与消费者筛选下最多 100 条${notificationDlqStatusLabel(batchStatus.value)}死信？`,
-    )
+    !canManage.value ||
+    !canReplay(batchStatus.value) ||
+    actionPending.value ||
+    !deadLetters.value.some((item) => item.status === batchStatus.value)
   )
     return
 
   try {
     const result = await replayFiltered()
+    close()
     const items = result.items ?? []
     const succeeded = items.filter((item) => item.succeeded).length
     const failed = items.filter((item) => !item.succeeded && item.status === 'Failed').length
@@ -218,26 +221,46 @@ function formatEventJson(value: string | null | undefined) {
             <RefreshCwIcon class="size-4" aria-hidden="true" />
             刷新
           </Button>
-          <Button
-            v-if="canManage"
+          <ConfirmAction
+            v-if="canManage && consoleContext"
+            :key="
+              JSON.stringify([consoleContext, batchStatus, eventTypeFilter, consumerNameFilter])
+            "
+            title="批量重放死信"
+            action="确认重放"
             :disabled="
               actionPending ||
               !canReplay(batchStatus) ||
               !deadLetters.some((item) => item.status === batchStatus)
             "
-            size="sm"
-            type="button"
-            aria-label="重放当前筛选死信"
-            @click="handleReplayFiltered"
+            :pending="actionPending"
+            :error="errorMessage"
+            @confirm="handleReplayFiltered"
           >
-            <RotateCwIcon class="size-4" aria-hidden="true" />
-            批量重放
-          </Button>
+            <Button
+              :disabled="
+                actionPending ||
+                !canReplay(batchStatus) ||
+                !deadLetters.some((item) => item.status === batchStatus)
+              "
+              size="sm"
+              type="button"
+              aria-label="重放当前筛选死信"
+            >
+              <RotateCwIcon class="size-4" aria-hidden="true" />
+              批量重放
+            </Button>
+            <template #description>
+              将重放最多 100 条「{{ notificationDlqStatusLabel(batchStatus) }}」死信。
+              事件类型：{{ eventTypeFilter.trim() || '全部' }}，消费者：{{
+                consumerNameFilter.trim() || '全部'
+              }}。
+            </template>
+          </ConfirmAction>
         </template>
       </NvPageHeader>
 
-      <NvSectionCards :columns="4">
-        <NvSectionCard description="当前筛选" :value="deadLetters.length" hint="列表结果" />
+      <NvSectionCards :columns="3">
         <NvSectionCard
           description="可处理积压"
           :value="actionableCount"

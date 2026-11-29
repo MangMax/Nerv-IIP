@@ -160,7 +160,7 @@ const {
           @update:page="shiftPage = $event"
           @update:page-size="(v) => (shiftPageSize = String(v))"
           :searchable="false"
-          :column-settings="false"
+          preference-key="business-console.master-data.scheduling"
           :columns="columns"
           :rows="shiftRows"
           :row-key="rowKey"

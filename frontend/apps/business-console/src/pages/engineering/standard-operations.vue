@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BanIcon, PencilIcon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
 import { useFirstInvalidField } from '@/components/masterData/useFirstInvalidField'
 import type {
@@ -42,7 +43,6 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { friendlyErrorMessage, notifyOperationFailure, notifySuccess } from '@/utils/notify'
 
@@ -583,7 +583,7 @@ async function confirmArchive() {
       row-key="operationCode"
       :loading="standardOperationsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.standard-operations"
       empty-message="标准工序目录为空。新建可复用工序（默认工作中心 + 标准工时 + 控制键），工艺路线即可选用。"
     >
       <template #cell-defaultWorkCenter="{ row }">
@@ -619,17 +619,24 @@ async function confirmArchive() {
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end gap-1">
-          <NvButton v-if="canManage" type="button" variant="ghost" size="sm" @click="openEdit(row)"
-            >编辑</NvButton
+          <NvButton
+            v-if="canManage"
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            @click="openEdit(row)"
+            title="编辑"
+            ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
           >
           <NvButton
             v-if="canManage"
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             :disabled="row.enabled === false"
             @click="openArchive(row)"
-            >停用</NvButton
+            title="停用"
+            ><BanIcon aria-hidden="true" /><span class="sr-only">停用</span></NvButton
           >
         </div>
       </template>

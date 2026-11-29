@@ -2,13 +2,12 @@
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpSalesOrderItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpSalesOrders } from '@/composables/erp/useBusinessErp'
 import { useErpSiteCatalog } from '@/composables/erp/useErpPickerCatalog'
 import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPartnerNames'
 import { usePagedList } from '@/composables/shared/usePagedList'
 import { useOrderUrgencies } from '@/composables/urgency/useOrderUrgency'
-import { buildKpiTrend } from '@/utils/kpiTrend'
 import {
   DEFAULT_URGENCY_DISPLAY_MODE,
   orderRowsByUrgency,
@@ -36,7 +35,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSpinner,
   NvStatusBadge,
@@ -48,13 +46,11 @@ import { useRoute } from 'vue-router'
 import { useBusinessContextStore } from '@/stores/businessContext'
 import { errorStatusCode, notifyOperationFailure, notifySuccess } from '@/utils/notify'
 import {
-  UNAVAILABLE_TEXT,
   erpReadState,
   firstQueryParam,
   formatAmount,
   formatDate,
   pickerInvalidClass,
-  readCount,
 } from '../shared'
 
 const { can } = usePermission()
@@ -155,18 +151,6 @@ const columns: NvDataTableColumn<BusinessConsoleErpSalesOrderItem>[] = [
   },
 ]
 
-const releasedCount = computed(
-  () =>
-    orders.salesOrders.value.filter((o) => (o.status ?? '').toLowerCase() === 'released').length,
-)
-const amount = computed(() =>
-  orders.salesOrders.value.reduce((sum, order) => sum + (order.totalAmount ?? 0), 0),
-)
-/**
- * 数字口径（GH#1292 第 2 项）：按状态分档与金额合计**只有当前页能算**，一律带「本页」前缀，
- * 副行再写清是哪一页的多少张，绝不和页头的服务端总数混成同一口径被读成全局 KPI。
- * 全量口径只有一处：页头 `count`（服务端总数）。
- */
 const readState = computed(() =>
   erpReadState({
     noun: '销售订单',
@@ -179,49 +163,6 @@ const readState = computed(() =>
     emptyHint: '还没有销售订单。批准报价后可在这里生成订单。',
   }),
 )
-
-/** 「本页第 N 页 · 共 M 张」——所有分页口径指标共用的同一句副行，读者一眼知道这数字管多大范围。 */
-const pageScopeMeta = computed(
-  () =>
-    `第 ${page.value} 页 ${orders.salesOrders.value.length} 张 · 全部 ${orders.salesOrdersTotal.value} 张`,
-)
-
-const orderCells = computed<NvMetricStripCell[]>(() => {
-  // 销售订单读面不带下单/释放时间戳（列表列的交期来自紧急度读面，不是本行的发生时间），
-  // 按天分桶无从算起，两张卡都由当前真值反推形状——末点仍落在卡片数字上。
-  const released = readState.value.trustworthy
-    ? buildKpiTrend('erp.sales.releasedOrders', releasedCount.value, { kind: 'count' })
-    : undefined
-  const orderAmount = readState.value.trustworthy
-    ? buildKpiTrend('erp.sales.orderAmount', amount.value, { kind: 'amount' })
-    : undefined
-
-  return [
-    {
-      key: 'released',
-      label: '本页已释放订单',
-      value: readCount(readState.value, releasedCount.value),
-      unit: readState.value.trustworthy ? '张' : '',
-      meta: readState.value.trustworthy
-        ? `已下达到履约环节 · ${pageScopeMeta.value}`
-        : readState.value.emptyMessage,
-      delta: released?.delta,
-      series: released?.series,
-      seriesLabels: released?.seriesLabels,
-      seriesUnit: '张',
-    },
-    {
-      key: 'amount',
-      label: '本页订单金额',
-      // 取不到订单时显 `—`：¥0.00 会被读成"这一批确实没金额"。
-      value: readState.value.trustworthy ? formatAmount(amount.value) : UNAVAILABLE_TEXT,
-      meta: readState.value.trustworthy ? pageScopeMeta.value : readState.value.emptyMessage,
-      delta: orderAmount?.delta,
-      series: orderAmount?.series,
-      seriesLabels: orderAmount?.seriesLabels,
-    },
-  ]
-})
 
 const open = shallowRef(false)
 const form = reactive({ quotationNo: '', salesOrderNo: '', siteCode: '' })
@@ -435,8 +376,6 @@ async function submit() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="orderCells" />
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -461,7 +400,7 @@ async function submit() {
       :row-key="(r: BusinessConsoleErpSalesOrderItem) => r.salesOrderNo ?? '销售订单'"
       :loading="orders.salesOrdersPending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.sales.orders"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"
@@ -502,40 +441,42 @@ async function submit() {
         <SalesOrderLineQuantities :lines="row.lines" />
       </template>
       <template #cell-fulfillment="{ row }">
-        <div class="flex flex-wrap items-center justify-end gap-1">
+        <div class="flex items-center justify-end gap-1">
           <NvButton
             v-if="can(P.erpSalesManage) && isCreditHeld(row)"
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             type="button"
             :disabled="!row.salesOrderNo"
+            title="解冻复核"
             @click="openCreditHoldDialog(row)"
           >
             <LockOpenIcon aria-hidden="true" />
-            解冻复核
+            <span class="sr-only">解冻复核</span>
           </NvButton>
           <NvButton
             v-if="can(P.erpSalesManage)"
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             type="button"
             :disabled="!isDeliverable(row) || orders.releaseDeliveryOrderPending.value"
             class="disabled:pointer-events-auto"
-            :title="isDeliverable(row) ? undefined : '仅已下达的销售订单可释放发货'"
+            :title="isDeliverable(row) ? '释放发货' : '仅已下达的销售订单可释放发货'"
             @click="openReleaseDeliveryDialog(row)"
           >
             <TruckIcon aria-hidden="true" />
-            释放发货
+            <span class="sr-only">释放发货</span>
           </NvButton>
           <NvButton
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             type="button"
             :disabled="!row.salesOrderNo"
+            title="履约追踪"
             @click="openTimeline(row)"
           >
             <RouteIcon aria-hidden="true" />
-            履约追踪
+            <span class="sr-only">履约追踪</span>
           </NvButton>
         </div>
       </template>

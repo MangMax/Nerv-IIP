@@ -409,7 +409,7 @@ async function confirmArchive() {
       :loading="skillsPending"
       empty-message="技能目录为空。在此维护技能定义（技能组 + 证书有效期），人员技能登记即可选用。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.skill-catalog"
     >
       <template #cell-groupName="{ row }">
         <span>{{ row.groupName || '—' }}</span>

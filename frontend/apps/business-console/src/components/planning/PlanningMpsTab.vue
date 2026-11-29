@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { ClipboardCheckIcon, PencilIcon, SendIcon } from '@lucide/vue'
 import { mpsStatus, formatDate } from './planningFormatters'
 import { inlineErrorMessage } from '@/utils/notify'
 import { NvButton, NvDataTable, NvSpinner, NvStatusBadge, NvTabsContent } from '@nerv-iip/ui'
-import { CheckIcon } from '@lucide/vue'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { ShallowUnwrapRef } from 'vue'
 import type { usePlanningWorkbenchController } from './usePlanningWorkbenchController'
@@ -41,7 +41,7 @@ defineProps<{
       :awaiting-scope="!hasScope"
       awaiting-scope-message="请先选择组织与环境。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.planning.planning-mps-tab"
       empty-message="当前范围还没有主计划行。"
     >
       <template #cell-bucketDate="{ row }">{{ formatDate(row.bucketDate) }}</template>
@@ -79,36 +79,39 @@ defineProps<{
         <div class="flex justify-end gap-2">
           <NvButton
             v-if="hasPermission(P.planningMpsManage) && row.status?.toLowerCase() !== 'released'"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`编辑主计划行 ${row.skuCode}`"
             @click="editMpsBucket(row)"
-            >编辑</NvButton
+            title="编辑"
+            ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
           >
           <NvButton
             v-if="hasPermission(P.planningMpsManage) && row.status?.toLowerCase() === 'draft'"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :disabled="reviewMpsBucketPending"
             @click="reviewMps(row)"
+            title="评审"
           >
             <NvSpinner v-if="reviewMpsBucketPending" aria-hidden="true" />
-            <CheckIcon v-else aria-hidden="true" />
-            评审
+            <ClipboardCheckIcon v-else aria-hidden="true" />
+            <span class="sr-only">评审</span>
           </NvButton>
           <NvButton
             v-if="hasPermission(P.planningMpsRelease) && row.status?.toLowerCase() === 'reviewed'"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :disabled="releaseMpsBucketPending"
             @click="releaseMps(row)"
+            title="发布"
           >
             <NvSpinner v-if="releaseMpsBucketPending" aria-hidden="true" />
-            <CheckIcon v-else aria-hidden="true" />
-            发布
+            <SendIcon v-else aria-hidden="true" />
+            <span class="sr-only">发布</span>
           </NvButton>
         </div>
       </template>

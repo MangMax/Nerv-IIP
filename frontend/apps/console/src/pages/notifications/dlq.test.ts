@@ -60,6 +60,7 @@ const rows = [
 
 vi.mock('@/composables/useNotificationDeadLetters', () => ({
   useNotificationDeadLetters: () => ({
+    consoleContext: computed(() => ({ organizationId: 'org-test', environmentId: 'env-test' })),
     actionableCount: computed(() => 1),
     allError: deadLetterState.allError,
     consumerNameFilter: deadLetterState.consumerNameFilter,
@@ -160,12 +161,32 @@ describe('Notification DLQ page', () => {
 
     expect(deadLetterState.replay).toHaveBeenCalledWith(rows[0].id)
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
-    await wrapper.find('button[aria-label="重放当前筛选死信"]').trigger('click')
-    confirm.mockRestore()
+    await wrapper.get('button[aria-label="重放当前筛选死信"]').trigger('click')
     await flushPromises()
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('100 条')
+    const cancel = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === '取消',
+    )!
+    cancel.click()
+    await flushPromises()
+    expect(deadLetterState.replayFiltered).not.toHaveBeenCalled()
 
-    expect(deadLetterState.replayFiltered).toHaveBeenCalled()
+    await wrapper.get('button[aria-label="重放当前筛选死信"]').trigger('click')
+    await flushPromises()
+    const confirm = [
+      ...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'),
+    ].find((button) => button.textContent?.trim() === '确认重放')!
+    deadLetterState.replayFiltered.mockRejectedValueOnce(new Error('Replay unavailable'))
+    confirm.click()
+    await flushPromises()
+    expect(deadLetterState.replayFiltered).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[role="alertdialog"]')?.contains(confirm)).toBe(true)
+
+    confirm.click()
+    await flushPromises()
+    expect(deadLetterState.replayFiltered).toHaveBeenCalledTimes(2)
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     expect(toastState.info).toHaveBeenCalledWith('成功 1 条，失败 0 条，跳过 0 条')
   })
 

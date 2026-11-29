@@ -35,7 +35,6 @@ import {
   NvSelectItem,
   NvSelectTrigger,
   NvSelectValue,
-  NvMetricCard,
   NvMetricStrip,
   NvPageHeader,
   NvRowActions,
@@ -211,31 +210,6 @@ const failedCount = computed(() => wcsTasks.value.filter(isFailed).length)
 const runningCount = computed(
   () => wcsTasks.value.filter((t) => (t.status ?? '').toLowerCase() === 'dispatched').length,
 )
-const metricCells = computed<NvMetricStripCell[]>(() => {
-  if (!listReady.value) {
-    return [
-      { key: 'total', label: '设备任务', value: '—' },
-      { key: 'running', label: '本页执行中', value: '—' },
-      { key: 'failed', label: '本页执行失败', value: '—' },
-    ]
-  }
-  return [
-    { key: 'total', label: '设备任务', value: wcsTasksTotal.value, unit: '条' },
-    {
-      key: 'running',
-      label: '本页执行中',
-      value: runningCount.value,
-      unit: '条',
-    },
-    {
-      key: 'failed',
-      label: '本页执行失败',
-      value: failedCount.value,
-      unit: '条',
-      valueTone: failedCount.value > 0 ? 'danger' : undefined,
-    },
-  ]
-})
 const failedCardStatus = computed(() => {
   if (!listReady.value) return { label: '取不到数据', tone: 'neutral' as const }
   if (wcsTasks.value.length === 0) return { label: '暂无设备任务', tone: 'neutral' as const }
@@ -250,6 +224,23 @@ const failedCardNote = computed(() => {
     ? '失败任务不会自动重试，需要在设备侧确认后重新下发。'
     : '本页暂无失败任务；其余分页请翻页或按状态筛选查看。'
 })
+
+const metricCells = computed<NvMetricStripCell[]>(() => [
+  {
+    key: 'running',
+    label: '本页执行中',
+    value: listReady.value ? runningCount.value : '—',
+    unit: listReady.value ? '条' : undefined,
+  },
+  {
+    key: 'failed',
+    label: '本页执行失败',
+    value: listReady.value ? failedCount.value : '—',
+    unit: listReady.value ? '条' : undefined,
+    valueTone: failedCardStatus.value.tone,
+    meta: failedCardStatus.value.label + ' · ' + failedCardNote.value,
+  },
+])
 
 type WcsRow = BusinessConsoleWmsWcsTaskItem
 const columns: NvDataTableColumn<WcsRow>[] = [
@@ -332,18 +323,7 @@ function formatDateTime(value?: string | null) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-      <NvMetricStrip :cells="metricCells" />
-      <NvMetricCard
-        variant="alert"
-        label="本页执行失败"
-        :value="listReady ? failedCount : '—'"
-        :unit="listReady ? '条' : undefined"
-        :tone="listReady && failedCount > 0 ? 'danger' : 'neutral'"
-        :status="failedCardStatus"
-        :foot-start="failedCardNote"
-      />
-    </div>
+    <NvMetricStrip :cells="metricCells" />
 
     <NvToolbar :show-search="false">
       <template #filters>
@@ -388,7 +368,7 @@ function formatDateTime(value?: string | null) {
       :awaiting-scope="!contextReady"
       awaiting-scope-message="请先在顶部选择业务范围，再查看设备任务。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.wms.wcs"
       empty-message="当前范围暂无设备任务。"
       @retry="refreshWcsTasks"
     >

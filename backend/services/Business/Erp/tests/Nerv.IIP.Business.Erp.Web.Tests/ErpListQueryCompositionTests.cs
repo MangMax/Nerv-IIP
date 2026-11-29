@@ -124,7 +124,7 @@ public sealed class ErpListQueryCompositionTests
             ["/api/business/v1/erp/rfqs"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
             ["/api/business/v1/erp/supplier-quotations"] = ["organizationId", "environmentId", "rfqNo", "supplierCode", "keyword", "skip", "take"],
             ["/api/business/v1/erp/purchase-requisitions"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
-            ["/api/business/v1/erp/purchase-orders"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
+            ["/api/business/v1/erp/purchase-orders"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take", "sortBy", "sortOrder"],
             ["/api/business/v1/erp/opportunities"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
             ["/api/business/v1/erp/quotations"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],
             ["/api/business/v1/erp/sales-orders"] = ["organizationId", "environmentId", "status", "keyword", "skip", "take"],

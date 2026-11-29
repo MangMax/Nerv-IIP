@@ -105,7 +105,7 @@ const visibleForecasts = computed(() => {
 const columns: NvDataTableColumn<BusinessConsoleForecastInputItem>[] = [
   { key: 'forecastReference', header: '预测编号', cellClass: 'font-medium' },
   { key: 'skuCode', header: 'SKU' },
-  { key: 'siteCode', header: '工厂' },
+  { key: 'siteCode', header: '工厂', filter: 'enum' },
   { key: 'period', header: '预测期间', width: 'w-56' },
   { key: 'quantity', header: '预测数量', align: 'end', width: 'w-32' },
   { key: 'consumptionWindow', header: '订单冲减窗口', width: 'w-40' },
@@ -308,7 +308,7 @@ function formatQuantity(row: BusinessConsoleForecastInputItem) {
       row-key="forecastInputId"
       :loading="forecastsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.planning.planning-forecast-management"
       empty-message="当前范围没有预测。"
     >
       <template #cell-skuCode="{ row }">

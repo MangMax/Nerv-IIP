@@ -204,7 +204,7 @@ async function submit() {
       :error="Boolean(costs.error.value)"
       error-message="费率读取失败，请重试。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.finance.work-center-cost-rates"
       :awaiting-scope="!costs.ready.value || !costs.workCenterId.value"
       awaiting-scope-message="请选择工作中心。"
       empty-message="该工作中心还没有费率修订。"

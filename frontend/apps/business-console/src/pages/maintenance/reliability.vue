@@ -417,7 +417,7 @@ function refreshAll() {
           :row-key="summaryRowKey"
           :loading="summary.summaryPending.value"
           :searchable="false"
-          :column-settings="false"
+          preference-key="business-console.maintenance.reliability"
           :pagination="false"
           empty-message="统计时段内该设备暂无已完工工单的工时/费用数据。"
         />

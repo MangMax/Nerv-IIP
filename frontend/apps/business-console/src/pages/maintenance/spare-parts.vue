@@ -294,7 +294,7 @@ async function submitCreate() {
       :row-key="rowKey"
       :loading="sparePartsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.maintenance.spare-parts"
       empty-message="暂无备件需求。维修工单需要更换物料时在此登记需求。"
     >
       <!-- 维修工单列显示正式单号，点击打开工单。 -->

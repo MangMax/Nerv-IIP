@@ -22,7 +22,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvRowActions,
   NvSelect,
@@ -44,7 +43,6 @@ import { useBusinessMasterDataResources } from '@/composables/master-data'
 import { makeIdempotencyKey, useMesShiftHandovers } from '@/composables/mes'
 import { useMesKeywordFilter } from '@/composables/mes/useMesKeywordFilter'
 import { usePagedList } from '@/composables/shared/usePagedList'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import {
   mesHandoverStatusOptions,
   useMesReferenceLabels,
@@ -160,23 +158,6 @@ const statusFilter = computed({
     filters.status = value === 'all' ? undefined : value
   },
 })
-const currentPageOpenIssueTotal = computed(() =>
-  handovers.value.reduce((s, r) => s + (r.openIssueCount ?? 0), 0),
-)
-const currentPageAcceptedCount = computed(
-  () => handovers.value.filter((r) => (r.handoverStatus ?? '').toLowerCase() === 'accepted').length,
-)
-const handoverSegments = computed(() =>
-  pagedBreakdownSegments(handovers.value.length, [
-    {
-      key: 'open',
-      label: '待接班',
-      value: handovers.value.length - currentPageAcceptedCount.value,
-      tone: 'warning',
-    },
-    { key: 'accepted', label: '已接班', value: currentPageAcceptedCount.value, tone: 'success' },
-  ]),
-)
 const errorMessage = computed(() => inlineErrorMessage(handoversError.value))
 
 type HandoverRow = (typeof handovers)['value'][number]
@@ -502,33 +483,6 @@ function formatDateTime(value?: string | null) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <NvMetricCard
-        variant="breakdown"
-        label="当前列表交接单"
-        :value="handovers.length"
-        unit="张"
-        :segments="handoverSegments"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="当前列表未结事项"
-        :value="currentPageOpenIssueTotal"
-        unit="项"
-        :tone="currentPageOpenIssueTotal > 0 ? 'warning' : 'neutral'"
-        :status="
-          currentPageOpenIssueTotal > 0
-            ? { label: '当前页需跟进', tone: 'warning' }
-            : { label: '当前页无遗留', tone: 'success' }
-        "
-        :foot-start="
-          currentPageOpenIssueTotal > 0
-            ? '仅统计当前列表页返回的交接单；详情以交接单为准。'
-            : '当前列表页没有未结事项。'
-        "
-      />
-    </div>
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -568,7 +522,7 @@ function formatDateTime(value?: string | null) {
       :error="handoversError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.handovers"
       row-class="cursor-pointer"
       empty-message="暂无班次交接。点击上方「新建交接」登记未完成事项，接班人可在这里确认接收。"
       @retry="refreshHandovers"

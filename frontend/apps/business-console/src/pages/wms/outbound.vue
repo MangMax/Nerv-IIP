@@ -46,6 +46,8 @@ import {
 } from '@/utils/notify'
 import {
   NvButton,
+  NvRowActions,
+  NvDropdownMenuItem,
   NvCheckbox,
   NvDataTable,
   NvDialog,
@@ -72,7 +74,7 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { PlusIcon, RefreshCwIcon, Trash2Icon } from '@lucide/vue'
+import { ClipboardCheckIcon, PlusIcon, RefreshCwIcon, Trash2Icon, UsersIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch, watchEffect } from 'vue'
 
 definePage({
@@ -505,8 +507,8 @@ const columns: NvDataTableColumn<OutboundRow>[] = [
   },
   { key: 'status', header: '状态', width: 'w-64' },
   { key: 'createdAtUtc', header: '创建时间', accessor: (r) => formatDateTime(r.createdAtUtc) },
-  // 分配作业池与完成动作并排（#3849）：按钮数决定列宽，列宽不够会压到相邻列上。
-  { key: 'actions', header: '操作', align: 'end', width: 'w-[14rem]' },
+  { key: 'assignedPoolCode', header: '作业池', width: 'w-24' },
+  { key: 'actions', header: '操作', align: 'end', width: 'w-36' },
 ]
 
 function rowKey(row: OutboundRow) {
@@ -617,7 +619,7 @@ function refreshAll() {
       :awaiting-scope="!contextReady"
       :awaiting-scope-message="workScopeUnreadyMessage || '请先在顶部选择业务范围，再查看出库单。'"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.wms.outbound"
       empty-message="当前作业范围暂无出库单。"
       @retry="refreshOutboundOrders"
     >
@@ -647,29 +649,28 @@ function refreshAll() {
         </template>
       </template>
       <template #cell-actions="{ row }">
-        <NvButton
-          v-for="line in canManageShipments && canComplete(row) ? row.lines : []"
-          :key="line.lineNo"
-          size="sm"
-          variant="outline"
-          as-child
-        >
-          <RouterLink
-            :to="{
-              path: '/wms/picking',
-              query: {
-                create: '1',
-                outboundOrderId: row.outboundOrderId,
-                lineNo: line.lineNo,
-                quantity: (line.requestedQuantity ?? 0) - (line.issuedQuantity ?? 0),
-                locationCode: line.locationCode,
-                siteCode: row.siteCode,
-              },
-            }"
-            >第 {{ line.lineNo }} 行 · 去创建拣货任务</RouterLink
+        <div class="flex flex-wrap items-center justify-end gap-1">
+          <NvRowActions
+            v-if="canManageShipments && canComplete(row) && row.lines?.length"
+            :label="`为出库单 ${row.outboundOrderNo} 创建拣货任务`"
+            ><NvDropdownMenuItem v-for="line in row.lines" :key="line.lineNo" as-child>
+              <RouterLink
+                :to="{
+                  path: '/wms/picking',
+                  query: {
+                    create: '1',
+                    outboundOrderId: row.outboundOrderId,
+                    lineNo: line.lineNo,
+                    quantity: (line.requestedQuantity ?? 0) - (line.issuedQuantity ?? 0),
+                    locationCode: line.locationCode,
+                    siteCode: row.siteCode,
+                  },
+                }"
+                >第 {{ line.lineNo }} 行 · 去创建拣货任务</RouterLink
+              >
+            </NvDropdownMenuItem></NvRowActions
           >
-        </NvButton>
-        <div class="flex justify-end gap-2">
+
           <NvButton
             v-if="
               canManageShipments &&
@@ -677,36 +678,40 @@ function refreshAll() {
               row.status === 'InventoryPostingFailed' &&
               row.outboundOrderId
             "
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`重试库存过账 ${row.outboundOrderNo ?? ''}`"
             :disabled="retryPostingPending"
             @click="retryPosting(row.outboundOrderId)"
+            title="重试库存过账"
+            ><RefreshCwIcon aria-hidden="true" /><span class="sr-only">重试库存过账</span></NvButton
           >
-            重试库存过账
-          </NvButton>
           <NvButton
             v-if="canManagePools"
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`分配作业池 ${row.outboundOrderNo ?? ''}`"
             :disabled="!canComplete(row) || !row.outboundOrderId"
             @click="openAssign(row)"
+            :title="row.assignedPoolCode ? `作业池 ${row.assignedPoolCode}` : '分配作业池'"
+            ><UsersIcon aria-hidden="true" /><span class="sr-only">{{
+              row.assignedPoolCode ? `作业池 ${row.assignedPoolCode}` : '分配作业池'
+            }}</span></NvButton
           >
-            {{ row.assignedPoolCode ? `作业池 ${row.assignedPoolCode}` : '分配作业池' }}
-          </NvButton>
           <NvButton
-            size="sm"
+            size="icon-sm"
             type="button"
-            variant="outline"
+            variant="ghost"
             :aria-label="`完成复核 ${row.outboundOrderNo ?? ''}`"
             :disabled="!canComplete(row) || !row.outboundOrderId || !row.assignedPoolCode"
             @click="openReview(row)"
+            title="完成复核"
+            ><ClipboardCheckIcon aria-hidden="true" /><span class="sr-only"
+              >完成复核</span
+            ></NvButton
           >
-            完成复核
-          </NvButton>
           <span
             v-if="canComplete(row) && !row.assignedPoolCode"
             class="text-xs text-muted-foreground"

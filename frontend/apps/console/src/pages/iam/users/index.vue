@@ -343,7 +343,8 @@ async function handleResetPassword(payload: Required<ConsoleResetIamUserPassword
       <NvDataTable
         :pagination="false"
         :searchable="false"
-        :column-settings="false"
+        :client-sort="false"
+        preference-key="console.iam.users"
         :columns="columns"
         :rows="users"
         row-key="userId"

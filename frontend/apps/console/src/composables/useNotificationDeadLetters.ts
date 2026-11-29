@@ -279,6 +279,7 @@ export function useNotificationDeadLetters() {
   return {
     actionError,
     actionableCount,
+    consoleContext,
     allError,
     consumerNameFilter,
     deadLetters,

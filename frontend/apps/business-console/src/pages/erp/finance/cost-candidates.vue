@@ -273,7 +273,7 @@ async function submit() {
       "
       :loading="costs.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.finance.cost-candidates"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

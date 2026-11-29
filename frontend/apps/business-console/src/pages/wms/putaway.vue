@@ -468,7 +468,7 @@ function firstQuery(value: unknown) {
         workScopeUnreadyMessage || '请先在顶部选择业务范围，再查看上架任务。'
       "
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.wms.putaway"
       empty-message="当前范围暂无上架任务。"
       @retry="refreshPutawayTasks"
     >

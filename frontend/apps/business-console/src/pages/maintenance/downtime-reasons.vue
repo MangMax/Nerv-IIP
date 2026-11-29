@@ -166,7 +166,8 @@ async function confirmDelete() {
       row-key="reasonCode"
       :loading="state === 'loading'"
       :searchable="false"
-      :column-settings="false"
+      :client-sort="false"
+      preference-key="business-console.maintenance.downtime-reasons"
       :empty-message="emptyMessage"
     >
       <template #empty>

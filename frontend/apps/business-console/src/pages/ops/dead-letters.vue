@@ -562,6 +562,7 @@ function formatPayload(value: string | null | undefined) {
       <NvDataTable
         class="min-w-0"
         v-model:selected="selectedRowKeys"
+        preference-key="business-console.ops.dead-letters"
         :columns="columns"
         :rows="rows"
         :row-key="rowKeyOf"

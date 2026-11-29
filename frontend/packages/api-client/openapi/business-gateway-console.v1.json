@@ -30704,6 +30704,22 @@
         "operationId": "listBusinessConsoleErpPurchaseOrders",
         "parameters": [
           {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
             "name": "organizationId",
             "in": "query",
             "required": true,
@@ -68923,6 +68939,17 @@
             "format": "decimal"
           }
         }
+      },
+      "NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpPurchaseOrderListRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false
+          }
+        ]
       },
       "NervIIPBusinessGatewayWebApplicationBusinessServicesBusinessConsoleErpListRequest": {
         "type": "object",

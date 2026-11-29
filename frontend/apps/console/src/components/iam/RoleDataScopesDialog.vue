@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmAction from '@/components/console/ConfirmAction.vue'
 import type { ConsoleIamDataScope, ConsoleIamRoleResponse } from '@nerv-iip/api-client'
 import { patchConsoleIamRoleDataScopesMutationOptions } from '@nerv-iip/api-client'
 import { toConsoleIamError } from '@/api/iam'
@@ -17,7 +18,7 @@ import {
   NvSelectTrigger,
   NvSelectValue,
 } from '@nerv-iip/ui'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps<{ role: ConsoleIamRoleResponse }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -38,7 +39,12 @@ const scopeTypes = [
   'production-line',
 ]
 
-async function save() {
+const clearingScopes = computed(
+  () => scopes.value.length === 0 && Boolean(props.role.dataScopes?.length),
+)
+const confirmClearOpen = ref(false)
+
+async function save(confirmedClear = false) {
   const roleId = props.role.roleId
   const expectedVersion = props.role.scopeVersion
   if (!roleId || expectedVersion === undefined || isLoading.value) return
@@ -50,12 +56,10 @@ async function save() {
     error.value = '请填写每条范围的标识。'
     return
   }
-  if (
-    !dataScopes.length &&
-    props.role.dataScopes?.length &&
-    !window.confirm('确认清空此角色的全部数据范围？')
-  )
+  if (clearingScopes.value && !confirmedClear) {
+    confirmClearOpen.value = true
     return
+  }
 
   error.value = undefined
   try {
@@ -83,7 +87,7 @@ async function save() {
           >{{ role.roleName }} · 范围仅适用于此角色授予的权限。</NvDialogDescription
         >
       </NvDialogHeader>
-      <form class="grid gap-3" @submit.prevent="save">
+      <form class="grid gap-3" @submit.prevent="save()">
         <div
           v-for="(scope, index) in scopes"
           :key="index"
@@ -121,7 +125,21 @@ async function save() {
             @click="scopes.push({ scopeType: 'organization', scopeCode: '' })"
             >添加范围</Button
           >
-          <Button type="submit" :disabled="isLoading">保存范围</Button>
+          <ConfirmAction
+            v-if="clearingScopes"
+            :key="JSON.stringify([role.roleId, role.scopeVersion])"
+            v-model:open="confirmClearOpen"
+            title="清空角色数据范围"
+            action="确认清空"
+            :disabled="isLoading"
+            :error="error"
+            :pending="isLoading"
+            @confirm="save(true)"
+          >
+            <Button type="button" :disabled="isLoading">保存范围</Button>
+            <template #description>将清空「{{ role.roleName }}」的全部数据范围。</template>
+          </ConfirmAction>
+          <Button v-else type="submit" :disabled="isLoading">保存范围</Button>
         </div>
       </form>
     </NvDialogContent>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { ArchiveIcon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
 import type {
   BusinessConsoleCreateProductionVersionRequest,
   BusinessConsoleProductionVersionItem,
 } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 import FormSectionTitle from '@/components/masterData/FormSectionTitle.vue'
@@ -47,7 +48,6 @@ import {
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
-  NvMetricStrip,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -58,7 +58,6 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { PlusIcon, RefreshCwIcon, SearchIcon } from '@lucide/vue'
 import { computed, reactive, ref, shallowRef, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
 import { formatDate, today } from '@/utils/format'
@@ -151,32 +150,6 @@ function statusLabel(status?: string | null) {
   return (status ?? '').toLowerCase() === 'active' ? '有效' : '已归档'
 }
 
-const activeCount = computed(
-  () => productionVersions.value.filter((v) => v.status?.toLowerCase() === 'active').length,
-)
-const defaultCount = computed(
-  () =>
-    productionVersions.value.filter((v) => v.isDefault && v.status?.toLowerCase() === 'active')
-      .length,
-)
-
-const versionCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'active',
-    label: '有效生产版本',
-    value: activeCount.value,
-    unit: '个',
-    meta: '在有效期内、可投产',
-  },
-  {
-    key: 'default',
-    label: '默认版本',
-    value: defaultCount.value,
-    unit: '个',
-    meta: '一料多版时优先采用',
-  },
-])
-
 const listErrorMessage = computed(() => inlineErrorMessage(productionVersionsError.value))
 
 function formatLotRange(min?: number | null, max?: number | null) {
@@ -195,7 +168,7 @@ const columns: NvDataTableColumn<BusinessConsoleProductionVersionItem>[] = [
   { key: 'priority', header: '优先级', width: 'w-20', align: 'end' },
   { key: 'isDefault', header: '默认', width: 'w-20' },
   { key: 'status', header: '状态', width: 'w-24' },
-  { key: 'actions', header: '操作', align: 'end', width: 'w-36' },
+  { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
 // ── 新建 / 编辑表单 ─────────────────────────────────────────────
@@ -711,8 +684,6 @@ async function runResolve() {
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="versionCells" />
-
     <NvCard>
       <NvCardHeader>
         <NvCardTitle class="text-base">版本解析</NvCardTitle>
@@ -816,7 +787,7 @@ async function runResolve() {
       :loading="productionVersionsPending"
       empty-message="当前范围没有生产版本。可新建版本把物料绑定到已发布的 MBOM 与工艺路线。"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.production-versions"
     >
       <template #cell-skuCode="{ row }">
         <div class="flex flex-col gap-0.5">
@@ -854,22 +825,22 @@ async function runResolve() {
             v-if="canManage"
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             :disabled="row.status?.toLowerCase() === 'archived'"
             @click="openEdit(row)"
+            title="编辑"
+            ><PencilIcon aria-hidden="true" /><span class="sr-only">编辑</span></NvButton
           >
-            编辑
-          </NvButton>
           <NvButton
             v-if="canManage"
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             :disabled="row.status?.toLowerCase() === 'archived'"
             @click="openArchive(row)"
+            title="归档"
+            ><ArchiveIcon aria-hidden="true" /><span class="sr-only">归档</span></NvButton
           >
-            归档
-          </NvButton>
         </div>
       </template>
     </NvDataTable>

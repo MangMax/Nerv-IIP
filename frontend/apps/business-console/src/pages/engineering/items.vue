@@ -428,7 +428,7 @@ async function openView(row: BusinessConsoleEngineeringItemRevisionItem) {
       :row-key="(r) => `${r.itemCode}:${r.revision}`"
       :loading="itemsPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.engineering.items"
       empty-message="当前范围没有工程物料。可新建一个物料，或在已有物料上派生新修订。"
     >
       <template #cell-status="{ row }">

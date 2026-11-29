@@ -295,7 +295,7 @@ function openEdit(row: BusinessConsoleResourceItem) {
       @update:page="page = $event"
       @update:page-size="(v) => (pageSize = String(v))"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.master-data.devices"
       :columns="columns"
       :rows="listRows"
       :row-key="rowKey"

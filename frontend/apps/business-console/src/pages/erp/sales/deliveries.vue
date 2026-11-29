@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BusinessConsoleErpDeliveryOrderItem } from '@nerv-iip/api-client'
-import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
+import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useErpDeliveryOrders } from '@/composables/erp/useBusinessErp'
 import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPartnerNames'
 import { usePagedList } from '@/composables/shared/usePagedList'
@@ -9,7 +9,6 @@ import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import {
   NvButton,
   NvDataTable,
-  NvMetricStrip,
   NvPageHeader,
   NvStatusBadge,
   NvToolbar,
@@ -18,7 +17,7 @@ import {
 import { RefreshCwIcon } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { erpReadState, firstQueryParam, formatDateTime, readCount } from '../shared'
+import { erpReadState, firstQueryParam, formatDateTime } from '../shared'
 
 definePage({
   meta: { requiresAuth: true, title: '销售发货', requiredPermissions: ['business.erp.sales.read'] },
@@ -63,12 +62,6 @@ const columns: NvDataTableColumn<BusinessConsoleErpDeliveryOrderItem>[] = [
   },
 ]
 
-const releasedCount = computed(
-  () => deliveries.items.value.filter((d) => (d.status ?? '').toLowerCase() === 'released').length,
-)
-const customerCount = computed(
-  () => new Set(deliveries.items.value.map((d) => d.customerCode).filter(Boolean)).size,
-)
 const readState = computed(() =>
   erpReadState({
     noun: '发货单',
@@ -90,23 +83,6 @@ function clearFilters() {
     void router.replace({ query: { ...route.query, keyword: undefined } })
   }
 }
-
-const deliveryCells = computed<NvMetricStripCell[]>(() => [
-  {
-    key: 'released',
-    label: '本页已释放发货',
-    value: readCount(readState.value, releasedCount.value),
-    unit: readState.value.trustworthy ? '单' : '',
-    meta: readState.value.trustworthy ? undefined : readState.value.emptyMessage,
-  },
-  {
-    key: 'customers',
-    label: '本页涉及客户',
-    value: readCount(readState.value, customerCount.value),
-    unit: readState.value.trustworthy ? '家' : '',
-    meta: readState.value.trustworthy ? undefined : readState.value.emptyMessage,
-  },
-])
 </script>
 
 <template>
@@ -130,8 +106,6 @@ const deliveryCells = computed<NvMetricStripCell[]>(() => [
       </template>
     </NvPageHeader>
 
-    <NvMetricStrip :cells="deliveryCells" />
-
     <NvToolbar :show-search="false">
       <template #filters>
         <NvInput
@@ -153,7 +127,7 @@ const deliveryCells = computed<NvMetricStripCell[]>(() => [
       :row-key="(r: BusinessConsoleErpDeliveryOrderItem) => r.deliveryOrderNo ?? '销售发货'"
       :loading="deliveries.pending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.erp.sales.deliveries"
       :empty-message="readState.emptyMessage"
       :error="readState.error"
       :error-message="readState.errorMessage"

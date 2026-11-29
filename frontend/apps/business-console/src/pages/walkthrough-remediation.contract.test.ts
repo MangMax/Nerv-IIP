@@ -151,14 +151,6 @@ describe('2026-07-26 leadership walkthrough remediation', () => {
       ).toBe(false)
     })
 
-    // GH#1292 第 2 项：分页口径的统计卡此前不带任何范围标注，会被读成全局 KPI。
-    it('销售订单统计卡标注「本页」口径，全量口径只留页头总数', () => {
-      const source = businessPages['./erp/sales/orders.vue']
-      expect(source).toContain("label: '本页已释放订单'")
-      expect(source).toContain("label: '本页订单金额'")
-      expect(source).not.toContain("label: '已释放订单'")
-    })
-
     // GH#1292 第 1 项：销售订单读面不带交期，交期取自本页已在取的紧急度读面，不新增契约。
     it('销售订单列表有交期列，且交期来自紧急度读面而非凭空构造', () => {
       const source = businessPages['./erp/sales/orders.vue']

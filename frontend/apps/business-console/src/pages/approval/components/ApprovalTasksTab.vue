@@ -33,7 +33,7 @@ defineProps<{
       :row-key="rowKey"
       :loading="approval.tasksPending.value"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.approval.approval-tasks-tab"
       :empty-message="tasksState.emptyMessage"
       :error="tasksState.error"
       :error-message="tasksState.errorMessage"

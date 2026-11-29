@@ -697,7 +697,7 @@ function formatDateTime(value?: string | null) {
       :error="downtimeEventsError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.downtime"
       empty-message="暂无停机事件。"
       @retry="refreshDowntimeEvents"
     >

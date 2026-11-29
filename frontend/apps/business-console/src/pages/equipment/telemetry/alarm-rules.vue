@@ -379,7 +379,7 @@ function rowKey(row: BusinessConsoleTelemetryAlarmRuleItem) {
       :row-key="rowKey"
       :loading="alarmRulesPending"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.equipment.telemetry.alarm-rules"
       empty-message="暂无报警规则。为关键设备的采集标签配置阈值后，系统会按真实采样事实触发报警。"
     >
       <template #cell-deviceAssetId="{ row }">

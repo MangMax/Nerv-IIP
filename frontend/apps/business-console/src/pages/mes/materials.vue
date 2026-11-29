@@ -14,7 +14,6 @@ import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import {
   NvButton,
   NvDataTable,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -24,7 +23,7 @@ import {
   NvStatusBadge,
   NvToolbar,
 } from '@nerv-iip/ui'
-import { ArrowUpRightIcon, ClipboardListIcon, RefreshCwIcon } from '@lucide/vue'
+import { ArrowUpRightIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { inlineErrorMessage } from '@/utils/notify'
@@ -138,33 +137,20 @@ function formatDateTime(value?: string | null) {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <NvMetricCard
-        variant="icon"
-        label="领料申请"
-        :value="materialIssueRequestsTotal"
-        unit="条"
-        :icon="ClipboardListIcon"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="待收料的领料申请"
-        :value="awaitingReceiptCount"
-        unit="单"
-        :tone="awaitingReceiptCount > 0 ? 'warning' : 'neutral'"
-        :status="
-          awaitingReceiptCount > 0
-            ? { label: '缺料风险', tone: 'warning' }
-            : { label: '已收齐', tone: 'success' }
-        "
-        :foot-start="
-          awaitingReceiptCount > 0
-            ? '已发起但仓库尚未发齐，缺料会直接卡开工。'
-            : '所有已发起的领料都已收齐，可按计划开工。'
-        "
-        :action="canReadOutbound && awaitingReceiptCount > 0 ? { label: '去仓库跟催' } : undefined"
-        @action="router.push({ path: '/wms/outbound' })"
-      />
+    <div
+      v-if="
+        !materialIssueRequestsPending && !materialIssueRequestsError && awaitingReceiptCount > 0
+      "
+      class="flex flex-wrap items-center gap-2 text-sm"
+    >
+      <span>本页有 {{ awaitingReceiptCount }} 单领料申请尚未收齐</span>
+      <NvButton
+        v-if="canReadOutbound"
+        size="sm"
+        variant="link"
+        @click="router.push({ path: '/wms/outbound' })"
+        >去仓库跟催</NvButton
+      >
     </div>
 
     <LineSideInventoryBalancesPanel
@@ -212,7 +198,7 @@ function formatDateTime(value?: string | null) {
       :error="materialIssueRequestsError"
       :error-message="errorMessage"
       :searchable="false"
-      :column-settings="false"
+      preference-key="business-console.mes.materials"
       empty-message="暂无领料申请。可从工单详情发起领料，在这里跟踪申请量与已收量。"
       @retry="refreshMaterialIssueRequests"
     >
