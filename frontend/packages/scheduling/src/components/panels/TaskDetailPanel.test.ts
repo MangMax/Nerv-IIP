@@ -50,16 +50,16 @@ it('shows two real segments and excludes the overnight gap from work hours (#400
     props: {
       task: {
         ...operation,
-        endUtc: '2026-09-30T10:00:00.000Z',
+        endUtc: '2026-09-30T10:15:00.000Z',
         segments: [
           { startUtc: operation.startUtc, endUtc: operation.endUtc },
-          { startUtc: '2026-09-30T08:00:00.000Z', endUtc: '2026-09-30T10:00:00.000Z' },
+          { startUtc: '2026-09-30T08:00:00.000Z', endUtc: '2026-09-30T10:15:00.000Z' },
         ],
       },
       readOnly: true,
     },
   })
-  expect(wrapper.text()).toContain('4 小时')
+  expect(wrapper.text()).toContain('4 小时 15 分钟')
   expect(wrapper.text()).toContain('第 1 段')
   expect(wrapper.text()).toContain('第 2 段')
 })

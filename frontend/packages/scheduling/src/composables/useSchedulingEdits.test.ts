@@ -108,3 +108,74 @@ describe('useSchedulingEdits', () => {
     expect(edits.dirty.value).toBe(false)
   })
 })
+
+it('keeps a reassignment in its destination lane through undo, redo, and locked repreview', async () => {
+  const model = ref(toModel(samplePlan))
+  let locked: ScheduleAssignmentContract[] = []
+  const edits = useSchedulingEdits(model, {
+    preview: async (assignments) => {
+      locked = assignments
+      return model.value
+    },
+    release: async () => {},
+  })
+  const target = () => model.value.tasks.find((task) => task.id === 'a1')!
+  edits.onTaskDragEnd({
+    taskId: 'a1',
+    operationId: 'op-10',
+    kind: 'reassign',
+    resourceId: 'device-2',
+    destinationLane: { key: 'workCenter', id: 'WC-002', label: '二号中心' },
+    startUtc: target().startUtc,
+    endUtc: target().endUtc,
+  })
+  expect(target().dimensions?.workCenter).toEqual({ id: 'WC-002', label: '二号中心' })
+  edits.undo()
+  expect(target().workCenterId).toBe('WC-001')
+  edits.redo()
+  edits.setLocked('a1', true)
+  await edits.repreview()
+  expect(locked.find((task) => task.assignmentId === 'a1')).toMatchObject({
+    resourceId: 'device-2',
+    workCenterId: 'WC-002',
+  })
+})
+
+it('ignores the old plan preview after replacing the plan', async () => {
+  const model = ref(toModel(samplePlan))
+  let resolvePreview!: (next: ScheduleModel) => void
+  const edits = useSchedulingEdits(model, {
+    preview: () => new Promise((resolve) => (resolvePreview = resolve)),
+    release: async () => {},
+  })
+  const previous = edits.repreview()
+  edits.replaceModel(toModel({ ...samplePlan, planId: 'plan-b' }))
+  edits.setLocked('a1', true)
+  resolvePreview(toModel(samplePlan))
+  await previous
+  expect(model.value.meta.planId).toBe('plan-b')
+  expect(edits.canUndo.value).toBe(true)
+})
+
+it('keeps the active release busy and history intact after an old release rejects', async () => {
+  const model = ref(toModel(samplePlan))
+  const pending = new Map<string, { resolve: () => void; reject: (error: Error) => void }>()
+  const edits = useSchedulingEdits(model, {
+    release: (planId) =>
+      new Promise<void>((resolve, reject) => pending.set(planId, { resolve, reject })),
+    preview: async () => model.value,
+  })
+  const oldId = model.value.meta.planId
+  const oldRelease = edits.release()
+  edits.replaceModel(toModel({ ...samplePlan, planId: 'plan-b' }))
+  edits.setLocked('a1', true)
+  const newRelease = edits.release()
+  pending.get(oldId)!.reject(new Error('stale release'))
+  expect(await oldRelease).toBe(false)
+  expect(edits.error.value).toBeUndefined()
+  expect(edits.busy.value).toBe(true)
+  expect(edits.canUndo.value).toBe(true)
+  pending.get('plan-b')!.resolve()
+  expect(await newRelease).toBe(true)
+  expect(edits.busy.value).toBe(false)
+})

@@ -19,13 +19,22 @@ it('restores visible lookup highlighting and selection after switching charts', 
         startUtc: '2026-09-30T02:00:00Z',
         endUtc: '2026-09-30T05:00:00Z',
         locked: false,
-        hasConflict: false,
+        hasConflict: true,
+        conflictReason: 'capacity',
       },
     ],
     resources: [],
     links: [],
     loads: [],
-    conflicts: [],
+    conflicts: [
+      {
+        id: 'c1',
+        taskId: 'A-001',
+        reason: 'capacity',
+        severity: 'error',
+        message: '工作中心与另一工序占用重叠',
+      },
+    ],
     unscheduled: [],
     changes: [],
     horizon: { startUtc: '2026-09-30T00:00:00Z', endUtc: '2026-10-01T00:00:00Z' },
@@ -45,5 +54,17 @@ it('restores visible lookup highlighting and selection after switching charts', 
   const task = wrapper.get('[data-view="resource"] [data-task-id="A-001"]')
   expect(task.attributes('data-search')).toBe('match')
   expect(task.get('button').attributes('aria-pressed')).toBe('true')
+  for (const view of ['资源排产板', '工单甘特']) {
+    const tab = wrapper.findAll('[role="tab"]').find((tab) => tab.text() === view)!
+    await tab.trigger('focus')
+    await tab.trigger('mousedown')
+    await flushPromises()
+    await wrapper.get('[aria-label="关闭工序详情"]').trigger('click')
+    await wrapper.get('[data-conflict-task="A-001"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="scheduling-draft-task-detail"]').text()).toContain(
+      '工作中心与另一工序占用重叠',
+    )
+  }
   wrapper.unmount()
 })

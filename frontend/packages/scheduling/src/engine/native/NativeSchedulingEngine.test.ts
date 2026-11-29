@@ -158,12 +158,62 @@ it('shows calendar and maintenance windows under task bars and binds live theme 
   engine.applyCommand({ kind: 'fitToScreen' })
   expect(host.querySelector('.nv-native-nonworking')).toBeTruthy()
   expect(host.querySelector('.nv-native-shift')).toBeTruthy()
-  expect(host.querySelector('[data-block-kind="maintenance"]')).toBeTruthy()
+  const maintenance = host.querySelector<HTMLButtonElement>(
+    'button[data-block-kind="maintenance"]',
+  )!
+  const selected = vi.fn()
+  engine.on('taskSelected', selected)
+  maintenance.click()
+  expect(selected).toHaveBeenCalledWith({
+    taskId: model.tasks.find((task) => task.blockKind === 'maintenance')!.id,
+  })
   engine.applyCommand({
     kind: 'setTheme',
     theme: { isDark: true, tokens: { '--nv-brand': 'red' } },
   })
   expect(scroll.style.getPropertyValue('--nv-brand')).toBe('red')
   expect(scroll.style.colorScheme).toBe('dark')
+  engine.destroy()
+})
+
+it.each(['order', 'resource'] as const)(
+  'cancels drops outside the editable timeline in %s view',
+  (view) => {
+    const { engine, scroll, task } = mount({ view })
+    engine.setData(toModel(samplePlan))
+    const change = vi.fn()
+    engine.on('taskDragEnd', change)
+    const bar = task('a1')!.querySelector('[data-drag="move"]')!
+    for (const [x, y] of [
+      [200, 80],
+      [500, 80],
+      [330, 40],
+      [330, 300],
+    ]) {
+      pointer(bar, 'pointerdown', 300, 70)
+      pointer(scroll, 'pointermove', x, y)
+      pointer(scroll, 'pointerup', x, y)
+    }
+    expect(change).not.toHaveBeenCalled()
+    drag(bar, scroll, 16)
+    expect(change).toHaveBeenCalledOnce()
+    engine.destroy()
+  },
+)
+
+it('can start a new drag after the previous pointer was released outside the chart', () => {
+  const { engine, scroll, task } = mount()
+  engine.setData(toModel(samplePlan))
+  const change = vi.fn()
+  engine.on('taskDragEnd', change)
+  const bar = task('a1')!.querySelector('[data-drag="move"]')!
+  pointer(bar, 'pointerdown', 300, 70)
+  window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
+  pointer(bar, 'pointerdown', 350, 70)
+  pointer(scroll, 'pointermove', 366, 70)
+  pointer(scroll, 'pointerup', 366, 70)
+  expect(change).toHaveBeenCalledWith(
+    expect.objectContaining({ startUtc: '2026-06-10T08:15:00.000Z' }),
+  )
   engine.destroy()
 })

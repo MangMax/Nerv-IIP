@@ -8,6 +8,7 @@ import {
   TaskDetailPanel,
   TaskFacts,
   resolveTimeScale,
+  conflictReasonLabel,
   type EngineCommand,
   type TimeScale,
   type ScheduleModel,
@@ -20,6 +21,7 @@ import type {
 } from '@nerv-iip/api-client'
 import SchedulingMaterialShortageSummary from './SchedulingMaterialShortageSummary.vue'
 import SchedulingPlanRisks from './SchedulingPlanRisks.vue'
+import { useScheduleDetailFocus } from './useScheduleDetailFocus'
 import SchedulingDraftFeedback from './SchedulingDraftFeedback.vue'
 import SchedulingWorkOrderLink from './SchedulingWorkOrderLink.vue'
 import type { WorkingSchedulePendingOperation } from '@/composables/scheduling/useWorkingScheduleDraft'
@@ -35,7 +37,7 @@ import {
   NvTabsTrigger,
   NvDatePicker,
 } from '@nerv-iip/ui'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, watch } from 'vue'
 import { factoryTimeInput, factoryTimeInstant } from '@/utils/schedulingFactoryTime'
 import { WORK_CENTER_FAMILY_LIST } from '@/data/workCenterFamilies'
 
@@ -101,6 +103,9 @@ const selectedTaskId = shallowRef('')
 const selectedTask = computed(() =>
   timedModel.value?.tasks.find((task) => task.id === selectedTaskId.value),
 )
+const selectedConflicts = computed(() =>
+  (props.model?.conflicts ?? []).filter((conflict) => conflict.taskId === selectedTaskId.value),
+)
 const attentionTasks = computed(() =>
   (props.model?.tasks ?? []).flatMap((task) => {
     const feedback = props.feedback?.tasks[task.id]
@@ -162,6 +167,34 @@ function zoom(direction: -1 | 1) {
   const current = resolveTimeScale(scale.value, props.model?.horizon)
   setScale(scales[Math.max(0, Math.min(scales.length - 1, scales.indexOf(current) + direction))])
 }
+// 同一工单的工序可能拆成多个排程任务，列出全部匹配项供计划员选择。
+const assignmentsByOperation = computed(() => {
+  const assignments = (props.model?.tasks ?? []).filter(
+    (task) => task.type === 'operation' && !task.blockKind,
+  )
+  return Object.groupBy(assignments, (task) => JSON.stringify([task.orderId, task.operationId]))
+})
+const { canvasRegion, detailRegion, onCanvasClick, focusDetailOnNarrowScreen, returnToCanvas } =
+  useScheduleDetailFocus()
+function closeDetail() {
+  const taskId = selectedTaskId.value
+  selectedTaskId.value = ''
+  sendCommand({ kind: 'selectTask', taskId: '' })
+  void returnToCanvas(taskId)
+}
+async function locateTask(taskId: string) {
+  if (view.value === 'table') {
+    view.value = 'gantt'
+    await nextTick()
+  }
+  selectedTaskId.value = taskId
+  sendCommand({ kind: 'revealTask', taskId })
+  sendCommand({ kind: 'selectTask', taskId })
+  await nextTick()
+  canvasRegion.value?.focus({ preventScroll: true })
+  canvasRegion.value?.scrollIntoView?.({ block: 'nearest' })
+  await focusDetailOnNarrowScreen()
+}
 function revealMatch(index: number) {
   const matches = searchMatches.value
   if (!matches.length) return
@@ -222,22 +255,16 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
   >
     <header>
       <h2 class="font-semibold">排程草案工作区</h2>
-      <p class="text-sm text-muted-foreground">甘特拖拽、资源泳道和表格编辑共享同一份草稿状态。</p>
     </header>
-    <section
-      class="grid gap-2 rounded-md border bg-muted/20 p-3"
+    <details
+      v-if="pendingOperations?.length"
+      class="rounded-md border p-2"
       data-testid="operation-pending-pool"
     >
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="text-sm font-semibold">工序待排池</h3>
-        <span class="text-xs text-muted-foreground"
-          >{{ pendingOperations?.length ?? 0 }} 道工序</span
-        >
-      </div>
-      <p v-if="!pendingOperations?.length" class="text-sm text-muted-foreground">
-        暂无未排、移回或受失效影响的工序。
-      </p>
-      <ul v-else class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <summary class="cursor-pointer text-sm font-medium">
+        工序待排池 · {{ pendingOperations.length }} 道工序
+      </summary>
+      <ul class="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <li
           v-for="item in pendingOperations"
           :key="item.id"
@@ -273,20 +300,18 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
           >
         </li>
       </ul>
-    </section>
-    <SchedulingMaterialShortageSummary v-if="model" :shortages="materialShortageSummary ?? []" />
-    <p v-if="feedback" class="text-xs text-muted-foreground">
-      即时反馈随草案更新；发布前仍需锁定重预览，由后端确认最终可排结果。
-    </p>
+    </details>
     <p v-if="feedback && !model?.validationContext" class="text-sm text-muted-foreground">
       方案未记录校验依据，日历、占用、前序和交期暂无法核对。
     </p>
-    <section
+    <details
       v-if="attentionTasks.length"
       class="grid gap-2 rounded-md border p-3"
       data-testid="draft-feedback-attention"
     >
-      <h3 class="text-sm font-semibold">即时反馈 · {{ attentionTasks.length }} 道工序需核对</h3>
+      <summary class="cursor-pointer text-sm font-semibold">
+        即时反馈 · {{ attentionTasks.length }} 道工序需核对
+      </summary>
       <ul class="grid max-h-40 gap-2 overflow-auto text-xs">
         <li v-for="item in attentionTasks" :key="item.task.id">
           <NvButton
@@ -294,19 +319,14 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
             variant="link"
             type="button"
             class="h-auto p-0 text-xs"
-            @click="selectedTaskId = item.task.id"
+            @click="locateTask(item.task.id)"
           >
             {{ item.task.orderId }} · {{ item.task.text }}
           </NvButton>
           <p class="text-warning">{{ item.issues.map((issue) => issue.message).join('；') }}</p>
         </li>
       </ul>
-    </section>
-    <SchedulingPlanRisks
-      v-if="model"
-      :material-risks="materialRisks"
-      :equipment-risks="equipmentRisks"
-    />
+    </details>
     <div
       v-if="!model"
       class="flex min-h-48 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground"
@@ -344,13 +364,21 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
         @search-next="revealMatch(matchCursor)"
       />
       <div class="flex flex-col gap-3 xl:flex-row">
-        <div class="min-w-0 flex-1">
+        <div
+          ref="canvasRegion"
+          @click="onCanvasClick"
+          tabindex="-1"
+          class="min-w-0 flex-1 scroll-mt-36"
+          aria-label="排程视图"
+          role="region"
+        >
           <NvTabsContent value="gantt" class="h-[34rem] overflow-hidden rounded-md border">
             <GanttChart
               ref="ganttRef"
               :scale="scale"
               :model="timedModel"
               @task-select="selectedTaskId = $event"
+              @conflict-click="locateTask"
               :read-only="readOnly"
               @task-drag-end="handleMove"
               @locked-drag-attempt="emit('lockedAttempt', $event)"
@@ -362,6 +390,7 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
               :scale="scale"
               :model="timedModel"
               @task-select="selectedTaskId = $event"
+              @conflict-click="locateTask"
               :read-only="readOnly"
               @task-drag-end="handleMove"
               @locked-drag-attempt="emit('lockedAttempt', $event)"
@@ -531,6 +560,8 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
           </NvTabsContent>
         </div>
         <aside
+          ref="detailRegion"
+          tabindex="-1"
           v-if="selectedTask"
           class="max-h-[34rem] overflow-y-auto rounded-md border xl:w-[21rem] xl:flex-none"
           data-testid="scheduling-draft-task-detail"
@@ -543,7 +574,7 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
               variant="ghost"
               type="button"
               :aria-label="`关闭${detailTitle}`"
-              @click="selectedTaskId = ''"
+              @click="closeDetail"
               >关闭</NvButton
             >
           </div>
@@ -561,6 +592,15 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
               "
             />
           </p>
+          <ul
+            v-if="selectedConflicts.length"
+            aria-label="方案冲突说明"
+            class="grid gap-1 px-4 text-sm text-warning"
+          >
+            <li v-for="conflict in selectedConflicts" :key="conflict.id || conflict.message">
+              {{ conflict.message || conflictReasonLabel[conflict.reason] }}
+            </li>
+          </ul>
           <SchedulingDraftFeedback
             v-if="selectedTask.type === 'operation' && !selectedTask.blockKind"
             class="px-4 py-3"
@@ -576,5 +616,27 @@ const resourceOptions = computed<EntityPickerOption[]>(() =>
         :categories="legendCategories"
       />
     </NvTabs>
+    <p v-if="!pendingOperations?.length" class="text-xs text-muted-foreground">
+      工序待排池 · 0 道工序
+    </p>
+    <SchedulingMaterialShortageSummary v-if="model" :shortages="materialShortageSummary ?? []" />
+    <SchedulingPlanRisks
+      v-if="model && (materialRisks.length || equipmentRisks.length)"
+      :material-risks="materialRisks"
+      :equipment-risks="equipmentRisks"
+    >
+      <template #operation-action="{ risk }">
+        <NvButton
+          v-for="task in assignmentsByOperation[JSON.stringify([risk.orderId, risk.operationId])]"
+          :key="task.id"
+          size="sm"
+          variant="link"
+          type="button"
+          :aria-label="`定位 ${task.orderId} · ${task.operationId} · ${task.resourceId ?? task.text}`"
+          @click="locateTask(task.id)"
+          >定位 {{ task.resourceId || task.text }}</NvButton
+        >
+      </template>
+    </SchedulingPlanRisks>
   </section>
 </template>

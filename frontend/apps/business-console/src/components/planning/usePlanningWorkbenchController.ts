@@ -628,7 +628,7 @@ export function usePlanningWorkbenchController() {
     if (!row.mpsId) return
     try {
       await reviewMpsBucket(row.mpsId)
-      notifySuccess('主计划行已完成评审。')
+      notifySuccess('主计划行已完成评审。', undefined, 'top-center')
     } catch (error) {
       notifyOperationFailure('评审主计划行失败', error, '评审主计划行失败，请稍后重试。')
     }
@@ -637,7 +637,7 @@ export function usePlanningWorkbenchController() {
     if (!row.mpsId) return
     try {
       await releaseMpsBucket(row.mpsId)
-      notifySuccess('主计划行已发布，可作为 MRP 输入。')
+      notifySuccess('主计划行已发布，可作为 MRP 输入。', undefined, 'top-center')
     } catch (error) {
       notifyOperationFailure('发布主计划行失败', error, '发布主计划行失败，请稍后重试。')
     }

@@ -3,6 +3,7 @@ import { computed, ref, type Ref } from 'vue'
 import type { TaskDragPayload } from '../engine/engine'
 import { toLockedAssignments } from '../model/aps-mapper'
 import { cloneModel } from '../model/clone'
+import { assignedResource } from '../model/assigned-resource'
 import type { ScheduleModel } from '../model/types'
 
 export interface SchedulingEditsDeps {
@@ -18,6 +19,7 @@ export function useSchedulingEdits(model: Ref<ScheduleModel>, deps: SchedulingEd
   const pointer = ref(0)
   const busy = ref(false)
   const error = ref<unknown>()
+  let revision = 0
 
   const dirty = computed(() => pointer.value > 0)
   const canUndo = computed(() => pointer.value > 0)
@@ -42,6 +44,9 @@ export function useSchedulingEdits(model: Ref<ScheduleModel>, deps: SchedulingEd
       t.id === p.taskId
         ? {
             ...t,
+            ...(p.kind === 'reassign' && p.resourceId
+              ? assignedResource(model.value, t, p.resourceId, p.destinationLane)
+              : {}),
             startUtc: p.startUtc,
             endUtc: p.endUtc,
             resourceId: p.resourceId ?? t.resourceId,
@@ -74,35 +79,50 @@ export function useSchedulingEdits(model: Ref<ScheduleModel>, deps: SchedulingEd
 
   /** 携带锁定分配重预览,用后端返回的新计划替换并以其为新基线。 */
   async function repreview() {
+    const activeRevision = ++revision
     busy.value = true
     error.value = undefined
     try {
       const next = await deps.preview(toLockedAssignments(model.value))
+      if (activeRevision !== revision) return false
       model.value = next
       resetBaseline()
+      return true
     } catch (e) {
+      if (activeRevision !== revision) return false
       error.value = e
       throw e
     } finally {
-      busy.value = false
+      if (activeRevision === revision) busy.value = false
     }
   }
 
   async function release() {
+    const activeRevision = ++revision
     busy.value = true
     error.value = undefined
     try {
       await deps.release(model.value.meta.planId)
+      if (activeRevision !== revision) return false
       resetBaseline()
+      return true
     } catch (e) {
+      if (activeRevision !== revision) return false
       error.value = e
       throw e
     } finally {
-      busy.value = false
+      if (activeRevision === revision) busy.value = false
     }
   }
 
   return {
+    replaceModel(next: ScheduleModel) {
+      revision++
+      busy.value = false
+      error.value = undefined
+      model.value = cloneModel(next)
+      resetBaseline()
+    },
     dirty,
     canUndo,
     canRedo,

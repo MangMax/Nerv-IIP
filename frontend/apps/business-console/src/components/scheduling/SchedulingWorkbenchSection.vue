@@ -92,8 +92,11 @@ const emptyWorkbench = computed(() => {
 </script>
 
 <template>
-  <NvTabsContent value="workbench" class="grid gap-4">
-    <div class="grid gap-4 rounded-lg border bg-card p-4">
+  <NvTabsContent value="workbench" class="grid gap-2">
+    <div
+      class="grid items-center gap-2 rounded-lg border bg-card p-3"
+      :class="draft.model.value && 'sm:grid-cols-[minmax(0,1fr)_auto]'"
+    >
       <div v-if="emptyWorkbench" class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p class="font-semibold">当前作业范围没有待排工单</p>
@@ -101,7 +104,7 @@ const emptyWorkbench = computed(() => {
         </div>
         <MesWorkScopeSelect permission-code="business.mes.work-orders.read" />
       </div>
-      <div v-else class="flex flex-wrap items-center justify-between gap-3">
+      <div v-else class="col-span-full flex flex-wrap items-center justify-between gap-3">
         <div>
           <p class="font-semibold">批量待排 → 编辑锁定 → 重预览 → 对比发布</p>
           <p class="text-sm text-muted-foreground">
@@ -197,11 +200,15 @@ const emptyWorkbench = computed(() => {
       </div>
 
       <!-- 排程窗口由排产员指定（MAN-694 / #1262）；「生成首版」按这个窗口求解。 -->
-      <SchedulingHorizonFields
-        v-model="horizonInput"
-        id-prefix="workbench-horizon"
-        :disabled="!canManage || !draftReady || workbench.generatePending.value"
-      />
+      <details :open="!draft.model.value" class="text-sm open:col-span-full">
+        <summary class="cursor-pointer font-medium">设置排程窗口</summary>
+        <SchedulingHorizonFields
+          v-model="horizonInput"
+          class="mt-2"
+          id-prefix="workbench-horizon"
+          :disabled="!canManage || !draftReady || workbench.generatePending.value"
+        />
+      </details>
     </div>
 
     <p v-if="firstPlanProgress" role="status" class="text-sm text-muted-foreground">
@@ -261,16 +268,6 @@ const emptyWorkbench = computed(() => {
         :pending="localCandidates.pending.value"
         :has-candidates="Boolean(localCandidates.candidates.value)"
         @preview="previewDowntimeCandidates"
-      />
-      <SchedulingCandidatePanel
-        :ref="attachCandidatePanel"
-        :candidates="localCandidates.candidates.value"
-        :baseline-plan-id="persistedDraftPlan?.planId"
-        :can-manage="canManage && draftReady && !workbench.generatePending.value"
-        :pending="localCandidates.pending.value"
-        :blocked-reason="candidateDraftBlockedReason"
-        @preview="localCandidates.preview"
-        @select="localCandidates.select"
       />
       <SchedulingRushInsertionResult
         :job="insertion.task.job.value"
@@ -350,6 +347,16 @@ const emptyWorkbench = computed(() => {
         @locked-attempt="onLockedDragAttempt"
         @move-to-pending="draft.moveTaskToPending"
         @restore-pending="draft.restorePendingTask"
+      />
+      <SchedulingCandidatePanel
+        :ref="attachCandidatePanel"
+        :candidates="localCandidates.candidates.value"
+        :baseline-plan-id="persistedDraftPlan?.planId"
+        :can-manage="canManage && draftReady && !workbench.generatePending.value"
+        :pending="localCandidates.pending.value"
+        :blocked-reason="candidateDraftBlockedReason"
+        @preview="localCandidates.preview"
+        @select="localCandidates.select"
       />
     </template>
   </NvTabsContent>

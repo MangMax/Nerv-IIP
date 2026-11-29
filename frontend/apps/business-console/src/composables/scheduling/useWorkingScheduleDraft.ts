@@ -6,6 +6,7 @@ import type {
   SchedulingWorkingDraftTask,
 } from '@nerv-iip/api-client'
 import {
+  assignedResource,
   evaluateDraft,
   toModel,
   type ScheduleModel,
@@ -129,28 +130,22 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
   function updateTask(
     taskId: string,
     patch: Partial<Pick<ScheduleTask, 'resourceId' | 'startUtc' | 'endUtc'>>,
+    lane?: TaskDragPayload['destinationLane'],
   ) {
     const task = model.value?.tasks.find((candidate) => candidate.id === taskId)
     if (!task || task.type !== 'operation' || task.locked) return
     mutate(() => {
       if (!model.value) return
-      const resource = model.value.validationContext?.resources.find(
-        (resource) => resource.resourceId === patch.resourceId,
-      )
+      const assignment =
+        patch.resourceId && (patch.resourceId !== task.resourceId || lane)
+          ? assignedResource(model.value, task, patch.resourceId, lane)
+          : {}
       const tasks = model.value.tasks.map((task) =>
         task.id === taskId
           ? {
               ...task,
               ...patch,
-              ...(resource
-                ? {
-                    workCenterId: resource.workCenterId,
-                    dimensions: {
-                      ...task.dimensions,
-                      workCenter: { id: resource.workCenterId, label: resource.workCenterId },
-                    },
-                  }
-                : {}),
+              ...assignment,
               segments:
                 task.segments?.length === 1
                   ? [
@@ -168,11 +163,15 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
   }
 
   function moveTask(payload: TaskDragPayload) {
-    updateTask(payload.taskId, {
-      resourceId: payload.resourceId,
-      startUtc: payload.startUtc,
-      endUtc: payload.endUtc,
-    })
+    updateTask(
+      payload.taskId,
+      {
+        ...(payload.resourceId ? { resourceId: payload.resourceId } : {}),
+        startUtc: payload.startUtc,
+        endUtc: payload.endUtc,
+      },
+      payload.destinationLane,
+    )
   }
 
   function setLocked(taskId: string, locked: boolean) {
@@ -326,12 +325,11 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
       ),
     ]
     const savedTasks = new Map(state.tasks!.map((task) => [task.taskId!, task]))
-    const tasks = model
-      .value!.tasks.filter(
-        (task) => task.type !== 'operation' || task.blockKind || savedTasks.has(task.id),
-      )
+    const source = model.value!
+    const tasks = source.tasks
+      .filter((task) => task.type !== 'operation' || task.blockKind || savedTasks.has(task.id))
       .map((task) =>
-        savedTasks.has(task.id) ? applySavedTask(task, savedTasks.get(task.id)!) : task,
+        savedTasks.has(task.id) ? applySavedTask(source, task, savedTasks.get(task.id)!) : task,
       )
     model.value = {
       ...model.value!,
@@ -348,7 +346,7 @@ export function useWorkingScheduleDraft(readOnly: MaybeRefOrGetter<boolean> = fa
       taskId: item.taskId ?? undefined,
       reasonCode: item.reasonCode ?? undefined,
       task: item.task
-        ? applySavedTask(baselineTasks.value.get(item.task.taskId!)!, item.task)
+        ? applySavedTask(source, baselineTasks.value.get(item.task.taskId!)!, item.task)
         : undefined,
     }))
     history.value = []
@@ -520,11 +518,20 @@ function toSavedTask(task: ScheduleTask): SchedulingWorkingDraftTask {
   }
 }
 
-function applySavedTask(baseline: ScheduleTask, saved: SchedulingWorkingDraftTask): ScheduleTask {
+function applySavedTask(
+  model: ScheduleModel,
+  baseline: ScheduleTask,
+  saved: SchedulingWorkingDraftTask,
+): ScheduleTask {
   return {
     ...baseline,
-    resourceId: saved.resourceId!,
-    workCenterId: saved.workCenterId!,
+    ...assignedResource(
+      model,
+      baseline,
+      saved.resourceId!,
+      undefined,
+      saved.workCenterId ?? undefined,
+    ),
     startUtc: saved.startUtc!,
     endUtc: saved.endUtc!,
     locked: saved.locked!,
@@ -532,9 +539,5 @@ function applySavedTask(baseline: ScheduleTask, saved: SchedulingWorkingDraftTas
       startUtc: segment.startUtc!,
       endUtc: segment.endUtc!,
     })),
-    dimensions: {
-      ...baseline.dimensions,
-      workCenter: { id: saved.workCenterId!, label: saved.workCenterId! },
-    },
   }
 }

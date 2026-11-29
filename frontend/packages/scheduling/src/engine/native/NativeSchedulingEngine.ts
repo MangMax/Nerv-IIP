@@ -23,8 +23,7 @@ interface Drag {
   x: number
   y: number
   scrollX: number
-  rootTop: number
-  rootBottom: number
+  bounds: DOMRect
   item: TaskPosition
   preview: HTMLElement
   active: boolean
@@ -80,8 +79,11 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     this.root.addEventListener('pointerdown', this.pointerDown, { signal })
     this.root.addEventListener('pointermove', this.pointerMove, { signal })
     this.root.addEventListener('pointerup', this.pointerUp, { signal })
-    this.root.addEventListener('pointercancel', this.cancelDrag, { signal })
-    this.root.addEventListener('lostpointercapture', this.cancelDrag, { signal })
+    // Before the drag threshold the pointer is free to leave the chart.
+    window.addEventListener('pointerup', this.cancelReleasedPointer, { signal })
+    window.addEventListener('blur', this.cancelDrag, { signal })
+    this.root.addEventListener('pointercancel', this.cancelReleasedPointer, { signal })
+    this.root.addEventListener('lostpointercapture', this.cancelReleasedPointer, { signal })
     this.root.addEventListener('keydown', this.keyDown, { signal })
     if (typeof ResizeObserver !== 'undefined') {
       this.observer = new ResizeObserver(() => {
@@ -403,11 +405,13 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     this.body.replaceChildren(fragment)
     if (id) {
       const bar = this.body.querySelector(`[data-task-id="${CSS.escape(id)}"]`)
-      bar
-        ?.querySelector<HTMLElement>(
-          focused?.dataset.conflictTask ? '[data-conflict-task]' : '.nv-native-task',
-        )
-        ?.focus({ preventScroll: true })
+      if (bar instanceof HTMLButtonElement) bar.focus({ preventScroll: true })
+      else
+        bar
+          ?.querySelector<HTMLElement>(
+            focused?.dataset.conflictTask ? '[data-conflict-task]' : '.nv-native-task',
+          )
+          ?.focus({ preventScroll: true })
     }
     this.reportViewport(axis, scrollLeft, right)
   }
@@ -526,8 +530,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     this.content.append(preview)
     const bounds = this.root.getBoundingClientRect()
     this.drag = {
-      rootTop: bounds.top,
-      rootBottom: bounds.bottom,
+      bounds,
       pointer: event.pointerId,
       mode,
       x: event.clientX,
@@ -551,7 +554,7 @@ export class NativeSchedulingEngine implements SchedulingEngine {
     let end = item.end + (drag.mode === 'start' ? 0 : shift)
     if (drag.mode === 'start') start = Math.min(start, end - Math.min(step, item.end - item.start))
     if (drag.mode === 'end') end = Math.max(end, start + Math.min(step, item.end - item.start))
-    const y = event.clientY - drag.rootTop + this.root.scrollTop - HEADER
+    const y = event.clientY - drag.bounds.top + this.root.scrollTop - HEADER
     const rows = this.layout!.rows
     const resourceMove = this.options.view === 'resource' && drag.mode === 'move'
     const candidate = resourceMove ? rows[lowerBound(rows, (row) => row.y + row.height <= y)] : row
@@ -560,7 +563,10 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       start,
       end,
       destination:
-        resourceMove && (y < this.root.scrollTop || event.clientY > drag.rootBottom)
+        event.clientX < drag.bounds.left + LABEL ||
+        event.clientX >= drag.bounds.right ||
+        y < this.root.scrollTop ||
+        event.clientY >= drag.bounds.bottom
           ? undefined
           : destination,
     }
@@ -613,9 +619,22 @@ export class NativeSchedulingEngine implements SchedulingEngine {
       operationId: task.operationId,
       startUtc: new Date(start).toISOString(),
       endUtc: new Date(end).toISOString(),
+      ...(reassigned
+        ? {
+            destinationLane: {
+              key: this.options.groupBy ?? 'workCenter',
+              id: destination.id,
+              label: destination.label,
+            },
+          }
+        : {}),
       resourceId: reassigned ? destination.dropResourceId : task.resourceId,
       kind,
     })
+  }
+
+  private cancelReleasedPointer = (event: PointerEvent) => {
+    if (this.drag?.pointer === event.pointerId) this.cancelDrag()
   }
 
   private cancelDrag = () => {

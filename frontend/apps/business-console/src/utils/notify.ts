@@ -291,8 +291,9 @@ export function inlineErrorMessage(
 export function notifySuccess(
   message: string,
   action?: { label: string; onClick: () => void },
+  position?: 'top-center',
 ): void {
-  if (action) toast.success(message, { action })
+  if (position || action) toast.success(message, { action, position })
   else toast.success(message)
 }
 

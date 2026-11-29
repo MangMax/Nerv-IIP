@@ -171,6 +171,10 @@
     );
   }
 
+  .nv-native-block {
+    cursor: pointer;
+  }
+
   .nv-native-freeze {
     --block: var(--nv-brand);
   }

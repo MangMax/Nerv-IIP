@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { toModel } from '../model/aps-mapper'
 import { samplePlan } from '../model/fixtures'
 import SchedulingWorkbench from './SchedulingWorkbench.vue'
@@ -45,4 +45,46 @@ describe('SchedulingWorkbench', () => {
     expect(wrapper.text()).toContain('产能不足')
     wrapper.unmount()
   })
+})
+
+it('keeps the selected detail current through undo and suppresses locking in read-only mode', async () => {
+  const wrapper = mount(SchedulingWorkbench, {
+    props: { model: toModel(samplePlan) },
+    attachTo: document.body,
+  })
+  await settle()
+  await wrapper.get('[data-task-id="a1"] button').trigger('click')
+  const lockButton = () =>
+    wrapper.findAll('button').find((button) => button.text().includes('锁定此工序'))
+  await lockButton()!.trigger('click')
+  expect(wrapper.text()).toContain('解锁(允许拖拽)')
+  await wrapper.get('[aria-label="撤销"]').trigger('click')
+  expect(lockButton()).toBeDefined()
+  await wrapper.get('[aria-label="锁定为只读"]').trigger('click')
+  expect(lockButton()).toBeUndefined()
+  wrapper.unmount()
+})
+
+it('undo and release stay on the newly loaded plan', async () => {
+  const release = vi.fn(async (_planId: string) => {})
+  const wrapper = mount(SchedulingWorkbench, {
+    props: { model: toModel(samplePlan), release },
+    attachTo: document.body,
+  })
+  const second = toModel({ ...samplePlan, planId: 'plan-b' })
+  await wrapper.setProps({ model: second })
+  await settle()
+  await wrapper.get('[data-task-id="a1"] button').trigger('click')
+  await wrapper
+    .findAll('button')
+    .find((b) => b.text().includes('锁定此工序'))!
+    .trigger('click')
+  await wrapper.get('[aria-label="撤销"]').trigger('click')
+  await wrapper
+    .findAll('button')
+    .find((b) => b.text().includes('发布'))!
+    .trigger('click')
+  await settle()
+  expect(release).toHaveBeenCalledWith('plan-b')
+  wrapper.unmount()
 })

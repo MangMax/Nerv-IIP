@@ -6,7 +6,7 @@ import { computed, ref, watch } from 'vue'
 import type { EngineCommand, TaskDragPayload, TimeScale } from '../engine/engine'
 import { useSchedulingEdits } from '../composables/useSchedulingEdits'
 import { cloneModel } from '../model/clone'
-import type { ScheduleModel, ScheduleTask } from '../model/types'
+import type { ScheduleModel } from '../model/types'
 import GanttChart from './GanttChart.vue'
 import ResourceSchedulerBoard from './ResourceSchedulerBoard.vue'
 import ChangeSummaryPanel from './panels/ChangeSummaryPanel.vue'
@@ -44,14 +44,7 @@ const EMPTY_MODEL: ScheduleModel = {
   meta: { planId: '', status: 'preview', algorithmVersion: '' },
 }
 
-const workingModel = ref<ScheduleModel>(props.model ?? EMPTY_MODEL)
-watch(
-  () => props.model,
-  (m) => {
-    if (m) workingModel.value = cloneModel(m)
-  },
-  { immediate: true },
-)
+const workingModel = ref<ScheduleModel>(cloneModel(props.model ?? EMPTY_MODEL))
 
 const view = ref<'order' | 'resource'>(props.defaultView)
 const showLegend = ref(true)
@@ -62,12 +55,23 @@ watch(
   (v) => (readOnly.value = v),
 )
 
-const selectedTask = ref<ScheduleTask>()
+const selectedId = ref<string>()
+const selectedTask = computed(() =>
+  workingModel.value.tasks.find((task) => task.id === selectedId.value),
+)
 const sidebarOpen = ref(true)
 
 const previewFn = props.preview ?? (async () => workingModel.value)
 const releaseFn = props.release ?? (async () => {})
 const edits = useSchedulingEdits(workingModel, { preview: previewFn, release: releaseFn })
+
+watch(
+  () => props.model,
+  (model) => {
+    if (model?.meta.planId !== workingModel.value.meta.planId) selectedId.value = undefined
+    edits.replaceModel(model ?? EMPTY_MODEL)
+  },
+)
 
 // 只有业务层注入了 preview/release 才展示对应动作,避免只读/演示挂载时出现假成功提示。
 const canRepreview = computed(() => !!props.preview)
@@ -92,12 +96,11 @@ const legendCategories = computed(() => {
 })
 
 function onTaskSelect(taskId: string) {
-  selectedTask.value = workingModel.value.tasks.find((t) => t.id === taskId)
+  selectedId.value = taskId
   sidebarOpen.value = true // 选中即在侧栏展示详情(不再弹抽屉)
 }
 function onToggleLock(taskId: string, locked: boolean) {
   edits.setLocked(taskId, locked)
-  selectedTask.value = workingModel.value.tasks.find((t) => t.id === taskId)
   toast.success(locked ? '已锁定该工序' : '已解锁,可拖拽调整')
 }
 function focusTask(taskId: string) {
@@ -107,7 +110,7 @@ function focusTask(taskId: string) {
 // 锁定块拖拽尝试:节流提示(拖动会连发)并把详情面板聚焦到该块,让「解锁」送到眼前。
 let lastLockedToastAt = 0
 function onLockedDragAttempt(taskId: string) {
-  selectedTask.value = workingModel.value.tasks.find((t) => t.id === taskId)
+  selectedId.value = taskId
   sidebarOpen.value = true
   const now = Date.now()
   if (now - lastLockedToastAt < 1500) return
@@ -119,7 +122,7 @@ function onDrag(p: TaskDragPayload) {
 }
 async function onRepreview() {
   try {
-    await edits.repreview()
+    if (!(await edits.repreview())) return
     toast.success('已按锁定项重新排程')
   } catch {
     toast.error('重新排程失败,请稍后重试')
@@ -127,7 +130,7 @@ async function onRepreview() {
 }
 async function onRelease() {
   try {
-    await edits.release()
+    if (!(await edits.release())) return
     toast.success('计划已发布')
   } catch {
     toast.error('发布失败,请稍后重试')
@@ -249,7 +252,7 @@ async function onRelease() {
           </div>
 
           <!-- 选中详情(常驻,取代弹出抽屉) -->
-          <TaskDetailPanel :task="selectedTask" @toggle-lock="onToggleLock" />
+          <TaskDetailPanel :task="selectedTask" :read-only="readOnly" @toggle-lock="onToggleLock" />
 
           <NvTabs default-value="conflicts" class="flex min-h-0 flex-1 flex-col">
             <NvTabsList class="mx-3 mt-3">
