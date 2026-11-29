@@ -135,6 +135,7 @@ export async function mountWmsProductionFixture(
         items: [
           {
             scopeKind: 'work-pool',
+            siteCode: 'SITE-001',
             scopeId: options.kind === 'inbound' ? 'pool-receiving-001' : 'pool-shipping-001',
             displayName: options.kind === 'inbound' ? '收货作业池' : '发货作业池',
           },

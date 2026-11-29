@@ -387,7 +387,7 @@ export async function runInbound(
           scopeKind: inboundListQuery.scopeKind,
           scopeId: inboundListQuery.scopeId,
         },
-        site: { label: '工厂', optionCode: inboundListQuery.siteCode },
+        scopeSiteCode: textOf(receiptScope.siteCode),
       },
       pageWindow: inboundQueryFacts.pageWindow,
       query: {

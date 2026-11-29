@@ -4,7 +4,6 @@ import {
   type WmsOutboundPageSelection,
   assertWmsInboundSelectionMatchesQuery,
   selectWmsScopeOption,
-  selectWmsPageOption,
   assertWmsOutboundSelectionMatchesQuery,
   selectWmsPageWindow,
 } from './selection'
@@ -50,7 +49,7 @@ export type WmsOutboundListPageProofInput = Omit<
 >
 
 /**
- * WMS-only proof layer: explicit scope/site selection, then action-bound refresh and exact facts.
+ * WMS-only proof layer: explicit work scope selection, then action-bound refresh and exact facts.
  * Keeping this sequence outside generic ERP/MES page proof makes removal of either WMS step a
  * directly testable regression instead of an optional branch hidden in a shared helper.
  */
@@ -70,7 +69,6 @@ export async function proveWmsListPage(options: WmsListPageProofOptions): Promis
   if (options.kind === 'inbound') {
     assertWmsInboundSelectionMatchesQuery(options.selection, options.query.selectionQuery)
     await selectWmsScopeOption(options.page, options.selection.scope)
-    await selectWmsPageOption(options.page, options.selection.site)
   } else {
     assertWmsOutboundSelectionMatchesQuery(options.selection, options.query.selectionQuery)
     await selectWmsScopeOption(options.page, options.selection.scope)

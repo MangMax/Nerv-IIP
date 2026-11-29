@@ -16,9 +16,11 @@ test('ERP 单据日期选择器保留布局、本地化显示及清除入口', a
     permissionVersion: 1,
     permissionCodes: [
       'business.erp.procurement.read',
+      'business.erp.procurement.manage',
       'business.erp.finance.read',
       'business.erp.finance.manage',
       'business.erp.sales.read',
+      'business.erp.sales.manage',
     ],
   }
   const session = {
@@ -46,7 +48,13 @@ test('ERP 单据日期选择器保留布局、本地化显示及清除入口', a
               rfqNo: 'RFQ-2026-0618',
               supplierCodes: ['SUP-001'],
               lines: [
-                { skuCode: 'SKU-RM-001', uomCode: 'EA', quantity: 10, requiredDate: '2026-06-18' },
+                {
+                  lineNo: '10',
+                  skuCode: 'SKU-RM-001',
+                  uomCode: 'EA',
+                  quantity: 10,
+                  requiredDate: '2026-06-18',
+                },
               ],
             },
           ],
@@ -57,9 +65,10 @@ test('ERP 单据日期选择器保留布局、本地化显示及清除入口', a
   )
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12))
   const cases = [
     ['procurement/rfqs', '新建 RFQ', 'erp-rfq-date'],
-    ['procurement/supplier-quotations', '录入报价', 'erp-sq-date'],
+    ['procurement/supplier-quotations?rfqNo=RFQ-2026-0618', '', 'erp-sq-date'],
     ['procurement/purchase-orders', '新建采购单', 'erp-po-date'],
     ['sales/quotations', '新建报价', 'erp-quo-expires'],
     ['finance/work-center-cost-rates?workCenterId=WC-CNC-01', '新增修订', 'erp-wcr-from'],
@@ -67,19 +76,12 @@ test('ERP 单据日期选择器保留布局、本地化显示及清除入口', a
   ]
   for (const [route, action, id] of cases) {
     await page.goto(`/erp/${route}`)
-    await page.getByRole('button', { name: action, exact: true }).click()
-    const trigger = page.locator(`#${id}`)
+    if (action) await page.getByRole('button', { name: action, exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const trigger = dialog.locator(`[id="${id}"], [id^="${id}-"]`).first()
     await trigger.click()
-    const month = page.locator('[data-slot="popover-content"] .tabular-nums').first()
-    for (let i = 0; i < 120 && (await month.textContent())?.trim() !== '2026 年 6 月'; i++) {
-      const [year, m] = (await month.textContent())!.match(/\d+/g)!.map(Number)
-      await page
-        .getByRole('button', {
-          name: year * 12 + m > 2026 * 12 + 6 ? '上个月' : '下个月',
-          exact: true,
-        })
-        .click()
-    }
+    const calendar = page.locator('[data-slot="popover-content"]')
+    const month = calendar.locator('.tabular-nums').first()
     await expect(month).toHaveText('2026 年 6 月')
     await page.locator('[data-slot="popover-content"]').evaluate(async (element) => {
       await Promise.all(
@@ -87,11 +89,11 @@ test('ERP 单据日期选择器保留布局、本地化显示及清除入口', a
       )
     })
     await page.screenshot({ path: path.join(out, `${id}-calendar.png`), fullPage: true })
-    await page.locator('.nv-dp-cell').filter({ hasText: /^19$/ }).click()
+    await calendar.getByRole('button', { name: '2026-06-19', exact: true }).click()
     await expect(trigger).toHaveText('2026/6/19')
     await expect(page.locator('[data-slot="popover-content"]')).toBeHidden()
     await page.screenshot({ path: path.join(out, `${id}-selected.png`), fullPage: true })
-    await page.getByRole('button', { name: '清除所选日期', exact: true }).click()
+    await trigger.locator('..').getByRole('button', { name: '清除所选日期', exact: true }).click()
     await expect(trigger).toHaveText('选择日期')
   }
   expect(errors).toEqual([])

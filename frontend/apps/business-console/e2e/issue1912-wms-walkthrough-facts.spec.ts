@@ -274,7 +274,7 @@ test.describe('NERV-1571 / #1912 WMS walkthrough facts (Playwright mock fixture)
             scopeKind: 'work-pool',
             scopeId: 'pool-receiving-001',
           },
-          site: { label: '工厂', optionCode: 'SITE-001' },
+          scopeSiteCode: 'SITE-001',
         },
         pageWindow: NERV_1571_WMS_PAGE_WINDOW_INPUT,
         query: {

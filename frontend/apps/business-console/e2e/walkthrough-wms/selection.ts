@@ -19,15 +19,9 @@ export type WmsScopeSelection = Readonly<{
   scopeId: string
 }>
 
-export type WmsSiteSelection = Readonly<{
-  label: '工厂'
-  option?: never
-  optionCode: string
-}>
-
 export type WmsInboundPageSelection = Readonly<{
   scope: WmsScopeSelection
-  site: WmsSiteSelection
+  scopeSiteCode: string
 }>
 
 export type WmsOutboundPageSelection = Readonly<{
@@ -137,14 +131,13 @@ export async function selectWmsPageWindow(
 }
 
 export function assertWmsInboundPageSelection(selection: WmsInboundPageSelection): void {
-  if (!selection?.scope || !selection.site) {
-    throw new Error('WMS inbound proof requires exactly one scope and one site selection')
+  if (!selection?.scope || !selection.scopeSiteCode?.trim()) {
+    throw new Error('WMS inbound proof requires a scope and its site code')
   }
-  if (selection.scope.label !== '作业范围' || selection.site.label !== '工厂') {
+  if (selection.scope.label !== '作业范围') {
     throw new Error('WMS inbound proof received an unexpected selection label')
   }
   assertWmsScopeSelection(selection.scope)
-  assertWmsPageSelection(selection.site)
 }
 
 export function assertWmsInboundSelectionMatchesQuery(
@@ -162,9 +155,9 @@ export function assertWmsInboundSelectionMatchesQuery(
       `WMS inbound scope selection ${selection.scope.scopeKind} did not match expected scopeKind ${expectedQuery.scopeKind}`,
     )
   }
-  if (selection.site.optionCode !== expectedQuery.siteCode) {
+  if (selection.scopeSiteCode !== expectedQuery.siteCode) {
     throw new Error(
-      `WMS inbound site selection ${selection.site.optionCode} did not match expected siteCode ${expectedQuery.siteCode}`,
+      `WMS inbound work pool site ${selection.scopeSiteCode} did not match expected siteCode ${expectedQuery.siteCode}`,
     )
   }
 }

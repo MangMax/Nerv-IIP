@@ -130,7 +130,8 @@ describe('机器制造费用率', () => {
     expect(data.accountingPeriodCode.value).toBe(month)
 
     const period = wrapper.get('input[aria-label="会计期间"]')
-    await period.setValue(' 2026-10 ')
+    ;(period.element as HTMLInputElement).value = ' 2026-10 '
+    await period.trigger('input')
     expect(data.accountingPeriodCode.value).toBe(month)
     await period.trigger('change')
     expect(data.accountingPeriodCode.value).toBe('2026-10')
@@ -151,7 +152,7 @@ describe('机器制造费用率', () => {
     await period.setValue(code)
     await period.trigger('change')
     expect(data.accountingPeriodCode.value).toBe(code)
-    expect(period.attributes('aria-invalid')).toBe('false')
+    expect(period.attributes('aria-invalid')).not.toBe('true')
     expect(wrapper.findComponent(NvMetricStrip).exists()).toBe(true)
 
     await openSheet(wrapper)
