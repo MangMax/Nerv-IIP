@@ -118,7 +118,13 @@ public sealed class ReleaseSchedulePlanCommandHandler(
                 x.ReleaseRevision != null)
             .MaxAsync(x => (long?)x.ReleaseRevision, cancellationToken) ?? 0;
         var occurredAtUtc = timeProvider.GetUtcNow();
-        activePlan?.Supersede(plan.PlanId, occurredAtUtc);
+        if (activePlan is not null)
+        {
+            activePlan.Supersede(plan.PlanId, occurredAtUtc);
+            // Vacate the partial unique index before activating its successor in this transaction.
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         plan.Release(occurredAtUtc, checked(maxReleaseRevision + 1));
         return Response(plan);
     }
