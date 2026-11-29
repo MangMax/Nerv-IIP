@@ -11,7 +11,7 @@
 
 需要停用旧模板时，用[标签模板资产退役步骤](/how-to/retire-label-template-asset)核对停用后的候选和历史批次。
 
-![从标签模板列表打开新建模板，先填入模板标识和用途。](/images/roles/barcode.webp)
+![新建标签模板时，先填模板编码和模板名称，再上传模板文件。](/images/roles/barcode.webp)
 
 ## 处理一张扫不出的标签
 
