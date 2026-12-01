@@ -31,6 +31,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../lib/ScriptAutomation.ps1')
+. (Join-Path $PSScriptRoot '../lib/PostgresTestConnection.ps1')
 . (Join-Path $PSScriptRoot '../lib/PostgresTestLane.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -53,23 +54,11 @@ else {
 $adminConnection = [Environment]::GetEnvironmentVariable('NERV_IIP_TEST_POSTGRES')
 if ([string]::IsNullOrWhiteSpace($adminConnection)) { throw 'Set NERV_IIP_TEST_POSTGRES before PostgreSQL lane discovery.' }
 
-function ConvertTo-PgEnvironment {
-    param([Parameter(Mandatory)] [string] $ConnectionString)
-    $values = @{}
-    foreach ($segment in $ConnectionString.Split(';', [StringSplitOptions]::RemoveEmptyEntries)) {
-        $parts = $segment.Split('=', 2)
-        if ($parts.Count -eq 2) { $values[$parts[0].Trim().ToLowerInvariant()] = $parts[1] }
-    }
-    $required = @{ host = 'PGHOST'; port = 'PGPORT'; database = 'PGDATABASE'; username = 'PGUSER'; password = 'PGPASSWORD' }
-    foreach ($key in $required.Keys) { if (-not $values.ContainsKey($key) -or [string]::IsNullOrWhiteSpace([string]$values[$key])) { throw "NERV_IIP_TEST_POSTGRES is missing '$key'." } }
-    return [pscustomobject]@{ values = $values; environment = $required }
-}
-
-$parsed = ConvertTo-PgEnvironment $adminConnection
+$pgEnvironment = ConvertTo-NervPostgresEnvironment $adminConnection
 $savedPg = @{}
-foreach ($entry in $parsed.environment.GetEnumerator()) {
-    $savedPg[$entry.Value] = [Environment]::GetEnvironmentVariable($entry.Value)
-    [Environment]::SetEnvironmentVariable($entry.Value, [string]$parsed.values[$entry.Key])
+foreach ($entry in $pgEnvironment.GetEnumerator()) {
+    $savedPg[$entry.Key] = [Environment]::GetEnvironmentVariable($entry.Key)
+    [Environment]::SetEnvironmentVariable($entry.Key, [string]$entry.Value)
 }
 $summary = [ordered]@{ schemaVersion = 2; lane = 'postgres'; selectedMemberIds = @($selectedMemberIds); readiness = 'not-run'; postgresVersion = ''; expected = 0; discovered = 0; passed = 0; failed = 0; skipped = 0; cleanup = 'not-run'; members = @() }
 $memberSummaries = [Collections.Generic.List[object]]::new()
@@ -112,7 +101,7 @@ try {
             if ($null -ne $projectBuilds[$project]) { throw $projectBuilds[$project] }
             Invoke-NativeCommandOutput -Command 'psql' -Arguments @('-X', '-v', 'ON_ERROR_STOP=1', '-c', "CREATE DATABASE `"$databaseName`"") -WorkingDirectory $repoRoot -Name "postgres-lane-$($member.id)-create-database" | Out-Null
             $databaseCreated = $true
-            $targetConnection = "Host=$($parsed.values.host);Port=$($parsed.values.port);Database=$databaseName;Username=$($parsed.values.username);Password=$($parsed.values.password)"
+            $targetConnection = New-NervPostgresMemberConnectionString $pgEnvironment $databaseName
             [Environment]::SetEnvironmentVariable('NERV_IIP_TEST_POSTGRES', $targetConnection)
             if (-not $projectDiscoveries.ContainsKey($project)) {
                 try {
@@ -182,7 +171,7 @@ SELECT json_build_object(
             }
             try {
                 if ($databaseCreated) {
-                    [Environment]::SetEnvironmentVariable('PGDATABASE', [string]$parsed.values.database)
+                    [Environment]::SetEnvironmentVariable('PGDATABASE', [string]$pgEnvironment.PGDATABASE)
                     Invoke-NativeCommandOutput -Command 'psql' -Arguments @('-X', '-v', 'ON_ERROR_STOP=1', '-c', "DROP DATABASE `"$databaseName`" WITH (FORCE)") -WorkingDirectory $repoRoot -Name "postgres-lane-$($member.id)-drop-database" | Out-Null
                 }
                 $memberSummary.cleanup = 'passed'
