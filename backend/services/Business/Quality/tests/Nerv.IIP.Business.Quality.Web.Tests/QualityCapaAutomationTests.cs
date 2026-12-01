@@ -19,6 +19,41 @@ namespace Nerv.IIP.Business.Quality.Web.Tests;
 
 public sealed class QualityCapaAutomationTests
 {
+    [Fact]
+    public async Task Only_passed_reinspections_descended_from_the_source_ncr_inspection_are_eligible()
+    {
+        await using var provider = CreateInMemoryProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var failed = NewInspectionRecord("IB-SAME-LINE", passed: false);
+        var unrelated = NewInspectionRecord("IB-SAME-LINE", passed: false);
+        var retry = InspectionRecord.Reinspect(failed, null,
+            [InspectionResultLineInput.Fail("appearance", "bad", "dimension-out-of-spec", 1m, [])], "still defective", []);
+        var passed = InspectionRecord.Reinspect(retry, null,
+            [InspectionResultLineInput.Pass("appearance", "ok", null, [])], null, []);
+        var otherPassed = InspectionRecord.Reinspect(unrelated, null,
+            [InspectionResultLineInput.Pass("appearance", "ok", null, [])], null, []);
+        db.InspectionRecords.AddRange(failed, unrelated, retry, passed, otherPassed);
+        var ncr = NonconformanceReport.OpenFromInspection("NCR-REINSPECT", failed, "dimension-out-of-spec", []);
+        db.NonconformanceReports.Add(ncr);
+        var now = DateTimeOffset.UtcNow;
+        var capa = CorrectiveAction.OpenFromNcr("org-001", "env-dev", "CAPA-REINSPECT", ncr, "cause", "contain", "owner", now.AddDays(1));
+        capa.AddAction("corrective", "correct defect", "owner", now.AddDays(1));
+        capa.CompleteAction(capa.Actions.Single().Id, "owner", now);
+        db.CorrectiveActions.Add(capa);
+        await db.SaveChangesAsync();
+
+        var candidates = await new ListInspectionRecordsQueryHandler(db).Handle(
+            new("org-001", "env-dev", null, null, null, null, "passed", CapaId: Guid.Parse(capa.Id.ToString())), CancellationToken.None);
+        Assert.Equal(passed.Id, Assert.Single(candidates.Items).InspectionRecordId);
+        var handler = new VerifyCorrectiveActionEffectivenessCommandHandler(
+            new CorrectiveActionRepository(db), new NonconformanceReportRepository(db), db);
+        var command = new VerifyCorrectiveActionEffectivenessCommand(capa.Id, "qa", "verified", now, otherPassed.Id, "org-001", "env-dev");
+        await Assert.ThrowsAsync<KnownException>(() => handler.Handle(command, CancellationToken.None));
+        await handler.Handle(command with { EffectivenessInspectionRecordId = passed.Id }, CancellationToken.None);
+        Assert.Equal(passed.Id, capa.EffectivenessInspectionRecordId);
+    }
+
     [Theory]
     [InlineData(false, true, "org-001", "env-dev")]
     [InlineData(true, false, "org-001", "env-dev")]

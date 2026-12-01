@@ -159,8 +159,13 @@ function inspectionTaskHolderLabel(task: BusinessConsoleQualityInspectionTaskIte
   return displayName && employeeNo ? `${displayName} · ${employeeNo}` : '—'
 }
 
-function isTaskClaimedByAnother(task: BusinessConsoleQualityInspectionTaskItem) {
-  return task.blockReasons?.includes('task-already-claimed') ?? false
+function isHeldByAnotherInspector(task: BusinessConsoleQualityInspectionTaskItem) {
+  return (
+    task.blockReasons?.some(
+      (reason) =>
+        reason === 'task-already-claimed' || reason === 'task-assigned-to-another-inspector',
+    ) ?? false
+  )
 }
 
 function openReassignment(task: BusinessConsoleQualityInspectionTaskItem) {
@@ -476,7 +481,7 @@ async function goToInspectionForm(task: BusinessConsoleQualityInspectionTaskItem
           v-if="
             can(P.qualityInspectionPlansManage) &&
             row.status === 'pending' &&
-            isTaskClaimedByAnother(row)
+            isHeldByAnotherInspector(row)
           "
           size="sm"
           variant="outline"

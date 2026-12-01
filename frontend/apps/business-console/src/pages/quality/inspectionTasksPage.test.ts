@@ -106,6 +106,7 @@ const state = vi.hoisted(() => ({
   refreshTasks: vi.fn(),
   workers: [] as Array<{ userId: string; displayName?: string; employeeNo?: string }>,
   claimedRow: false,
+  heldReason: 'task-already-claimed',
   query: {} as Record<string, string>,
   hasLocator: false,
   initialFilters: undefined as Record<string, unknown> | undefined,
@@ -142,7 +143,7 @@ vi.mock('@/composables/quality/useQualityInspectionTasks', () => ({
                 ? {
                     ...task,
                     allowedActions: [],
-                    blockReasons: ['task-already-claimed'],
+                    blockReasons: [state.heldReason],
                     assignedInspectorUserId: 'user-emp-036',
                     version: 2,
                   }
@@ -255,6 +256,7 @@ describe('quality inspection task workbench page', () => {
     state.initialFilters = undefined
     state.pagedListOptions = undefined
     state.claimedRow = false
+    state.heldReason = 'task-already-claimed'
     state.workers = []
     state.claimInspectionTask.mockReset()
     state.claimInspectionTask.mockResolvedValue(undefined)
@@ -345,14 +347,18 @@ describe('quality inspection task workbench page', () => {
     })
   })
 
-  it('offers reassignment for a claimed task and never renders its account id', () => {
-    state.claimedRow = true
-    const wrapper = mount(InspectionTasksPage, { global: { stubs } })
+  it.each(['task-already-claimed', 'task-assigned-to-another-inspector'])(
+    'offers reassignment for %s and never renders its account id',
+    (reason) => {
+      state.heldReason = reason
+      state.claimedRow = true
+      const wrapper = mount(InspectionTasksPage, { global: { stubs } })
 
-    expect(wrapper.get('[data-testid="inspection-task-assignee-TASK-ERP"]').text()).toBe('—')
-    expect(wrapper.text()).toContain('改派')
-    expect(wrapper.text()).not.toContain('user-emp-036')
-  })
+      expect(wrapper.get('[data-testid="inspection-task-assignee-TASK-ERP"]').text()).toBe('—')
+      expect(wrapper.text()).toContain('改派')
+      expect(wrapper.text()).not.toContain('user-emp-036')
+    },
+  )
 
   it('renders a directory-backed holder as name and employee number', () => {
     state.claimedRow = true

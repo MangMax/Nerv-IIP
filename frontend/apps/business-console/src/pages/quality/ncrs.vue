@@ -142,6 +142,7 @@ const statusOptions = [
   { label: '已关闭', value: 'closed' },
 ]
 
+const dispositionApprovalStatus = shallowRef('')
 const dispositionForm = reactive({
   dispositionType: 'rework',
   dispositionApprovalChainId: '',
@@ -243,6 +244,8 @@ const dispositionBlockers = computed(() => {
     if (!mrbReviewerId.value) blockers.push('当前账号无法识别评审人身份，无法署名 MRB 评审。')
     if (!isNonEmpty(dispositionForm.dispositionApprovalChainId))
       blockers.push('该处置需关联一条已批准的处置审批链。')
+    else if (dispositionApprovalStatus.value.toLowerCase() !== 'approved')
+      blockers.push('处置审批链尚未批准。')
   }
   if (requiresDispositionEvidence.value && evidenceFiles.value.length === 0) {
     blockers.push('该处置需先上传处置证据（附件）。')
@@ -338,6 +341,7 @@ async function openNcr(ncr: BusinessConsoleQualityNcrItem) {
   evidenceFiles.value = []
   evidenceBusy.value = false
   selectedNcr.value = ncr
+  dispositionApprovalStatus.value = ''
   dispositionForm.dispositionApprovalChainId = ''
   dispositionForm.mrbReviewApproved = false
   dispositionForm.mrbComment = ''
@@ -884,6 +888,7 @@ async function registerNcr() {
               <BusinessDocumentApprovalPanel
                 v-if="requiresCentralApproval"
                 v-model="dispositionForm.dispositionApprovalChainId"
+                @bound-chain-status="dispositionApprovalStatus = $event"
                 title="处置审批链"
                 source-service="quality"
                 :document-type="NCR_DISPOSITION_DOCUMENT_TYPE"

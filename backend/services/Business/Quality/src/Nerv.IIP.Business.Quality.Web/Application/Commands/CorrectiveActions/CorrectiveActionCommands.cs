@@ -5,6 +5,7 @@ using Nerv.IIP.Business.Quality.Infrastructure;
 using Nerv.IIP.Business.Quality.Infrastructure.Repositories;
 using Nerv.IIP.Business.Quality.Web.Application.Approvals;
 using Nerv.IIP.Contracts.Quality;
+using Nerv.IIP.Business.Quality.Web.Application.Queries.InspectionRecords;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -161,7 +162,8 @@ public sealed class VerifyCorrectiveActionEffectivenessCommandHandler(
         }
 
         if (inspection.SourceDocumentId != capa.Id.ToString()
-            && inspection.SourceDocumentId != capa.SourceNcrId)
+            && inspection.SourceDocumentId != capa.SourceNcrId
+            && !(await CapaReinspectionEvidence.FindPassedAsync(dbContext, capa.OrganizationId, capa.EnvironmentId, capa.SourceNcrId, cancellationToken)).Contains(inspection.Id))
         {
             throw new KnownException($"CAPA {capa.CapaCode} 的效果验证检验记录 {inspectionRecordId} 必须关联该 CAPA 或其来源 NCR。");
         }
