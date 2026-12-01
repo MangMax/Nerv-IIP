@@ -36,6 +36,9 @@ function onGrid(item) {
     <div class="w-full overflow-hidden rounded-xl border border-border bg-card">
       <NvMobileGrid :items="gridItems" :columns="4" @select="onGrid" />
     </div>
+    <p class="mt-3 min-h-5 text-sm text-muted-foreground" role="status">
+      <template v-if="last">已选择「{{ last }}」</template>
+    </p>
   </section>
 </template>
 

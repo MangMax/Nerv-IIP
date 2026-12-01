@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { CopyPlusIcon, EyeIcon, RefreshCwIcon } from '@lucide/vue'
+import { usePermission } from '@/composables/usePermission'
+import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import { NvButton, NvDataTable, NvPageHeader, NvStatusBadge } from '@nerv-iip/ui'
 import CodeRuleDetailDialog from './components/CodeRuleDetailDialog.vue'
 import CodeRuleVersionDialog from './components/CodeRuleVersionDialog.vue'
 import { useCodeRulesPage } from './useCodeRulesPage'
+
+const { can } = usePermission()
 
 definePage({
   meta: {
@@ -114,6 +118,7 @@ const {
             ><EyeIcon aria-hidden="true" /><span class="sr-only">查看</span></NvButton
           >
           <NvButton
+            v-if="can(P.masterDataResourcesManage)"
             type="button"
             variant="ghost"
             size="icon-sm"

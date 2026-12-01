@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { clampRubber, cn } from '../../lib/utils'
 
 /**
@@ -17,6 +17,8 @@ export interface SwipeAction {
 defineProps<{ actions: SwipeAction[]; class?: HTMLAttributes['class'] }>()
 const emit = defineEmits<{ select: [value: string] }>()
 
+const rowEl = ref<HTMLElement>()
+const contentId = useId()
 const actionsEl = ref<HTMLElement>()
 const offset = ref(0)
 const dragging = ref(false)
@@ -76,9 +78,28 @@ function onUp() {
   dragging.value = false
   axis = null
 }
-function pick(value: string) {
-  emit('select', value)
+function revealFocusedAction(event: FocusEvent) {
+  if (!(event.target instanceof HTMLElement) || !event.target.matches(':focus-visible')) return
+  actionsWidth.value = actionsEl.value?.offsetWidth ?? 0
+  offset.value = -actionsWidth.value
+}
+
+function closeOnFocusLeave(event: FocusEvent) {
+  if (!(event.relatedTarget instanceof Node) || !actionsEl.value?.contains(event.relatedTarget)) {
+    offset.value = 0
+  }
+}
+
+function closeActions() {
   offset.value = 0
+  if (actionsEl.value?.contains(document.activeElement)) {
+    rowEl.value?.focus({ preventScroll: true })
+  }
+}
+
+function pick(value: string) {
+  closeActions()
+  emit('select', value)
 }
 
 onMounted(() => {
@@ -88,7 +109,11 @@ onMounted(() => {
 
 <template>
   <div
+    ref="rowEl"
     data-slot="swipe-cell"
+    role="group"
+    :aria-labelledby="contentId"
+    tabindex="-1"
     :class="cn('nv-m-swipe relative overflow-hidden bg-card', $props.class)"
   >
     <!-- right actions (revealed) — opacity tracks the open fraction so the colour
@@ -100,6 +125,9 @@ onMounted(() => {
       class="nv-m-swipe-actions absolute inset-y-0 right-0 flex"
       :class="!dragging && 'nv-m-swipe-actions-snap'"
       :style="{ opacity: actionsOpacity }"
+      @focusin="revealFocusedAction"
+      @focusout="closeOnFocusLeave"
+      @keydown.esc.stop.prevent="closeActions"
     >
       <button
         v-for="action in actions"
@@ -122,6 +150,7 @@ onMounted(() => {
     </div>
     <!-- swipeable content -->
     <div
+      :id="contentId"
       class="nv-m-swipe-content relative z-10 bg-card"
       :class="!dragging && 'nv-m-swipe-snap'"
       :style="{ transform: `translateX(${offset}px)` }"
@@ -141,6 +170,10 @@ onMounted(() => {
    handles both the closed cover and the revealed actions. (Rounding the cell
    itself added a second, slightly different arc — the 1px crescent between the
    two radii is where the action colour leaked at the corners.) */
+  .nv-m-swipe-actions button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
   .nv-m-swipe-content {
     touch-action: pan-y;
   }

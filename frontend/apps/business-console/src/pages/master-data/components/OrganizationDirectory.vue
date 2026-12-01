@@ -88,7 +88,7 @@ const includeDisabled = defineModel<View['includeDisabled']>('includeDisabled', 
         {{ treeListError }}
       </p>
 
-      <ScrollArea class="h-[28rem]">
+      <ScrollArea class="md:h-[28rem] max-md:[&_[data-slot=scroll-area-viewport]]:max-h-[35svh]">
         <div v-if="treePending && !tree.length" class="px-1 py-2 text-sm text-muted-foreground">
           加载部门中…
         </div>
@@ -128,7 +128,9 @@ const includeDisabled = defineModel<View['includeDisabled']>('includeDisabled', 
             :depth="0"
             :expanded="expanded"
             :selected-key="selectedKey"
-            :child-label-of="childLabelOf"
+            :child-label-of="
+              (type) => (can(P.masterDataResourcesManage) ? childLabelOf(type) : undefined)
+            "
             @select="selectNode"
             @toggle="toggleExpand"
             @create-child="openCreateChildDept"

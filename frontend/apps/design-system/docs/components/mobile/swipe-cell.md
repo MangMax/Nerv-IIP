@@ -17,8 +17,9 @@ const swipeRows = [
   { code: 'WO-2406-0426', product: '液压阀体 V3' },
 ]
 const last = ref('')
-function onSwipe(value) {
-  last.value = value
+function onSwipe(code, value) {
+  const action = swipeActions.find((item) => item.value === value)
+  last.value = `工单 ${code} 已选择「${action.label}」`
 }
 </script>
 
@@ -34,7 +35,7 @@ function onSwipe(value) {
         :key="row.code"
         :actions="swipeActions"
         class="border-b border-border last:border-0"
-        @select="onSwipe"
+        @select="(value) => onSwipe(row.code, value)"
       >
         <div class="flex min-h-touch items-center gap-3 px-4 py-3">
           <div class="min-w-0 flex-1">
@@ -45,6 +46,7 @@ function onSwipe(value) {
         </div>
       </NvSwipeCell>
     </div>
+    <p class="mt-3 min-h-5 text-sm text-muted-foreground" role="status">{{ last }}</p>
   </section>
 </template>
 

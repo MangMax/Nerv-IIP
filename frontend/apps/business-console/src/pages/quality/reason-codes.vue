@@ -28,7 +28,6 @@ import {
   NvDataTable,
   NvRowActions,
   NvDropdownMenuItem,
-  NvEntityPicker,
   NvDialog,
   NvDialogContent,
   NvDialogDescription,
@@ -52,7 +51,7 @@ import {
   NvToolbar,
 } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
 import { inlineErrorMessage, notifyOperationFailure, notifySuccess } from '@/utils/notify'
 
 const { can } = usePermission()
@@ -214,9 +213,12 @@ function openEdit(row: QualityReasonItem) {
   formOpen.value = true
 }
 
-async function submitForm() {
+async function submitForm(event: SubmitEvent) {
   if (!canSubmit.value) {
+    const formElement = event.currentTarget as HTMLFormElement
     showErrors.value = true
+    await nextTick()
+    formElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
   const shared = {
@@ -319,6 +321,7 @@ async function confirmArchive() {
                   >
                   <NvInput
                     id="reason-code"
+                    :aria-invalid="showErrors && !codeValid"
                     v-model="form.reasonCode"
                     placeholder="例如：DEF-SCRATCH"
                   />
@@ -329,6 +332,7 @@ async function confirmArchive() {
                   >
                   <NvInput
                     id="reason-name"
+                    :aria-invalid="showErrors && !nameValid"
                     v-model="form.reasonName"
                     placeholder="例如：尺寸超差"
                   />
@@ -339,6 +343,7 @@ async function confirmArchive() {
                   >
                   <NvCombobox
                     id="reason-group"
+                    :aria-invalid="showErrors && !groupValid"
                     v-model="form.groupName"
                     :suggestions="reasonGroupSuggestions"
                     placeholder="选择已有原因组，或输入新组"
@@ -350,7 +355,9 @@ async function confirmArchive() {
                     >严重度 <span class="text-destructive">*</span></NvFieldLabel
                   >
                   <NvSelect v-model="form.severity">
-                    <NvSelectTrigger id="reason-severity"
+                    <NvSelectTrigger
+                      id="reason-severity"
+                      :aria-invalid="showErrors && !severityValid"
                       ><NvSelectValue placeholder="选择严重度"
                     /></NvSelectTrigger>
                     <NvSelectContent>
@@ -435,13 +442,12 @@ async function confirmArchive() {
       <template #toolbar-start>
         <NvToolbar v-model:search="search" search-placeholder="按原因或编码筛选">
           <template #filters>
-            <NvEntityPicker
+            <NvCombobox
               v-model="filterGroup"
-              :options="reasonGroupSuggestions"
-              title="选择原因组"
-              placeholder="全部原因组"
+              :suggestions="reasonGroupSuggestions"
+              placeholder="输入或选择原因组"
+              empty-text="可按输入的原因组筛选"
               aria-label="原因组"
-              clearable
               class="w-44"
             />
             <NvSelect v-model="filterStatus">

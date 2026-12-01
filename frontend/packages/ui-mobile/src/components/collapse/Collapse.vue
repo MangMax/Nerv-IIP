@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue'
+import { useTemplateRef, watch, type HTMLAttributes } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { cn } from '../../lib/utils'
 
@@ -10,11 +10,20 @@ import { cn } from '../../lib/utils'
  */
 defineProps<{ title?: string; class?: HTMLAttributes['class'] }>()
 const open = defineModel<boolean>('open', { default: false })
+const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const panel = useTemplateRef<HTMLDivElement>('panel')
+
+watch(open, (expanded) => {
+  if (!expanded && panel.value?.contains(panel.value.ownerDocument.activeElement)) {
+    trigger.value?.focus()
+  }
+})
 </script>
 
 <template>
   <div data-slot="collapse" :class="cn('overflow-hidden bg-card', $props.class)">
     <button
+      ref="trigger"
       type="button"
       :aria-expanded="open"
       class="nv-m-collapse-head flex min-h-touch w-full items-center gap-3 px-4 py-3 text-left text-[15px] active:bg-accent"
@@ -27,7 +36,12 @@ const open = defineModel<boolean>('open', { default: false })
         aria-hidden="true"
       />
     </button>
-    <div class="nv-m-collapse-wrap grid" :class="open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+    <div
+      ref="panel"
+      class="nv-m-collapse-wrap grid"
+      :class="open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+      :inert="open ? undefined : true"
+    >
       <div class="min-h-0 overflow-hidden">
         <div class="px-4 pb-3 text-sm text-muted-foreground"><slot /></div>
       </div>

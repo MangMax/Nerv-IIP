@@ -397,7 +397,10 @@ const queryFilters = computed(() => [
     </NvPageHeader>
 
     <div class="grid items-start gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
-      <nav class="grid h-fit gap-1 rounded-lg border p-2" aria-label="字典分组">
+      <nav
+        class="grid h-fit grid-cols-2 gap-1 rounded-lg border p-2 min-[360px]:grid-cols-3 md:grid-cols-1"
+        aria-label="字典分组"
+      >
         <NvButton
           v-for="s in CODE_SETS"
           :key="s.codeSet"

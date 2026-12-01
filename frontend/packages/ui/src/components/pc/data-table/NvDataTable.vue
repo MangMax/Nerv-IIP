@@ -280,11 +280,18 @@ const displayedFilters = computed(() => [
       clear: () => field.set(''),
     })),
 ])
-function clearDisplayedFilters() {
-  if (filterChips.value.length) clearAllFilters()
+function clearPageFilters() {
   props.queryFilters?.forEach((field) => {
     if (field.value) field.set('')
   })
+}
+function clearDisplayedFilters() {
+  if (filterChips.value.length) clearAllFilters()
+  clearPageFilters()
+}
+function clearEmptyResultFilters() {
+  resetView()
+  clearPageFilters()
 }
 const colSpan = computed(() => visibleColumns.value.length + (props.selectable ? 1 : 0))
 const hasToolbar = computed(
@@ -754,7 +761,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
             :empty-message="emptyMessage"
             :has-active-search="!!search || displayedFilters.length > 0"
             @retry="emit('retry')"
-            @reset="resetView"
+            @reset="clearEmptyResultFilters"
           >
             <template v-if="$slots.error" #error="slotProps"
               ><slot name="error" v-bind="slotProps"
