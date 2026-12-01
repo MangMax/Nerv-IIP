@@ -15,6 +15,7 @@ import {
   NvButton,
   NvCheckbox,
   NvDialog,
+  NvDialogBody,
   NvDialogContent,
   NvDialogDescription,
   NvDialogFooter,
@@ -127,97 +128,99 @@ async function submit() {
 
 <template>
   <NvDialog v-model:open="open">
-    <NvDialogContent
-      class="max-h-[90vh] overflow-y-auto sm:max-w-4xl"
-      data-testid="single-order-scheduling-dialog"
-    >
+    <NvDialogContent scrollable class="sm:max-w-4xl" data-testid="single-order-scheduling-dialog">
       <NvDialogHeader>
         <NvDialogTitle>对该单排产</NvDialogTitle>
         <NvDialogDescription>
           {{ contextLabel ? `${contextLabel} · ` : '' }}在当前页面新建方案或插入现有方案重预览。
         </NvDialogDescription>
       </NvDialogHeader>
+      <form @submit.prevent="submit">
+        <NvDialogBody>
+          <div class="grid gap-4">
+            <div class="flex gap-2" aria-label="排产方式">
+              <NvButton
+                type="button"
+                :variant="mode === 'new' ? 'default' : 'outline'"
+                :disabled="scheduling.pending.value"
+                :aria-pressed="mode === 'new'"
+                @click="mode = 'new'"
+                >新建方案</NvButton
+              >
+              <NvButton
+                type="button"
+                :variant="mode === 'insert' ? 'default' : 'outline'"
+                :disabled="scheduling.pending.value"
+                :aria-pressed="mode === 'insert'"
+                @click="mode = 'insert'"
+                >插入现有方案</NvButton
+              >
+            </div>
+            <p
+              v-if="mode === 'new'"
+              class="flex gap-2 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm"
+              role="status"
+              data-testid="single-order-scheduling-semantics"
+            >
+              <AlertTriangleIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                本次排产<strong>新建一个只含该单的排程方案</strong>；现有方案保持不变，两者需要人工取舍后再发布。
+              </span>
+            </p>
+            <NvFieldGroup>
+              <NvField v-if="!needsPicker">
+                <NvFieldLabel for="single-order-scheduling-target">目标工单</NvFieldLabel>
+                <NvInput
+                  id="single-order-scheduling-target"
+                  :model-value="fixedWorkOrderId"
+                  readonly
+                />
+              </NvField>
+              <SchedulingCandidatePicker
+                v-else
+                v-model="selectedWorkOrderId"
+                :initial-keyword="initialKeyword"
+                :disabled="readOnly"
+              />
+            </NvFieldGroup>
 
-      <div class="flex gap-2" aria-label="排产方式">
-        <NvButton
-          type="button"
-          :variant="mode === 'new' ? 'default' : 'outline'"
-          :disabled="scheduling.pending.value"
-          :aria-pressed="mode === 'new'"
-          @click="mode = 'new'"
-          >新建方案</NvButton
-        >
-        <NvButton
-          type="button"
-          :variant="mode === 'insert' ? 'default' : 'outline'"
-          :disabled="scheduling.pending.value"
-          :aria-pressed="mode === 'insert'"
-          @click="mode = 'insert'"
-          >插入现有方案</NvButton
-        >
-      </div>
-      <p
-        v-if="mode === 'new'"
-        class="flex gap-2 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm"
-        role="status"
-        data-testid="single-order-scheduling-semantics"
-      >
-        <AlertTriangleIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
-          本次排产<strong>新建一个只含该单的排程方案</strong>；现有方案保持不变，两者需要人工取舍后再发布。
-        </span>
-      </p>
-
-      <form class="grid gap-4" @submit.prevent="submit">
-        <NvFieldGroup>
-          <NvField v-if="!needsPicker">
-            <NvFieldLabel for="single-order-scheduling-target">目标工单</NvFieldLabel>
-            <NvInput id="single-order-scheduling-target" :model-value="fixedWorkOrderId" readonly />
-          </NvField>
-          <SchedulingCandidatePicker
-            v-else
-            v-model="selectedWorkOrderId"
-            :initial-keyword="initialKeyword"
-            :disabled="readOnly"
-          />
-        </NvFieldGroup>
-
-        <SchedulingHorizonFields
-          v-if="mode === 'new'"
-          v-model="horizon"
-          id-prefix="single-order-scheduling"
-          :disabled="readOnly"
-        />
-
-        <NvFieldGroup v-if="mode === 'new'">
-          <NvField>
-            <NvFieldLabel for="single-order-scheduling-priority">优先级</NvFieldLabel>
-            <NvInput
-              id="single-order-scheduling-priority"
-              v-model="priority"
-              type="number"
-              min="0"
-              max="9999"
+            <SchedulingHorizonFields
+              v-if="mode === 'new'"
+              v-model="horizon"
+              id-prefix="single-order-scheduling"
               :disabled="readOnly"
             />
-          </NvField>
-          <NvField>
-            <label class="flex items-center gap-2 text-sm">
-              <NvCheckbox v-model="isRush" :disabled="readOnly" aria-label="按加急单排产" />
-              按加急单排产
-            </label>
-          </NvField>
-        </NvFieldGroup>
 
-        <SchedulingInsertionPreview
-          v-if="open && mode === 'insert'"
-          :key="`${scheduling.context.organizationId}:${scheduling.context.environmentId}:${targetWorkOrderId}`"
-          :work-order-id="targetWorkOrderId"
-          :context="scheduling.context"
-          :can-manage="canSchedule"
-        />
-        <SchedulingPreviewResult v-if="mode === 'new' && generatedPlan" :plan="generatedPlan" />
+            <NvFieldGroup v-if="mode === 'new'">
+              <NvField>
+                <NvFieldLabel for="single-order-scheduling-priority">优先级</NvFieldLabel>
+                <NvInput
+                  id="single-order-scheduling-priority"
+                  v-model="priority"
+                  type="number"
+                  min="0"
+                  max="9999"
+                  :disabled="readOnly"
+                />
+              </NvField>
+              <NvField>
+                <label class="flex items-center gap-2 text-sm">
+                  <NvCheckbox v-model="isRush" :disabled="readOnly" aria-label="按加急单排产" />
+                  按加急单排产
+                </label>
+              </NvField>
+            </NvFieldGroup>
 
+            <SchedulingInsertionPreview
+              v-if="open && mode === 'insert'"
+              :key="`${scheduling.context.organizationId}:${scheduling.context.environmentId}:${targetWorkOrderId}`"
+              :work-order-id="targetWorkOrderId"
+              :context="scheduling.context"
+              :can-manage="canSchedule"
+            />
+            <SchedulingPreviewResult v-if="mode === 'new' && generatedPlan" :plan="generatedPlan" />
+          </div>
+        </NvDialogBody>
         <NvDialogFooter>
           <NvButton type="button" variant="outline" @click="open = false">关闭</NvButton>
           <NvButton

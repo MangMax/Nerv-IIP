@@ -133,3 +133,42 @@ for (const scenario of cases) {
     }
   })
 }
+
+test('新建打印批次的面板与操作区同色，提交按钮保留内边距', async ({ page }) => {
+  await page.addInitScript((value) => {
+    localStorage.setItem('nerv-iip.business-console.auth', JSON.stringify(value))
+  }, session)
+  await page.route(/\/api\/(?:business-console|console)\/v1\//, (route) => {
+    const path = new URL(route.request().url()).pathname
+    const data = path.endsWith('/auth/me')
+      ? principal
+      : path.endsWith('/auth/refresh')
+        ? session
+        : {}
+    return route.fulfill({ json: { success: true, data } })
+  })
+
+  await page.goto('/barcode/print-batches')
+  const trigger = page.getByRole('button', { name: '新建打印批次' })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: '新建打印批次' })
+  const submit = dialog.getByRole('button', { name: '提交打印' })
+  const surface = await dialog.evaluate((panel) => {
+    const color = getComputedStyle(panel).backgroundColor
+    const canvas = document.createElement('canvas').getContext('2d')!
+    canvas.fillStyle = color
+    canvas.fillRect(0, 0, 1, 1)
+    return { color, alpha: canvas.getImageData(0, 0, 1, 1).data[3] }
+  })
+  expect(surface.alpha).toBe(255)
+  const footer = dialog.locator('[data-slot="nv-dialog-footer"]')
+  const footerColor = await footer.evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect([surface.color, 'rgba(0, 0, 0, 0)']).toContain(footerColor)
+  const footerBox = (await footer.boundingBox())!
+  const buttonBox = (await submit.boundingBox())!
+  expect(footerBox.x + footerBox.width - (buttonBox.x + buttonBox.width)).toBeGreaterThanOrEqual(12)
+  await submit.click()
+  await expect(dialog.getByRole('alert')).toContainText('请选择标签模板')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(trigger).toBeFocused()
+})

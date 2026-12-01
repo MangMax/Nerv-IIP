@@ -55,7 +55,7 @@ const expectedRestoreAtLocal = defineModel<View['expectedRestoreAtLocal']>(
           >填写维修预测，留空可清除；不改变实际恢复或工单状态。</NvSheetDescription
         >
       </NvSheetHeader>
-      <form class="grid gap-4 px-4 pb-4" @submit.prevent="submitExpectedRestore">
+      <form class="flex flex-1 flex-col gap-4" @submit.prevent="submitExpectedRestore">
         <CarriedContextSummary
           v-if="expectedRestoreTarget"
           label="维修工单"

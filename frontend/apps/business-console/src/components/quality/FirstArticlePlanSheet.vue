@@ -189,7 +189,7 @@ async function submit() {
         </NvSheetDescription>
       </NvSheetHeader>
 
-      <form class="grid gap-5" @submit.prevent="submit">
+      <form class="flex flex-1 flex-col gap-5" @submit.prevent="submit">
         <div
           v-if="submitted && blockers.length"
           id="first-article-plan-errors"
@@ -319,7 +319,7 @@ async function submit() {
           </div>
         </section>
 
-        <NvSheetFooter>
+        <NvSheetFooter class="px-0">
           <NvButton type="button" variant="outline" @click="openModel = false">取消</NvButton>
           <NvButton
             type="submit"

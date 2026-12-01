@@ -439,7 +439,7 @@ function formatDateTime(value?: string | null) {
           <!-- 点检内容由下方表单呈现；此处仅供读屏播报。 -->
           <NvSheetDescription class="sr-only">登记点检结果与测量值。</NvSheetDescription>
         </NvSheetHeader>
-        <form class="grid gap-5 px-4 pb-4" @submit.prevent="submitRecord">
+        <form class="flex flex-1 flex-col gap-5" @submit.prevent="submitRecord">
           <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
             <NvField>
               <NvFieldLabel for="insp-plan">保养计划</NvFieldLabel>

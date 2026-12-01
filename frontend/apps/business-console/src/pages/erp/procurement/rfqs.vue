@@ -22,6 +22,7 @@ import {
   NvDatePicker,
   NvDialog,
   NvDialogClose,
+  NvDialogBody,
   NvDialogContent,
   NvDialogDescription,
   NvDialogFooter,
@@ -308,169 +309,175 @@ async function submit() {
     </NvDataTable>
 
     <NvDialog v-if="can(P.erpProcurementManage)" v-model:open="open">
-      <NvDialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <NvDialogContent scrollable class="sm:max-w-2xl">
         <NvDialogHeader>
           <NvDialogTitle>新建 RFQ</NvDialogTitle>
           <NvDialogDescription class="sr-only">向供应商发起单项物料询价。</NvDialogDescription>
         </NvDialogHeader>
-        <form novalidate class="grid gap-4" @submit.prevent="submit">
-          <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
-            <NvField class="sm:col-span-2">
-              <NvFieldLabel for="erp-rfq-suppliers">
-                供应商 <span class="text-destructive">*</span>
-              </NvFieldLabel>
-              <EntityMultiPicker
-                id="erp-rfq-suppliers"
-                v-model="form.suppliers"
-                :options="supplierOptions"
-                title="选择供应商"
-                placeholder="添加询价供应商"
-                empty-text="暂无供应商，请先在「基础数据 · 业务伙伴」维护"
-                :loading="partnersPending"
-                aria-label="供应商"
-                :invalid="showErrors && invalid.suppliers"
-                selection-empty-text="至少选择一家供应商"
-              />
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="erp-rfq-batch-site"> 批量设置工厂 </NvFieldLabel>
-              <NvEntityPicker
-                id="erp-rfq-batch-site"
-                v-model="form.siteCode"
-                :options="siteOptions"
-                title="选择工厂"
-                placeholder="选择询价工厂"
-                empty-text="暂无工厂，请先在「基础数据 · 工厂」维护"
-                :loading="sitesPending"
-                aria-label="工厂"
-              />
-              <NvButton
-                type="button"
-                variant="outline"
-                :disabled="!form.siteCode"
-                @click="applySiteToLines"
+        <form novalidate @submit.prevent="submit">
+          <NvDialogBody>
+            <div class="grid gap-4">
+              <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
+                <NvField class="sm:col-span-2">
+                  <NvFieldLabel for="erp-rfq-suppliers">
+                    供应商 <span class="text-destructive">*</span>
+                  </NvFieldLabel>
+                  <EntityMultiPicker
+                    id="erp-rfq-suppliers"
+                    v-model="form.suppliers"
+                    :options="supplierOptions"
+                    title="选择供应商"
+                    placeholder="添加询价供应商"
+                    empty-text="暂无供应商，请先在「基础数据 · 业务伙伴」维护"
+                    :loading="partnersPending"
+                    aria-label="供应商"
+                    :invalid="showErrors && invalid.suppliers"
+                    selection-empty-text="至少选择一家供应商"
+                  />
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="erp-rfq-batch-site"> 批量设置工厂 </NvFieldLabel>
+                  <NvEntityPicker
+                    id="erp-rfq-batch-site"
+                    v-model="form.siteCode"
+                    :options="siteOptions"
+                    title="选择工厂"
+                    placeholder="选择询价工厂"
+                    empty-text="暂无工厂，请先在「基础数据 · 工厂」维护"
+                    :loading="sitesPending"
+                    aria-label="工厂"
+                  />
+                  <NvButton
+                    type="button"
+                    variant="outline"
+                    :disabled="!form.siteCode"
+                    @click="applySiteToLines"
+                  >
+                    应用到全部明细
+                  </NvButton>
+                </NvField>
+              </NvFieldGroup>
+              <fieldset
+                v-for="(line, index) in lines"
+                :key="line.id"
+                class="grid gap-3 rounded-md border p-3"
               >
-                应用到全部明细
-              </NvButton>
-            </NvField>
-          </NvFieldGroup>
-          <fieldset
-            v-for="(line, index) in lines"
-            :key="line.id"
-            class="grid gap-3 rounded-md border p-3"
-          >
-            <legend class="px-1 text-sm font-medium">物料明细 {{ index + 1 }}</legend>
-            <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
-              <NvField>
-                <NvFieldLabel :for="`erp-rfq-site-${line.id}`">
-                  工厂 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvEntityPicker
-                  :id="`erp-rfq-site-${line.id}`"
-                  v-model="line.siteCode"
-                  :options="siteOptions"
-                  title="选择工厂"
-                  placeholder="选择询价工厂"
-                  empty-text="暂无工厂，请先在「基础数据 · 工厂」维护"
-                  :loading="sitesPending"
-                  aria-label="工厂"
-                  :invalid="showErrors && invalidLines[index]?.siteCode"
-                  :aria-describedby="
-                    showErrors && invalidLines[index]?.siteCode ? 'erp-rfq-form-error' : undefined
-                  "
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-rfq-sku-${line.id}`">
-                  物料 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <DirectoryPicker
-                  :id="`erp-rfq-sku-${line.id}`"
-                  v-model="line.skuCode"
-                  directory-type="material"
-                  creatable
-                  :class="pickerInvalidClass(showErrors && invalidLines[index]?.skuCode)"
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-rfq-uom-${line.id}`">
-                  单位 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvEntityPicker
-                  :id="`erp-rfq-uom-${line.id}`"
-                  v-model="line.uomCode"
-                  :options="uomOptions"
-                  title="选择单位"
-                  placeholder="选择询价单位"
-                  empty-text="暂无计量单位，请先在「基础数据 · 计量单位」维护"
-                  :loading="uomsPending"
-                  aria-label="单位"
-                  :class="pickerInvalidClass(showErrors && invalidLines[index]?.uomCode)"
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-rfq-qty-${line.id}`">
-                  数量 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvInput
-                  :id="`erp-rfq-qty-${line.id}`"
-                  v-model="line.quantity"
-                  type="number"
-                  step="any"
-                  :invalid="showErrors && invalidLines[index]?.quantity"
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-rfq-date-${line.id}`">
-                  需求日期 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvDatePicker
-                  :id="`erp-rfq-date-${line.id}`"
-                  v-model="line.requiredDate"
-                  :locale="locale"
-                  clearable
-                  :aria-invalid="showErrors && invalidLines[index]?.requiredDate"
-                  :class="pickerInvalidClass(showErrors && invalidLines[index]?.requiredDate)"
-                />
-              </NvField>
-            </NvFieldGroup>
-            <NvButton
-              type="button"
-              variant="outline"
-              class="justify-self-start"
-              :disabled="lines.length === 1"
-              :aria-label="`删除第 ${index + 1} 行`"
-              @click="lines.splice(index, 1)"
-              >删除行</NvButton
-            >
-            <p
-              v-if="showErrors && Object.values(invalidLines[index] ?? {}).some(Boolean)"
-              role="alert"
-              class="text-sm text-destructive"
-            >
-              请核对第 {{ index + 1 }} 行标出的字段。
-            </p>
-          </fieldset>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <NvButton
-              type="button"
-              variant="outline"
-              class="justify-self-start"
-              @click="lines.push(newLine())"
-              >添加明细</NvButton
-            >
-            <p class="text-sm text-muted-foreground tabular-nums">
-              草稿合计：{{ lines.length }} 行 · 询价数量 {{ draftQuantityTotal }}
-            </p>
-          </div>
-          <p
-            v-if="showErrors && !canSubmit"
-            id="erp-rfq-form-error"
-            class="text-sm text-destructive"
-            role="alert"
-          >
-            请选择工厂、供应商、物料和单位，填写需求日期及正数数量。
-          </p>
+                <legend class="px-1 text-sm font-medium">物料明细 {{ index + 1 }}</legend>
+                <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
+                  <NvField>
+                    <NvFieldLabel :for="`erp-rfq-site-${line.id}`">
+                      工厂 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvEntityPicker
+                      :id="`erp-rfq-site-${line.id}`"
+                      v-model="line.siteCode"
+                      :options="siteOptions"
+                      title="选择工厂"
+                      placeholder="选择询价工厂"
+                      empty-text="暂无工厂，请先在「基础数据 · 工厂」维护"
+                      :loading="sitesPending"
+                      aria-label="工厂"
+                      :invalid="showErrors && invalidLines[index]?.siteCode"
+                      :aria-describedby="
+                        showErrors && invalidLines[index]?.siteCode
+                          ? 'erp-rfq-form-error'
+                          : undefined
+                      "
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-rfq-sku-${line.id}`">
+                      物料 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <DirectoryPicker
+                      :id="`erp-rfq-sku-${line.id}`"
+                      v-model="line.skuCode"
+                      directory-type="material"
+                      creatable
+                      :class="pickerInvalidClass(showErrors && invalidLines[index]?.skuCode)"
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-rfq-uom-${line.id}`">
+                      单位 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvEntityPicker
+                      :id="`erp-rfq-uom-${line.id}`"
+                      v-model="line.uomCode"
+                      :options="uomOptions"
+                      title="选择单位"
+                      placeholder="选择询价单位"
+                      empty-text="暂无计量单位，请先在「基础数据 · 计量单位」维护"
+                      :loading="uomsPending"
+                      aria-label="单位"
+                      :class="pickerInvalidClass(showErrors && invalidLines[index]?.uomCode)"
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-rfq-qty-${line.id}`">
+                      数量 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvInput
+                      :id="`erp-rfq-qty-${line.id}`"
+                      v-model="line.quantity"
+                      type="number"
+                      step="any"
+                      :invalid="showErrors && invalidLines[index]?.quantity"
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-rfq-date-${line.id}`">
+                      需求日期 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvDatePicker
+                      :id="`erp-rfq-date-${line.id}`"
+                      v-model="line.requiredDate"
+                      :locale="locale"
+                      clearable
+                      :aria-invalid="showErrors && invalidLines[index]?.requiredDate"
+                      :class="pickerInvalidClass(showErrors && invalidLines[index]?.requiredDate)"
+                    />
+                  </NvField>
+                </NvFieldGroup>
+                <NvButton
+                  type="button"
+                  variant="outline"
+                  class="justify-self-start"
+                  :disabled="lines.length === 1"
+                  :aria-label="`删除第 ${index + 1} 行`"
+                  @click="lines.splice(index, 1)"
+                  >删除行</NvButton
+                >
+                <p
+                  v-if="showErrors && Object.values(invalidLines[index] ?? {}).some(Boolean)"
+                  role="alert"
+                  class="text-sm text-destructive"
+                >
+                  请核对第 {{ index + 1 }} 行标出的字段。
+                </p>
+              </fieldset>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <NvButton
+                  type="button"
+                  variant="outline"
+                  class="justify-self-start"
+                  @click="lines.push(newLine())"
+                  >添加明细</NvButton
+                >
+                <p class="text-sm text-muted-foreground tabular-nums">
+                  草稿合计：{{ lines.length }} 行 · 询价数量 {{ draftQuantityTotal }}
+                </p>
+              </div>
+              <p
+                v-if="showErrors && !canSubmit"
+                id="erp-rfq-form-error"
+                class="text-sm text-destructive"
+                role="alert"
+              >
+                请选择工厂、供应商、物料和单位，填写需求日期及正数数量。
+              </p>
+            </div>
+          </NvDialogBody>
           <NvDialogFooter>
             <NvDialogClose as-child
               ><NvButton type="button" variant="outline">取消</NvButton></NvDialogClose

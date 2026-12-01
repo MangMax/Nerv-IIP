@@ -39,7 +39,7 @@ import {
     <a class="nv-home-surface" href="/components/mobile/">
       <span class="nv-home-ic"><SmartphoneIcon /></span>
       <span class="nv-home-name">移动 PDA</span>
-      <span class="nv-home-desc">原生质感控件 · 手势(侧滑 / 下拉刷新 / 抽屉) · 宫格 / 悬浮按钮 · 玻璃覆盖层。</span>
+      <span class="nv-home-desc">原生质感控件 · 手势(侧滑 / 下拉刷新 / 抽屉) · 宫格 / 悬浮按钮。</span>
       <span class="nv-home-go">移动控件 <ArrowRightIcon /></span>
     </a>
     <a class="nv-home-surface" href="/components/touch/">
@@ -69,7 +69,7 @@ import {
     <div class="nv-home-feat">
       <span class="nv-home-fic"><GaugeIcon /></span>
       <span class="nv-home-fname">克制的工艺感</span>
-      <span class="nv-home-fdesc">统一缓动令牌；拖拽跟手 + 橡皮筋回弹；覆盖层克制玻璃质感。</span>
+      <span class="nv-home-fdesc">统一缓动令牌；拖拽跟手 + 橡皮筋回弹；弹窗与抽屉使用统一的主题表面。</span>
     </div>
     <div class="nv-home-feat">
       <span class="nv-home-fic"><LayersIcon /></span>

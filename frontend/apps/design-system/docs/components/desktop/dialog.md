@@ -130,7 +130,7 @@ const dialogOpen = ref(false)
 正文复用 Scroll Area 的悬浮滚动条：悬停或滚动时显示，轨道透明且不占内容宽度；
 键盘与触控仍使用原生滚动。
 操作栏与弹窗共用表面、横跨完整宽度，以一条轻分隔线区别于正文；不是表单里的独立卡片。
-确认主操作使用 `variant="brand"` 跟随当前主题色，取消使用 `outline`。亮色表面保持清透的白色层次，
+确认主操作使用 `variant="brand"` 跟随当前主题色，取消使用 `outline`。亮色和暗色均使用不透明的主题背景，
 信息摘要使用有明确边界的 `muted` 表面。
 
 form 保留原生提交语义，直接包含 Body 和 Footer。不要再对 Content/form 叠加

@@ -382,7 +382,7 @@ async function submit() {
             会计期间 {{ rates.accountingPeriodCode.value }}。保存后作为本期当前费率，历史修订保留。
           </NvSheetDescription>
         </NvSheetHeader>
-        <form class="grid content-start gap-4 p-4" @submit.prevent="submit">
+        <form class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
           <div v-if="missingPeriod && canManage" class="flex flex-wrap items-center gap-2 text-sm">
             会计期间 {{ missingPeriod }} 尚未开立。
             <NvButton as-child size="sm" variant="outline">
@@ -478,7 +478,7 @@ async function submit() {
               />
             </NvField>
           </NvFieldGroup>
-          <NvSheetFooter>
+          <NvSheetFooter class="px-0">
             <NvButton type="button" variant="outline" @click="open = false">取消</NvButton>
             <NvButton type="submit" :disabled="rates.addRevisionPending.value">
               <NvSpinner v-if="rates.addRevisionPending.value" aria-hidden="true" />保存修订

@@ -73,7 +73,7 @@ const sparePartCostDisplay = defineModel<View['sparePartCostDisplay']>('sparePar
           {{ completeTarget ? workOrderNo(completeTarget) : '完成维护工单' }} 的完工登记。
         </NvSheetDescription>
       </NvSheetHeader>
-      <form class="grid gap-4 px-4 pb-4" @submit.prevent="submitComplete">
+      <form class="flex flex-1 flex-col gap-4" @submit.prevent="submitComplete">
         <CarriedContextSummary label="完工工单" :items="completeCarriedItems" />
 
         <NvFieldGroup class="grid gap-3 sm:grid-cols-2">

@@ -13,6 +13,7 @@ import {
   NvButton,
   NvDataTable,
   NvDialog,
+  NvDialogBody,
   NvDialogContent,
   NvDialogDescription,
   NvDialogFooter,
@@ -707,71 +708,75 @@ function formatDateTime(value?: string | null) {
     </NvSheet>
 
     <NvDialog v-if="canManageHandovers" v-model:open="createDialogOpen">
-      <NvDialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <NvDialogContent scrollable class="sm:max-w-2xl">
         <NvDialogHeader>
           <NvDialogTitle>创建班次交接</NvDialogTitle>
           <NvDialogDescription class="sr-only"
             >选择当前可见的班次和班组，创建班次交接单。</NvDialogDescription
           >
         </NvDialogHeader>
-        <form data-testid="create-handover-form" class="grid gap-4" @submit.prevent="submitCreate">
-          <p
-            v-if="createShowErrors && !createFormReady"
-            class="text-sm text-destructive"
-            role="alert"
-          >
-            请选择班次和班组，并确认当前可见业务范围完整。
-          </p>
-          <NvFieldGroup class="grid gap-3">
-            <NvField>
-              <NvFieldLabel for="handover-create-shift-trigger">交接班次</NvFieldLabel>
-              <DirectoryPicker
-                id="handover-create-shift-trigger"
-                v-model="createForm.shiftId"
-                data-testid="handover-create-shift"
-                directory-type="shift"
-                creatable
-                :invalid="createShowErrors && !selectedShift"
-                aria-label="选择交接班次"
-              />
-              <p v-if="createShowErrors && !selectedShift" class="text-xs text-destructive">
-                请选择交接班次。
-              </p>
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="handover-create-team-trigger">交接班组</NvFieldLabel>
-              <NvSelect
-                v-model="createForm.teamId"
-                data-testid="handover-create-team"
-                :data-invalid="createShowErrors && !selectedTeam ? '' : undefined"
-                :disabled="teamOptions.length === 0"
+        <form data-testid="create-handover-form" @submit.prevent="submitCreate">
+          <NvDialogBody>
+            <div class="grid gap-4">
+              <p
+                v-if="createShowErrors && !createFormReady"
+                class="text-sm text-destructive"
+                role="alert"
               >
-                <NvSelectTrigger id="handover-create-team-trigger" aria-label="选择交接班组">
-                  <NvSelectValue placeholder="选择班组" />
-                </NvSelectTrigger>
-                <NvSelectContent>
-                  <NvSelectItem
-                    v-for="option in teamOptions"
-                    :key="option.value"
-                    :value="option.value"
-                  >
-                    {{ option.label }}
-                  </NvSelectItem>
-                </NvSelectContent>
-              </NvSelect>
-              <p v-if="createShowErrors && !selectedTeam" class="text-xs text-destructive">
-                请选择交接班组。
+                请选择班次和班组，并确认当前可见业务范围完整。
               </p>
-            </NvField>
-          </NvFieldGroup>
-          <HandoverDetailsEditor
-            v-if="createDialogOpen"
-            v-model:wip-items="createWipItems"
-            v-model:unfinished-work-orders="createUnfinishedWorkOrders"
-            :organization-id="filters.organizationId"
-            :environment-id="filters.environmentId"
-            :disabled="createPending"
-          />
+              <NvFieldGroup class="grid gap-3">
+                <NvField>
+                  <NvFieldLabel for="handover-create-shift-trigger">交接班次</NvFieldLabel>
+                  <DirectoryPicker
+                    id="handover-create-shift-trigger"
+                    v-model="createForm.shiftId"
+                    data-testid="handover-create-shift"
+                    directory-type="shift"
+                    creatable
+                    :invalid="createShowErrors && !selectedShift"
+                    aria-label="选择交接班次"
+                  />
+                  <p v-if="createShowErrors && !selectedShift" class="text-xs text-destructive">
+                    请选择交接班次。
+                  </p>
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="handover-create-team-trigger">交接班组</NvFieldLabel>
+                  <NvSelect
+                    v-model="createForm.teamId"
+                    data-testid="handover-create-team"
+                    :data-invalid="createShowErrors && !selectedTeam ? '' : undefined"
+                    :disabled="teamOptions.length === 0"
+                  >
+                    <NvSelectTrigger id="handover-create-team-trigger" aria-label="选择交接班组">
+                      <NvSelectValue placeholder="选择班组" />
+                    </NvSelectTrigger>
+                    <NvSelectContent>
+                      <NvSelectItem
+                        v-for="option in teamOptions"
+                        :key="option.value"
+                        :value="option.value"
+                      >
+                        {{ option.label }}
+                      </NvSelectItem>
+                    </NvSelectContent>
+                  </NvSelect>
+                  <p v-if="createShowErrors && !selectedTeam" class="text-xs text-destructive">
+                    请选择交接班组。
+                  </p>
+                </NvField>
+              </NvFieldGroup>
+              <HandoverDetailsEditor
+                v-if="createDialogOpen"
+                v-model:wip-items="createWipItems"
+                v-model:unfinished-work-orders="createUnfinishedWorkOrders"
+                :organization-id="filters.organizationId"
+                :environment-id="filters.environmentId"
+                :disabled="createPending"
+              />
+            </div>
+          </NvDialogBody>
           <NvDialogFooter>
             <NvButton
               type="button"

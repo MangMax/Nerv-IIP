@@ -103,6 +103,7 @@ vi.mock('@nerv-iip/ui', async () => {
     NvButton: Button,
     NvCheckbox: Checkbox,
     NvDialog: Shell,
+    NvDialogBody: Shell,
     NvDialogContent: Shell,
     NvDialogDescription: Shell,
     NvDialogFooter: Shell,

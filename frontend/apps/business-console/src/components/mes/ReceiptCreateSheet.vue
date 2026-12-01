@@ -119,7 +119,7 @@ const contextItems = computed(() => [
 
       <!-- 结果一律走 toast（成功/失败/超量均 notifySuccess·notifyError）：Sheet 内不留常驻结果条。
            成功后关闭表单，失败保持打开可修正重提。 -->
-      <form class="grid content-start gap-4 p-4" @submit.prevent="submit">
+      <form class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
         <!-- 工单与成品由工单详情/报工带出：只读上下文区呈现，不做 readonly 输入框（会被误当成可改的输入位）。 -->
         <CarriedContextSummary label="入库对象" :items="contextItems" />
 
@@ -220,7 +220,7 @@ const contextItems = computed(() => [
           }}
         </p>
 
-        <NvSheetFooter>
+        <NvSheetFooter class="px-0">
           <NvButton type="button" variant="outline" @click="openModel = false">取消</NvButton>
           <NvButton
             type="submit"

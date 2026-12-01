@@ -132,7 +132,7 @@ function isDuplicateCodeError(error: unknown) {
           报修登记设备占用、完工登记停机与生产停机都从这份目录里选原因。
         </NvSheetDescription>
       </NvSheetHeader>
-      <form class="grid gap-4 px-4 pb-4" @submit.prevent="submit">
+      <form class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
         <CarriedContextSummary
           v-if="editingCode"
           label="正在编辑的停机原因"

@@ -14,9 +14,14 @@
  * NvUI branded component selectors use the canonical `nv-*` slot namespace.
  */
 
-/* ── Floating overlay glass ──
-   Translucent fill + backdrop blur on portalled surfaces so they read as layered
-   glass over any content. Kept restrained (high opacity → text stays crisp).
+/* Upstream dialog actions share the body's opaque popover surface. */
+[data-slot='dialog-footer'],
+[data-slot='alert-dialog-footer'] {
+  background-color: var(--popover);
+}
+
+/* ── Transient menu and tooltip glass ──
+   Modal panels use their component’s opaque surface token.
    `@supports` so non-blur browsers keep the opaque fill. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   [data-slot='popover-content'],
@@ -25,39 +30,10 @@
   [data-slot='nv-dropdown-menu-content'],
   [data-slot='nv-dropdown-menu-sub-content'],
   [data-slot='select-content'],
-  [data-slot='nv-select-content'],
-  [data-slot='command-dialog'] {
+  [data-slot='nv-select-content'] {
     background-color: color-mix(in oklch, var(--popover) 76%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(1.6);
     backdrop-filter: blur(16px) saturate(1.6);
-  }
-  [data-slot='dialog-content'],
-  [data-slot='alert-dialog-content'],
-  [data-slot='nv-alert-dialog-content'],
-  [data-slot='sheet-content'],
-  [data-slot='nv-sheet-content'] {
-    background-color: color-mix(in oklch, var(--card) 82%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.6);
-    backdrop-filter: blur(16px) saturate(1.6);
-  }
-  /* 亮色模态表面保留轻微透光，避免叠上遮罩后整块发灰；暗色沿用原有层次。 */
-  [data-slot='nv-dialog-content'] {
-    background-color: color-mix(in oklch, var(--card) 90%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    backdrop-filter: blur(20px) saturate(1.2);
-  }
-  .dark [data-slot='nv-dialog-content'] {
-    background-color: color-mix(in oklch, var(--card) 82%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.6);
-    backdrop-filter: blur(16px) saturate(1.6);
-  }
-  /* Mobile overlay surfaces (bottom sheet, centred dialog) — sit over a frosted
-     scrim, so a touch more blur/translucency reads as proper glass. */
-  [data-slot='mobile-sheet-content'],
-  [data-slot='mobile-dialog-content'] {
-    background-color: color-mix(in oklch, var(--card) 80%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.7);
-    backdrop-filter: blur(20px) saturate(1.7);
   }
   /* Inverted tooltip glass (dark-on-light / light-on-dark). */
   [data-slot='tooltip-content'],

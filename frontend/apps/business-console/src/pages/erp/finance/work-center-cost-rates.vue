@@ -223,7 +223,7 @@ async function submit() {
             >为所选工作中心追加一个人工费率修订。</NvSheetDescription
           >
         </NvSheetHeader>
-        <form class="grid content-start gap-4 p-4" @submit.prevent="submit">
+        <form class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
           <p v-if="showErrors && !canSubmit" class="text-sm text-destructive" role="alert">
             请填写正数费率、三位字母币种、生效日期和修订原因。
           </p>
@@ -282,7 +282,7 @@ async function submit() {
               />
             </NvField>
           </NvFieldGroup>
-          <NvSheetFooter>
+          <NvSheetFooter class="px-0">
             <NvButton type="button" variant="outline" @click="open = false">取消</NvButton>
             <NvButton type="submit" :disabled="costs.addRevisionPending.value">
               <NvSpinner v-if="costs.addRevisionPending.value" aria-hidden="true" />保存修订

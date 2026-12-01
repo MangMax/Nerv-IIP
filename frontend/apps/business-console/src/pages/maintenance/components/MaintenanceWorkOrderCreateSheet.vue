@@ -72,7 +72,7 @@ const reasonKeyword = defineModel<View['reasonKeyword']>('reasonKeyword', { requ
           为设备 {{ createForm.deviceAssetId || '（待选择）' }} 开具维护工单。
         </NvSheetDescription>
       </NvSheetHeader>
-      <form class="grid gap-4 px-4 pb-4" @submit.prevent="submitCreate">
+      <form class="flex flex-1 flex-col gap-4" @submit.prevent="submitCreate">
         <!-- 从报警行带入：设备与来源报警只读呈现，不做成看起来还能改的输入位。 -->
         <CarriedContextSummary v-if="createCarried" label="开单对象" :items="createCarriedItems" />
 
