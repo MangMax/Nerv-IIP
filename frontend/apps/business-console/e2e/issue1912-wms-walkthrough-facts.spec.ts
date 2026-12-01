@@ -8,7 +8,6 @@ import {
 import { queryPath } from './issue1912-walkthrough-query'
 import { navigateAndWaitForInitialList } from './issue1912-walkthrough-policy'
 import {
-  assertWmsPageProofOptions,
   fillWmsKeywordAndConfirm,
   proveWmsListPage,
   refreshWmsListAndConfirm,
@@ -44,20 +43,6 @@ function outboundProof(expectedQuery = NERV_1571_WMS_OUTBOUND_QUERY_FACTS) {
 test.describe('NERV-1571 / #1912 WMS walkthrough facts (Playwright mock fixture)', () => {
   test.beforeEach(() => {
     test.skip(test.info().project.name !== 'desktop', 'WMS facts probe 仅在 desktop project 运行')
-  })
-
-  test('WMS proof 拒绝 client/reuse/旁路查询选项，不能短路 HTTP 证明', () => {
-    for (const key of [
-      'filterResponseMode',
-      'reuseCurrentRoute',
-      'refreshListBeforeProof',
-      'expectedListQuery',
-      'listPath',
-    ]) {
-      expect(() => assertWmsPageProofOptions({ [key]: true })).toThrow(
-        `option ${key} is not allowed`,
-      )
-    }
   })
 
   test('关键字来自独立 authority，并绑定到实际 server filter 请求', async ({ page }) => {

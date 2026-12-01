@@ -14,7 +14,7 @@ public sealed class MqttConnector(
     IConnectorReportSignal? reportSignal = null,
     IConnectorManifestSignal? manifestSignal = null) : IConnector, IIndustrialTelemetryCollectionConnector
 {
-    private readonly Dictionary<(string TopicFilter, string TagKey, DateTimeOffset BucketStartUtc), MqttTelemetryBucket> _buckets = [];
+    private readonly Dictionary<(string TopicFilter, string TagKey, DateTimeOffset BucketStartUtc), TelemetryBucket<MqttTopicMapping>> _buckets = [];
     private readonly Dictionary<(string TopicFilter, string TagKey, DateTimeOffset BucketStartUtc), DateTimeOffset> _sealedBucketKeys = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _connectionTransitionGate = new();
@@ -235,7 +235,7 @@ public sealed class MqttConnector(
 
             if (!_buckets.TryGetValue(bucketKey, out var bucket))
             {
-                bucket = new MqttTelemetryBucket(mapping, bucketStartUtc, bucketEndUtc);
+                bucket = new TelemetryBucket<MqttTopicMapping>(mapping, bucketStartUtc, bucketEndUtc);
                 _buckets[bucketKey] = bucket;
             }
 
@@ -335,7 +335,7 @@ public sealed class MqttConnector(
         }
     }
 
-    private async Task MarkBucketPostedAsync(MqttTelemetryBucket bucket, CancellationToken cancellationToken)
+    private async Task MarkBucketPostedAsync(TelemetryBucket<MqttTopicMapping> bucket, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);
         try
@@ -375,7 +375,7 @@ public sealed class MqttConnector(
         };
     }
 
-    private RecordIndustrialTelemetrySampleRequest CreateRequest(MqttTelemetryBucket bucket)
+    private RecordIndustrialTelemetrySampleRequest CreateRequest(TelemetryBucket<MqttTopicMapping> bucket)
     {
         var normalizedTagKey = bucket.Mapping.TagKey.Trim().ToLowerInvariant();
         var bucketStartUnixMilliseconds = bucket.BucketStartUtc.ToUnixTimeMilliseconds();
@@ -543,5 +543,5 @@ public sealed class MqttConnector(
 
     private sealed record BucketFlushItem(
         (string TopicFilter, string TagKey, DateTimeOffset BucketStartUtc) Key,
-        MqttTelemetryBucket Bucket);
+        TelemetryBucket<MqttTopicMapping> Bucket);
 }

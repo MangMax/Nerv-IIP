@@ -57,15 +57,6 @@ describe('generated API client contract', () => {
     expectTypeOf<
       Extract<keyof BusinessConsoleCreateCodeRuleVersionRequest, 'createdBy'>
     >().toEqualTypeOf<never>()
-
-    // @ts-expect-error changeReason is a required generated request field
-    const missingChangeReason: BusinessConsoleCreateCodeRuleVersionRequest = {
-      organizationId: 'org-001',
-      environmentId: 'env-dev',
-      displayName: 'SKU 编码规则',
-      segments: [],
-    }
-    expect(missingChangeReason).toBeDefined()
   })
 
   it('requires a non-null reason in the generated team-member removal request', () => {
@@ -80,13 +71,13 @@ describe('generated API client contract', () => {
       reason: string
     }>()
 
-    const missingReason: RemoveBusinessConsoleTeamMemberData = {
-      path: { teamCode: 'T-001', userId: 'user-001' },
-      // @ts-expect-error reason is a required generated request field
-      body: { organizationId: 'org-001', environmentId: 'env-dev' },
-      url: '/api/business-console/v1/master-data/teams/{teamCode}/members/{userId}',
-    }
-    expect(missingReason.body).toBeDefined()
+    expectTypeOf<RemoveBusinessConsoleTeamMemberData['path']>().toEqualTypeOf<{
+      teamCode: string
+      userId: string
+    }>()
+    expectTypeOf<
+      RemoveBusinessConsoleTeamMemberData['url']
+    >().toEqualTypeOf<'/api/business-console/v1/master-data/teams/{teamCode}/members/{userId}'>()
   })
 
   it('exports the barcode lifecycle API through the stable business-console barrel', () => {

@@ -223,7 +223,6 @@ watch(
 
 // 历史读面只回设备编号（DEV-CNC-01），设备名在主数据里，按编号 join 出中文名。
 const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
-/** 设备展示串：名称优先，名录查不到就只显编号，不编名字。 */
 function deviceLabel(code?: string | null, fallback = '无设备') {
   if (!code) return fallback
   return resolveDevice(code) ?? code

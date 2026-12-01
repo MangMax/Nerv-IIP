@@ -167,7 +167,6 @@ watch(
 const { resolveSkuName } = useSkuNames()
 const { resolveLocation } = useMasterDataDisplayNames({ locations: true })
 
-/** 「名称 编码」串，供排序与导出用；名录查不到就只有编码，不编名字。 */
 function skuText(code?: string | null, fallback = '未记录') {
   const name = resolveSkuName(code)
   return name ? `${name} ${code}` : (code ?? fallback)
@@ -566,7 +565,6 @@ function isNonEmpty(value: string) {
       <NvDialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <NvDialogHeader>
           <NvDialogTitle>创建盘点任务</NvDialogTitle>
-          <!-- 界面上不再写说明书；仅供读屏播报对象范围。 -->
           <NvDialogDescription class="sr-only"
             >按物料、工厂与库位创建盘点任务。</NvDialogDescription
           >
@@ -691,7 +689,6 @@ function isNonEmpty(value: string) {
       <NvDialogContent>
         <NvDialogHeader>
           <NvDialogTitle>确认盘点差异</NvDialogTitle>
-          <!-- 盘点对象已在下方只读区完整呈现；此处仅供读屏播报。 -->
           <NvDialogDescription class="sr-only">
             盘点任务
             {{ adjustmentTarget?.countTaskCode || adjustmentForm.countTaskId }} 的差异确认。

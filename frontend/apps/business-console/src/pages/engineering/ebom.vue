@@ -158,7 +158,6 @@ const columns: NvDataTableColumn<BusinessConsoleEngineeringBomItem>[] = [
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
-// ── 发布新版本向导 ──────────────────────────────────────────────
 interface ComponentLine {
   componentCode: string
   quantity: string | number
@@ -341,7 +340,6 @@ async function openView(row: BusinessConsoleEngineeringBomItem) {
     const detail = await fetchEbomDetail(row.bomCode, row.revision)
     if (detail) viewTarget.value = detail
   } catch (error) {
-    // 结果一律 toast；不在抽屉里留常驻错误条。
     notifyError(error, '加载组件行失败，请稍后重试。')
   } finally {
     detailPending.value = false
@@ -386,7 +384,6 @@ const queryFilters = computed(() => [
           <NvDialogContent scrollable class="sm:max-w-3xl">
             <NvDialogHeader>
               <NvDialogTitle>发布设计 BOM 新版本</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">
                 填写父项物料、修订号与组件行，发布为不可变版本。
               </NvDialogDescription>

@@ -1,4 +1,3 @@
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -175,29 +174,6 @@ public sealed class ErpVoucherNoLengthContractTests
                 "Host=localhost;Database=nerv_iip_voucher_no_contract;Username=nerv;Password=nerv",
                 npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", ErpFacts.Schema))
             .Options;
-        return new ApplicationDbContext(options, new ContractNoopMediator());
-    }
-
-    private sealed class ContractNoopMediator : IMediator
-    {
-        public Task Publish(object notification, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
-            where TNotification : INotification => Task.CompletedTask;
-
-        public Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException("This test mediator only supports publish.");
-
-        public Task Send<TRequest>(TRequest request, CancellationToken cancellationToken = default)
-            where TRequest : IRequest => throw new NotSupportedException("This test mediator only supports publish.");
-
-        public Task<object?> Send(object request, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException("This test mediator only supports publish.");
-
-        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException("This test mediator only supports publish.");
-
-        public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException("This test mediator only supports publish.");
+        return new ApplicationDbContext(options, new PublishOnlyTestMediator());
     }
 }

@@ -159,7 +159,6 @@ const form = reactive({
 watch([() => form.skuCode, () => baseUomBySku.value.get(form.skuCode.trim())], ([, baseUom]) => {
   if (baseUom) form.uomCode = baseUom
 })
-// 点提交才标红；结果一律 toast，弹窗不留常驻结果条。
 const showErrors = shallowRef(false)
 const invalid = computed(() => ({
   customerCode: !form.customerCode.trim(),

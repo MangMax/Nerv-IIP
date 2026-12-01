@@ -95,7 +95,6 @@ const emptyMessage = computed(() =>
   state.value === 'empty' || state.value === 'ok' ? '还没有停机原因。' : message.value,
 )
 
-// ── 新建 / 编辑 ─────────────────────────────────────────────────
 // 每次打开递增，作抽屉的 key：每次都是全新实例，按当次的原因（或空白）初始化表单。
 const formSession = shallowRef(0)
 const formOpen = shallowRef(false)

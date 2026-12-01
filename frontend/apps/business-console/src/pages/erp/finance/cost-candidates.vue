@@ -135,7 +135,6 @@ const readState = computed(() =>
 
 const open = shallowRef(false)
 const form = reactive({ sourceType: 'production', sourceDocumentNo: '', amount: '0' })
-// 点提交才标红；结果一律 toast，弹窗不留常驻结果条。
 const showErrors = shallowRef(false)
 const invalid = computed(() => ({
   sourceDocumentNo: !form.sourceDocumentNo.trim(),

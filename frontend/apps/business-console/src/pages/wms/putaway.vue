@@ -297,7 +297,6 @@ const headerCount = computed(() => {
 // 任务读面只回库位编码，名称在主数据里，按编码 join 出中文名。
 const { resolveLocation } = useMasterDataDisplayNames({ locations: true })
 
-/** 库位展示串：优先中文名，名录查不到就只显编码。 */
 function locationLabel(code?: string | null) {
   if (!code) return '—'
   return resolveLocation(code) ?? code
@@ -309,7 +308,6 @@ interface TaskLocations {
 function hasLocationName(row: TaskLocations) {
   return Boolean(resolveLocation(row.fromLocationCode) || resolveLocation(row.toLocationCode))
 }
-/** 「名称 编码」串，供排序与导出用；名录查不到就只有编码，不编名字。 */
 function skuText(code?: string | null, fallback = '—') {
   const name = resolveSkuName(code)
   return name ? `${name} ${code}` : (code ?? fallback)

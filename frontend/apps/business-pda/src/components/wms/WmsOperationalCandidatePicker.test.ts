@@ -1,9 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
-import { NvPicker, NvScanBar } from '@nerv-iip/ui-mobile'
+import { NvScanBar } from '@nerv-iip/ui-mobile'
 import { describe, expect, it } from 'vitest'
 import WmsOperationalCandidatePicker from './WmsOperationalCandidatePicker.vue'
+import pickerSource from './WmsOperationalCandidatePicker.vue?raw'
 
 const locationOptions = [
   { value: 'A-01', label: 'A-01', hint: 'SITE-1 · SKU-1' },
@@ -25,16 +24,25 @@ function mountPicker(showLot = true) {
 }
 
 describe('WMS operational candidate picker', () => {
-  it('uses mobile picker and scanner components', () => {
+  it.each([
+    ['库位', '全部库位', 'B-02', 'update:locationCode'],
+    ['批次', '全部批次', 'LOT-A', 'update:lotNo'],
+  ] as const)('确认选择后才应用当前范围的%s候选', async (title, all, choice, event) => {
     const wrapper = mountPicker()
-
-    expect(wrapper.findAllComponents(NvPicker)).toHaveLength(2)
-    expect(wrapper.findAllComponents(NvScanBar)).toHaveLength(1)
     expect(wrapper.text()).toContain('候选已截断')
-    expect(wrapper.findAllComponents(NvPicker)[0]!.props('options')[0]).toEqual({
-      label: '全部库位',
-      value: '',
-    })
+    await wrapper.get('button[aria-expanded]').trigger('click')
+    await wrapper
+      .findAll('[role="button"]')
+      .find((cell) => cell.text().startsWith(title))!
+      .trigger('click')
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    const option = (label: string) =>
+      [...dialog.querySelectorAll('button')].find((button) => button.textContent.trim() === label)!
+    expect(option(all).getAttribute('aria-pressed')).toBe('true')
+    option(choice).click()
+    expect(wrapper.emitted(event)).toBeUndefined()
+    option('确定').click()
+    expect(wrapper.emitted(event)).toEqual([[choice]])
   })
 
   it('uses candidates first and keeps an unmatched scan as an explicit unverified filter', async () => {
@@ -48,7 +56,7 @@ describe('WMS operational candidate picker', () => {
     scanner.vm.$emit('scan', 'UNKNOWN')
     await wrapper.vm.$nextTick()
     expect(wrapper.emitted('update:locationCode')?.at(-1)).toEqual(['UNKNOWN'])
-    expect(wrapper.emitted('scanOverrideChange')?.at(-2)).toEqual(['location', 'UNKNOWN'])
+    expect(wrapper.emitted('scanOverrideChange')).toContainEqual(['location', 'UNKNOWN'])
     await wrapper.setProps({ scanOverrides: { location: 'UNKNOWN' } })
     expect(wrapper.text()).toContain('已按扫码值筛选')
     expect(wrapper.text()).toContain('不在当前候选中')
@@ -69,26 +77,12 @@ describe('WMS operational candidate picker', () => {
   it('does not render lot controls for count candidates', () => {
     const wrapper = mountPicker(false)
 
-    expect(wrapper.findAllComponents(NvPicker)).toHaveLength(1)
-    expect(wrapper.findAllComponents(NvScanBar)).toHaveLength(1)
+    expect(wrapper.find('input[placeholder="扫描当前范围库位候选"]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('批次候选')
   })
 
-  it('keeps location and lot inputs behind the mobile component boundary', () => {
-    const localPath = resolve('src/components/wms/WmsOperationalCandidatePicker.vue')
-    const source = readFileSync(
-      existsSync(localPath)
-        ? localPath
-        : resolve(
-            'frontend/apps/business-pda/src/components/wms/WmsOperationalCandidatePicker.vue',
-          ),
-      'utf8',
-    )
-
-    expect(source).toContain("from '@nerv-iip/ui-mobile'")
-    expect(source).not.toContain("from '@nerv-iip/ui'")
-    expect(source).not.toContain('<select')
-    expect(source).not.toContain('NvMobileInput')
+  it('keeps the PDA picker independent of the desktop component package', () => {
+    expect(pickerSource).not.toMatch(/['"]@nerv-iip\/ui(?:\/|['"])/)
   })
 
   it('fails closed before scope readiness and exposes retryable candidate errors', async () => {

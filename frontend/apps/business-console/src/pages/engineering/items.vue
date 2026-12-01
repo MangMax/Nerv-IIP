@@ -240,7 +240,6 @@ async function openView(row: BusinessConsoleEngineeringItemRevisionItem) {
     const detail = await fetchItemDetail(row.itemCode, row.revision)
     if (detail) viewTarget.value = detail
   } catch (error) {
-    // 结果一律 toast；列表行数据仍可展示，不在抽屉里留常驻错误条。
     notifyError(error, '加载物料修订明细失败，请稍后重试。')
   } finally {
     detailPending.value = false
@@ -280,7 +279,6 @@ const queryFilters = computed(() => [
           <NvDialogContent class="sm:max-w-xl">
             <NvDialogHeader>
               <NvDialogTitle>新建物料修订</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only"
                 >新建物料或在已有物料上派生修订。</NvDialogDescription
               >

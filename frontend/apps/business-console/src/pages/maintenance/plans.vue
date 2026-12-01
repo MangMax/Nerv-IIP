@@ -138,7 +138,6 @@ const generateForm = reactive({
 const generateError = shallowRef('')
 
 const listErrorMessage = computed(() => inlineErrorMessage(plansError.value))
-// 服务端错误走 toast；这里只留点提交后的字段级校验汇总。
 const generateErrorMessage = computed(() => generateError.value)
 // 发起人由当前登录账号带出，不让用户手打自己的名字。
 const currentActor = computed(() => auth.principal?.loginName ?? auth.principal?.principalId ?? '')

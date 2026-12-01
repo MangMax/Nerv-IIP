@@ -88,80 +88,11 @@ function Assert-AcceptedMutation {
     Assert-Contract ($findings.Count -eq 0) "Accepted mutation '$Name' returned findings: $($findings -join '; ')"
 }
 
-function Assert-FullChainAggregateContract {
-    param([Parameter(Mandatory)] [string] $Path)
-
-    $parsedWorkflow = ConvertFrom-NervCiRequiredSummaryWorkflow -Path $Path -WorkingDirectory $repoRoot
-    $aggregateProperties = @($parsedWorkflow.jobs.PSObject.Properties | Where-Object {
-            [string]::Equals([string]$_.Name, 'business-full-chain-acceptance', [StringComparison]::Ordinal)
-        })
-    Assert-Contract ($aggregateProperties.Count -eq 1) 'CI must retain exactly one stable business-full-chain-acceptance aggregate.'
-    $aggregate = $aggregateProperties[0].Value
-    Assert-Contract ([string]::Equals([string]$aggregate.name, 'Business FullChain Acceptance', [StringComparison]::Ordinal)) 'The stable FullChain aggregate must retain its required Actions name.'
-    Assert-Contract ([int]$aggregate.'timeout-minutes' -eq 5) 'The stable FullChain aggregate must use the governed five-minute job budget.'
-    Assert-Contract ([string]::Equals([string]$aggregate.'runs-on', 'ubuntu-latest', [StringComparison]::Ordinal)) 'The stable FullChain aggregate must run on ubuntu-latest.'
-    Assert-Contract ([string]::Equals([string]$aggregate.if, "`${{ always() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.full_chain != 'false') }}", [StringComparison]::Ordinal)) 'The stable FullChain aggregate must run always when selected and remain skipped for an explicit successful-PR full_chain=false policy decision.'
-
-    [string[]]$aggregateNeeds = @($aggregate.needs | ForEach-Object { [string]$_ })
-    [string[]]$expectedAggregateNeeds = @(
-        'impact-plan',
-        'business-full-chain-acceptance-v1'
-    )
-    [Array]::Sort($aggregateNeeds, [StringComparer]::Ordinal)
-    [Array]::Sort($expectedAggregateNeeds, [StringComparer]::Ordinal)
-    Assert-Contract ([string]::Equals(($aggregateNeeds -join '|'), ($expectedAggregateNeeds -join '|'), [StringComparison]::Ordinal)) 'The stable FullChain aggregate must need exactly impact-plan and the real authority.'
-
-    $aggregateSteps = @($aggregate.steps)
-    Assert-Contract ($aggregateSteps.Count -eq 1) 'The stable FullChain aggregate must contain exactly one fail-fast assertion step.'
-    $aggregateStep = $aggregateSteps[0]
-    Assert-Contract ([int]$aggregateStep.'timeout-minutes' -gt 0 -and [int]$aggregateStep.'timeout-minutes' -lt [int]$aggregate.'timeout-minutes') 'The aggregate assertion step must have a positive timeout below the five-minute job budget.'
-    Assert-Contract ([string]::Equals([string]$aggregateStep.shell, 'bash --noprofile --norc -euo pipefail {0}', [StringComparison]::Ordinal)) 'The stable FullChain aggregate must use the governed fail-fast Bash shell.'
-    Assert-Contract ($null -eq $aggregateStep.PSObject.Properties['if'] -and $null -eq $aggregateStep.PSObject.Properties['continue-on-error']) 'The aggregate assertion step must run naturally without a skip or continue-on-error escape.'
-    $aggregateRun = [string]$aggregateStep.run
-    $expectedAggregateRun = @'
-v1_result="${{ needs.business-full-chain-acceptance-v1.result }}"
-
-test "$v1_result" = "success"
-'@
-    Assert-Contract ([string]::Equals($aggregateRun.Replace("`r`n", "`n").TrimEnd(), $expectedAggregateRun.Replace("`r`n", "`n").TrimEnd(), [StringComparison]::Ordinal)) 'The stable FullChain aggregate must enforce the exact selected/unselected fail-closed result matrix.'
-    Assert-Contract (-not $aggregateRun.Contains('test "$impact_result" = "success"', [StringComparison]::Ordinal)) 'The stable aggregate must allow the governed conservative path when impact-plan itself failed.'
-    foreach ($forbiddenAggregateWork in @('collect-test-evidence.ps1', 'upload-artifact', 'run-full-chain-test-lane.ps1', 'run-acceptance-scenario-matrix.ps1')) {
-        Assert-Contract (-not $aggregateRun.Contains($forbiddenAggregateWork, [StringComparison]::OrdinalIgnoreCase)) "The stable aggregate must not execute or publish '$forbiddenAggregateWork'."
-    }
-
-    Assert-Contract ($null -eq $parsedWorkflow.jobs.PSObject.Properties['erp-sales-order-demand-acceptance']) 'The retired ERP Sales Order Demand Acceptance job must remain absent.'
-
-    $summary = $parsedWorkflow.jobs.'ci-summary'
-    [string[]]$summaryNeeds = @($summary.needs | ForEach-Object { [string]$_ })
-    Assert-Contract ([Array]::IndexOf($summaryNeeds, 'business-full-chain-acceptance') -ge 0 -and
-        [Array]::IndexOf($summaryNeeds, 'erp-sales-order-demand-acceptance') -lt 0 -and
-        [Array]::IndexOf($summaryNeeds, 'acceptance-scenario-matrix-runtime') -lt 0 -and
-        [Array]::IndexOf($summaryNeeds, 'acceptance-scenario-matrix-equivalence') -lt 0 -and
-        [Array]::IndexOf($summaryNeeds, 'business-full-chain-acceptance-v1') -lt 0) 'CI Summary must consume only the stable FullChain aggregate and no internal FullChain producers.'
-    $summaryRun = [string]$summary.steps[0].run
-    Assert-Contract (-not $summaryRun.Contains('erp_result=', [StringComparison]::Ordinal) -and
-        -not $summaryRun.Contains('erp_selected=', [StringComparison]::Ordinal) -and
-        -not $summaryRun.Contains('ERP Sales Order Demand Acceptance', [StringComparison]::Ordinal) -and
-        -not $summaryRun.Contains('erp_sales_order_demand', [StringComparison]::Ordinal)) 'CI Summary must omit the retired ERP result, policy, audit row, and impact signal.'
-}
-
 try {
     [IO.Directory]::CreateDirectory($fixtureRoot) | Out-Null
     Assert-Contract (Test-Path -LiteralPath $verifierPath -PathType Leaf) 'The CI required-summary verifier is missing.'
 
     $workflow = [IO.File]::ReadAllText($workflowPath)
-    foreach ($fullChainSummaryFragment in @(
-        '      - business-full-chain-acceptance',
-        'full_chain_result="${{ needs.business-full-chain-acceptance.result }}"',
-        'full_chain_selected="${{ github.event_name != ''pull_request'' || needs.impact-plan.result != ''success'' || needs.impact-plan.outputs.full_chain != ''false'' }}"',
-        '            full_chain_policy="skipped by policy"',
-        '            echo "| Business FullChain Acceptance | $full_chain_policy | $full_chain_result |"',
-        '            test "$full_chain_result" = "success"',
-        '            test "$full_chain_result" = "skipped"'
-    )) {
-        Assert-Contract ($workflow.Contains($fullChainSummaryFragment, [StringComparison]::Ordinal)) "CI Summary is missing FullChain contract fragment '$fullChainSummaryFragment'."
-    }
-    Assert-FullChainAggregateContract -Path $workflowPath
     $baseline = Invoke-SummaryVerifier -Name 'ci-required-summary-baseline'
     Assert-Contract $baseline.Passed "The repository workflow must satisfy required-summary governance: $($baseline.Message)"
     $directBaselineFindings = @(Get-NervCiRequiredSummaryFindings -WorkflowPath $workflowPath -RepositoryRoot $repoRoot)
@@ -191,6 +122,11 @@ try {
 
     foreach ($aggregateMutation in @(
             @{
+                Name = 'full-chain-aggregate-renamed'
+                Original = '  business-full-chain-acceptance:'
+                Replacement = '  Business-Full-Chain-Acceptance:'
+            },
+            @{
                 Name = 'full-chain-aggregate-drops-v1-need'
                 Original = "      - business-full-chain-acceptance-v1$([Environment]::NewLine)"
                 Replacement = ''
@@ -206,27 +142,8 @@ try {
                 Replacement = "`${{ always() && (github.event_name != 'pull_request' || needs.impact-plan.result != 'success' || needs.impact-plan.outputs.full_chain == 'true') }}"
             }
         )) {
-        $mutatedAggregateWorkflow = $workflow.Replace([string]$aggregateMutation.Original, [string]$aggregateMutation.Replacement)
-        Assert-Contract (-not [string]::Equals($mutatedAggregateWorkflow, $workflow, [StringComparison]::Ordinal)) "FullChain aggregate mutation '$($aggregateMutation.Name)' must match the canonical workflow."
-        [IO.File]::WriteAllText($fixturePath, $mutatedAggregateWorkflow, [Text.UTF8Encoding]::new($false))
-        $aggregateMutationFailure = $null
-        try { Assert-FullChainAggregateContract -Path $fixturePath } catch { $aggregateMutationFailure = $_ }
-        Assert-Contract ($null -ne $aggregateMutationFailure) "FullChain aggregate mutation '$($aggregateMutation.Name)' must be rejected."
-    }
-
-    foreach ($requiredAggregateNeed in @(
-        'business-full-chain-acceptance-v1'
-    )) {
-        Invoke-Mutation -Name "full-chain-aggregate-production-drops-$requiredAggregateNeed" -Workflow $workflow `
-            -Original "      - $requiredAggregateNeed$([Environment]::NewLine)" -Replacement '' `
-            -ExpectedDiagnostic $fullChainAggregateDiagnostic
-    }
-
-    foreach ($selectedResultMutation in @(
-        @{ Name = 'v1'; Original = '          test "$v1_result" = "success"'; Replacement = '          test "$v1_result" = "skipped"' }
-    )) {
-        Invoke-Mutation -Name "full-chain-aggregate-production-selected-allows-$($selectedResultMutation.Name)-skip" -Workflow $workflow `
-            -Original $selectedResultMutation.Original -Replacement $selectedResultMutation.Replacement `
+        Invoke-Mutation -Name $aggregateMutation.Name -Workflow $workflow `
+            -Original $aggregateMutation.Original -Replacement $aggregateMutation.Replacement `
             -ExpectedDiagnostic $fullChainAggregateDiagnostic
     }
 

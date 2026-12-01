@@ -10,6 +10,7 @@
 #   Requires:
 #     - PowerShell 7
 #     - Ruby 3.4 with yaml/json standard libraries
+#     - Bash on Unix for the hosted frontend install command
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -737,13 +738,28 @@ try {
     Assert-Contract (-not $fullstackSessionContent.Contains("'--configuration', 'Release',`n                    '--no-restore'", [StringComparison]::Ordinal)) 'Standalone fullstack probes must retain their existing default configuration.'
 
     $workflowContent = [IO.File]::ReadAllText((Join-Path $repoRoot '.github/workflows/ci.yml'))
-    [void](Assert-FullChainV1WorkflowContract -Path (Join-Path $repoRoot '.github/workflows/ci.yml'))
+    $parsedWorkflow = Assert-FullChainV1WorkflowContract -Path (Join-Path $repoRoot '.github/workflows/ci.yml')
+    $installer = 'scripts/ci/install-frontend-dependencies.sh'
+    foreach ($jobName in @('business-full-chain-acceptance-v1', 'frontend-check', 'frontend-unit-test-shards', 'frontend-validation-shards')) {
+        $install = @($parsedWorkflow.jobs.$jobName.steps | Where-Object { [string]::Equals($_.name, 'Install frontend dependencies', [StringComparison]::Ordinal) })
+        Assert-Contract ($install.Count -eq 1 -and [string]::Equals($install[0].run, "bash $installer", [StringComparison]::Ordinal)) "The $jobName job must run the shared frontend installer."
+    }
+    if (-not $IsWindows) {
+        # Observe the arguments pnpm receives on a hosted install without contacting the registry.
+        $probe = @'
+pnpm() { printf '<%s>\n' "$@"; }
+timeout() { shift 2; "$@"; }
+source "$1"
+'@
+        $invocation = Invoke-NativeCommandOutput -Command 'bash' -Arguments @('-c', $probe, 'probe', $installer) -WorkingDirectory $repoRoot -Name 'full-chain-frontend-install'
+        $arguments = @($invocation.Stdout -split '\r?\n' | Where-Object { $_.StartsWith('<', [StringComparison]::Ordinal) })
+        Assert-Contract ([string]::Equals(($arguments -join ' '), '<-C> <frontend> <install> <--frozen-lockfile>', [StringComparison]::Ordinal)) 'CI must install the frontend workspace against the frozen lockfile.'
+    }
     foreach ($requiredWorkflowFragment in @(
         'business-full-chain-acceptance-v1:',
         'name: Business FullChain Acceptance / v1 Authority',
         "needs.impact-plan.outputs.full_chain != 'false'",
         'bash "${RUNNER_TEMP}/aspire-install.sh" --version 17.0.0',
-        'pnpm -C frontend install --frozen-lockfile',
         'pnpm -C frontend --filter @nerv-iip/business-console exec playwright install chromium',
         '-Lane full-chain',
         '-SelectedLanes full-chain',

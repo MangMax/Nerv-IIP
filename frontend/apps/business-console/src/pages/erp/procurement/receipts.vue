@@ -118,7 +118,6 @@ const qualityStatusOptions = [
 const open = shallowRef(false)
 const receiptRow = shallowRef<(typeof rows.value)[number] | null>(null)
 const form = reactive({ receivedQuantity: '1', locationCode: '', qualityStatus: 'quality' })
-// 点提交才标红；结果一律 toast，弹窗不留常驻结果条。
 const showErrors = shallowRef(false)
 const invalid = computed(() => ({
   receivedQuantity: !(Number(form.receivedQuantity) > 0),

@@ -390,7 +390,6 @@ const queryFilters = computed(() => [
               <NvDialogTitle>{{
                 editingTemplateCode ? `编辑标签模板 · ${editingTemplateCode}` : '新建标签模板'
               }}</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">{{
                 editingTemplateCode
                   ? `标签模板 ${editingTemplateCode} 的配置。`

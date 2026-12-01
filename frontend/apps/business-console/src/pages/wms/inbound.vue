@@ -869,7 +869,6 @@ function scanRecordRoute(row: InboundRow) {
       <NvDialogContent scrollable class="sm:max-w-3xl">
         <NvDialogHeader>
           <NvDialogTitle>新建入库单</NvDialogTitle>
-          <!-- 界面上不再写说明书；仅供读屏播报对象范围。 -->
           <NvDialogDescription class="sr-only">收货入库单的单头与收货明细。</NvDialogDescription>
         </NvDialogHeader>
         <form @submit.prevent="submitCreate">

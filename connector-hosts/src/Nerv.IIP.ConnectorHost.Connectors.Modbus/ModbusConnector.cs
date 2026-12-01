@@ -13,7 +13,7 @@ public sealed class ModbusConnector(
     IConnectorReportSignal? reportSignal = null,
     IConnectorManifestSignal? manifestSignal = null) : IConnector, IIndustrialTelemetryCollectionConnector, IConnectorConnectionMonitor
 {
-    private readonly Dictionary<(byte UnitId, ModbusRegisterTable Table, ushort Address, DateTimeOffset BucketStartUtc), ModbusTelemetryBucket> _buckets = [];
+    private readonly Dictionary<(byte UnitId, ModbusRegisterTable Table, ushort Address, DateTimeOffset BucketStartUtc), TelemetryBucket<ModbusRegisterMapping>> _buckets = [];
     private readonly Dictionary<(byte UnitId, ModbusRegisterTable Table, ushort Address, DateTimeOffset BucketStartUtc), DateTimeOffset> _sealedBucketKeys = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Func<DateTimeOffset> _utcNow = utcNow ?? (() => DateTimeOffset.UtcNow);
@@ -289,7 +289,7 @@ public sealed class ModbusConnector(
 
             if (!_buckets.TryGetValue(bucketKey, out var bucket))
             {
-                bucket = new ModbusTelemetryBucket(mapping, bucketStartUtc, bucketEndUtc);
+                bucket = new TelemetryBucket<ModbusRegisterMapping>(mapping, bucketStartUtc, bucketEndUtc);
                 _buckets[bucketKey] = bucket;
             }
 
@@ -379,7 +379,7 @@ public sealed class ModbusConnector(
         }
     }
 
-    private async Task MarkBucketPostedAsync(ModbusTelemetryBucket bucket, CancellationToken cancellationToken)
+    private async Task MarkBucketPostedAsync(TelemetryBucket<ModbusRegisterMapping> bucket, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);
         try
@@ -406,7 +406,7 @@ public sealed class ModbusConnector(
         };
     }
 
-    private RecordIndustrialTelemetrySampleRequest CreateRequest(ModbusTelemetryBucket bucket)
+    private RecordIndustrialTelemetrySampleRequest CreateRequest(TelemetryBucket<ModbusRegisterMapping> bucket)
     {
         var normalizedTagKey = bucket.Mapping.TagKey.Trim().ToLowerInvariant();
         var bucketStartUnixMilliseconds = bucket.BucketStartUtc.ToUnixTimeMilliseconds();
@@ -507,5 +507,5 @@ public sealed class ModbusConnector(
 
     private sealed record BucketFlushItem(
         (byte UnitId, ModbusRegisterTable Table, ushort Address, DateTimeOffset BucketStartUtc) Key,
-        ModbusTelemetryBucket Bucket);
+        TelemetryBucket<ModbusRegisterMapping> Bucket);
 }

@@ -431,7 +431,6 @@ const queryFilters = computed(() => [
           >
             <NvDialogHeader>
               <NvDialogTitle>登记工程文档</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only"
                 >按文档号与修订登记工程文档。</NvDialogDescription
               >

@@ -791,7 +791,6 @@ function refreshAll() {
       <NvDialogContent scrollable class="sm:max-w-3xl">
         <NvDialogHeader>
           <NvDialogTitle>新建出库单</NvDialogTitle>
-          <!-- 界面上不再写说明书；仅供读屏播报对象范围。 -->
           <NvDialogDescription class="sr-only">出库发货单的单头与发货明细。</NvDialogDescription>
         </NvDialogHeader>
         <form @submit.prevent="submitCreate">

@@ -588,7 +588,6 @@ function onCreateScanAccepted(value: MesScanAccepted) {
       </div>
     </template>
 
-    <!-- 写操作结果反馈 -->
     <NvMobileResult
       v-if="result"
       :status="result.status"

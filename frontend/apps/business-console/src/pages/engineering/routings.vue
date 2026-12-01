@@ -371,7 +371,6 @@ async function openView(row: BusinessConsoleRoutingItem) {
     const detail = await fetchRoutingDetail(row.routingCode, row.revision)
     if (detail) viewTarget.value = detail
   } catch (error) {
-    // 结果一律 toast；不在抽屉里留常驻错误条。
     notifyError(error, '加载工序明细失败，请稍后重试。')
   } finally {
     detailPending.value = false
@@ -413,7 +412,6 @@ const queryFilters = computed(() => [
           <NvDialogContent scrollable class="sm:max-w-3xl">
             <NvDialogHeader>
               <NvDialogTitle>发布工艺路线新版本</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">
                 按顺序编排工序并指派工作中心，发布为不可变版本。
               </NvDialogDescription>

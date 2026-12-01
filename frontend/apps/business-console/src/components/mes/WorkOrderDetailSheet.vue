@@ -302,7 +302,6 @@ function closeSheet() {
         </p>
 
         <template v-else-if="detail">
-          <!-- 概要 -->
           <section class="grid gap-3 rounded-lg border p-3 sm:grid-cols-4">
             <div class="grid gap-1">
               <span class="text-xs text-muted-foreground">状态</span>
@@ -353,7 +352,6 @@ function closeSheet() {
             </p>
           </section>
 
-          <!-- 工序 -->
           <section class="grid gap-2">
             <h3 class="text-sm font-semibold text-foreground">工序（{{ operations.length }}）</h3>
             <p

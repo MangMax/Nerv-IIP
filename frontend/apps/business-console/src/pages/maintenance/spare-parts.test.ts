@@ -7,10 +7,13 @@ import { useAuthStore } from '@/stores/auth'
 import SparePartsPage from './spare-parts.vue'
 
 const state = vi.hoisted(() => ({
+  refreshSpareParts: vi.fn(),
   createSparePart: vi.fn(async (_body: Record<string, unknown>) => ({})),
   // 物料编码 → 基本单位；用例里改它来模拟物料列表晚一步刷新回来。
   baseUomBySku: undefined as unknown as { value: Map<string, string> },
 }))
+
+const listError = shallowRef<Error>()
 
 vi.mock('vue-router', async (original) => ({
   ...(await original<typeof import('vue-router')>()),
@@ -23,10 +26,10 @@ vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
     keyword: shallowRef(''),
     filters: reactive({ organizationId: 'org-001', environmentId: 'env-dev', skip: 0, take: 20 }),
     spareParts: computed(() => []),
-    sparePartsError: shallowRef(),
+    sparePartsError: listError,
     sparePartsPending: shallowRef(false),
     sparePartsTotal: computed(() => 0),
-    refreshSpareParts: vi.fn(),
+    refreshSpareParts: state.refreshSpareParts,
     createSparePart: state.createSparePart,
     createSparePartPending: shallowRef(false),
   }),
@@ -103,11 +106,29 @@ function signInWith(permissionCodes: string[]) {
 }
 
 beforeEach(() => {
+  listError.value = undefined
+  state.refreshSpareParts.mockClear()
   setActivePinia(createPinia())
   signInWith(['business.maintenance.work-orders.read', 'business.maintenance.work-orders.manage'])
 })
 
-describe('备件需求新建', () => {
+describe('备件需求', () => {
+  it('列表失败时提示重试，重试成功后才显示空列表', async () => {
+    listError.value = new Error('offline')
+    state.refreshSpareParts.mockImplementationOnce(() => {
+      listError.value = undefined
+    })
+    const wrapper = mount(SparePartsPage, { global: { stubs } })
+    const alert = wrapper.get('[role="alert"]')
+
+    expect(alert.text()).toContain('备件需求暂时无法加载')
+    expect(wrapper.text()).not.toContain('暂无备件需求')
+    await alert.get('button').trigger('click')
+    expect(state.refreshSpareParts).toHaveBeenCalledOnce()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('暂无备件需求')
+  })
+
   it('只读角色看不到「新建备件需求」', async () => {
     signInWith(['business.maintenance.work-orders.read'])
     const wrapper = mount(SparePartsPage, { global: { stubs } })

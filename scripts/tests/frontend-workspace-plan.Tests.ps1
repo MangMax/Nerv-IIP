@@ -84,6 +84,9 @@ Assert-Contract ($emptyPlan.projects.Count -eq 0) 'A non-frontend PR must not se
 $rootConfigPlan = Get-NervFrontendWorkspacePlan -Inventory $inventory -ChangedPaths @('frontend/vite.config.ts') -FrontendImpacted $true -Mode Affected
 Assert-Contract ($rootConfigPlan.projects.Count -eq $inventory.project_count) 'Frontend root configuration changes must conservatively select all projects.'
 
+$installPlan = Get-NervFrontendWorkspacePlan -Inventory $inventory -ChangedPaths @('scripts/ci/install-frontend-dependencies.sh', 'frontend/apps/screen/src/App.vue') -FrontendImpacted $true -Mode Affected
+Assert-Contract ($installPlan.projects.Count -eq $inventory.project_count) 'A shared install change must select every workspace even when an app also changed.'
+
 $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) "nerv-frontend-workspace-plan-$([Guid]::NewGuid().ToString('N'))"
 try {
     $fixtureFrontend = Join-Path $fixtureRoot 'frontend'

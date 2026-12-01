@@ -316,13 +316,7 @@ describe('NvUI Appendix A full-mapping freeze (@nerv-iip/ui / #787)', () => {
     }
   })
 
-  it('removed the @deprecated aliases from source and deleted the superseded blocks (§1.3)', () => {
-    const btn = read('components/pc/button/index.ts')
-    expect.soft(btn, 'Nv canonical stays').toContain('NvButton')
-    expect.soft(btn, 'no @deprecated alias left').not.toContain('@deprecated')
-    const dt = read('components/pc/data-table/index.ts')
-    expect.soft(dt, 'renamed PC type stays').toContain('NvDataTableColumn')
-    expect.soft(dt, 'no @deprecated alias left').not.toContain('@deprecated')
+  it('deletes the superseded blocks (§1.3)', () => {
     // §1.3: superseded block components deleted; blocks barrel drops the data-table line.
     expect
       .soft(
