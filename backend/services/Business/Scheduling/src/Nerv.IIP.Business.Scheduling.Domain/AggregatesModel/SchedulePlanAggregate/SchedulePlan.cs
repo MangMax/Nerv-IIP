@@ -1,4 +1,5 @@
 using Nerv.IIP.Business.Scheduling.Domain.DomainEvents;
+using static Nerv.IIP.Business.Scheduling.Domain.AggregatesModel.SchedulePlanAggregate.SchedulePlanText;
 
 namespace Nerv.IIP.Business.Scheduling.Domain.AggregatesModel.SchedulePlanAggregate;
 
@@ -227,21 +228,6 @@ public sealed class ScheduleProblemSnapshot : Entity<ScheduleProblemSnapshotId>
     public DateTimeOffset HorizonStartUtc { get; private set; }
     public DateTimeOffset HorizonEndUtc { get; private set; }
     public DateTimeOffset CapturedAtUtc { get; private set; }
-
-    private static string? Optional(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
-
-    private static string Required(string value, string? parameterName = null)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("Value is required.", parameterName ?? nameof(value));
-        }
-
-        return value.Trim();
-    }
 }
 
 public sealed class SchedulePlan : Entity<SchedulePlanId>, IAggregateRoot
@@ -268,16 +254,8 @@ public sealed class SchedulePlan : Entity<SchedulePlanId>, IAggregateRoot
         OrganizationId = Required(organizationId, nameof(organizationId));
         EnvironmentId = Required(environmentId, nameof(environmentId));
         PlanId = Required(plan.PlanId, nameof(plan.PlanId));
-        ProblemId = Required(plan.ProblemId, nameof(plan.ProblemId));
-        ProblemFingerprint = Required(plan.ProblemFingerprint, nameof(plan.ProblemFingerprint));
-        AlgorithmVersion = Required(plan.AlgorithmVersion, nameof(plan.AlgorithmVersion));
-        ContractVersion = plan.ContractVersion;
-        GeneratedAtUtc = plan.GeneratedAtUtc;
         Status = SchedulePlanLifecycleStatus.Generated;
-        MaterialRisksJson = NormalizeJsonArray(plan.MaterialRisksJson);
-        EquipmentRisksJson = NormalizeJsonArray(plan.EquipmentRisksJson);
-        BlockWindowsJson = NormalizeJsonArray(plan.BlockWindowsJson);
-        ApplyMetrics(plan.Metrics);
+        ApplySnapshotMetadata(plan);
 
         foreach (var assignment in plan.Assignments)
         {
@@ -436,15 +414,7 @@ public sealed class SchedulePlan : Entity<SchedulePlanId>, IAggregateRoot
             throw new InvalidOperationException("Replacement schedule plan contract must keep the same public plan identity.");
         }
 
-        ProblemId = Required(plan.ProblemId, nameof(plan.ProblemId));
-        ProblemFingerprint = Required(plan.ProblemFingerprint, nameof(plan.ProblemFingerprint));
-        AlgorithmVersion = Required(plan.AlgorithmVersion, nameof(plan.AlgorithmVersion));
-        ContractVersion = plan.ContractVersion;
-        GeneratedAtUtc = plan.GeneratedAtUtc;
-        MaterialRisksJson = NormalizeJsonArray(plan.MaterialRisksJson);
-        EquipmentRisksJson = NormalizeJsonArray(plan.EquipmentRisksJson);
-        BlockWindowsJson = NormalizeJsonArray(plan.BlockWindowsJson);
-        ApplyMetrics(plan.Metrics);
+        ApplySnapshotMetadata(plan);
         assignments.Clear();
         resourceLoads.Clear();
         conflicts.Clear();
@@ -475,8 +445,17 @@ public sealed class SchedulePlan : Entity<SchedulePlanId>, IAggregateRoot
         this.AddDomainEvent(new SchedulePlanGeneratedDomainEvent(this));
     }
 
-    private void ApplyMetrics(GeneratedSchedulePlanMetricsSnapshot metrics)
+    private void ApplySnapshotMetadata(GeneratedSchedulePlanSnapshot plan)
     {
+        ProblemId = Required(plan.ProblemId, nameof(plan.ProblemId));
+        ProblemFingerprint = Required(plan.ProblemFingerprint, nameof(plan.ProblemFingerprint));
+        AlgorithmVersion = Required(plan.AlgorithmVersion, nameof(plan.AlgorithmVersion));
+        ContractVersion = plan.ContractVersion;
+        GeneratedAtUtc = plan.GeneratedAtUtc;
+        MaterialRisksJson = NormalizeJsonArray(plan.MaterialRisksJson);
+        EquipmentRisksJson = NormalizeJsonArray(plan.EquipmentRisksJson);
+        BlockWindowsJson = NormalizeJsonArray(plan.BlockWindowsJson);
+        var metrics = plan.Metrics;
         ArgumentNullException.ThrowIfNull(metrics);
         ScheduledOperationCount = metrics.ScheduledOperationCount;
         UnscheduledOperationCount = metrics.UnscheduledOperationCount;
@@ -508,16 +487,6 @@ public sealed class SchedulePlan : Entity<SchedulePlanId>, IAggregateRoot
         {
             throw new InvalidOperationException("Released or revoked schedule plans are immutable.");
         }
-    }
-
-    private static string Required(string value, string? parameterName = null)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("Value is required.", parameterName ?? nameof(value));
-        }
-
-        return value.Trim();
     }
 
     private static string NormalizeJsonArray(string? value)
@@ -613,21 +582,6 @@ public sealed class SchedulePlanInvalidation : Entity<SchedulePlanInvalidationId
 
         return invalidation;
     }
-
-    private static string? Optional(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
-
-    private static string Required(string value, string? parameterName = null)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("Value is required.", parameterName ?? nameof(value));
-        }
-
-        return value.Trim();
-    }
 }
 
 public sealed class SchedulePlanAssignment : Entity<SchedulePlanAssignmentId>
@@ -673,21 +627,6 @@ public sealed class SchedulePlanAssignment : Entity<SchedulePlanAssignmentId>
     public static SchedulePlanAssignment FromPlanSnapshot(GeneratedScheduleAssignmentSnapshot contract)
     {
         return new SchedulePlanAssignment(contract);
-    }
-
-    private static string? Optional(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
-
-    private static string Required(string value, string? parameterName = null)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("Value is required.", parameterName ?? nameof(value));
-        }
-
-        return value.Trim();
     }
 }
 
@@ -741,16 +680,6 @@ public sealed class SchedulePlanResourceLoad : Entity<SchedulePlanResourceLoadId
     {
         return new SchedulePlanResourceLoad(contract);
     }
-
-    private static string Required(string value, string? parameterName = null)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("Value is required.", parameterName ?? nameof(value));
-        }
-
-        return value.Trim();
-    }
 }
 
 public sealed class SchedulePlanConflict : Entity<SchedulePlanConflictId>
@@ -783,16 +712,6 @@ public sealed class SchedulePlanConflict : Entity<SchedulePlanConflictId>
     {
         return new SchedulePlanConflict(contract);
     }
-
-    private static string Required(string value, string? parameterName = null)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("Value is required.", parameterName ?? nameof(value));
-        }
-
-        return value.Trim();
-    }
 }
 
 public sealed class SchedulePlanUnscheduledOperation : Entity<SchedulePlanUnscheduledOperationId>
@@ -819,14 +738,20 @@ public sealed class SchedulePlanUnscheduledOperation : Entity<SchedulePlanUnsche
     {
         return new SchedulePlanUnscheduledOperation(contract);
     }
+}
 
-    private static string Required(string value, string? parameterName = null)
+file static class SchedulePlanText
+{
+    public static string Required(string value, string parameterName)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new ArgumentException("Value is required.", parameterName ?? nameof(value));
+            throw new ArgumentException("Value is required.", parameterName);
         }
 
         return value.Trim();
     }
+
+    public static string? Optional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -387,7 +387,7 @@ public sealed class InMemoryOpsStateStore : IOpsStateStore
         lock (_gate)
         {
             var task = FindTask(operationTaskId);
-            ValidateApprovalDecision(task, request);
+            request.ValidateForTask(task.OrganizationId, task.EnvironmentId, task.RequestedBy);
             var approval = task.Approval ?? throw new InvalidOperationTaskRequestException("Operation task does not require approval.");
             if (!string.Equals(task.Status, "approval-pending", StringComparison.Ordinal)
                 || !string.Equals(approval.Status, "pending", StringComparison.Ordinal))
@@ -416,7 +416,7 @@ public sealed class InMemoryOpsStateStore : IOpsStateStore
         lock (_gate)
         {
             var task = FindTask(operationTaskId);
-            ValidateApprovalDecision(task, request);
+            request.ValidateForTask(task.OrganizationId, task.EnvironmentId, task.RequestedBy);
             var approval = task.Approval ?? throw new InvalidOperationTaskRequestException("Operation task does not require approval.");
             if (!string.Equals(task.Status, "approval-pending", StringComparison.Ordinal)
                 || !string.Equals(approval.Status, "pending", StringComparison.Ordinal))
@@ -474,43 +474,6 @@ public sealed class InMemoryOpsStateStore : IOpsStateStore
         {
             throw new InvalidOperationTaskRequestException("Audit intent context does not match the operation task scope.");
         }
-    }
-
-    private static void ValidateApprovalDecision(OperationTaskFact task, DecideOperationApprovalInput request)
-    {
-        if (!string.Equals(task.OrganizationId, request.OrganizationId, StringComparison.Ordinal)
-            || !string.Equals(task.EnvironmentId, request.EnvironmentId, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationTaskRequestException("Approval decision context does not match the operation task scope.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Actor))
-        {
-            throw new InvalidOperationTaskRequestException("Approval decision actor is required.");
-        }
-
-        if (IsSameActor(task.RequestedBy, request.Actor))
-        {
-            throw new InvalidOperationTaskRequestException("Operation requester cannot approve or reject the same operation task.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.CorrelationId))
-        {
-            throw new InvalidOperationTaskRequestException("Approval decision correlation id is required.");
-        }
-    }
-
-    private static bool IsSameActor(string left, string right)
-    {
-        static string Normalize(string value)
-        {
-            var trimmed = value.Trim();
-            return trimmed.StartsWith("user:", StringComparison.OrdinalIgnoreCase)
-                ? trimmed["user:".Length..]
-                : trimmed;
-        }
-
-        return string.Equals(Normalize(left), Normalize(right), StringComparison.OrdinalIgnoreCase);
     }
 
     private void RequeueExpiredLeasesUnlocked(string organizationId, string environmentId, DateTimeOffset now)
