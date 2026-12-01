@@ -549,7 +549,6 @@ async function onScanAccepted(value: MesScanAccepted) {
         :context="reportContext"
         :scan-pending="scanPending"
       />
-      <!-- 步骤 1：选工单 -->
       <template v-if="currentStep === 'selectWorkOrder'">
         <MesScanPrevalidation
           :organization-id="workOrderFilters.organizationId"

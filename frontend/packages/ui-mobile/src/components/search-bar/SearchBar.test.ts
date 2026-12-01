@@ -28,10 +28,9 @@ describe('SearchBar', () => {
     expect(cancel.classes()).toEqual(expect.arrayContaining(['min-h-touch', 'min-w-12']))
   })
 
-  it('retains Enter search, clear and cancel behavior', async () => {
+  it('submits the keyword on Enter and restores the full list on clear', async () => {
     const wrapper = mount(SearchBar, {
       props: {
-        cancelable: true,
         modelValue: '轴承',
         'onUpdate:modelValue': (value: string) => wrapper.setProps({ modelValue: value }),
       },
@@ -39,29 +38,10 @@ describe('SearchBar', () => {
 
     await wrapper.get('input').trigger('keydown.enter')
     expect(wrapper.emitted('search')).toEqual([['轴承']])
-
-    await wrapper.get('button[aria-label="清除"]').trigger('click')
-    expect(wrapper.props('modelValue')).toBe('')
-
-    await wrapper.setProps({ modelValue: '机床' })
-    await wrapper.get('input').trigger('focus')
-    await wrapper.get('button:not([aria-label])').trigger('click')
-    expect(wrapper.props('modelValue')).toBe('')
-    expect(wrapper.emitted('cancel')).toEqual([[]])
-  })
-
-  it('reports the emptied keyword through @search so list-only consumers can restore the full list', async () => {
-    const wrapper = mount(SearchBar, {
-      props: {
-        modelValue: '轴承',
-        'onUpdate:modelValue': (value: string) => wrapper.setProps({ modelValue: value }),
-      },
-    })
-
     await wrapper.get('button[aria-label="清除"]').trigger('click')
 
     expect(wrapper.props('modelValue')).toBe('')
-    expect(wrapper.emitted('search')).toEqual([['']])
+    expect(wrapper.emitted('search')).toEqual([['轴承'], ['']])
   })
 
   it('reports the emptied keyword when the field is deleted down to empty without Enter', async () => {

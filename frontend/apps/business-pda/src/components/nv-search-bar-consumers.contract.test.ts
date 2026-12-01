@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { expect, it } from 'vitest'
 
 /**
  * `NvSearchBar` 的关键词被清空时（点清除按钮、或退格删到空）会 emit `search('')`，消费方
@@ -38,12 +39,7 @@ const registry: Record<string, KeywordResetChannel> = {
   'pages/mes/components/TelemetryCandidateTarget.vue': 'model-derived',
 }
 
-// 与 WmsOperationalCandidatePicker.test.ts 同一套路径口径：包内跑用包相对路径，
-// 从仓库根跑则回落到全路径。
-const packageSrc = resolve('src')
-const srcRoot = existsSync(join(packageSrc, 'components'))
-  ? packageSrc
-  : resolve('frontend/apps/business-pda/src')
+const srcRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 
 function vueFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -69,29 +65,6 @@ for (const file of vueFiles(srcRoot)) {
   )
 }
 
-describe('NvSearchBar 消费方关键词清空通路登记表', () => {
-  it('finds the consumers it is supposed to govern', () => {
-    expect(scanned.size).toBeGreaterThanOrEqual(Object.keys(registry).length)
-  })
-
-  it('has every NvSearchBar consumer registered with the channel its source actually uses', () => {
-    const unregistered = [...scanned.keys()].filter((file) => !(file in registry)).sort()
-    expect(
-      unregistered,
-      '新增了 NvSearchBar 消费方却没登记：请在本文件登记它靠哪条通路在关键词被清空后恢复全量',
-    ).toEqual([])
-
-    const stale = Object.keys(registry)
-      .filter((file) => !scanned.has(file))
-      .sort()
-    expect(stale, '登记表里的文件已不再使用 NvSearchBar，请删除该条登记').toEqual([])
-
-    const drifted = [...scanned.entries()]
-      .filter(([file, channel]) => file in registry && registry[file] !== channel)
-      .map(([file, channel]) => `${file}: 源码是 ${channel}，登记表写的是 ${registry[file]}`)
-      .sort()
-    expect(drifted, '消费方改了关键词通路却没更新登记：请重新判定清空后是否仍能恢复全量').toEqual(
-      [],
-    )
-  })
+it('每个 NvSearchBar 消费方的清空通路都与登记一致', () => {
+  expect(Object.fromEntries(scanned)).toEqual(registry)
 })

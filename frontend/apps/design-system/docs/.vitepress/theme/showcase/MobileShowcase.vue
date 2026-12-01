@@ -279,7 +279,6 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
         </template>
 
         <div class="space-y-7 py-4">
-          <!-- 按钮 -->
           <section id="m-basic">
             <p class="nv-m-eyebrow">按钮 NvMobileButton</p>
             <div class="space-y-3 px-3">

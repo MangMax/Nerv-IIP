@@ -187,7 +187,6 @@ const columns: NvDataTableColumn<BusinessConsoleManufacturingBomItem>[] = [
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
-// ── 发布新版本向导 ──────────────────────────────────────────────
 interface MaterialLine {
   skuCode: string
   quantity: string | number
@@ -505,7 +504,6 @@ async function openView(row: BusinessConsoleManufacturingBomItem) {
     const detail = await fetchMbomDetail(row.bomCode, row.revision)
     if (detail) viewTarget.value = detail
   } catch (error) {
-    // 结果一律 toast；不在抽屉里留常驻错误条。
     notifyError(error, '加载配方行失败，请稍后重试。')
   } finally {
     detailPending.value = false
@@ -554,7 +552,6 @@ const queryFilters = computed(() => [
           <NvDialogContent scrollable class="sm:max-w-3xl">
             <NvDialogHeader>
               <NvDialogTitle>发布制造 BOM 新版本</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">
                 引用一份已发布的设计 BOM，确认带入的产出物料和物料行，再填写修订号。
               </NvDialogDescription>

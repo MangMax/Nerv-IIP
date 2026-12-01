@@ -243,7 +243,7 @@ public sealed class OperationTask : Entity<OperationTaskId>, IAggregateRoot
 
     public OperationTaskDetailFact Approve(DecideOperationApprovalInput request, AuditRecordId auditRecordId, DateTimeOffset now)
     {
-        ValidateApprovalDecision(request);
+        request.ValidateForTask(OrganizationId, EnvironmentId, RequestedBy);
         if (!RequiresApproval)
         {
             throw new InvalidOperationTaskRequestException("Operation task does not require approval.");
@@ -268,7 +268,7 @@ public sealed class OperationTask : Entity<OperationTaskId>, IAggregateRoot
 
     public OperationTaskDetailFact Reject(DecideOperationApprovalInput request, AuditRecordId auditRecordId, DateTimeOffset now)
     {
-        ValidateApprovalDecision(request);
+        request.ValidateForTask(OrganizationId, EnvironmentId, RequestedBy);
         if (!RequiresApproval)
         {
             throw new InvalidOperationTaskRequestException("Operation task does not require approval.");
@@ -409,43 +409,6 @@ public sealed class OperationTask : Entity<OperationTaskId>, IAggregateRoot
         var auditRecord = AddAudit(new AuditRecordId(string.Empty), "operation.approval-requested", RequestedBy, now, CorrelationId);
         this.AddDomainEvent(new OperationApprovalRequestedDomainEvent(this));
         AddAuditRecordedDomainEvent(auditRecord);
-    }
-
-    private void ValidateApprovalDecision(DecideOperationApprovalInput request)
-    {
-        if (!string.Equals(OrganizationId, request.OrganizationId, StringComparison.Ordinal)
-            || !string.Equals(EnvironmentId, request.EnvironmentId, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationTaskRequestException("Approval decision context does not match the operation task scope.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Actor))
-        {
-            throw new InvalidOperationTaskRequestException("Approval decision actor is required.");
-        }
-
-        if (IsSameActor(RequestedBy, request.Actor))
-        {
-            throw new InvalidOperationTaskRequestException("Operation requester cannot approve or reject the same operation task.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.CorrelationId))
-        {
-            throw new InvalidOperationTaskRequestException("Approval decision correlation id is required.");
-        }
-    }
-
-    private static bool IsSameActor(string left, string right)
-    {
-        static string Normalize(string value)
-        {
-            var trimmed = value.Trim();
-            return trimmed.StartsWith("user:", StringComparison.OrdinalIgnoreCase)
-                ? trimmed["user:".Length..]
-                : trimmed;
-        }
-
-        return string.Equals(Normalize(left), Normalize(right), StringComparison.OrdinalIgnoreCase);
     }
 
     private bool CanBeClaimed()

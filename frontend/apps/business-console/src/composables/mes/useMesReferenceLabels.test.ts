@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import type { ListBusinessConsoleMesWorkOrdersData } from '@nerv-iip/api-client'
+import { SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS } from '@nerv-iip/business-core'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import {
   isFailedReceiptStatus,
@@ -32,6 +34,14 @@ it('显示追溯来源状态', () => {
 
 describe('MES 状态词表不吸收契约漂移', () => {
   const { statusLabel } = useMesReferenceLabels()
+
+  it('PDA 交接班状态可用于工单查询，控制台回读为同一中文标签', () => {
+    type WorkOrderStatus = NonNullable<ListBusinessConsoleMesWorkOrdersData['query']['status']>
+    for (const { code, label } of SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS) {
+      expectTypeOf(code).toExtend<WorkOrderStatus>()
+      expect(statusLabel(code)).toBe(label)
+    }
+  })
 
   it('完工入库按运行时 PascalCase 查表', () => {
     expect(receiptStatusLabel('Requested')).toBe('待入库')

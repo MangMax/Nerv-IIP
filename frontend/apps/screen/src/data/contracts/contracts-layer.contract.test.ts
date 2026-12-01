@@ -41,23 +41,15 @@ function isInsideContracts(path: string): boolean {
 
 describe('data/contracts 层依赖方向', () => {
   it('枚举到契约文件（避免空集合让下面的断言恒真）', () => {
-    expect(sourceFiles).toContain('launcher.ts')
-    expect(sourceFiles).toContain('masterdata.ts')
-    expect(sourceFiles).toContain('scope.ts')
-    expect(sourceFiles.length).toBeGreaterThanOrEqual(9)
+    expect(sourceFiles).toEqual(
+      expect.arrayContaining(['launcher.ts', 'masterdata.ts', 'scope.ts']),
+    )
   })
 
-  it.each(sourceFiles)('%s 不 import mock / real / fetchers 实现层', (file) => {
+  it.each(sourceFiles)('%s 的依赖留在契约层且不指向实现层', (file) => {
     const specs = moduleSpecifiers(readFileSync(join(contractsDir, file), 'utf8'))
-    // 目录名可以是路径末段（barrel：`../mock`）也可以是中间段（`@/data/mock/scope`）。
-    const offenders = specs.filter((s) => /(^|\/)(mock|real|fetchers)(\/|$)/.test(s))
-    expect(offenders).toEqual([])
-  })
-
-  it.each(sourceFiles)('%s 的路径 import 不出契约层', (file) => {
-    const specs = moduleSpecifiers(readFileSync(join(contractsDir, file), 'utf8'))
-    // 白名单口径：`@/` 与相对路径一律解析后要求落在契约层内；裸包名不是层内 seam，不管。
     const escaped = specs.filter((s) => {
+      if (/(^|\/)(mock|real|fetchers)(\/|$)/.test(s)) return true
       const target = resolveSpecifier(file, s)
       return target !== undefined && !isInsideContracts(target)
     })

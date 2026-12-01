@@ -90,6 +90,14 @@ describe('inventory workflow pages', () => {
     const movementType = wrapper
       .findAll('select[data-select]')
       .find((select) => select.find('option[value="transfer"]').exists())!
+    expect(movementType.findAll('option').map((option) => option.element.value)).toEqual([
+      'inbound',
+      'outbound',
+      'transfer',
+      'adjustment',
+    ])
+    expect((movementType.element as HTMLSelectElement).value).toBe('inbound')
+    expect(wrapper.find('#movement-transfer-in-location').exists()).toBe(false)
     await movementType.setValue('transfer')
     await wrapper.get('#movement-site').setValue('S1')
 
@@ -164,12 +172,6 @@ describe('inventory workflow pages', () => {
       wrapper.unmount()
     },
   )
-
-  it('uses design-system table components for the stock movement read face', () => {
-    const wrapper = mountInventoryPage(MovementsPage)
-
-    expect(wrapper.find('[data-ui-table]').exists()).toBe(true)
-  })
 
   /**
    * 盘点与流水表格必须渲染服务端返回的行。

@@ -1188,32 +1188,7 @@ jobs:
 
       - name: Install frontend dependencies
         timeout-minutes: 12
-        run: |
-          # NERV-1701：pnpm install 同样没有单次尝试超时和重试，registry 侧挂死会卡满 step 预算，
-          # 因此沿用 NERV-1694 的「单次尝试超时 + 有限重试」形状。
-          # 单次尝试取 200s；本仓库没有冷缓存安装耗时的实测数据，若某次冷缓存安装确实超过 200s，
-          # 重试仍是收敛的：被打断的那次已经把下载到的包写进了 pnpm store（内容寻址、先写临时再
-          # 改名），下一次尝试直接命中 store 而不会从零重来。
-          # 本块在 workflow 里重复 4 处而没有抽成 composite action：抽走会让 ci.yml 里不再出现
-          # `pnpm -C frontend install --frozen-lockfile` 字面量，直接打破
-          # scripts/tests/full-chain-test-lane.Tests.ps1 的逐字契约断言，故保持逐处加固。
-          # 预算算术：单次尝试 200s（外加最多 20s 的 SIGKILL 兜底）× 最多 3 次 + 2 次重试间隔 15s
-          # = 最坏 690s，严格小于本 step 既有的 timeout-minutes 预算 12 分钟（720s），因此本次不
-          # 改动任何超时预算。
-          pnpm_attempt=1
-          while true; do
-            if timeout --kill-after=20 200 pnpm -C frontend install --frozen-lockfile; then
-              echo "前端依赖安装成功（第 ${pnpm_attempt} 次尝试）。"
-              break
-            fi
-            if [ "${pnpm_attempt}" -ge 3 ]; then
-              echo "前端依赖安装失败：已连续尝试 3 次仍未成功（多为网络挂死或 registry 不可用），失败退出。" >&2
-              exit 1
-            fi
-            echo "前端依赖安装第 ${pnpm_attempt} 次尝试失败（超时或网络故障），15 秒后重试。" >&2
-            pnpm_attempt=$((pnpm_attempt + 1))
-            sleep 15
-          done
+        run: bash scripts/ci/install-frontend-dependencies.sh
 
       - name: Install Playwright Chromium
         timeout-minutes: 15
@@ -1565,32 +1540,7 @@ jobs:
 
       - name: Install frontend dependencies
         timeout-minutes: 12
-        run: |
-          # NERV-1701：pnpm install 同样没有单次尝试超时和重试，registry 侧挂死会卡满 step 预算，
-          # 因此沿用 NERV-1694 的「单次尝试超时 + 有限重试」形状。
-          # 单次尝试取 200s；本仓库没有冷缓存安装耗时的实测数据，若某次冷缓存安装确实超过 200s，
-          # 重试仍是收敛的：被打断的那次已经把下载到的包写进了 pnpm store（内容寻址、先写临时再
-          # 改名），下一次尝试直接命中 store 而不会从零重来。
-          # 本块在 workflow 里重复 4 处而没有抽成 composite action：抽走会让 ci.yml 里不再出现
-          # `pnpm -C frontend install --frozen-lockfile` 字面量，直接打破
-          # scripts/tests/full-chain-test-lane.Tests.ps1 的逐字契约断言，故保持逐处加固。
-          # 预算算术：单次尝试 200s（外加最多 20s 的 SIGKILL 兜底）× 最多 3 次 + 2 次重试间隔 15s
-          # = 最坏 690s，严格小于本 step 既有的 timeout-minutes 预算 12 分钟（720s），因此本次不
-          # 改动任何超时预算。
-          pnpm_attempt=1
-          while true; do
-            if timeout --kill-after=20 200 pnpm -C frontend install --frozen-lockfile; then
-              echo "前端依赖安装成功（第 ${pnpm_attempt} 次尝试）。"
-              break
-            fi
-            if [ "${pnpm_attempt}" -ge 3 ]; then
-              echo "前端依赖安装失败：已连续尝试 3 次仍未成功（多为网络挂死或 registry 不可用），失败退出。" >&2
-              exit 1
-            fi
-            echo "前端依赖安装第 ${pnpm_attempt} 次尝试失败（超时或网络故障），15 秒后重试。" >&2
-            pnpm_attempt=$((pnpm_attempt + 1))
-            sleep 15
-          done
+        run: bash scripts/ci/install-frontend-dependencies.sh
 
       - name: Test affected frontend workspace
         timeout-minutes: 20
@@ -1670,32 +1620,7 @@ jobs:
 
       - name: Install frontend dependencies
         timeout-minutes: 12
-        run: |
-          # NERV-1701：pnpm install 同样没有单次尝试超时和重试，registry 侧挂死会卡满 step 预算，
-          # 因此沿用 NERV-1694 的「单次尝试超时 + 有限重试」形状。
-          # 单次尝试取 200s；本仓库没有冷缓存安装耗时的实测数据，若某次冷缓存安装确实超过 200s，
-          # 重试仍是收敛的：被打断的那次已经把下载到的包写进了 pnpm store（内容寻址、先写临时再
-          # 改名），下一次尝试直接命中 store 而不会从零重来。
-          # 本块在 workflow 里重复 4 处而没有抽成 composite action：抽走会让 ci.yml 里不再出现
-          # `pnpm -C frontend install --frozen-lockfile` 字面量，直接打破
-          # scripts/tests/full-chain-test-lane.Tests.ps1 的逐字契约断言，故保持逐处加固。
-          # 预算算术：单次尝试 200s（外加最多 20s 的 SIGKILL 兜底）× 最多 3 次 + 2 次重试间隔 15s
-          # = 最坏 690s，严格小于本 step 既有的 timeout-minutes 预算 12 分钟（720s），因此本次不
-          # 改动任何超时预算。
-          pnpm_attempt=1
-          while true; do
-            if timeout --kill-after=20 200 pnpm -C frontend install --frozen-lockfile; then
-              echo "前端依赖安装成功（第 ${pnpm_attempt} 次尝试）。"
-              break
-            fi
-            if [ "${pnpm_attempt}" -ge 3 ]; then
-              echo "前端依赖安装失败：已连续尝试 3 次仍未成功（多为网络挂死或 registry 不可用），失败退出。" >&2
-              exit 1
-            fi
-            echo "前端依赖安装第 ${pnpm_attempt} 次尝试失败（超时或网络故障），15 秒后重试。" >&2
-            pnpm_attempt=$((pnpm_attempt + 1))
-            sleep 15
-          done
+        run: bash scripts/ci/install-frontend-dependencies.sh
 
       - name: Check frontend format and lint
         timeout-minutes: 10
@@ -1734,32 +1659,7 @@ jobs:
 
       - name: Install frontend dependencies
         timeout-minutes: 12
-        run: |
-          # NERV-1701：pnpm install 同样没有单次尝试超时和重试，registry 侧挂死会卡满 step 预算，
-          # 因此沿用 NERV-1694 的「单次尝试超时 + 有限重试」形状。
-          # 单次尝试取 200s；本仓库没有冷缓存安装耗时的实测数据，若某次冷缓存安装确实超过 200s，
-          # 重试仍是收敛的：被打断的那次已经把下载到的包写进了 pnpm store（内容寻址、先写临时再
-          # 改名），下一次尝试直接命中 store 而不会从零重来。
-          # 本块在 workflow 里重复 4 处而没有抽成 composite action：抽走会让 ci.yml 里不再出现
-          # `pnpm -C frontend install --frozen-lockfile` 字面量，直接打破
-          # scripts/tests/full-chain-test-lane.Tests.ps1 的逐字契约断言，故保持逐处加固。
-          # 预算算术：单次尝试 200s（外加最多 20s 的 SIGKILL 兜底）× 最多 3 次 + 2 次重试间隔 15s
-          # = 最坏 690s，严格小于本 step 既有的 timeout-minutes 预算 12 分钟（720s），因此本次不
-          # 改动任何超时预算。
-          pnpm_attempt=1
-          while true; do
-            if timeout --kill-after=20 200 pnpm -C frontend install --frozen-lockfile; then
-              echo "前端依赖安装成功（第 ${pnpm_attempt} 次尝试）。"
-              break
-            fi
-            if [ "${pnpm_attempt}" -ge 3 ]; then
-              echo "前端依赖安装失败：已连续尝试 3 次仍未成功（多为网络挂死或 registry 不可用），失败退出。" >&2
-              exit 1
-            fi
-            echo "前端依赖安装第 ${pnpm_attempt} 次尝试失败（超时或网络故障），15 秒后重试。" >&2
-            pnpm_attempt=$((pnpm_attempt + 1))
-            sleep 15
-          done
+        run: bash scripts/ci/install-frontend-dependencies.sh
 
       - name: Typecheck affected frontend workspace
         if: matrix.run_typecheck

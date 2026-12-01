@@ -200,7 +200,6 @@ const characteristicOptions = computed(() => {
 })
 
 const listErrorMessage = computed(() => inlineErrorMessage(inspectionsError.value))
-// 服务端错误走 toast；这里只留点提交后的字段级校验汇总。
 const recordErrorMessage = computed(() => recordError.value)
 
 // 测量值只回单位编码（mm / EA），中文名在主数据计量单位里。

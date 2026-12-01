@@ -88,7 +88,6 @@ function openFull() {
         {{ errorMessage }}
       </p>
       <div v-else-if="detail" class="grid max-h-[60vh] content-start gap-4 overflow-y-auto px-1">
-        <!-- 概要 -->
         <div class="grid gap-2 text-sm">
           <div class="flex items-center justify-between gap-3">
             <span class="text-muted-foreground">状态</span>
@@ -124,7 +123,6 @@ function openFull() {
           >
         </div>
 
-        <!-- 工序 -->
         <div>
           <p class="mb-1 text-sm font-medium text-foreground">工序（{{ operations.length }}）</p>
           <div v-if="operations.length" class="overflow-hidden rounded-md border">

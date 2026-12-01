@@ -473,7 +473,6 @@ async function openView(row: BusinessConsoleEngineeringDocumentItem) {
     const detail = await fetchDocumentDetail(row.documentNumber, row.revision)
     if (detail && generation === viewGeneration && viewOpen.value) viewTarget.value = detail
   } catch (error) {
-    // 结果一律 toast；列表行数据仍可展示，不在抽屉里留常驻错误条。
     if (generation === viewGeneration) notifyError(error, '加载文档明细失败，请稍后重试。')
   } finally {
     if (generation === viewGeneration) detailPending.value = false
@@ -525,7 +524,6 @@ const queryFilters = computed(() => [
           >
             <NvDialogHeader>
               <NvDialogTitle>登记工程文档</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only"
                 >按文档号与修订登记工程文档。</NvDialogDescription
               >

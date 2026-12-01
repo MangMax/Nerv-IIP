@@ -172,7 +172,6 @@ const columns: NvDataTableColumn<BusinessConsoleProductionVersionItem>[] = [
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
-// ── 新建 / 编辑表单 ─────────────────────────────────────────────
 interface ProductionVersionForm {
   skuCode: string
   mbomVersionId: string
@@ -491,7 +490,6 @@ const queryFilters = computed(() => [
           <NvDialogContent class="sm:max-w-2xl">
             <NvDialogHeader>
               <NvDialogTitle>{{ editingId ? '编辑生产版本' : '新建生产版本' }}</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">
                 把物料绑定到已发布的 MBOM 与工艺路线，并约定有效期与批量区间。
               </NvDialogDescription>

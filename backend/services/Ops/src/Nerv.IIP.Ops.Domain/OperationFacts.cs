@@ -38,7 +38,45 @@ public sealed record DecideOperationApprovalInput(
     string EnvironmentId,
     string Actor,
     string DecisionReason,
-    string CorrelationId);
+    string CorrelationId)
+{
+    internal void ValidateForTask(string taskOrganizationId, string taskEnvironmentId, string requestedBy)
+    {
+        if (!string.Equals(taskOrganizationId, OrganizationId, StringComparison.Ordinal)
+            || !string.Equals(taskEnvironmentId, EnvironmentId, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationTaskRequestException("Approval decision context does not match the operation task scope.");
+        }
+
+        if (string.IsNullOrWhiteSpace(Actor))
+        {
+            throw new InvalidOperationTaskRequestException("Approval decision actor is required.");
+        }
+
+        if (IsSameActor(requestedBy, Actor))
+        {
+            throw new InvalidOperationTaskRequestException("Operation requester cannot approve or reject the same operation task.");
+        }
+
+        if (string.IsNullOrWhiteSpace(CorrelationId))
+        {
+            throw new InvalidOperationTaskRequestException("Approval decision correlation id is required.");
+        }
+    }
+
+    private static bool IsSameActor(string left, string right)
+    {
+        static string Normalize(string value)
+        {
+            var trimmed = value.Trim();
+            return trimmed.StartsWith("user:", StringComparison.OrdinalIgnoreCase)
+                ? trimmed["user:".Length..]
+                : trimmed;
+        }
+
+        return string.Equals(Normalize(left), Normalize(right), StringComparison.OrdinalIgnoreCase);
+    }
+}
 
 public sealed record SubmitAuditIntentInput(
     string OrganizationId,

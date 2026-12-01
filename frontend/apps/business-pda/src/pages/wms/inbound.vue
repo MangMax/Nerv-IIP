@@ -457,7 +457,6 @@ function goPutaway(sourceOrderNo: string) {
       </div>
     </template>
 
-    <!-- 成功结果态 -->
     <NvMobileResult
       v-if="completed"
       status="success"

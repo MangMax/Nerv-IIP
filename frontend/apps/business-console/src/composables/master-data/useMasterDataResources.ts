@@ -46,15 +46,7 @@ import {
   withCreateIdempotency,
 } from './masterDataShared'
 
-/**
- * 停用 / 重新启用的请求补丁：**`reason` 必填**（#878）。
- *
- * 生成契约里 `reason` 已是必填字段，这里不能再用 `Partial<...>` 把它弱化回可省略——
- * 那正是本票要消除的原始漏传路径：`actions.disable(code)` 编译期通过、运行期被后端稳定拒绝。
- * 类型级契约由 `useBusinessMasterData.lifecycleReason.test.ts` 的 `@ts-expect-error` 钉住。
- *
- * `organizationId` / `environmentId` / `idempotencyKey` 由动作自己补齐，调用方不必传。
- */
+/** 调用方须填写启停原因。组织、环境和幂等键由操作本身补齐。 */
 export interface MasterDataLifecyclePatch extends Partial<
   Omit<BusinessConsoleSetMasterDataResourceEnabledRequest, 'reason'>
 > {

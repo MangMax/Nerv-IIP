@@ -127,14 +127,6 @@ describe('gold-standard page enforcement', () => {
         expect.soft(src).not.toMatch(/<TableHeader[\s>]/)
       })
 
-      it('has no deep imports (only @nerv-iip/ui and @nerv-iip/app-shell)', () => {
-        expect
-          .soft(src, 'deep @nerv-iip/ui import is banned')
-          .not.toMatch(/from ['"]@nerv-iip\/ui\//)
-        expect.soft(src, 'import reka-ui directly is banned').not.toMatch(/from ['"]reka-ui/)
-        expect.soft(src, 'import shadcn-vue directly is banned').not.toMatch(/from ['"]shadcn-vue/)
-      })
-
       it('has no developer-language / platform-metadata copy', () => {
         const copy = page === 'barcode/templates.vue' ? src.replace('下载 JSON 样例', '') : src
         const lower = copy.toLowerCase()

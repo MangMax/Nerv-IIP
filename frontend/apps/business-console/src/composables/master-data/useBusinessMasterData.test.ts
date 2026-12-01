@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/stores/auth'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 
@@ -240,6 +240,7 @@ describe('business master data composables', () => {
 
   it('移除班组成员时把必填原因与业务上下文一起交给 generated mutation', async () => {
     const { removeMember } = useTeamMembers('TEAM-A')
+    expectTypeOf(removeMember).parameters.toExtend<[string, string, ...unknown[]]>()
 
     await removeMember('usr-1', '调入维修班组')
 

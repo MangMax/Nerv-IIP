@@ -440,7 +440,6 @@ const headerCount = computed(() => {
   return `${pickingTasksTotal.value} 个拣货任务`
 })
 
-/** 库位展示串：优先中文名，名录查不到就只显编码。 */
 function locationLabel(code?: string | null) {
   if (!code) return '—'
   return resolveLocation(code) ?? code
@@ -452,7 +451,6 @@ interface TaskLocations {
 function hasLocationName(row: TaskLocations) {
   return Boolean(resolveLocation(row.fromLocationCode) || resolveLocation(row.toLocationCode))
 }
-/** 「名称 编码」串，供排序与导出用；名录查不到就只有编码，不编名字。 */
 function skuText(code?: string | null, fallback = '—') {
   const name = resolveSkuName(code)
   return name ? `${name} ${code}` : (code ?? fallback)
@@ -793,7 +791,6 @@ function firstQuery(value: unknown) {
       <NvDialogContent>
         <NvDialogHeader>
           <NvDialogTitle>新建拣货任务</NvDialogTitle>
-          <!-- 界面上不再写说明书；仅供读屏播报对象范围。 -->
           <NvDialogDescription class="sr-only">出库单下的单行拣货任务。</NvDialogDescription>
         </NvDialogHeader>
         <form class="grid gap-4" @submit.prevent="submitCreate">

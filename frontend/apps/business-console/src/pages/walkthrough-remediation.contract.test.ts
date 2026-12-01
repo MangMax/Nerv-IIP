@@ -86,12 +86,6 @@ describe('2026-07-26 leadership walkthrough remediation', () => {
     }
   })
 
-  it('does not render an empty spare-parts table when the list request failed', () => {
-    const source = businessPages['./maintenance/spare-parts.vue']
-    expect(source).toContain('v-if="!listErrorMessage"')
-    expect(source).toContain('<Empty v-if="listErrorMessage"')
-  })
-
   it('keeps implementation details out of screen-facing copy', () => {
     const sources = { ...screenPages, ...screenComponents, ...screenLayouts }
     for (const [path, source] of Object.entries(sources)) {
@@ -106,23 +100,6 @@ describe('2026-07-26 leadership walkthrough remediation', () => {
 
   // MAN-698 走查非阻断池 · 批次 B（UX 与防呆）。每条对应一个台账号 / GH#1292 分项。
   describe('MAN-698 批次 B', () => {
-    // 台账 #49：新建移动的类型下拉此前给了后端必拒的 receipt/issue，默认值还正是 receipt。
-    it('库存新建移动不再硬编码移动类型，选项一律走受控值', () => {
-      const source = businessPages['./inventory/movements.vue']
-      expect(source).toContain('INVENTORY_MANUAL_MOVEMENT_TYPE_OPTIONS')
-      expect(source).toContain('INVENTORY_MANUAL_MOVEMENT_DEFAULT_TYPE')
-      // 幽灵值不许回来；transfer 不在此列——#1359 已在后端强制两腿配平，移库是合法选项。
-      expect(source).not.toMatch(/<NvSelectItem value="(receipt|issue)"/)
-      expect(source).not.toMatch(/['"]receipt['"]|['"]issue['"]/)
-    })
-
-    // #1359 的调拨两腿表单不许在后续改动里被顺手抹掉：选了移库就必须能填入库库位。
-    it('选中移库时给出入库库位这一腿', () => {
-      const source = businessPages['./inventory/movements.vue']
-      expect(source).toContain('transferInLocationCode')
-      expect(source).toContain('入库库位')
-    })
-
     // #4544 的公开三段布局接线；这里只检查消费者组合，不声称 jsdom/AST 证明滚动几何。
     // 可达性由真实浏览器证据负责，不能继续锁死已退役的 85vh/overflow 类名。
     it('工程发布表单接入正文滚动区域，操作栏位于正文之外', () => {

@@ -13,7 +13,7 @@ public sealed class OpcUaConnector(
     IConnectorReportSignal? reportSignal = null,
     IConnectorManifestSignal? manifestSignal = null) : IConnector, IIndustrialTelemetryCollectionConnector
 {
-    private readonly Dictionary<(string NodeId, DateTimeOffset BucketStartUtc), TelemetryBucket> _buckets = [];
+    private readonly Dictionary<(string NodeId, DateTimeOffset BucketStartUtc), TelemetryBucket<OpcUaTagSubscription>> _buckets = [];
     private readonly Dictionary<(string NodeId, DateTimeOffset BucketStartUtc), DateTimeOffset> _sealedBucketKeys = [];
     private readonly Dictionary<string, OpcUaTagSubscription> _tagsByNodeId = options.Tags
         .Where(tag => tag.Enabled)
@@ -269,7 +269,7 @@ public sealed class OpcUaConnector(
 
             if (!_buckets.TryGetValue(bucketKey, out var bucket))
             {
-                bucket = new TelemetryBucket(tag, bucketStartUtc, bucketEndUtc);
+                bucket = new TelemetryBucket<OpcUaTagSubscription>(tag, bucketStartUtc, bucketEndUtc);
                 _buckets[bucketKey] = bucket;
             }
 
@@ -314,7 +314,7 @@ public sealed class OpcUaConnector(
             var closedBuckets = _buckets
                 .Where(x => x.Value.BucketEndUtc <= nowUtc)
                 .OrderBy(x => x.Value.BucketStartUtc)
-                .ThenBy(x => x.Value.Tag.TagKey)
+                .ThenBy(x => x.Value.Mapping.TagKey)
                 .ToArray();
             if (closedBuckets.Length == 0)
             {
@@ -359,7 +359,7 @@ public sealed class OpcUaConnector(
         }
     }
 
-    private async Task MarkBucketPostedAsync(TelemetryBucket bucket, CancellationToken cancellationToken)
+    private async Task MarkBucketPostedAsync(TelemetryBucket<OpcUaTagSubscription> bucket, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);
         try
@@ -386,14 +386,14 @@ public sealed class OpcUaConnector(
         };
     }
 
-    private RecordIndustrialTelemetrySampleRequest CreateRequest(TelemetryBucket bucket)
+    private RecordIndustrialTelemetrySampleRequest CreateRequest(TelemetryBucket<OpcUaTagSubscription> bucket)
     {
-        var normalizedTagKey = bucket.Tag.TagKey.Trim().ToLowerInvariant();
+        var normalizedTagKey = bucket.Mapping.TagKey.Trim().ToLowerInvariant();
         var bucketStartUnixMilliseconds = bucket.BucketStartUtc.ToUnixTimeMilliseconds();
         return new RecordIndustrialTelemetrySampleRequest(
             options.OrganizationId,
             options.EnvironmentId,
-            bucket.Tag.DeviceAssetId,
+            bucket.Mapping.DeviceAssetId,
             normalizedTagKey,
             bucket.BucketStartUtc,
             bucket.BucketEndUtc,
@@ -495,5 +495,5 @@ public sealed class OpcUaConnector(
 
     private sealed record BucketFlushItem(
         (string NodeId, DateTimeOffset BucketStartUtc) Key,
-        TelemetryBucket Bucket);
+        TelemetryBucket<OpcUaTagSubscription> Bucket);
 }

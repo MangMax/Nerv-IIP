@@ -18,7 +18,6 @@ const { coverage, coverageError, coveragePending, refreshCoverage } =
 const items = computed(() => coverage.value?.items ?? [])
 // 覆盖清单只回设备编号（DEV-CNC-01），设备名在主数据里，按编号 join 出中文名。
 const { resolveDevice } = useMasterDataDisplayNames({ devices: true })
-/** 设备展示串：名称优先，名录查不到就只显编号，不编名字。 */
 function deviceLabel(code?: string | null) {
   if (!code) return '未关联'
   const name = resolveDevice(code)

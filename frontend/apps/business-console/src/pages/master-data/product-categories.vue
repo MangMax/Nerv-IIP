@@ -146,7 +146,6 @@ const columns: NvDataTableColumn<ProductCategoryItem>[] = [
   { key: 'actions', header: '操作', align: 'end', width: 'w-24' },
 ]
 
-// ── 新建 / 编辑表单 ─────────────────────────────────────────────
 interface ProductCategoryForm {
   categoryName: string
   parentCode: string
@@ -230,7 +229,6 @@ async function submitForm() {
   }
 }
 
-// ── 停用 ────────────────────────────────────────────────────────
 // 停用原因必填：原因进审计，代码写死一句「不再使用」等于每条记录都没有理由（#1595）。
 // 上限与网关 BusinessConsoleArchiveProductCategoryRequestValidator 的 500 对齐。
 const ARCHIVE_REASON_MAX_LENGTH = 500

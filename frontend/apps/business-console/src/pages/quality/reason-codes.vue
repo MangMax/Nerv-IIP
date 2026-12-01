@@ -157,7 +157,6 @@ const columns: NvDataTableColumn<QualityReasonItem>[] = [
   { key: 'actions', header: '操作', align: 'end', width: 'w-12' },
 ]
 
-// ── 新建 / 编辑表单 ─────────────────────────────────────────────
 interface QualityReasonForm {
   reasonCode: string
   reasonName: string
@@ -249,7 +248,6 @@ async function submitForm(event: SubmitEvent) {
   }
 }
 
-// ── 停用 ────────────────────────────────────────────────────────
 const archiveOpen = shallowRef(false)
 const archiveTarget = shallowRef<QualityReasonItem | null>(null)
 function openArchive(row: QualityReasonItem) {

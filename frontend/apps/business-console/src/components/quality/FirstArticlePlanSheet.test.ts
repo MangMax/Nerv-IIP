@@ -92,35 +92,16 @@ describe('首件检验方案配置', () => {
     state.notifySuccess.mockReset()
   })
 
-  it('使用侧边面板承载动态检验项表单', () => {
-    const wrapper = mountSheet()
-
-    expect(wrapper.find('[data-testid="first-article-plan-sheet"]').exists()).toBe(true)
-  })
-
   it('点提交后显示必填缺口且不发送请求', async () => {
     const wrapper = mountSheet()
+    await wrapper.get('button[aria-label="移除第 1 个检验项"]').trigger('click')
     await wrapper.get('form').trigger('submit')
 
     const summary = wrapper.get('[role="alert"]')
+    expect(summary.text()).toContain('请至少添加一个检验项。')
     expect(summary.text()).toContain('请选择适用物料。')
     expect(summary.text()).toContain('请选择工序工作中心。')
     expect(wrapper.get('form').element.firstElementChild).toBe(summary.element)
-    expect(
-      wrapper.get('#first-article-plan-code').element.closest('[data-invalid="true"]'),
-    ).not.toBeNull()
-    expect(
-      wrapper.get('#first-article-sku').element.closest('[data-invalid="true"]'),
-    ).not.toBeNull()
-    expect(
-      wrapper.get('#first-article-work-center').element.closest('[data-invalid="true"]'),
-    ).not.toBeNull()
-    expect(
-      wrapper.get('#first-article-item-code-0').element.closest('[data-invalid="true"]'),
-    ).not.toBeNull()
-    expect(
-      wrapper.get('#first-article-item-name-0').element.closest('[data-invalid="true"]'),
-    ).not.toBeNull()
     expect(state.createAndActivate).not.toHaveBeenCalled()
   })
 

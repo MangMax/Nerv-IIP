@@ -74,7 +74,6 @@ const columns: NvDataTableColumn<BusinessConsoleInventoryLocationResponse>[] = [
   { key: 'actions', header: '操作', align: 'end', width: 'w-20' },
 ]
 
-// ── 新建 / 编辑 ─────────────────────────────────────────────────
 // 每次打开递增，作弹窗的 key：每次都是全新实例，按当次的库位（或空白）初始化表单。
 const formSession = shallowRef(0)
 const formOpen = shallowRef(false)

@@ -374,7 +374,6 @@ const queryFilters = computed(() => [
           <NvDialogContent class="sm:max-w-2xl">
             <NvDialogHeader>
               <NvDialogTitle>补录扫码审计</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">补录一条扫码审计记录。</NvDialogDescription>
             </NvDialogHeader>
             <form class="grid gap-4" @submit.prevent="submitScan">

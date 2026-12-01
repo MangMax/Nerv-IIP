@@ -444,6 +444,10 @@ function Get-NervCiImpactPlan {
         }
         if ($path.StartsWith('scripts/', [StringComparison]::Ordinal)) {
             Select-Impact -Name 'scripts' -Reason $reason
+            if ([string]::Equals($path, 'scripts/ci/install-frontend-dependencies.sh', [StringComparison]::Ordinal)) {
+                foreach ($flag in @('frontend', 'full_chain')) { Select-Impact -Name $flag -Reason $reason }
+                continue
+            }
             if ([string]::Equals($path, 'scripts/lib/TrxResults.ps1', [StringComparison]::Ordinal) -or
                 [string]::Equals($path, 'scripts/lib/TestEvidenceParsing.ps1', [StringComparison]::Ordinal)) {
                 foreach ($flag in @('backend', 'postgresql', 'redis_cap', 'full_chain')) { Select-Impact -Name $flag -Reason $reason }

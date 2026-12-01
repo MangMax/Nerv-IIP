@@ -250,7 +250,6 @@ const MISSING_COUNT_NO = '无盘点单号'
 const { resolveSkuName } = useSkuNames()
 const { resolveLocation } = useMasterDataDisplayNames({ locations: true })
 
-/** 「名称 编码」串，供排序与导出用；名录查不到就只有编码，不编名字。 */
 function skuText(code?: string | null, fallback = '—') {
   const name = resolveSkuName(code)
   return name ? `${name} ${code}` : (code ?? fallback)
@@ -757,7 +756,6 @@ function refreshAll() {
       <NvDialogContent>
         <NvDialogHeader>
           <NvDialogTitle>新建盘点单</NvDialogTitle>
-          <!-- 界面上不再写说明书；仅供读屏播报对象范围。 -->
           <NvDialogDescription class="sr-only">按库位与物料登记盘点单。</NvDialogDescription>
         </NvDialogHeader>
         <form class="grid gap-4" @submit.prevent="submitCreate">
@@ -862,7 +860,6 @@ function refreshAll() {
       <NvDialogContent>
         <NvDialogHeader>
           <NvDialogTitle>完成盘点</NvDialogTitle>
-          <!-- 盘点对象已在下方只读区完整呈现；此处仅供读屏播报。 -->
           <NvDialogDescription class="sr-only">
             {{
               completeTarget

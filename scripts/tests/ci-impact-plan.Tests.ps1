@@ -757,6 +757,10 @@ Assert-ImpactCase -Name 'frontend-app' -Paths @('frontend/apps/screen/src/App.vu
     frontend = $true; frontend_apps = $true; backend = $false; scripts = $false
 }
 
+Assert-ImpactCase -Name 'ci-frontend-install' -Paths @('scripts/ci/install-frontend-dependencies.sh') -Flags @{
+    frontend = $true; full_chain = $true; scripts = $true; backend = $false
+}
+
 Assert-ImpactCase -Name 'frontend-docs-app' -Paths @('frontend/apps/docs/src/Guide.vue') -Flags @{
     frontend = $true; frontend_apps = $true; frontend_docs = $true; docs = $true
 }

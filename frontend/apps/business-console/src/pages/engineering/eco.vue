@@ -627,7 +627,6 @@ const queryFilters = computed(() => [
           <NvDialogContent scrollable class="sm:max-w-3xl">
             <NvDialogHeader>
               <NvDialogTitle>发布工程变更</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">
                 填写变更原因、审批链、生效日与受影响版本。
               </NvDialogDescription>

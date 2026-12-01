@@ -192,7 +192,6 @@ const canSubmit = computed(
 const { resolveSkuName } = useSkuNames()
 const { resolveLocation } = useMasterDataDisplayNames({ locations: true })
 
-/** 「名称 编码」串，供排序与导出用；名录查不到就只有编码，不编名字。 */
 function skuText(code?: string | null, fallback = '未记录') {
   const name = resolveSkuName(code)
   return name ? `${name} ${code}` : (code ?? fallback)
@@ -409,7 +408,6 @@ function isNonEmpty(value: string) {
       <NvDialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <NvDialogHeader>
           <NvDialogTitle>新建库存移动</NvDialogTitle>
-          <!-- 界面上不再写说明书；仅供读屏播报对象范围。 -->
           <NvDialogDescription class="sr-only">人工补录一条库存移动过账。</NvDialogDescription>
         </NvDialogHeader>
         <form class="grid gap-4" @submit.prevent="submitMovement">

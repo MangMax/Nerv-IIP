@@ -504,7 +504,6 @@ function formatDateTime(value?: string | null) {
       <NvDialogContent>
         <NvDialogHeader>
           <NvDialogTitle>标记 WCS 任务失败</NvDialogTitle>
-          <!-- 任务身份已在下方只读区呈现；此处仅供读屏播报。 -->
           <NvDialogDescription class="sr-only">
             外部任务 {{ pendingTask?.externalTaskId ?? '' }} 的失败登记。
           </NvDialogDescription>
@@ -549,7 +548,6 @@ function formatDateTime(value?: string | null) {
       <NvDialogContent>
         <NvDialogHeader>
           <NvDialogTitle>标记设备任务完成</NvDialogTitle>
-          <!-- 任务身份已在下方只读区呈现；此处仅供读屏播报。 -->
           <NvDialogDescription class="sr-only">
             外部任务 {{ pendingTask?.externalTaskId ?? '' }} 的完成回执。
           </NvDialogDescription>

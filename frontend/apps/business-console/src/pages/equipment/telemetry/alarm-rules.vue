@@ -132,7 +132,6 @@ const unitPickerOptions = computed(() => {
 })
 
 const errorMessage = computed(() => inlineErrorMessage(alarmRulesError.value))
-// 服务端错误走 toast；这里只留点提交后的字段级校验汇总。
 const formErrorMessage = computed(() => formError.value)
 // 编辑态：规则身份（设备 / 采集标签 / 规则编号 / 报警编号）由所选行带出，只读呈现。
 const ruleContextItems = computed(() => [
