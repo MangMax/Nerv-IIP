@@ -1,6 +1,6 @@
 import { DOMWrapper, mount } from '@vue/test-utils'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import NvDataTable from './NvDataTable.vue'
 import type { NvDataTableColumn } from './types'
 
@@ -414,6 +414,42 @@ describe('NvDataTable 台账操作', () => {
       attachTo: document.body,
     })
   }
+
+  it.each([
+    { scenario: '内置搜索', internal: true, external: false },
+    { scenario: '页面筛选', internal: false, external: true },
+    { scenario: '内置搜索与页面筛选', internal: true, external: true },
+  ])('空态清除 $scenario 后恢复台账行并保留排序', async ({ internal, external }) => {
+    const group = ref(external ? '无匹配分组' : '')
+    const wrapper = mount({
+      components: { NvDataTable },
+      setup() {
+        const queryFilters = computed(() => [
+          {
+            key: 'group',
+            header: '分组',
+            value: group.value,
+            text: group.value,
+            set: (value: string) => {
+              group.value = value
+            },
+          },
+        ])
+        return { columns, queryFilters, items: computed(() => (group.value ? [] : rows)) }
+      },
+      template: `<NvDataTable :columns="columns" :rows="items" row-key="id" :query-filters="queryFilters"
+        search-placeholder="查找记录" :pagination="false" />`,
+    })
+    await wrapper.get('thead th button').trigger('click')
+    if (internal) await wrapper.get('input[placeholder="查找记录"]').setValue('无匹配记录')
+    expect(wrapper.get('tbody').text()).toContain('没有匹配的结果')
+    await wrapper.get('tbody button').trigger('click')
+    expect(group.value).toBe('')
+    expect(wrapper.get<HTMLInputElement>('input[placeholder="查找记录"]').element.value).toBe('')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.get('thead th').attributes('aria-sort')).toBe('ascending')
+    wrapper.unmount()
+  })
 
   it('按数值排序全部本地行并在排序列上宣告方向，操作列不提供排序', async () => {
     const wrapper = ledger('sort')
