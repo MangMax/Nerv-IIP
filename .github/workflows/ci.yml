@@ -899,71 +899,23 @@ jobs:
         timeout-minutes: 1
         shell: bash
         run: |
-          # NERV-1854：与 PostgreSQL Provider Tests 同源——psql 由 runner 镜像预装的 PostgreSQL 16
-          # 提供，原先那次 `apt-get install postgresql-client` 只装了一个空壳元包，删掉它可以让本 job
-          # 的 apt 面从两个包缩到一个包（redis-tools），命中概率同比下降。断言零网络、失败大声。
-          if ! command -v psql >/dev/null 2>&1; then
-            echo "::error::runner 镜像未预装 psql，Redis/CAP lane 无法运行。请在本步骤改回受控的 apt 安装（并按 NERV-1854 摘掉 azure 镜像），不要放任下游 lane 以「命令找不到」失败。" >&2
-            exit 1
-          fi
           psql --version
 
-      - name: Install Redis client
-        timeout-minutes: 4
+      - name: Use Redis service client
+        timeout-minutes: 1
         shell: bash
+        env:
+          REDIS_SERVICE_ID: ${{ job.services.redis.id }}
         run: |
-          # NERV-1854：redis-tools 与 psql 不同，runner 镜像确实没有预装（成功日志里 libjemalloc2、
-          # liblzf1、redis-tools 三个包都是真装进去的），因此这里仍然需要 apt，但要先把确定性挂死源
-          # 摘掉再谈重试：
-          # 1) 摘 azure 镜像。/etc/apt/apt-mirrors.txt 的 priority:1 是 http://azure.archive.ubuntu.com，
-          #    2026-08-19 的多次失败日志里它对四个 suite 的 InRelease 全是 `Ign:`（连接超时），apt 之后
-          #    才回落到 https://archive.ubuntu.com。这段等待对每次尝试都必然重复支付，是重试无效的根因；
-          #    删掉该行后剩下的 archive/security 两个 https 镜像依旧构成完整的 suite 覆盖。
-          # 2) 把 apt 自身的传输层重试压到 1 次。原先的 `Acquire::Retries=3` 会让每个索引在不可达镜像
-          #    上按退避重试三轮，把单次尝试的浪费成倍放大，与外层重试叠加后彻底吃掉 step 预算。
-          # 3) 加短连接超时与 `Acquire::Languages=none`：前者让不可达镜像快速失败而不是慢速拖死，后者
-          #    去掉纯属浪费的 Translation-* 下载。
-          # 已安装则整步跳过：镜像若将来预装 redis-tools，本步骤自动退化为零网络。
-          if command -v redis-cli >/dev/null 2>&1; then
-            echo "redis-cli 已由 runner 镜像提供，跳过 apt 安装。"
-            redis-cli --version
-            exit 0
-          fi
-
-          mirror_list=/etc/apt/apt-mirrors.txt
-          if [ -f "${mirror_list}" ]; then
-            remaining=$(grep -cv 'azure\.archive\.ubuntu\.com' "${mirror_list}" || true)
-            if [ "${remaining}" -gt 0 ]; then
-              sudo sed -i '/azure\.archive\.ubuntu\.com/d' "${mirror_list}"
-              echo "已从 ${mirror_list} 摘除 azure 镜像，剩余镜像："
-              cat "${mirror_list}"
-            else
-              echo "::warning::${mirror_list} 除 azure 镜像外没有其他条目，保持原样以免把镜像列表清空。"
-            fi
-          else
-            echo "::warning::${mirror_list} 不存在（runner 镜像形态已变），跳过镜像摘除，直接按原有软件源安装。"
-          fi
-
-          # 预算算术：单次尝试 60s × 最多 3 次 + 2 次重试间隔 5s = 最坏 190s，严格小于本 step 的
-          # timeout-minutes 预算 4 分钟（240s）。`timeout` 放在 `sudo` 之后，以 root 身份终止挂死的
-          # apt-get 进程组（否则 SIGTERM 因 EPERM 送不到 root 子进程，重试会被孤儿进程的 dpkg 锁挡死，
-          # 这一点在 NERV-1713 的 Playwright 步骤上已经实证过）。
-          apt_options='-o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Languages=none'
-          apt_attempt=1
-          while true; do
-            if sudo timeout 60 bash -c "apt-get ${apt_options} update && apt-get ${apt_options} install --yes --no-install-recommends redis-tools"; then
-              echo "redis-tools 安装成功（第 ${apt_attempt} 次尝试）。"
-              break
-            fi
-            if [ "${apt_attempt}" -ge 3 ]; then
-              echo "::error::redis-tools 安装失败：已连续尝试 3 次仍未成功（软件源不可用），失败退出。" >&2
-              exit 1
-            fi
-            echo "redis-tools 安装第 ${apt_attempt} 次尝试失败（超时或网络故障），5 秒后重试。" >&2
-            apt_attempt=$((apt_attempt + 1))
-            sleep 5
-          done
-          redis-cli --version
+          client_dir="$RUNNER_TEMP/redis-cap-client"
+          mkdir -p "$client_dir"
+          {
+            echo '#!/usr/bin/env bash'
+            printf 'exec docker exec --env REDISCLI_AUTH %q redis-cli "$@"\n' "$REDIS_SERVICE_ID"
+          } > "$client_dir/redis-cli"
+          chmod +x "$client_dir/redis-cli"
+          "$client_dir/redis-cli" --version
+          echo "$client_dir" >> "$GITHUB_PATH"
 
       - name: Resolve Redis/CAP evidence environment
         timeout-minutes: 3

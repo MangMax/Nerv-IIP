@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { usePermission } from '@/composables/usePermission'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleTelemetryAlarmRuleItem } from '@nerv-iip/api-client'
@@ -51,6 +52,8 @@ import { RouterLink } from 'vue-router'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import { readFaceText } from '@/utils/readFace'
 import { inlineErrorMessage, notifyOperationFailure, notifySuccess } from '@/utils/notify'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 const { can } = usePermission()
 const canManage = computed(() => can('business.iiot.alarm-rules.manage'))
@@ -317,11 +320,6 @@ function parseThresholdValue(value: SaveTelemetryAlarmRuleInput['thresholdValue'
   if (raw === '') return undefined
   const numericValue = Number(raw)
   return Number.isFinite(numericValue) ? numericValue : undefined
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 function rowKey(row: BusinessConsoleTelemetryAlarmRuleItem) {
   return row.alarmRuleId ?? `${row.deviceAssetId}-${row.ruleCode}`

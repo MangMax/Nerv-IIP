@@ -1,3 +1,4 @@
+import { formatProductionQuantity as formatQuantity, localeDateTimeFormatter } from '@/utils/format'
 import type {
   BusinessConsoleMesWorkOrderItem,
   BusinessConsoleResourceItem,
@@ -48,6 +49,8 @@ import { useWorkOrderReleaseDialog } from './useWorkOrderReleaseDialog'
 import { useRushWorkOrderDialog } from './useRushWorkOrderDialog'
 
 import { columns, rowKey } from './columns'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 export function useWorkOrdersPage() {
   type Row = BusinessConsoleMesWorkOrderItem
@@ -400,14 +403,6 @@ export function useWorkOrdersPage() {
     workCenterFilter.value = 'all'
   }
 
-  function formatDateTime(value?: string | null) {
-    if (!value) return '无'
-    const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-  }
-  function formatQuantity(value?: number) {
-    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
-  }
   const terminalWorkOrderStatuses = new Set([
     'completed',
     'closed',

@@ -16,13 +16,3 @@ export function toInclusiveEndDateInput(value?: string) {
     date.getMilliseconds() === 0
   return toDateInput(value, isExclusiveDayBoundary ? -1 : 0)
 }
-
-export function fromDateInput(value: string, dayOffset: number) {
-  const [year, month, day] = value.split('-').map(Number)
-  return new Date(year!, month! - 1, day! + dayOffset).toISOString()
-}
-
-export function toLocalDateTimeInput(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
-}

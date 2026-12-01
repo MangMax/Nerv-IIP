@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatProductionQuantity as formatQuantity, localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleMesProductionPlanRow } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -24,6 +25,8 @@ import { watchDebounced } from '@vueuse/core'
 import { RefreshCwIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('未指定')
 
 definePage({
   meta: {
@@ -113,14 +116,6 @@ function workOrderStatus(plan: BusinessConsoleMesProductionPlanRow) {
   return plan.status === 'completed'
     ? { label: '已完工', tone: 'neutral' as const }
     : { label: '已转工单', tone: 'neutral' as const }
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '未指定'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-}
-function formatQuantity(value?: number | null) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
 }
 // 来源计划词表。注意后端同一列既放「需求性质」（sales / forecast / safety / stock），
 // 也放「来源系统」（erp / mrp / aps / manual）——两类都要收，缺词就把英文码印到列上。

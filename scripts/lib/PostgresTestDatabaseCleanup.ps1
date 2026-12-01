@@ -11,39 +11,12 @@
 
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot 'PostgresTestConnection.ps1')
+
 function ConvertTo-NervPostgresAdminEnvironment {
     param([Parameter(Mandatory)] [string] $ConnectionString)
 
-    try {
-        $builder = [Data.Common.DbConnectionStringBuilder]::new()
-        $builder.set_ConnectionString($ConnectionString)
-    }
-    catch {
-        throw 'NERV_IIP_TEST_POSTGRES is not a valid connection string; credentials redacted.'
-    }
-
-    $aliases = [ordered]@{
-        PGHOST = @('Host', 'Server')
-        PGPORT = @('Port')
-        PGDATABASE = @('Database', 'Initial Catalog')
-        PGUSER = @('Username', 'User ID', 'UserId')
-        PGPASSWORD = @('Password', 'Pwd')
-    }
-    $environment = @{}
-    foreach ($target in $aliases.Keys) {
-        $value = $null
-        foreach ($key in $builder.Keys) {
-            foreach ($alias in $aliases[$target]) {
-                if ([string]::Equals([string] $key, $alias, [StringComparison]::OrdinalIgnoreCase)) {
-                    $value = [string] $builder[[string] $key]
-                }
-            }
-        }
-        if ([string]::IsNullOrWhiteSpace($value)) {
-            throw "NERV_IIP_TEST_POSTGRES is missing '$target'; credentials redacted."
-        }
-        $environment[$target] = $value
-    }
+    $environment = ConvertTo-NervPostgresEnvironment $ConnectionString
     if (-not [string]::Equals([string] $environment.PGDATABASE, 'postgres', [StringComparison]::Ordinal)) {
         throw 'NERV_IIP_TEST_POSTGRES must explicitly use Database=postgres; credentials redacted.'
     }

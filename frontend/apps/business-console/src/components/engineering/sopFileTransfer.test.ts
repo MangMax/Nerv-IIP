@@ -5,17 +5,14 @@ const api = vi.hoisted(() => ({
   head: vi.fn(),
   patch: vi.fn(),
   complete: vi.fn(),
-  read: vi.fn(),
 }))
 vi.mock('@nerv-iip/api-client', () => ({
   createBusinessConsoleSopFileUploadSession: api.create,
   getBusinessConsoleSopFileTusOffset: api.head,
   patchBusinessConsoleSopFileTusUpload: api.patch,
   completeBusinessConsoleSopFileUpload: api.complete,
-  downloadBusinessConsoleSopFileContent: api.read,
 }))
 import {
-  readSopFile,
   createSopUploadSession,
   transferSopFile,
   completeSopUploadSession,
@@ -150,20 +147,5 @@ describe('SOP file transfer', () => {
     expect(api.complete).not.toHaveBeenCalled()
     api.complete.mockRejectedValueOnce(new Error('上传内容与声明的文件类型不匹配'))
     await expect(uploadSopFile(file, scope)).rejects.toThrow('上传内容与声明的文件类型不匹配')
-  })
-
-  it('reads the authenticated content as bytes with the same organization/environment', async () => {
-    const blob = new Blob(['SOP: torque 12 Nm.'])
-    api.read.mockResolvedValue({ data: blob })
-    expect(await readSopFile('file-sop-1', scope)).toBe(blob)
-    expect(api.read).toHaveBeenCalledWith({
-      path: { fileId: 'file-sop-1' },
-      headers: {
-        'X-Organization-Id': scope.organizationId,
-        'X-Environment-Id': scope.environmentId,
-      },
-      parseAs: 'blob',
-      throwOnError: true,
-    })
   })
 })

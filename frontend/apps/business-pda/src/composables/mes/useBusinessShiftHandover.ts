@@ -29,7 +29,7 @@ import {
   type BusinessConsoleResourceItem,
   type BusinessConsoleResourceListEnvelope,
 } from '@nerv-iip/api-client'
-import { useMutation, useQuery, useQueryCache, type UseQueryEntry } from '@pinia/colada'
+import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import { computed, reactive, ref, type Ref } from 'vue'
 
 import { resolveGatewayBaseUrl } from '@/api/gateway-base-url'
@@ -45,6 +45,7 @@ import {
   incomingPartyState,
   incomingUserLabel,
   isSystemIdentifier,
+  openBlobInNewTab,
   outgoingPartyState,
   outgoingUserLabel,
   resolveDirectoryLabel,
@@ -180,13 +181,6 @@ function envelopeTotal<TEnvelope extends { success?: boolean; data?: { total?: n
   return envelope?.success ? (envelope.data?.total ?? 0) : 0
 }
 
-function isBusinessQuery(id: string) {
-  return (entry: UseQueryEntry) => {
-    const keyParts = Array.isArray(entry.key) ? entry.key : [entry.key]
-    return keyParts.some((part) => isRecord(part) && '_id' in part && part._id === id)
-  }
-}
-
 function ignoreBackgroundError(_error: unknown) {}
 
 /**
@@ -314,10 +308,10 @@ export function useMesShiftHandoverDetail(handoverId: Readonly<Ref<string>>) {
     onSuccess() {
       void Promise.all([
         queryCache.invalidateQueries({
-          predicate: isBusinessQuery('listBusinessConsoleMesShiftHandovers'),
+          key: [{ _id: 'listBusinessConsoleMesShiftHandovers' }],
         }),
         queryCache.invalidateQueries({
-          predicate: isBusinessQuery('getBusinessConsoleMesShiftHandover'),
+          key: [{ _id: 'getBusinessConsoleMesShiftHandover' }],
         }),
       ]).catch(ignoreBackgroundError)
     },
@@ -446,7 +440,7 @@ export function useShiftHandoverSubmission() {
     ...createBusinessConsoleMesShiftHandoverMutationOptions(),
     onSuccess() {
       void queryCache
-        .invalidateQueries({ predicate: isBusinessQuery('listBusinessConsoleMesShiftHandovers') })
+        .invalidateQueries({ key: [{ _id: 'listBusinessConsoleMesShiftHandovers' }] })
         .catch(ignoreBackgroundError)
     },
   })
@@ -566,15 +560,7 @@ export function useShiftHandoverAttachmentViewer() {
         throwOnError: true,
       })
       if (!(data instanceof Blob)) throw new Error('未能读取照片，请重试。')
-      const blobUrl = URL.createObjectURL(data)
-      const link = document.createElement('a')
-      link.href = blobUrl
-      link.target = '_blank'
-      link.rel = 'noopener'
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
+      openBlobInNewTab(data)
     } catch (cause) {
       error.value = describeRequestError(cause, '照片打开失败，请重试。').message
     } finally {

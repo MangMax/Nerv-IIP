@@ -23,6 +23,7 @@ import {
   patchBusinessConsoleBarcodeTemplateAssetTusUpload,
 } from '@nerv-iip/api-client'
 import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 
 /** FileStorage `PurposePolicies:barcode-label-template:MaximumFileSizeBytes`。 */
 export const TEMPLATE_ASSET_MAX_BYTES = 65_536
@@ -77,10 +78,6 @@ export function templateAssetContentProblem(bytes: Uint8Array) {
   return ''
 }
 
-function toHex(digest: Uint8Array) {
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
 /**
  * `sha256:{hex}`。优先用浏览器的 `crypto.subtle`；它只在 https / localhost 这类安全上下文里存在，
  * 现场用 http 加局域网地址打开控制台时退回纯 JS 实现（@noble/hashes），文件最大 64 KB，性能无碍。
@@ -92,9 +89,9 @@ export async function templateAssetChecksum(
 ) {
   if (subtle) {
     const digest = await subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>)
-    return `sha256:${toHex(new Uint8Array(digest))}`
+    return `sha256:${bytesToHex(new Uint8Array(digest))}`
   }
-  return `sha256:${toHex(sha256(bytes))}`
+  return `sha256:${bytesToHex(sha256(bytes))}`
 }
 
 function readOffset(response?: Response) {

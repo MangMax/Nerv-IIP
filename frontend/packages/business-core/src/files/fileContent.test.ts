@@ -1,6 +1,6 @@
 import { configureApiClient } from '@nerv-iip/api-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openSopFileContent } from './fileContent'
+import { openSopFileContent, readSopFileContent } from './fileContent'
 
 const SCOPE = { organizationId: 'org-001', environmentId: 'env-dev' }
 
@@ -51,6 +51,18 @@ describe('openSopFileContent', () => {
     expect(link.click).toHaveBeenCalledOnce()
     expect(link.remove).toHaveBeenCalledOnce()
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:sop')
+  })
+
+  it('returns the original SOP bytes for inline preview without opening a tab', async () => {
+    const bytes = Uint8Array.of(0, 0xff, 0x80)
+    configureApiClient({
+      baseUrl: 'https://gateway.example',
+      fetch: async () => new Response(bytes, { headers: { 'Content-Type': 'application/pdf' } }),
+    })
+    const blob = await readSopFileContent('file-sop-1', SCOPE)
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(bytes)
+    expect(blob.type).toBe('application/pdf')
+    expect(link.click).not.toHaveBeenCalled()
   })
 
   it('uses the configured transport and propagates its timeout error', async () => {

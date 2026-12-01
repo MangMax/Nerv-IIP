@@ -33,6 +33,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../lib/ScriptAutomation.ps1')
+. (Join-Path $PSScriptRoot '../lib/PostgresTestConnection.ps1')
 . (Join-Path $PSScriptRoot '../lib/RedisCapTestLane.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -51,18 +52,6 @@ else {
         }
     )
     [string[]]$selectedMemberIds = @($MemberId)
-}
-
-function ConvertTo-PgEnvironment {
-    param([Parameter(Mandatory)] [string] $ConnectionString)
-    $values = @{}
-    foreach ($segment in $ConnectionString.Split(';', [StringSplitOptions]::RemoveEmptyEntries)) {
-        $parts = $segment.Split('=', 2)
-        if ($parts.Count -eq 2) { $values[$parts[0].Trim().ToLowerInvariant()] = $parts[1] }
-    }
-    $required = @{ host = 'PGHOST'; port = 'PGPORT'; database = 'PGDATABASE'; username = 'PGUSER'; password = 'PGPASSWORD' }
-    foreach ($key in $required.Keys) { if (-not $values.ContainsKey($key) -or [string]::IsNullOrWhiteSpace([string]$values[$key])) { throw "NERV_IIP_TEST_POSTGRES is missing '$key'." } }
-    return [pscustomobject]@{ values = $values; environment = $required }
 }
 
 function ConvertTo-RedisCliContext {
@@ -121,12 +110,12 @@ $adminConnection = [Environment]::GetEnvironmentVariable('NERV_IIP_TEST_POSTGRES
 $redisConnection = [Environment]::GetEnvironmentVariable('NERV_IIP_TEST_REDIS')
 if ([string]::IsNullOrWhiteSpace($adminConnection)) { throw 'Set NERV_IIP_TEST_POSTGRES before Redis/CAP lane discovery.' }
 if ([string]::IsNullOrWhiteSpace($redisConnection)) { throw 'Set NERV_IIP_TEST_REDIS before Redis/CAP lane discovery.' }
-$parsed = ConvertTo-PgEnvironment $adminConnection
+$pgEnvironment = ConvertTo-NervPostgresEnvironment $adminConnection
 $redisContext = ConvertTo-RedisCliContext $redisConnection
 $savedPg = @{}
-foreach ($entry in $parsed.environment.GetEnumerator()) {
-    $savedPg[$entry.Value] = [Environment]::GetEnvironmentVariable($entry.Value)
-    [Environment]::SetEnvironmentVariable($entry.Value, [string]$parsed.values[$entry.Key])
+foreach ($entry in $pgEnvironment.GetEnumerator()) {
+    $savedPg[$entry.Key] = [Environment]::GetEnvironmentVariable($entry.Key)
+    [Environment]::SetEnvironmentVariable($entry.Key, [string]$entry.Value)
 }
 $savedRedisCliAuth = [Environment]::GetEnvironmentVariable('REDISCLI_AUTH')
 if (-not [string]::IsNullOrWhiteSpace([string]$redisContext.password)) { [Environment]::SetEnvironmentVariable('REDISCLI_AUTH', [string]$redisContext.password) }
@@ -175,7 +164,7 @@ try {
             $namespaceClaim = New-NervRedisCapNamespaceClaim -Namespace $redisNamespace -EnumerateKeys $enumerateNamespace
             Invoke-NativeCommandOutput -Command 'psql' -Arguments @('-X', '-v', 'ON_ERROR_STOP=1', '-c', "CREATE DATABASE `"$databaseName`"") -WorkingDirectory $repoRoot -Name "redis-cap-lane-$($member.id)-create-database" | Out-Null
             $databaseCreated = $true
-            $targetConnection = "Host=$($parsed.values.host);Port=$($parsed.values.port);Database=$databaseName;Username=$($parsed.values.username);Password=$($parsed.values.password)"
+            $targetConnection = New-NervPostgresMemberConnectionString $pgEnvironment $databaseName
             [Environment]::SetEnvironmentVariable('NERV_IIP_TEST_POSTGRES', $targetConnection)
             [Environment]::SetEnvironmentVariable('NERV_IIP_TEST_CAP_VERSION', $capVersion)
             [Environment]::SetEnvironmentVariable('NERV_IIP_TEST_CAP_TOPIC_PREFIX', $redisNamespace)
@@ -259,7 +248,7 @@ try {
             }
             if ($databaseCreated) {
                 try {
-                    [Environment]::SetEnvironmentVariable('PGDATABASE', [string]$parsed.values.database)
+                    [Environment]::SetEnvironmentVariable('PGDATABASE', [string]$pgEnvironment.PGDATABASE)
                     Invoke-NativeCommandOutput -Command 'psql' -Arguments @('-X', '-v', 'ON_ERROR_STOP=1', '-c', "DROP DATABASE `"$databaseName`" WITH (FORCE)") -WorkingDirectory $repoRoot -Name "redis-cap-lane-$($member.id)-drop-database" | Out-Null
                 }
                 catch { $cleanupFailures.Add($_.Exception.Message) }

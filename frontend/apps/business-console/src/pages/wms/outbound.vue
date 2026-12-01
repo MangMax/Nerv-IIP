@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { useRoute, useRouter } from 'vue-router'
 import { queryText } from '@/components/erp/costRecovery'
@@ -77,6 +78,8 @@ import {
 } from '@nerv-iip/ui'
 import { ClipboardCheckIcon, PlusIcon, RefreshCwIcon, Trash2Icon, UsersIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch, watchEffect } from 'vue'
+
+const formatDateTime = localeDateTimeFormatter('—')
 
 definePage({
   meta: {
@@ -529,11 +532,6 @@ function rowKey(row: OutboundRow) {
  */
 function statusLabel(value?: string | null) {
   return wmsOutboundOrderStatusLabel(value)
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 function refreshAll() {
   void refreshWorkScopes()

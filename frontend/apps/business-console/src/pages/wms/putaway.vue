@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatWarehouseQuantity as formatQuantity } from '@/utils/format'
+import { formatWarehouseQuantity as formatQuantity, localeDateTimeFormatter } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleWmsWarehouseTaskItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -49,6 +49,8 @@ import {
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('—')
 
 definePage({
   meta: {
@@ -372,11 +374,6 @@ const columns: NvDataTableColumn<PutawayRow>[] = [
 
 function rowKey(row: PutawayRow) {
   return row.warehouseTaskId ?? row.taskNo ?? '上架任务'
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 function refreshAll() {
   void refreshWorkScopes()

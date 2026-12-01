@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { documentFilterFields, queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleBarcodeScanRecordItem } from '@nerv-iip/api-client'
 import { usePermission } from '@/composables/usePermission'
@@ -47,6 +48,8 @@ import {
   barcodeSourceDocumentKind,
   barcodeSourceDocumentRoute,
 } from './workflow-options'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -325,12 +328,6 @@ function parsedBarcodeSummary(value?: string | null) {
   if (expiry) parts.push(`有效期 ${expiry}`)
   if (sscc) parts.push(`SSCC ${sscc}`)
   return parts.length ? parts.join(' / ') : '无法从原文识别标准字段'
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
 function firstQuery(value: unknown) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import {
   BusinessOperationPendingError,
@@ -94,6 +95,8 @@ import {
 } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('—')
 
 definePage({
   meta: {
@@ -572,11 +575,6 @@ function scanRecordRoute(row: InboundRow) {
       sourceDocumentId: row.inboundOrderNo ?? row.inboundOrderId ?? undefined,
     },
   }
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { localMidnightIso, toLocalDateTimeInput } from '@/utils/localDateInput'
+import { localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { DowntimeTarget } from './downtimeTarget'
 import type { DateRange, NvDataTableColumn } from '@nerv-iip/ui'
@@ -43,13 +45,10 @@ import {
   notifyOperationFailure,
   notifySuccess,
 } from '@/utils/notify'
-import {
-  toDateInput,
-  toInclusiveEndDateInput,
-  fromDateInput,
-  toLocalDateTimeInput,
-} from './downtimeDates'
+import { toDateInput, toInclusiveEndDateInput } from './downtimeDates'
 import RecordDowntimeDialog from './components/RecordDowntimeDialog.vue'
+
+const formatDateTime = localeDateTimeFormatter('未指定')
 
 definePage({
   meta: {
@@ -156,8 +155,8 @@ const windowRange = computed<DateRange>({
   }),
   set: (range) => {
     setDowntimeWindow({
-      windowStartUtc: range.start ? fromDateInput(range.start, 0) : filters.windowStartUtc,
-      windowEndUtc: range.end ? fromDateInput(range.end, 1) : filters.windowEndUtc,
+      windowStartUtc: range.start ? localMidnightIso(range.start, 0) : filters.windowStartUtc,
+      windowEndUtc: range.end ? localMidnightIso(range.end, 1) : filters.windowEndUtc,
     })
   },
 })
@@ -541,12 +540,6 @@ async function confirmRecover() {
   } catch (error) {
     notifyOperationFailure('恢复停机失败', error, '恢复停机失败，请稍后重试。')
   }
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '未指定'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

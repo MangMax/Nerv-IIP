@@ -1,4 +1,5 @@
 import { exportBusinessConsoleSchedulingPlanCsv } from '@nerv-iip/api-client'
+import { downloadBlob } from '@nerv-iip/business-core'
 import { ref } from 'vue'
 import type { SchedulingPlanSelection } from './useBusinessScheduling'
 import { hasBusinessContext } from '../shared/businessContextBinding'
@@ -15,12 +16,7 @@ export function useSchedulingPlanCsv() {
         query: { organizationId, environmentId },
         throwOnError: true,
       })
-      const url = URL.createObjectURL(data!)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `schedule-${planId}.csv`
-      link.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(data!, `schedule-${planId}.csv`)
     } finally {
       pending.value = false
     }

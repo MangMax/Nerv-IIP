@@ -187,16 +187,10 @@ public sealed class ModbusTcpClient(TimeSpan? transactionTimeout = null) : IModb
 
     private static async Task ReadExactlyAsync(NetworkStream stream, byte[] buffer, CancellationToken cancellationToken)
     {
-        var offset = 0;
-        while (offset < buffer.Length)
+        var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
+        if (read != buffer.Length)
         {
-            var read = await stream.ReadAsync(buffer.AsMemory(offset), cancellationToken);
-            if (read == 0)
-            {
-                throw new IOException("Modbus TCP connection closed while reading response.");
-            }
-
-            offset += read;
+            throw new IOException("Modbus TCP connection closed while reading response.");
         }
     }
 
@@ -233,10 +227,8 @@ public sealed class ModbusTcpClient(TimeSpan? transactionTimeout = null) : IModb
 
     private static decimal? ConvertFloat32(ReadOnlySpan<byte> bytes)
     {
-        var value = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32BigEndian(bytes));
-        return float.IsNaN(value) || float.IsInfinity(value)
-            ? null
-            : Convert.ToDecimal(value);
+        var value = BinaryPrimitives.ReadSingleBigEndian(bytes);
+        return float.IsFinite(value) ? Convert.ToDecimal(value) : null;
     }
 
     private static ushort ToProtocolAddress(ModbusRegisterTable table, ushort address)

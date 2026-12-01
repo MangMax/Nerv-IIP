@@ -31,6 +31,11 @@ Assert-Contract ([string]::Equals([string] $pgEnvironment.PGPORT, '15432', [Stri
 Assert-Contract ([string]::Equals([string] $pgEnvironment.PGDATABASE, 'postgres', [StringComparison]::Ordinal)) 'Cleanup must always connect through the postgres administration database.'
 Assert-Contract ([string]::Equals([string] $pgEnvironment.PGUSER, 'postgres', [StringComparison]::Ordinal)) 'The PostgreSQL username must be parsed from the Npgsql connection string.'
 Assert-Contract ([string]::Equals([string] $pgEnvironment.PGPASSWORD, 'local-secret', [StringComparison]::Ordinal)) 'The PostgreSQL password must be parsed without logging it.'
+$quoted = ConvertTo-NervPostgresEnvironment 'Host=db;Port=5432;Database=admin;Username=lane;Password="a;b=c""d"'
+$member = [Data.Common.DbConnectionStringBuilder]::new()
+$member.set_ConnectionString((New-NervPostgresMemberConnectionString $quoted 'test_member'))
+Assert-Contract ([string]::Equals($member['Password'], 'a;b=c"d', [StringComparison]::Ordinal)) 'The member connection must preserve delimiters and quotes in a password.'
+Assert-Contract ([string]::Equals($member['Database'], 'test_member', [StringComparison]::Ordinal)) 'The member connection must target its isolated database.'
 $businessDatabaseRejected = $false
 $businessConnectionString = 'Host=127.0.0.1;Port=15432;Database=nerv_iip_iam;Username=postgres;Password=local-secret'
 try { ConvertTo-NervPostgresAdminEnvironment -ConnectionString $businessConnectionString | Out-Null } catch {

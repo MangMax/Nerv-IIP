@@ -18,7 +18,7 @@ import {
   type ConsoleIamSessionResponse,
   type ConsoleIamUserResponse,
 } from '@nerv-iip/api-client'
-import { useMutation, useQuery, useQueryCache, type UseQueryEntry } from '@pinia/colada'
+import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import { computed, reactive } from 'vue'
 import { toConsoleIamError } from '@/api/iam'
 
@@ -93,18 +93,8 @@ function listTotalCount<T>(envelope: ListEnvelope<T> | undefined): number {
   return unwrapEnvelope(envelope)?.totalCount ?? 0
 }
 
-function isIamListEntry(id: string) {
-  return (entry: UseQueryEntry) => {
-    const keyParts = Array.isArray(entry.key) ? entry.key : [entry.key]
-
-    return keyParts.some((part) => {
-      return typeof part === 'object' && part !== null && '_id' in part && part._id === id
-    })
-  }
-}
-
 function invalidateIamList(queryCache: ReturnType<typeof useQueryCache>, id: string) {
-  return queryCache.invalidateQueries({ predicate: isIamListEntry(id) })
+  return queryCache.invalidateQueries({ key: [{ _id: id }] })
 }
 
 export function useIamUsers() {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatProductionQuantity as formatQuantity } from '@/utils/format'
 import { useMesReferenceLabels } from '@/composables/mes/useMesReferenceLabels'
 import WorkOrderSourceFacts from '@/components/mes/WorkOrderSourceFacts.vue'
 import { statusActionGate } from '@nerv-iip/business-core'
@@ -276,10 +277,6 @@ function canReport(task: OperationRow) {
 
 function closeSheet() {
   if (!lifecycleIntent.locked.value) workOrderId.value = null
-}
-
-function formatQuantity(value?: number | null) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
 }
 </script>
 

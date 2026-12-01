@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NvSparkline } from '@nerv-iip/ui'
+import { chunk } from 'es-toolkit/array'
 import { useVirtualList } from '@vueuse/core'
 import { type CSSProperties, computed, onScopeDispose, ref, watch } from 'vue'
 import type { DeviceCell, DeviceDetail, StateCounts } from '@/data/contracts/equipment'
@@ -70,11 +71,7 @@ const virtualRowStyle = {
   height: `${EQUIPMENT_ROW_HEIGHT_PX}px`,
   marginBottom: `${EQUIPMENT_ROW_GAP_PX}px`,
 } as CSSProperties
-const rowsSrc = computed(() => {
-  const out: DeviceCell[][] = []
-  for (let i = 0; i < props.devices.length; i += COLS) out.push(props.devices.slice(i, i + COLS))
-  return out
-})
+const rowsSrc = computed(() => chunk(props.devices, COLS))
 const {
   list: vRows,
   containerProps,

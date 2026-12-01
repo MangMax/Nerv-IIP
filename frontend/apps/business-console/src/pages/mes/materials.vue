@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatProductionQuantity as formatQuantity, localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -28,6 +29,8 @@ import { ArrowUpRightIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { inlineErrorMessage } from '@/utils/notify'
+
+const formatDateTime = localeDateTimeFormatter('未指定')
 
 definePage({
   meta: {
@@ -129,14 +132,6 @@ function receiptRatio(row: RequestRow) {
   const requested = row.requestedQuantity ?? 0
   if (requested <= 0) return row.receivedQuantity != null ? 1 : 0
   return Math.min(1, Math.max(0, (row.receivedQuantity ?? 0) / requested))
-}
-function formatQuantity(value?: number | null) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '未指定'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

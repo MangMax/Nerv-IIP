@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatProductionQuantity as formatQuantity, localeDateTimeFormatter } from '@/utils/format'
 import { documentFilterFields, queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleBarcodePrintBatchItem,
@@ -63,6 +64,8 @@ import {
   barcodeSourceDocumentRoute,
   isBarcodeScanWorkflow,
 } from './workflow-options'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -523,16 +526,6 @@ function statusLabel(value?: string | null) {
 
 function statusTone(value?: string | null) {
   return STATUS_OPTIONS.find((option) => option.value === value)?.tone ?? 'pending'
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-}
-
-function formatQuantity(value?: number | null) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
 }
 
 function firstQuery(value: unknown) {

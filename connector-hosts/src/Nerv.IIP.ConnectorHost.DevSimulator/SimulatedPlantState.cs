@@ -1,6 +1,6 @@
 namespace Nerv.IIP.ConnectorHost.DevSimulator;
 
-public sealed class SimulatedPlantState : BackgroundService
+public sealed class SimulatedPlantState(TimeProvider timeProvider) : BackgroundService
 {
     private PlantSnapshot current = CreateSnapshot(0);
 
@@ -8,7 +8,7 @@ public sealed class SimulatedPlantState : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1), timeProvider);
         var seconds = 0;
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {

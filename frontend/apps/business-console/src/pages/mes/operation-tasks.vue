@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleMesOperationTaskRow,
@@ -84,6 +85,8 @@ import { operationTaskLabel } from '@/utils/mesTaskIdentity'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { usePermission } from '@/composables/usePermission'
 import { useOperationTaskSops } from './useOperationTaskSops'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -536,11 +539,6 @@ function openAssign(task: Row) {
 // 行尾是否直显「报工」按钮：状态能报工 且 工单/工序上下文齐全（跳转报工表单要带这两个 id）。
 function showReportButton(task: Row) {
   return isReportableStatus(task.status) && canOpenReport(task)
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 function formatDate(value?: string | null) {
   if (!value) return '无'

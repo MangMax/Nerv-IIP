@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BusinessConsoleTelemetryOeeAggregateDimension } from '@nerv-iip/api-client'
+import { downloadBlob } from '@nerv-iip/business-core'
 import { DownloadIcon, RefreshCwIcon } from '@lucide/vue'
 import { NvButton, NvPageHeader } from '@nerv-iip/ui'
 import { computed, ref, watch } from 'vue'
@@ -120,12 +121,7 @@ async function exportCsv() {
     const blob = new Blob([createProductionStatisticsCsv(rows)], {
       type: 'text/csv;charset=utf-8',
     })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(blob, filename)
     notifySuccess(`已导出 ${rows.length} 行生产统计`)
   } catch (error) {
     notifyError(error, '生产统计导出失败，请稍后重试。')

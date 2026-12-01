@@ -33,8 +33,6 @@ public sealed record LabelTemplateDocument(
     public const int SupportedVersion = 1;
     public const int MaximumFieldCount = 64;
 
-    private static readonly HashSet<int> SupportedDpi = [203, 300, 600];
-
     public static LabelTemplateDocument Parse(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
@@ -45,7 +43,6 @@ public sealed record LabelTemplateDocument(
             var root = StrictJson.Object(
                 document.RootElement,
                 "$",
-                ["format", "version", "media", "fields"],
                 ["format", "version", "media", "fields"]);
 
             var format = StrictJson.RequiredString(root, "format", "$", allowEmpty: false);
@@ -98,10 +95,9 @@ public sealed record LabelTemplateDocument(
         var media = StrictJson.Object(
             element,
             "$.media",
-            ["dpi", "widthDots", "heightDots"],
             ["dpi", "widthDots", "heightDots"]);
         var dpi = StrictJson.RequiredInt32(media, "dpi", "$.media", 0, 32767);
-        if (!SupportedDpi.Contains(dpi))
+        if (dpi is not (203 or 300 or 600))
         {
             throw StrictJson.Contract("$.media.dpi must be one of 203, 300, or 600.");
         }
@@ -118,8 +114,8 @@ public sealed record LabelTemplateDocument(
         var properties = StrictJson.Object(
             element,
             path,
-            ["kind", "x", "y", "fontHeight", "fontWidth", "moduleWidth", "height", "variable"],
-            ["kind", "x", "y", "variable"]);
+            ["kind", "x", "y", "variable"],
+            ["fontHeight", "fontWidth", "moduleWidth", "height"]);
         var kind = StrictJson.RequiredString(properties, "kind", path, allowEmpty: false);
         var variable = StrictJson.RequiredString(properties, "variable", path, allowEmpty: false);
         StrictJson.SafeVariableName(variable, $"{path}.variable");
@@ -179,8 +175,8 @@ internal static class StrictJson
     public static Dictionary<string, JsonElement> Object(
         JsonElement element,
         string path,
-        string[] allowed,
-        string[] required)
+        ReadOnlySpan<string> required,
+        ReadOnlySpan<string> optional = default)
     {
         if (element.ValueKind != JsonValueKind.Object)
         {
@@ -190,14 +186,15 @@ internal static class StrictJson
         var properties = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
-            if (!allowed.Contains(property.Name))
+            var name = property.Name;
+            if (!required.Contains(name) && !optional.Contains(name))
             {
-                throw Contract($"{path} contains unknown property '{property.Name}'.");
+                throw Contract($"{path} contains unknown property '{name}'.");
             }
 
-            if (!properties.TryAdd(property.Name, property.Value))
+            if (!properties.TryAdd(name, property.Value))
             {
-                throw Contract($"{path} contains duplicate property '{property.Name}'.");
+                throw Contract($"{path} contains duplicate property '{name}'.");
             }
         }
 
@@ -215,7 +212,7 @@ internal static class StrictJson
     public static void RequireExactProperties(
         IReadOnlyDictionary<string, JsonElement> properties,
         string path,
-        string[] expected)
+        ReadOnlySpan<string> expected)
     {
         foreach (var name in properties.Keys)
         {

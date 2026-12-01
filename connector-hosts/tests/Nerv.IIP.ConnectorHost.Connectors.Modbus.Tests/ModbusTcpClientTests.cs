@@ -170,6 +170,23 @@ public sealed class ModbusTcpClientTests
         }
     }
 
+    [Theory(Timeout = ConnectorTimeoutCollection.TestTimeoutMilliseconds)]
+    [InlineData(4)]
+    [InlineData(9)]
+    public async Task Truncated_response_reports_the_connection_closing(int responseBytes)
+    {
+        await using var simulator = await ModbusTcpSimulator.StartAsync(_ => [0, 42], responseBytes: responseBytes);
+        using var client = new ModbusTcpClient();
+        await client.ConnectAsync(new ModbusConnectionOptions(simulator.Endpoint, null), CancellationToken.None);
+        var mapping = new ModbusRegisterMapping("device", "tag", 1, ModbusRegisterTable.HoldingRegisters,
+            40001, 1, 1m, 0m, 60, ModbusRegisterDataType.UInt16);
+
+        var error = await Assert.ThrowsAsync<IOException>(() =>
+            client.ReadRegistersAsync(mapping, DateTimeOffset.UnixEpoch, CancellationToken.None));
+
+        Assert.Equal("Modbus TCP connection closed while reading response.", error.Message);
+    }
+
     private sealed class ModbusTcpSimulator : IAsyncDisposable
     {
         private readonly TcpListener _listener;
@@ -188,7 +205,8 @@ public sealed class ModbusTcpClientTests
         public static Task<ModbusTcpSimulator> StartAsync(
             Func<ModbusRequest, byte[]> createPayload,
             ushort transactionIdOffset = 0,
-            byte unitIdOffset = 0)
+            byte unitIdOffset = 0,
+            int? responseBytes = null)
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -221,7 +239,7 @@ public sealed class ModbusTcpClientTests
                 response[7] = modbusRequest.FunctionCode;
                 response[8] = (byte)payload.Length;
                 payload.CopyTo(response.AsSpan(9));
-                await stream.WriteAsync(response);
+                await stream.WriteAsync(response.AsMemory(0, responseBytes ?? response.Length));
             });
             return Task.FromResult(new ModbusTcpSimulator(listener, serverTask));
         }

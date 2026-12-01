@@ -10,9 +10,9 @@ import { qualitySourceTypeLabels } from '@nerv-iip/business-core'
 import type { FileUploadCompletedFile, NvDataTableColumn } from '@nerv-iip/ui'
 import {
   createBusinessConsoleQualityNcr,
-  downloadBusinessConsoleQualityEvidenceContent,
   getBusinessConsoleQualityNcrQueryOptions,
 } from '@nerv-iip/api-client'
+import { useNcrEvidenceDownload } from '@/composables/quality/useNcrEvidenceDownload'
 import NcrEvidenceUpload from '@/components/quality/NcrEvidenceUpload.vue'
 import BusinessDocumentApprovalPanel from '@/components/business/BusinessDocumentApprovalPanel.vue'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
@@ -120,7 +120,7 @@ const selectedNcr = shallowRef<BusinessConsoleQualityNcrDetailResponse>()
 const detailOpen = shallowRef(false)
 const evidenceFiles = shallowRef<FileUploadCompletedFile[]>([])
 const evidenceBusy = shallowRef(false)
-const evidenceDownloadPending = shallowRef(false)
+const { evidenceDownloadPending, downloadNcrEvidence } = useNcrEvidenceDownload(filters)
 const dispositionOpening = shallowRef(0)
 watch([detailOpen, () => filters.organizationId, () => filters.environmentId], () => {
   evidenceFiles.value = []
@@ -380,46 +380,6 @@ async function refreshNcrDetail() {
     if (stillSelected()) {
       notifyOperationFailure('不合格品详情读取失败', error, '请刷新详情后重试。')
     }
-  }
-}
-
-async function downloadNcrEvidence(fileId: string, index: number) {
-  if (!hasBusinessContext(filters) || evidenceDownloadPending.value) return
-  evidenceDownloadPending.value = true
-  try {
-    const { data, response } = await downloadBusinessConsoleQualityEvidenceContent({
-      path: { fileId },
-      query: {
-        organizationId: filters.organizationId,
-        environmentId: filters.environmentId,
-      },
-      parseAs: 'blob',
-      throwOnError: true,
-    })
-    if (!data) throw new Error('未取得证据文件。')
-    const disposition = response.headers.get('Content-Disposition')
-    const encodedName = disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
-    let fileName = `证据 ${index + 1}`
-    if (encodedName) {
-      try {
-        fileName = decodeURIComponent(encodedName)
-      } catch {
-        // 文件名解析失败时仍可保存证据字节。
-      }
-    }
-    const link = document.createElement('a')
-    const url = URL.createObjectURL(data)
-    link.href = url
-    link.download = fileName
-    try {
-      link.click()
-    } finally {
-      URL.revokeObjectURL(url)
-    }
-  } catch (error) {
-    notifyOperationFailure('证据下载失败', error, '证据下载失败，请稍后重试。')
-  } finally {
-    evidenceDownloadPending.value = false
   }
 }
 

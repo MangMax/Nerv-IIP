@@ -100,21 +100,24 @@ public sealed class MesAssetUnavailableSubscriptionTests
     [InlineData(true)]
     public async Task Unavailable_observation_does_not_replace_inner_result(bool fail)
     {
-        var boundary = new MesAssetUnavailableSubscription(_ => throw new IOException("unavailable output"));
+        var observationAttempted = false;
+        var boundary = new MesAssetUnavailableSubscription(_ =>
+        {
+            observationAttempted = true;
+            throw new IOException("unavailable output");
+        });
         var inner = new ControlledConsumer();
         await using var consumer = await CreateAsync(inner, boundary);
-        boundary.Release();
-        var subscribing = consumer.SubscribeAsync(Topics);
-        await AwaitAsync(inner.Entered.Task);
-        var waiting = boundary.WaitAsync(Budget).AsTask();
-        Assert.False(waiting.IsCompleted);
         var failure = new InvalidOperationException("original failure");
         if (fail)
             inner.Completion.SetException(failure);
         else
             inner.Completion.SetResult();
-        Assert.Same(fail ? failure : null, await Record.ExceptionAsync(() => subscribing));
-        Assert.Same(fail ? failure : null, await Record.ExceptionAsync(() => waiting));
+
+        boundary.Release();
+        Assert.Same(fail ? failure : null, await Record.ExceptionAsync(() => consumer.SubscribeAsync(Topics)));
+        Assert.Same(fail ? failure : null, await Record.ExceptionAsync(() => boundary.WaitAsync(Budget).AsTask()));
+        Assert.True(observationAttempted);
     }
 
     private static JsonElement Read(string line)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { uniqBy } from 'es-toolkit/array'
 import { useScheduleDetailFocus } from './useScheduleDetailFocus'
 import type { SchedulingWorkOrderFacts } from '@/composables/mes'
 import SchedulingPlanOrders from './SchedulingPlanOrders.vue'
@@ -99,12 +100,7 @@ function catalogValues(
 }
 
 function uniqueDimensionValues(values: DimensionValue[]) {
-  const seen = new Set<string>()
-  return values.filter((value) => {
-    if (seen.has(value.id)) return false
-    seen.add(value.id)
-    return true
-  })
+  return uniqBy(values, (value) => value.id)
 }
 
 function buildGroupedTasks(

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import {
   describeAvailabilityStatus,
   describeEquipmentReason,
@@ -21,6 +22,8 @@ import {
 import { ActivityIcon, GaugeIcon } from '@lucide/vue'
 import { computed, toRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 /**
  * 设备速览抽屉：看板行内「查看详情」的轻量下钻，不离开看板即可核对
@@ -64,12 +67,6 @@ const unavailableWindowCount = computed(
       (window) => window.availabilityStatus?.toLowerCase() === 'unavailable',
     ).length,
 )
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-}
 </script>
 
 <template>

@@ -25,7 +25,6 @@ import {
   DEFAULT_TAKE,
   PUBLISHED,
   ignoreBackgroundError,
-  isBusinessQuery,
   optionalQuery,
   runQueryOption,
   unwrapDetail,
@@ -134,7 +133,7 @@ export function useEngineeringEboms() {
 
   function invalidateList() {
     void queryCache
-      .invalidateQueries({ predicate: isBusinessQuery('listBusinessConsoleEngineeringBoms') })
+      .invalidateQueries({ key: [{ _id: 'listBusinessConsoleEngineeringBoms' }] })
       .catch(ignoreBackgroundError)
   }
 
@@ -263,7 +262,7 @@ export function useEngineeringMboms() {
   function invalidateList() {
     void queryCache
       .invalidateQueries({
-        predicate: isBusinessQuery('listBusinessConsoleEngineeringManufacturingBoms'),
+        key: [{ _id: 'listBusinessConsoleEngineeringManufacturingBoms' }],
       })
       .catch(ignoreBackgroundError)
   }

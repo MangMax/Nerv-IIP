@@ -1,3 +1,5 @@
+import { format, startOfHour } from 'date-fns'
+
 /**
  * 排程窗口（horizon）的**单一事实来源**。
  *
@@ -37,17 +39,10 @@ export type ResolvedSchedulingHorizon =
   | { ok: true; horizonStartUtc: string; horizonEndUtc: string }
   | { ok: false; message: string }
 
-function pad(value: number) {
-  return String(value).padStart(2, '0')
-}
-
 /** Date → `<input type="datetime-local">` 的本地值（不带时区后缀）。 */
 export function toLocalInputValue(date: Date): string {
   if (Number.isNaN(date.getTime())) return ''
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
-  )
+  return format(date, "u-MM-dd'T'HH:mm")
 }
 
 /** `<input type="datetime-local">` 的本地值 → Date；空/非法一律 undefined（不猜）。 */
@@ -59,11 +54,7 @@ export function fromLocalInputValue(value: string | null | undefined): Date | un
 }
 
 /** 起点对齐到整点：与改造前 `setMinutes(0, 0, 0)` 的行为一致。 */
-export function floorToHour(date: Date): Date {
-  const floored = new Date(date)
-  floored.setMinutes(0, 0, 0)
-  return floored
-}
+export { startOfHour as floorToHour }
 
 export function addDays(date: Date, days: number): Date {
   const next = new Date(date)
@@ -76,7 +67,7 @@ export function createSchedulingHorizonInput(
   now: Date = new Date(),
   days: number = DEFAULT_SCHEDULING_HORIZON_DAYS,
 ): SchedulingHorizonInput {
-  const start = floorToHour(now)
+  const start = startOfHour(now)
   return {
     mode: 'preset',
     days,
@@ -102,7 +93,7 @@ export function resolveSchedulingHorizon(
     if (days > MAX_SCHEDULING_HORIZON_DAYS) {
       return { ok: false, message: `排程窗口最长 ${MAX_SCHEDULING_HORIZON_DAYS} 天。` }
     }
-    const start = floorToHour(now)
+    const start = startOfHour(now)
     return {
       ok: true,
       horizonStartUtc: start.toISOString(),

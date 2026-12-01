@@ -108,10 +108,9 @@ const clock = computed(
   () =>
     `${pad(now.value.getHours())}:${pad(now.value.getMinutes())}:${pad(now.value.getSeconds())}`,
 )
-const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 const dateText = computed(() => {
   const d = now.value
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${WEEKDAYS[d.getDay()]}`
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${d.toLocaleDateString('zh-CN', { weekday: 'long' })}`
 })
 const freshness = computed(() =>
   formatScreenFreshness(demo?.isStale.value ?? false, demo?.lastUpdated.value),

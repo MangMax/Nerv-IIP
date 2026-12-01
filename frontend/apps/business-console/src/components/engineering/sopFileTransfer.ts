@@ -7,7 +7,6 @@ import type {
 import {
   completeBusinessConsoleSopFileUpload,
   createBusinessConsoleSopFileUploadSession,
-  downloadBusinessConsoleSopFileContent,
   getBusinessConsoleSopFileTusOffset,
   patchBusinessConsoleSopFileTusUpload,
 } from '@nerv-iip/api-client'
@@ -126,14 +125,4 @@ export async function completeSopUploadSession(
     throw new Error('文件上传未完成，请重新选择文件。')
   }
   return { fileId: uploaded.fileId, fileName: uploaded.fileName, contentType: uploaded.contentType }
-}
-
-export async function readSopFile(fileId: string, scope: Scope) {
-  const { data } = await downloadBusinessConsoleSopFileContent({
-    path: { fileId },
-    headers: { 'X-Organization-Id': scope.organizationId, 'X-Environment-Id': scope.environmentId },
-    parseAs: 'blob',
-    throwOnError: true,
-  })
-  return data!
 }

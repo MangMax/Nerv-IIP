@@ -34,7 +34,7 @@ public sealed class DevSimulatorTests
     public async Task Modbus_serves_big_endian_float_and_uint16_registers(byte function)
     {
         var port = AvailablePort();
-        using var service = new ModbusTcpSlaveService(new SimulatedPlantState(), Configure("ModbusPort", port));
+        using var service = new ModbusTcpSlaveService(new SimulatedPlantState(TimeProvider.System), Configure("ModbusPort", port));
         await service.StartAsync(CancellationToken.None);
         try
         {
@@ -63,7 +63,9 @@ public sealed class DevSimulatorTests
     public async Task Mqtt_broker_publishes_both_devices_to_a_real_subscriber()
     {
         var port = AvailablePort();
-        using var service = new MqttDevBrokerService(new SimulatedPlantState(), Configure("MqttPort", port));
+        var clock = new ControllableTimeProvider();
+        using var plant = new SimulatedPlantState(clock);
+        using var service = new MqttDevBrokerService(plant, Configure("MqttPort", port), clock);
         await service.StartAsync(CancellationToken.None);
         try
         {
@@ -84,6 +86,11 @@ public sealed class DevSimulatorTests
             await client.SubscribeAsync(factory.CreateSubscribeOptionsBuilder()
                 .WithTopicFilter("factory/+/telemetry")
                 .Build(), deadline.Token);
+
+            var period = TimeSpan.FromSeconds(2);
+            await BoundedObservation.ObserveAsync(clock.WaitForTimerEverCreatedAsync(period, period),
+                "MQTT publish timer registration", () => $"registered={clock.HasTimerEverBeenCreated(period, period)}");
+            clock.Advance(period);
 
             using var assemblyData = JsonDocument.Parse(await BoundedObservation.ObserveAsync(
                 assembly.Task, "assembly telemetry", () => "awaiting MQTT publish"));

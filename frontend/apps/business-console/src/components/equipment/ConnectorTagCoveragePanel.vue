@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import type { BusinessConsoleConnectorTagCoverageItem } from '@nerv-iip/api-client'
 import { NvBadge, NvButton } from '@nerv-iip/ui'
 import { RefreshCwIcon, TriangleAlertIcon } from '@lucide/vue'
@@ -6,6 +7,8 @@ import { computed } from 'vue'
 
 import { useBusinessTelemetryConnectorCoverage } from '@/composables/equipment/useBusinessTelemetry'
 import { useMasterDataDisplayNames } from '@/composables/master-data/useMasterDataDisplayNames'
+
+const formatDateTime = localeDateTimeFormatter('尚未收到')
 
 const props = defineProps<{
   collectionConnectorId: string
@@ -29,12 +32,6 @@ const currentManifestEmpty = computed(
     coverage.value?.manifestStatus === 'current' &&
     (coverage.value.configuredCount ?? items.value.length) === 0,
 )
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '尚未收到'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-}
 
 function configurationState(item: BusinessConsoleConnectorTagCoverageItem) {
   return item.enabled

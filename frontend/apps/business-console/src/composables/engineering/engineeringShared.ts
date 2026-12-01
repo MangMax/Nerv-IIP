@@ -1,5 +1,3 @@
-import { type UseQueryEntry } from '@pinia/colada'
-
 export const DEFAULT_TAKE = 100
 
 /** MBOM / 工艺路线选择器只取后端真枚举 `Published`（不是 `Released`）。 */
@@ -58,15 +56,6 @@ export async function loadEngineeringCatalogPages<T>(
     if (byKey.size === previousSize || skip >= total) break
   }
   return { items: [...byKey.values()], total }
-}
-
-export function isBusinessQuery(id: string) {
-  return (entry: UseQueryEntry) => {
-    const keyParts = Array.isArray(entry.key) ? entry.key : [entry.key]
-    return keyParts.some(
-      (part) => typeof part === 'object' && part !== null && '_id' in part && part._id === id,
-    )
-  }
 }
 
 export function ignoreBackgroundError(_error: unknown) {}

@@ -28,7 +28,7 @@ import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPa
 import { usePagedList } from '@/composables/shared/usePagedList'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { useAuthStore } from '@/stores/auth'
-import { formatDateTime as formatLocalDateTime } from '@/utils/format'
+import { formatDateTime as formatLocalDateTime, localeDateTimeFormatter } from '@/utils/format'
 import {
   inlineErrorMessage,
   notifyError,
@@ -38,6 +38,8 @@ import {
 import { storeToRefs } from 'pinia'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('—')
 
 export function useMaintenanceWorkOrdersPage() {
   const {
@@ -759,11 +761,6 @@ export function useMaintenanceWorkOrdersPage() {
     return value ? formatLocalDateTime(value) : '—'
   }
 
-  function formatDateTime(value?: string | null) {
-    if (!value) return '—'
-    const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-  }
   function formatDate(value?: string | null) {
     if (!value) return '—'
     const date = new Date(value)

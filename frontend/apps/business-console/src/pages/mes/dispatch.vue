@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import type { DispatchAssignTarget } from '@/components/mes/DispatchAssignDialog.vue'
@@ -44,6 +45,8 @@ import { watchDebounced } from '@vueuse/core'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { inlineErrorMessage } from '@/utils/notify'
+
+const formatDateTime = localeDateTimeFormatter('未指定')
 
 definePage({
   meta: {
@@ -301,11 +304,6 @@ function openAssign(row: DispatchRow) {
 function readinessList(reasons?: string[] | null) {
   // 合并同码：同一工序两条「物料缺料」要并成一条并点名缺哪几项（#1418）。
   return describeMesReadinessReasons(reasons)
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '未指定'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 const queryFilters = computed(() => [
   queryFilterField('keyword', '关键字', keyword),

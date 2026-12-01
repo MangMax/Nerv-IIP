@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 import { useBusinessMasterDataResources, useBusinessWorkers } from '@/composables/master-data'
@@ -64,6 +65,8 @@ export interface DispatchAssignTarget {
   status?: string | null
   blockingReasons?: string[] | null
 }
+
+const formatDateTime = localeDateTimeFormatter(undefined)
 
 const props = defineProps<{
   target: DispatchAssignTarget | null
@@ -252,12 +255,6 @@ async function submit() {
   } catch (error) {
     notifyOperationFailure('派工失败', error, '派工失败，请稍后重试。')
   }
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return undefined
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 
