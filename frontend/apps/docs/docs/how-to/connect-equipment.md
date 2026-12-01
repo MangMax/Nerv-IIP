@@ -7,6 +7,9 @@
 1. 本机开发环境由管理员在主检出目录运行 `./nerv.ps1 bootstrap -InstallMissing`、`./nerv.ps1 dev`。已有共享开发环境时直接使用。用 `./nerv.ps1 status` 或 Aspire 仪表板确认 `business-console`、`business-industrial-telemetry`、`connector-host` 和 `dev-simulator` 已运行；打开 `business-console` 的地址。生产安装使用现场设备或网关的地址，开发模拟器随本地 Development AppHost 启动。
 2. 登录业务控制台，选定采集主机所属的组织和环境。查看「设备监控 → 连接与采集配置」需要 `business.iiot.telemetry.read`，显示「新建连接器」「编辑」「停用」还需要 `business.iiot.tags.manage`。
 3. 到「基础数据 → 设备台账」搜索设备编码。默认开发演示数据含 `DEV-CTG-01` 和 `DEV-TST-01`。若是空环境，请先准备工厂、车间、产线、工作中心、工位和设备类别；由有台账管理权限的人员点击「新建设备」，填写设备型号、制造商、出厂序列号，选择设备类别、关键度和归属位置，保存后在台账核对实际设备编码。下文模板的「设备编号」要改成该编码，MQTT 主题仍填模拟器发布的原主题。
+
+   ![在设备台账按编码核对设备与所属工作中心](/images/equipment-operations/device-list-sort.png)
+
 4. 向现场人员索取设备端点和协议点表。在两处核实网络路径：点击「测试连接」由工业遥测服务发起，持续采集由 Connector Host 发起。分机或容器部署时，两者都要能到达该端点；`127.0.0.1` 指各自所在的运行环境。独立模拟器仅监听本机回环地址；分机时应把它与协议客户端放在同一主机，或使用部署平台提供的可达代理端点。隔离开发会话使用动态端口，可在 Aspire 的 `dev-simulator` 资源查看本次 Modbus、MQTT 端点。
 
 ## 首次练习：读取模拟涂装槽
@@ -14,11 +17,14 @@
 1. 打开「设备监控 → 连接与采集配置」（`/equipment/telemetry/connectors`），点击「新建连接器」，再点「开发模拟模板 · DEV-CTG-01」。若已有编号 `dev-modbus-coating`，从该连接器的「编辑」进入。
 2. 核对协议为 Modbus TCP、默认本机地址为 `tcp://127.0.0.1:15020`，两条映射的从站号均为 `3`。槽温 `bath-temperature` 用地址 `40001`、单位 `°C`；酸碱度 `bath-ph` 用地址 `40003`、单位 `pH`。两项均为 `Float32`。保留模板的 2 秒轮询和 30 秒聚合，确认「启用采集」已勾选。
 3. 点「测试连接」。第一条为槽温时，正常结果是「可达」、耗时和约 29.5 °C 上下波动的实测温度。若第一条显示 pH，应先查看映射顺序。点击「保存配置」，返回列表核对名称、协议、两个测点和「已启用」。
+
+   ![Modbus TCP 模板的两个寄存器映射与槽温预览](/images/equipment-operations/modbus-probe.png)
+
 4. 点击「刷新」，展开该连接器的配置标签，核对每个点的激活状态与最近采样时间。采集主机约每 5 秒重新读取配置。等至少一个聚合周期，再到「设备监控 → 历史趋势」（`/equipment/telemetry/history`），选择设备、标签和包含当前时间的窗口，点击「查询」。先确认槽温明细时间在本次启动之后，再切换到 `bath-ph` 核实约 6.3 的读数。只看到第一条的预览时，第二个点仍待验证。
 
-下图是隔离开发环境中的测试结果。填写本次会话的 Modbus 端口后，第一条映射直接读出了槽温，两条映射使用同一个从站。
+在下图右上方选本次采集的设备，左下方选采集标签。把时间窗口缩小到本次练习，再点击页面上的「查询」。
 
-![Modbus TCP 模板的两个寄存器映射与槽温预览](/images/equipment-operations/modbus-probe.png)
+![历史趋势的设备、时间窗口和采集标签选择区](/images/handbook-operations/history-filters.webp)
 
 ## 第二次练习：接收试验台 MQTT 消息
 
@@ -90,6 +96,8 @@ DevSimulator__ModbusPort=25020 DevSimulator__MqttPort=21883 dotnet run --project
 
 向设备方索取可达的完整 Endpoint URL（例如 `opc.tcp://192.0.2.30:4840`）和可读数值变量的完整 NodeId（例如 `ns=2;s=Temperature`）。在「节点标识」填 NodeId，保留命名空间和标识类型。显示名称、浏览路径和对象目录节点不能代替变量的 NodeId。
 
+![OPC UA 填写示例，完整端点填入连接地址，完整 NodeId 填入下方节点标识](/images/handbook-operations/opc-mapping.webp)
+
 界面创建的连接用匿名身份、安全模式和安全策略均为 `None`；表单没有证书或账号输入项。对要求签名、加密或账户认证的现场服务器，请由管理员核对受管连接器配置。内置开发模拟器提供 Modbus 和 MQTT；练习 OPC UA 时需另行准备提供相应端点的实验服务器，并用其实际公布的 NodeId。点击「测试连接」只检查端口能否建立 TCP 连接；保存之后，应在点位清单中看见激活，并在历史明细中读到值。与 OPC UA 客户端同步读取同一变量，可核实映射。
 
 #### 用本机模拟 PLC 练习加密订阅
@@ -117,6 +125,10 @@ docker run -d --rm --name nerv-handbook-opc -p 127.0.0.1:50000:50000 mcr.microso
 三种协议的主机配置均支持逐点 `Enabled`、`BucketSeconds`、`SamplingPolicy`，配置采样策略时由策略确定分桶宽度，未配策略或宽度时默认 60 秒。MQTT 与 OPC UA 的用户名密码可通过 `CredentialReference` 引用。例如写 `env:LINE1`，由部署系统为采集主机进程提供 `LINE1_USERNAME` 与 `LINE1_PASSWORD`。采集配置页上的连接测试使用页面参数；受管会话仍要按主机采样结果验收。
 
 ## 看见异常时从哪里查
+
+在「采集点位」选目标设备，核对点位编码、单位、采样周期和末次读数，再用同一设备和点位查询历史。
+
+![采集点位清单中的设备筛选、采样周期与末次读数](/images/equipment-operations/telemetry-tags.webp)
 
 | 看到的现象                                       | 下一步                                                                                                                                           |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
