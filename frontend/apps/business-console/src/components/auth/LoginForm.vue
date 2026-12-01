@@ -5,7 +5,6 @@ import {
   NvButton,
   NvCard,
   NvCardContent,
-  NvCardDescription,
   NvCardFooter,
   NvCardHeader,
   NvCardTitle,
@@ -54,7 +53,6 @@ function submit() {
     <form class="flex flex-col gap-4 pt-6" @submit.prevent="submit">
       <NvCardHeader class="text-center">
         <NvCardTitle class="text-xl">{{ t('login.title') }}</NvCardTitle>
-        <NvCardDescription>{{ t('login.description') }}</NvCardDescription>
       </NvCardHeader>
 
       <NvCardContent class="flex flex-col gap-4">

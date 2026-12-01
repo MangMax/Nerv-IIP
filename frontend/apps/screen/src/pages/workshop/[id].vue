@@ -263,7 +263,6 @@ const devSummary = computed(() => {
               <template v-if="board.lineStates.attention">
                 · <b class="warn">{{ board.lineStates.attention }} 关注</b></template
               >
-              · 点击进入单线屏
             </span>
           </div>
           <NvScreenScrollArea class="wb-lines-list">

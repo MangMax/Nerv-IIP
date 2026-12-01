@@ -47,7 +47,7 @@
 
 ![在新建技能窗口核对技能组、持证要求和证书有效期。](/images/handbook-roles/master-data-skill-catalog.webp)
 
-![隔离账套示例：EMP-0001 登记了一项无需持证的初级技能，刷新后矩阵显示「长期有效」。](/images/roles/personnel-skill-matrix.png)
+![人员技能矩阵中，EMP-0001 陈明的装配技能为初级，资格长期有效。](/images/roles/personnel-skill-matrix.png)
 
 ## 核对工作中心的日历和产能
 

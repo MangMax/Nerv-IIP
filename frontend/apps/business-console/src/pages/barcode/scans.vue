@@ -493,7 +493,7 @@ const queryFilters = computed(() => [
       :rows="scans"
       row-key="scanRecordId"
       :loading="scansPending"
-      empty-message="暂无扫码记录。从 MES、WMS、库存或质量上下文进入时会自动带入业务对象筛选。"
+      empty-message="暂无符合条件的扫码记录。"
       :searchable="false"
       preference-key="business-console.barcode.scans"
     >

@@ -100,7 +100,9 @@ onMounted(() => nextTick(measureSeg))
     "
   >
     <!-- Controls row -->
-    <div class="flex flex-wrap items-center gap-2">
+    <div
+      class="flex flex-wrap items-center gap-2 [&>[data-slot=nv-toolbar]]:contents [&>[data-slot=nv-toolbar]>[data-slot=nv-toolbar-filters]]:max-w-full sm:[&>[data-slot=nv-toolbar]>[data-slot=nv-toolbar-filters]]:contents sm:[&>[data-slot=nv-toolbar]>[data-slot=nv-input]]:w-56"
+    >
       <div
         v-if="title || description || count != null"
         class="flex min-w-0 flex-col"
@@ -132,58 +134,59 @@ onMounted(() => nextTick(measureSeg))
         </template>
       </NvInput>
 
-      <slot name="filters" />
-      <slot name="columns" />
+      <div class="flex max-w-full flex-wrap items-center gap-2 empty:hidden">
+        <slot name="filters" />
+        <slot name="columns" />
 
-      <NvButton
-        v-if="showDensity"
-        variant="outline"
-        size="icon-sm"
-        :title="density === 'compact' ? '切换为舒适密度' : '切换为紧凑密度'"
-        :aria-label="density === 'compact' ? '切换为舒适密度' : '切换为紧凑密度'"
-        @click="density = density === 'compact' ? 'comfortable' : 'compact'"
-      >
-        <Rows2Icon v-if="density === 'comfortable'" aria-hidden="true" />
-        <Rows3Icon v-else aria-hidden="true" />
-      </NvButton>
+        <NvButton
+          v-if="showDensity"
+          variant="outline"
+          size="icon-sm"
+          :title="density === 'compact' ? '切换为舒适密度' : '切换为紧凑密度'"
+          :aria-label="density === 'compact' ? '切换为舒适密度' : '切换为紧凑密度'"
+          @click="density = density === 'compact' ? 'comfortable' : 'compact'"
+        >
+          <Rows2Icon v-if="density === 'comfortable'" aria-hidden="true" />
+          <Rows3Icon v-else aria-hidden="true" />
+        </NvButton>
 
-      <NvButton
-        v-if="refreshable"
-        variant="outline"
-        size="icon-sm"
-        aria-label="刷新"
-        :disabled="loading"
-        @click="$emit('refresh')"
-      >
-        <RefreshCwIcon :class="loading ? 'animate-spin' : ''" aria-hidden="true" />
-      </NvButton>
+        <NvButton
+          v-if="refreshable"
+          variant="outline"
+          size="icon-sm"
+          aria-label="刷新"
+          :disabled="loading"
+          @click="$emit('refresh')"
+        >
+          <RefreshCwIcon :class="loading ? 'animate-spin' : ''" aria-hidden="true" />
+        </NvButton>
 
-      <DropdownMenu v-if="showMore || slots.menu">
-        <DropdownMenuTrigger as-child>
-          <NvButton variant="outline" size="icon-sm" aria-label="更多操作">
-            <MoreHorizontalIcon aria-hidden="true" />
-          </NvButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-44">
-          <slot name="menu">
-            <DropdownMenuItem @select="$emit('export')">
-              <DownloadIcon aria-hidden="true" />
-              导出 CSV
-            </DropdownMenuItem>
-            <DropdownMenuItem @select="$emit('print')">
-              <PrinterIcon aria-hidden="true" />
-              打印
-            </DropdownMenuItem>
-          </slot>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
+        <DropdownMenu v-if="showMore || slots.menu">
+          <DropdownMenuTrigger as-child>
+            <NvButton variant="outline" size="icon-sm" aria-label="更多操作">
+              <MoreHorizontalIcon aria-hidden="true" />
+            </NvButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-44">
+            <slot name="menu">
+              <DropdownMenuItem @select="$emit('export')">
+                <DownloadIcon aria-hidden="true" />
+                导出 CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem @select="$emit('print')">
+                <PrinterIcon aria-hidden="true" />
+                打印
+              </DropdownMenuItem>
+            </slot>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <slot name="actions" />
     </div>
 
     <!-- Quick-filter segmented tabs -->
     <div v-if="tabs && tabs.length" class="flex flex-wrap items-center gap-2">
-      <div ref="segEl" class="nv-tb-seg" role="tablist">
+      <div ref="segEl" class="nv-tb-seg max-w-full overflow-x-auto" role="tablist">
         <span
           v-show="segInd.ready"
           class="nv-tb-seg-ind"
@@ -196,7 +199,7 @@ onMounted(() => nextTick(measureSeg))
           type="button"
           role="tab"
           :aria-selected="t.value === tab"
-          class="nv-tb-seg-btn"
+          class="nv-tb-seg-btn shrink-0 whitespace-nowrap"
           :data-active="t.value === tab || undefined"
           @click="tab = t.value"
         >

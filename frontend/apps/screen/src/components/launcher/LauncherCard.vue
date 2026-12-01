@@ -11,7 +11,6 @@ import type { ScreenGlance } from '@/data/contracts/launcher'
  */
 defineProps<{
   title: string
-  desc: string
   icon: Component
   route: string
   emptyLabel?: string
@@ -25,7 +24,6 @@ defineProps<{
       <span class="lc-ic"><component :is="icon" :size="30" :stroke-width="1.5" /></span>
       <div class="lc-head">
         <h3 class="lc-title">{{ title }}</h3>
-        <p class="lc-desc">{{ desc }}</p>
       </div>
       <NvScreenStatusLight
         v-if="glance"

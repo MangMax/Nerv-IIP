@@ -693,7 +693,6 @@ const queryFilters = computed(() => [
     <NvCard>
       <NvCardHeader>
         <NvCardTitle class="text-base">版本解析</NvCardTitle>
-        <p class="text-sm text-muted-foreground">选物料、生效日和批量，查此时投产该用哪个版本。</p>
       </NvCardHeader>
       <!-- 条件行与结果块分两层：条件走响应式网格（按钮列随断点对齐），结果块任何断点都通栏。 -->
       <NvCardContent class="grid gap-4">

@@ -464,7 +464,7 @@ const queryFilters = computed(() => [
       :rows="workers"
       row-key="employeeNo"
       :loading="workersPending"
-      empty-message="尚未维护员工。新增员工后即可编入班组、登记技能，并在派工时选人。"
+      empty-message="暂无符合条件的员工。"
       :searchable="false"
       preference-key="business-console.master-data.workers"
     >

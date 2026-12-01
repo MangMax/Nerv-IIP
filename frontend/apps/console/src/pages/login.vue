@@ -74,9 +74,6 @@ async function submit(credentials: { loginName: string; password: string }) {
             {{ t('app.tagline') }}
           </p>
         </div>
-        <p class="max-w-sm text-sm leading-relaxed text-primary-foreground/60">
-          {{ t('app.description') }}
-        </p>
       </div>
     </div>
 
@@ -88,12 +85,9 @@ async function submit(credentials: { loginName: string; password: string }) {
           >
             N
           </div>
-          <span class="text-lg font-semibold">Nerv-IIP</span>
+          <span class="text-lg font-semibold">{{ t('app.title') }}</span>
         </div>
         <LoginForm :error="authError" :pending="pending" @submit="submit" />
-        <p class="text-center text-xs text-muted-foreground">
-          {{ t('app.tagline') }}
-        </p>
       </div>
     </div>
   </main>

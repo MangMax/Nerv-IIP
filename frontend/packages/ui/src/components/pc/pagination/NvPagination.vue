@@ -127,7 +127,7 @@ function commitJump() {
       </div>
     </div>
 
-    <nav class="flex items-center gap-1" aria-label="分页">
+    <nav class="flex min-w-0 max-w-full flex-wrap items-center gap-1" aria-label="分页">
       <button
         v-if="showEdges"
         type="button"

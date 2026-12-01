@@ -31,7 +31,10 @@ const columns: NvDataTableColumn<QualityAnalysisBucket>[] = [
 <template>
   <!-- content-start：本面板与右侧两张维度表同处一行网格，会被拉伸到较高一侧的高度；
        不加 content-start 时多余高度会摊进标题行与图表之间，标题下方出现一大段空白。 -->
-  <section aria-labelledby="quality-pareto-title" class="grid content-start gap-3">
+  <section
+    aria-labelledby="quality-pareto-title"
+    class="grid min-w-0 grid-cols-1 content-start gap-3"
+  >
     <div class="space-y-0.5">
       <h2 id="quality-pareto-title" class="text-base font-semibold">当前分析时间范围缺陷 Pareto</h2>
       <p class="text-sm text-muted-foreground">
@@ -60,7 +63,7 @@ const columns: NvDataTableColumn<QualityAnalysisBucket>[] = [
     >
       当前分析时间范围内没有 NCR，暂无可汇总的缺陷原因。
     </div>
-    <div v-else class="rounded-xl border bg-card p-4 shadow-sm">
+    <div v-else class="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
       <NvBarChart
         v-if="rows.length"
         :data="chartRows"

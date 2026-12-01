@@ -159,7 +159,6 @@ const scopeCounts = computed(() => {
       <header class="hall-top">
         <div>
           <h1 class="hall-title">生产指挥中心</h1>
-          <p class="hall-sub">NERV-IIP 工业数据大屏</p>
           <RouterLink
             v-if="!IS_REAL_DATA || canReadRealScreen('andon', auth?.principal?.permissionCodes)"
             to="/andon"
@@ -226,7 +225,6 @@ const scopeCounts = computed(() => {
         <div v-for="s in cards" :key="s.key" class="hall-card-link">
           <LauncherCard
             :title="s.title"
-            :desc="s.desc"
             :icon="iconOf(s.icon)"
             :route="s.route"
             :glance="glanceOf(s.key)"

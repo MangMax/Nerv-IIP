@@ -94,7 +94,7 @@ const includeDisabled = defineModel<View['includeDisabled']>('includeDisabled', 
         </div>
         <div v-else-if="!tree.length" class="grid gap-2 px-1 py-6 text-center">
           <UsersRoundIcon class="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-          <p class="text-sm text-muted-foreground">还没有部门，点击创建第一条。</p>
+          <p class="text-sm text-muted-foreground">暂无部门。</p>
           <NvButton
             v-if="can(P.masterDataResourcesManage)"
             size="sm"
@@ -145,7 +145,7 @@ const includeDisabled = defineModel<View['includeDisabled']>('includeDisabled', 
     <section class="rounded-lg border border-border bg-card p-4" aria-label="部门详情">
       <div v-if="!selectedNode" class="grid place-items-center gap-2 py-16 text-center">
         <UsersRoundIcon class="size-8 text-muted-foreground" aria-hidden="true" />
-        <p class="text-sm text-muted-foreground">从左侧选择一个部门查看详情与班组。</p>
+        <p class="text-sm text-muted-foreground">请选择部门。</p>
       </div>
       <div v-else class="grid gap-4">
         <nav
@@ -230,7 +230,7 @@ const includeDisabled = defineModel<View['includeDisabled']>('includeDisabled', 
             v-else-if="!teamRows.length && !teamListError"
             class="grid gap-2 px-1 py-6 text-center"
           >
-            <p class="text-sm text-muted-foreground">还没有班组，点击「新建班组」创建第一条。</p>
+            <p class="text-sm text-muted-foreground">暂无班组。</p>
           </div>
           <ul v-else class="divide-y rounded-md border border-border">
             <li

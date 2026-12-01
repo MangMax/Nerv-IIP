@@ -75,13 +75,15 @@ const tones = { run: '运行中', idle: '待机', alarm: '报警' } as const
 
 <template>
   <div class="g-stage">
-    <NvScreenHeader
-      title="智能工厂 · 大屏组件总览"
-      time="2024-06-12 10:24:36"
-      date="星期三"
-      line="全部产线"
-      screen="组件库 Gallery"
-    />
+    <div class="g-header">
+      <NvScreenHeader
+        title="智能工厂 · 大屏组件总览"
+        time="2024-06-12 10:24:36"
+        date="星期三"
+        line="全部产线"
+        screen="组件库"
+      />
+    </div>
 
     <h3 class="g-cat">容器 · 外壳</h3>
     <div class="g-grid">
@@ -286,7 +288,7 @@ const tones = { run: '运行中', idle: '待机', alarm: '报警' } as const
 }
 .g-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
 .g-span2 {
@@ -297,6 +299,7 @@ const tones = { run: '运行中', idle: '待机', alarm: '报警' } as const
 }
 .g-cell {
   position: relative;
+  min-width: 0;
 }
 .g-t {
   display: block;
@@ -325,5 +328,24 @@ const tones = { run: '运行中', idle: '待机', alarm: '报警' } as const
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .g-stage {
+    padding: 16px;
+  }
+  .g-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-span2,
+  .g-span3 {
+    grid-column: auto;
+  }
+  .g-header,
+  .g-cell {
+    overflow-x: auto;
+  }
+  .g-header > :first-child {
+    min-width: 36rem;
+  }
 }
 </style>

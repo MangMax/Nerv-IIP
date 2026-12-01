@@ -130,7 +130,6 @@ async function onSubmit() {
     </div>
 
     <!-- 四角 HUD meta -->
-    <div class="hud tl">CONTROL PLANE · v0.1</div>
     <div class="hud tr mono">{{ clock }}</div>
     <div v-if="!IS_REAL_DATA" class="hud bl">演示模式</div>
 
@@ -190,9 +189,6 @@ async function onSubmit() {
         role="status"
       >
         当前设备已退出，服务器会话撤销尚未确认。
-      </p>
-      <p class="hint reveal" style="--d: 0.5s">
-        {{ IS_REAL_DATA ? '请使用工厂账号登录' : '请输入账号密码进入' }}
       </p>
     </form>
   </div>
@@ -352,10 +348,6 @@ async function onSubmit() {
   }
   .hud.mono {
     letter-spacing: 0.04em;
-  }
-  .hud.tl {
-    top: 32px;
-    left: 34px;
   }
   .hud.tr {
     top: 32px;
@@ -542,12 +534,6 @@ async function onSubmit() {
     text-align: center;
     font-size: 12.5px;
     color: var(--nv-scr-red);
-  }
-  .hint {
-    margin: 24px 0 0;
-    text-align: center;
-    font-size: 12px;
-    color: var(--nv-scr-faint);
   }
 
   /* ── 动效：克制、慢 ── */

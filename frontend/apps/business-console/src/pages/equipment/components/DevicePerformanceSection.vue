@@ -170,9 +170,6 @@ defineProps<{
       <div class="rounded-lg border bg-card">
         <div class="border-b px-4 py-3">
           <h3 class="text-sm font-semibold text-foreground">OEE 计算依据</h3>
-          <p class="mt-1 text-xs text-muted-foreground">
-            算法与「OEE 趋势与横比」页一致，此处不另行计算。
-          </p>
         </div>
         <div class="grid gap-3 p-4 text-sm">
           <div class="grid grid-cols-[120px_minmax(0,1fr)] gap-2">

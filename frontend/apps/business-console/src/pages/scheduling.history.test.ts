@@ -709,11 +709,10 @@ describe('APS scheduling workbench page', () => {
     const notice = wrapper.find('[data-testid="plan-table-readonly-notice"]')
     expect(notice.exists()).toBe(true)
     expect(notice.text()).toContain('只读查阅')
-    expect(notice.text()).toContain('回草案工作区')
 
     await notice
       .findAll('button')
-      .find((button) => button.text().includes('去草案工作区修改'))!
+      .find((button) => button.text().includes('回草案工作区修改'))!
       .trigger('click')
     await flushPromises()
 

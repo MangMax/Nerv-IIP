@@ -243,8 +243,8 @@ const searchStatus = computed(() => {
       <span class="mx-1 h-5 w-px bg-border/60" aria-hidden="true" />
 
       <!-- Enter 找下一个 / Shift+Enter 找上一个 / Esc 清空:与浏览器 Ctrl+F 的肌肉记忆一致。 -->
-      <div class="flex items-center gap-1">
-        <div class="relative">
+      <div class="flex min-w-0 max-w-full items-center gap-1">
+        <div class="relative min-w-0 w-56">
           <SearchIcon
             class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -254,7 +254,7 @@ const searchStatus = computed(() => {
           <NvInput
             v-model="searchModel"
             type="text"
-            class="h-8 w-56 border-border/70 pr-8 pl-8 text-xs"
+            class="h-8 w-full border-border/70 pr-8 pl-8 text-xs"
             aria-label="搜索工序"
             :placeholder="searchPlaceholder"
             @keydown.enter.exact.prevent="emit('searchNext')"
@@ -305,7 +305,7 @@ const searchStatus = computed(() => {
       </div>
     </template>
 
-    <div class="ml-auto flex items-center gap-2.5">
+    <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2.5">
       <span v-if="dirty" class="flex items-center gap-1.5 text-xs font-medium text-warning">
         <span class="size-1.5 rounded-full bg-warning" aria-hidden="true" />
         有未应用的调整

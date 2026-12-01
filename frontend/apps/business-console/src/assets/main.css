@@ -22,6 +22,18 @@
 @import '../../../../packages/ui/src/styles/overrides.css' layer(nv-overrides);
 
 @layer app {
+  /* 财务摘要按币种扩展；给金额预留读数宽度，新增币种自动换行。 */
+  .finance-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0;
+  }
+
+  .finance-metrics > div {
+    border: 0;
+    outline: 1px solid var(--border);
+  }
+
   /*
    * 当前选中的左侧菜单项：用主题色（`--primary`，随主题切换；中性主题即中性）淡染高亮。
    * 用 `--primary` 而非 `--nv-brand`，这样选「中性」菜单也回中性、选彩色菜单跟着变；不加额外竖条/标记。

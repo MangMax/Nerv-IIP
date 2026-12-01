@@ -153,9 +153,6 @@ function openEdit(row: BusinessConsoleInventoryLocationResponse) {
         </template>
         <template v-else>
           <p class="text-sm font-medium">还没有库位</p>
-          <p class="max-w-md text-sm text-muted-foreground">
-            新建原料库、成品库、线边库等库位后，收发料与线边库存才有去处。
-          </p>
           <NvButton size="sm" type="button" @click="openCreate">
             <PlusIcon aria-hidden="true" />
             新建库位

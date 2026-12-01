@@ -395,7 +395,6 @@ function fromDateInput(value: string, dayOffset: number) {
       :scope-label="scopeLabel"
       :pending="scopePending"
       action-label="查看趋势"
-      description="选中一台设备即可查看它在当前时间范围内的历史遥测趋势与原始明细。"
       @select="(code) => (scope = { ...scope, device: code })"
     />
     <div
@@ -427,7 +426,6 @@ function fromDateInput(value: string, dayOffset: number) {
           <h2 id="telemetry-detail-title" class="text-base font-semibold text-foreground">
             原始明细
           </h2>
-          <p class="mt-1 text-sm text-muted-foreground">逐条核对当前范围内的时间、值与记录类型。</p>
         </div>
         <NvDataTable
           :columns="columns"

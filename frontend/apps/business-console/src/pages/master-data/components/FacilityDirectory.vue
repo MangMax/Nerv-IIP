@@ -115,7 +115,7 @@ watch(
         <!-- 整树无数据 -->
         <div v-else-if="!tree.length" class="grid gap-2 px-1 py-6 text-center">
           <FactoryIcon class="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-          <p class="text-sm text-muted-foreground">还没有工厂，点击创建第一条。</p>
+          <p class="text-sm text-muted-foreground">暂无工厂。</p>
           <NvButton
             v-if="can(P.masterDataResourcesManage)"
             size="sm"
@@ -171,7 +171,7 @@ watch(
       </p>
       <div v-if="!selectedNode" class="grid place-items-center gap-2 py-16 text-center">
         <FactoryIcon class="size-8 text-muted-foreground" aria-hidden="true" />
-        <p class="text-sm text-muted-foreground">从左侧选择一个节点查看详情。</p>
+        <p class="text-sm text-muted-foreground">请选择工厂资源。</p>
       </div>
       <div v-else class="grid gap-4">
         <!-- 面包屑：工厂 ▸ 车间 ▸ 产线 ▸ 工作中心 -->

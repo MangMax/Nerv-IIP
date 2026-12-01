@@ -167,9 +167,7 @@ const {
         <div class="flex items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-semibold">检验方案</h2>
-            <p class="text-sm text-muted-foreground">
-              首件检验方案固定关联物料与工序工作中心，草稿方案可在行操作中继续启用。
-            </p>
+            <p class="text-sm text-muted-foreground">首件检验方案按物料和工序工作中心匹配。</p>
           </div>
         </div>
 

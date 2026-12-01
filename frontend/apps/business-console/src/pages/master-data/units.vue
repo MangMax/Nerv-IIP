@@ -532,10 +532,6 @@ const conversionQueryFilters = computed(() => [
       </template>
     </NvPageHeader>
 
-    <p class="text-sm text-muted-foreground">
-      计量单位是物料基本单位与单位换算的取值来源；物料表单的「基本单位」实时取自这里，换算关系定义单位间的折算系数。
-    </p>
-
     <NvTabs default-value="units">
       <NvTabsList>
         <NvTabsTrigger value="units">计量单位 ({{ uomsTotal }})</NvTabsTrigger>
@@ -565,7 +561,7 @@ const conversionQueryFilters = computed(() => [
           :loading="uomsPending"
           :searchable="false"
           preference-key="business-console.master-data.units"
-          empty-message="还没有计量单位，点击「新建计量单位」创建第一条。"
+          empty-message="还没有计量单位。"
         >
           <template #toolbar-start>
             <NvToolbar v-model:search="keyword" search-placeholder="搜索编码、名称">
@@ -717,10 +713,7 @@ const conversionQueryFilters = computed(() => [
 
       <!-- 换算关系 -->
       <NvTabsContent value="conversions" class="grid gap-3">
-        <p class="text-sm text-muted-foreground">
-          换算关系定义两个单位间的折算：1 源单位 = 系数 ×
-          目标单位（可带偏移量）。源单位与目标单位显示其单位名称。
-        </p>
+        <p class="text-sm text-muted-foreground">1 源单位 = 系数 × 目标单位（可带偏移量）。</p>
 
         <p v-if="conversionListError" class="text-sm text-destructive" role="alert">
           {{ conversionListError }}
@@ -743,7 +736,7 @@ const conversionQueryFilters = computed(() => [
           :loading="conversionsPending"
           :searchable="false"
           preference-key="business-console.master-data.units.conversions"
-          empty-message="还没有换算关系，点击「新建换算关系」创建第一条。"
+          empty-message="还没有换算关系。"
         >
           <template #toolbar-start>
             <NvToolbar v-model:search="conversionKeyword" search-placeholder="搜索源 / 目标单位">

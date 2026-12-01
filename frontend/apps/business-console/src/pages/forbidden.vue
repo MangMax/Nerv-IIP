@@ -20,11 +20,8 @@ const returnPath = computed(() => sanitizeRedirectPath(route.query.from))
   <BusinessLayout>
     <section class="mx-auto grid max-w-xl gap-4 rounded-lg border bg-background p-6">
       <div class="grid gap-2">
-        <p class="text-xs font-bold uppercase text-primary">权限不足</p>
         <h1 class="text-xl font-semibold text-foreground">当前账号不能访问此页面</h1>
-        <p class="text-sm text-muted-foreground">
-          导航入口会按权限自动裁剪；如果这是你日常职责所需，请联系管理员调整角色授权。
-        </p>
+        <p class="text-sm text-muted-foreground">如需访问，请联系管理员分配权限。</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <Button as-child>

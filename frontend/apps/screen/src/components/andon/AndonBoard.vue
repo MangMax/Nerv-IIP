@@ -38,7 +38,6 @@ const selected = computed(() =>
   <section class="andon-board">
     <header class="andon-toolbar">
       <h2 class="andon-heading">安灯活动队列</h2>
-      <span class="andon-source">真实数据 · 仅查看</span>
       <NvScreenSelect
         class="andon-scope-select"
         v-model="selectedKey"
@@ -52,7 +51,7 @@ const selected = computed(() =>
     <p v-if="error" class="andon-source" role="alert">{{ andonErrorMessage(error) }}</p>
     <p v-if="!scopes && !error" class="andon-message" role="status">正在核验真实作业范围…</p>
     <p v-else-if="scopes?.length === 0 && !error" class="andon-message" role="status">
-      未配置真实范围 · 当前账号没有可读取的安灯作业范围
+      未配置真实范围，请联系管理员分配安灯作业范围。
     </p>
     <AndonQueue
       v-else-if="selected"
@@ -60,12 +59,7 @@ const selected = computed(() =>
       :session="session"
       :scope="selected"
     />
-    <p v-else-if="!error" class="andon-message" role="status">
-      请选择真实作业范围；演示产线与历史选择不会作为授权依据。
-    </p>
-    <footer class="andon-boundary">
-      本看板仅接通安灯队列；产量、OEE、节拍与班组聚合尚未接通真实数据。
-    </footer>
+    <p v-else-if="!error" class="andon-message" role="status">请选择真实作业范围。</p>
   </section>
 </template>
 
@@ -96,6 +90,7 @@ const selected = computed(() =>
     margin-right: auto;
   }
   .andon-scope-select {
+    margin-inline-start: auto;
     width: 440px;
     flex: none;
   }
@@ -105,13 +100,6 @@ const selected = computed(() =>
     place-content: center;
     color: var(--nv-scr-muted);
     font-size: 26px;
-  }
-  .andon-boundary {
-    margin-top: auto;
-    padding-top: 14px;
-    border-top: 1px solid var(--nv-scr-divider);
-    color: var(--nv-scr-muted);
-    font-size: 18px;
   }
 }
 </style>

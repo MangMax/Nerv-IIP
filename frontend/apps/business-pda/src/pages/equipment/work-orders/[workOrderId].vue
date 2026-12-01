@@ -115,7 +115,6 @@ function backToList() {
 
     <div v-else-if="hasFailedResponse || error || !workOrder" class="space-y-3 p-4">
       <h2 class="font-semibold text-foreground">工单不可查看</h2>
-      <p class="text-sm text-muted-foreground">当前账号不可查看该工单，或工单已失效。</p>
       <RetryableListError
         :error="error"
         :pending="pending"

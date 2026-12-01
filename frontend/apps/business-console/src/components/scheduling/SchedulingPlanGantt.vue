@@ -837,7 +837,7 @@ function setLaneOrder(value: LaneOrder) {
           :scale="scale"
         />
         <p class="border-t border-border/50 px-4 py-2 text-xs text-muted-foreground">
-          点击工序块在右侧查看该工序详情；整方案信息走「方案明细」。只读视图不支持拖拽或改派，编辑请回「排程总览」草案工作区。
+          已保存方案只读。在「排程总览」草案工作区调整工序。
         </p>
       </div>
 

@@ -69,12 +69,7 @@ function clearSearch() {
 </script>
 
 <template>
-  <NvBottomSheet
-    :open="open"
-    title="选择设备"
-    description="按设备名称或编码搜索"
-    @update:open="open = $event"
-  >
+  <NvBottomSheet :open="open" title="选择设备" @update:open="open = $event">
     <div class="space-y-3 pb-2">
       <NvSearchBar
         v-model="searchKeyword"

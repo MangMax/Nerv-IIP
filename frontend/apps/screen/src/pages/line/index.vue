@@ -151,7 +151,7 @@ const kpiItems = computed<KpiCell[]>(() => {
         <i class="sec-glyph" aria-hidden="true" />
         <span class="sec-t">产线状态总览</span>
         <span class="sec-rule" aria-hidden="true" />
-        <span class="ls-meta">{{ cards.length }} 条产线 · 点击进入单线大屏</span>
+        <span class="ls-meta">{{ cards.length }} 条产线</span>
       </div>
 
       <div v-bind="containerProps" class="ls-scroll nv-scr-scroll">
@@ -213,7 +213,7 @@ const kpiItems = computed<KpiCell[]>(() => {
 
       <footer class="scr-foot">
         <RouterLink :to="backLink.to" class="scr-back">‹ {{ backLink.label }}</RouterLink>
-        <span>产线状态与设备屏同源；产量与节拍按当前窗口推算；点卡进入单线屏</span>
+        <span>产线状态与设备屏同源；产量与节拍按当前窗口推算</span>
         <NvScreenFreshness :tone="freshness.tone" :label="freshness.text" />
       </footer>
     </div>

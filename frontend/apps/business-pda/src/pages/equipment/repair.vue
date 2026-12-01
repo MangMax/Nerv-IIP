@@ -306,7 +306,7 @@ const selectedDeviceTitle = computed(
 
 const selectedDeviceSubtitle = computed(() => {
   const device = selectedDevice.value
-  if (!device) return '可按名称或编码搜索，也可直接扫码'
+  if (!device) return ''
   if (device.source === 'route') {
     return sourceAlarmId.value ? '由报警发起报修' : ''
   }
@@ -539,7 +539,7 @@ function workOrderSubtitle(item: {
         <div class="overflow-hidden rounded-lg border border-border">
           <NvListRow
             data-testid="reason-trigger"
-            title="设备占用原因（选择即登记设备停机）"
+            title="设备停机原因"
             :subtitle="reasonTriggerSubtitle"
             :interactive="!intentLocked"
             class="border-b-0"
@@ -554,9 +554,9 @@ function workOrderSubtitle(item: {
         >
           {{ reasonDirectoryMessage }}；当前只能提交不登记设备停机的报修，不能手工填写原因。
         </p>
-        <span class="block text-xs text-muted-foreground">
-          选择原因后从提交时刻登记该设备不可用并计入产能影响，工单完工时自动释放；选择「不登记设备不可用」则只提交报修、不登记占用。
-        </span>
+        <p v-if="selectedReason" class="text-sm text-muted-foreground">
+          提交后设备停机并计入产能影响，工单完工时自动释放。
+        </p>
 
         <NvMobileButton
           data-testid="submit"

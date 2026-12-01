@@ -505,7 +505,7 @@ async function submitPayable() {
       <p class="text-sm text-destructive">{{ summaryUnavailableNote }}</p>
       <NvButton size="sm" variant="outline" @click="refreshSummary">重试摘要</NvButton>
     </div>
-    <NvMetricStrip v-else :cells="settlementCells" />
+    <NvMetricStrip v-else :cells="settlementCells" class="finance-metrics" />
 
     <NvDataTable
       :query-filters="

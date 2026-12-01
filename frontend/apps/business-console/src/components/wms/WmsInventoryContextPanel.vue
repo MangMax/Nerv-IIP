@@ -102,17 +102,11 @@ function formatQuantity(value?: number | null) {
 
 <template>
   <section
-    :class="
-      compact
-        ? 'grid gap-2 rounded-md border bg-muted/20 p-2 text-xs'
-        : 'grid gap-3 rounded-md border bg-muted/20 p-3 text-sm'
-    "
+    :class="compact ? 'grid gap-1 text-sm' : 'grid gap-3 rounded-md border bg-muted/20 p-3 text-sm'"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h2
-          :class="compact ? 'font-medium text-foreground' : 'text-sm font-semibold text-foreground'"
-        >
+      <div v-if="!compact">
+        <h2 class="text-sm font-semibold text-foreground">
           {{ title }}
         </h2>
         <p class="text-muted-foreground">
@@ -125,21 +119,21 @@ function formatQuantity(value?: number | null) {
       <div class="flex flex-wrap gap-2">
         <RouterLink
           v-if="hasInventoryScope"
-          class="inline-flex h-8 items-center rounded-md border px-2 text-sm text-primary underline-offset-4 hover:underline"
+          class="inline-flex min-h-8 items-center text-sm text-brand underline-offset-4 hover:underline"
           :to="{ path: '/inventory/availability', query: inventoryQuery }"
         >
           可用量
         </RouterLink>
         <RouterLink
           v-if="hasInventoryScope"
-          class="inline-flex h-8 items-center rounded-md border px-2 text-sm text-primary underline-offset-4 hover:underline"
+          class="inline-flex min-h-8 items-center text-sm text-brand underline-offset-4 hover:underline"
           :to="{ path: '/inventory/lots', query: inventoryQuery }"
         >
           批次与预留
         </RouterLink>
         <RouterLink
           v-if="hasSourceScope"
-          class="inline-flex h-8 items-center rounded-md border px-2 text-sm text-primary underline-offset-4 hover:underline"
+          class="inline-flex min-h-8 items-center text-sm text-brand underline-offset-4 hover:underline"
           :to="{ path: '/barcode/scans', query: sourceQuery }"
         >
           {{ sourceLabel }}
@@ -171,7 +165,7 @@ function formatQuantity(value?: number | null) {
         ><span class="tabular-nums">{{ formatQuantity(frozenQuantity) }}</span>
       </div>
     </div>
-    <p v-else class="text-muted-foreground">{{ gapMessage }}</p>
+    <p v-else-if="!compact" class="text-muted-foreground">{{ gapMessage }}</p>
 
     <div v-if="visibleLines.length" class="grid gap-1">
       <div

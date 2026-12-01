@@ -18,8 +18,6 @@ const props = defineProps<{
   pending?: boolean
   /** 行内下钻按钮文案（如「查看趋势」「查看 OEE」）。 */
   actionLabel: string
-  /** 范围说明（放在标题下，说明选中设备后会看到什么）。 */
-  description: string
 }>()
 
 const emit = defineEmits<{ (e: 'select', code: string): void }>()
@@ -75,7 +73,6 @@ function select(code?: string | null) {
   <section class="grid gap-3" aria-label="范围设备总览">
     <div>
       <h2 class="text-base font-semibold text-foreground">{{ props.scopeLabel }} · 范围设备</h2>
-      <p class="mt-1 text-sm text-muted-foreground">{{ props.description }}</p>
     </div>
     <NvDataTable
       :columns="columns"

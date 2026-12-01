@@ -24,7 +24,10 @@ defineEmits<{ 'update:search': [value: string] }>()
 </script>
 
 <template>
-  <div :class="cn('flex flex-col gap-3 sm:flex-row sm:items-center', $props.class)">
+  <div
+    data-slot="nv-toolbar"
+    :class="cn('flex flex-col gap-3 sm:flex-row sm:items-center', $props.class)"
+  >
     <NvInput
       v-if="showSearch"
       :model-value="search"
@@ -37,7 +40,11 @@ defineEmits<{ 'update:search': [value: string] }>()
       <template #leading><SearchIcon aria-hidden="true" /></template>
     </NvInput>
 
-    <div v-if="$slots.filters" class="flex flex-wrap items-center gap-2">
+    <div
+      data-slot="nv-toolbar-filters"
+      v-if="$slots.filters"
+      class="flex flex-wrap items-center gap-2"
+    >
       <slot name="filters" />
     </div>
 

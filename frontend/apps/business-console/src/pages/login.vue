@@ -49,15 +49,7 @@ async function submit(credentials: { loginName: string; password: string }) {
         >
           B
         </div>
-        <div class="flex flex-col gap-2">
-          <h1 class="text-3xl font-bold tracking-tight">{{ t('app.brand') }}</h1>
-          <p class="text-sm font-medium uppercase tracking-widest text-primary-foreground/70">
-            {{ t('app.tagline') }}
-          </p>
-        </div>
-        <p class="max-w-sm text-sm leading-relaxed text-primary-foreground/60">
-          {{ t('app.description') }}
-        </p>
+        <h1 class="text-3xl font-bold tracking-tight">{{ t('app.brand') }}</h1>
       </div>
     </div>
 
@@ -72,9 +64,6 @@ async function submit(credentials: { loginName: string; password: string }) {
           <span class="text-lg font-semibold">{{ t('app.brand') }}</span>
         </div>
         <LoginForm :error="authError" :pending="pending" @submit="submit" />
-        <p class="text-center text-xs text-muted-foreground">
-          {{ t('app.tagline') }}
-        </p>
       </div>
     </div>
   </main>

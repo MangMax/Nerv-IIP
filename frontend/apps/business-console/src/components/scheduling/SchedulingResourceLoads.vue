@@ -24,9 +24,7 @@ function loadText(load: BusinessConsoleSchedulingResourceLoad) {
   <section class="grid gap-3" aria-label="资源负荷">
     <header>
       <h3 class="text-sm font-semibold">资源负荷</h3>
-      <p class="text-sm text-muted-foreground">
-        按资源查看各时间窗口的已排 / 可用分钟；零负荷仅表示该窗口未安排工序。
-      </p>
+      <p class="text-sm text-muted-foreground">零负荷表示该窗口未安排工序。</p>
     </header>
     <p v-if="!loads.length" class="text-sm text-muted-foreground">暂无资源负荷。</p>
     <article

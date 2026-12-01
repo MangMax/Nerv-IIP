@@ -31,7 +31,6 @@ const categories: Array<{ value: BusinessConsoleMesAndonCategory; label: string 
 <template>
   <section aria-label="异常呼叫" class="space-y-3 rounded-lg border border-border p-3">
     <h2 class="font-semibold text-foreground">异常呼叫</h2>
-    <p class="text-sm text-muted-foreground">选择异常类型，请求协助处理当前工序。</p>
     <template v-if="receipt">
       <div role="status" class="space-y-1 text-sm text-foreground">
         <p>呼叫已确认</p>
