@@ -456,6 +456,8 @@ describe('auth route helpers', () => {
     )
     expect(sanitizeRedirectPath('//evil.test/x')).toBe('/')
     expect(sanitizeRedirectPath('https://evil.test/x')).toBe('/')
+    expect(sanitizeRedirectPath('operations/task-001')).toBe('/')
+    expect(sanitizeRedirectPath('/login')).toBe('/')
     expect(sanitizeRedirectPath('/login?redirect=/')).toBe('/')
   })
 

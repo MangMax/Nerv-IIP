@@ -250,24 +250,13 @@ describe('receiptPendingReason', () => {
 })
 
 describe('SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS', () => {
-  it('is a WRITE-face value domain spelled the way the contract spells it', () => {
-    // 读面表是历史拼写的并集；写面单独定义，且码取契约/域常量的**值**（小写），不是常量名。
-    const codes = SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS.map((o) => o.code)
-    expect(codes).toEqual(['created', 'released', 'started', 'hold'])
-  })
-
-  it('excludes the terminal statuses — 已完成/已关闭的工单不是未完工单', () => {
-    const codes: readonly string[] = SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS.map(
-      (o) => o.code,
-    )
-    for (const terminal of ['completed', 'closed', 'cancelled', 'scrapped']) {
-      expect(codes).not.toContain(terminal)
-    }
-  })
-
-  it('never offers two options that read the same on screen', () => {
-    const labels = SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS.map((o) => o.label)
-    expect(new Set(labels).size).toBe(labels.length)
+  it('offers the four unfinished work-order statuses with distinct Chinese labels', () => {
+    expect(SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS).toEqual([
+      { code: 'created', label: '已创建' },
+      { code: 'released', label: '已释放' },
+      { code: 'started', label: '已开工' },
+      { code: 'hold', label: '挂起' },
+    ])
   })
 
   it('resolves every write code through its own label function', () => {
@@ -278,6 +267,7 @@ describe('SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS', () => {
 
   it('falls back to Chinese instead of echoing an unknown code', () => {
     expect(shiftHandoverUnfinishedWorkOrderStatusLabel('Planned')).toBe('未知状态')
+    expect(shiftHandoverUnfinishedWorkOrderStatusLabel('OnHold')).toBe('未知状态')
     expect(shiftHandoverUnfinishedWorkOrderStatusLabel(undefined)).toBe('未知状态')
   })
 })

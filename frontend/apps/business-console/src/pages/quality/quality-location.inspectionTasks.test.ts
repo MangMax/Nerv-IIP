@@ -1,5 +1,6 @@
 import {
   resetQualityLocationFixture,
+  authState,
   routeState,
   notifySpies,
   taskActionSpies,
@@ -27,6 +28,27 @@ describe('quality route location behavior', () => {
 
     expect(qualityState.inspectionFilters!.keyword).toBeUndefined()
     expect(qualityState.inspectionFilters!.status).toBe('active')
+  })
+
+  it.each([false, true])('方案管理权限为 %s 时按权限展示首件配置入口', async (canManage) => {
+    if (canManage) authState.permissionCodes.push('business.quality.inspection-plans.manage')
+    qualityState.inspectionPlans = [
+      { id: 'P1', code: 'FA-1', category: 'first-article', skuCode: 'S1', status: 'draft' },
+    ]
+    const wrapper = mountQualityPage(InspectionsPage)
+    expect(wrapper.text()).toContain('1 个检验方案')
+    const configure = wrapper
+      .findAll('button')
+      .find((button) => button.text() === '配置首件检验方案')
+    expect(Boolean(configure)).toBe(canManage)
+
+    const row = wrapper.get('tbody tr')
+    expect(row.text()).toContain('FA-1')
+    expect(row.findAll('button').some((button) => button.text() === '启用首件方案')).toBe(canManage)
+    if (configure) {
+      await configure.trigger('click')
+      expect(wrapper.find('form #first-article-plan-code').exists()).toBe(true)
+    }
   })
 
   it('lets the user independently filter first-article inspection plans', async () => {

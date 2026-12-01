@@ -199,49 +199,7 @@ export function shiftHandoverIssueSeverityLabel(severity?: string | null): strin
   return SHIFT_HANDOVER_ISSUE_SEVERITY_LABELS[normalizeHandoverCode(severity)] ?? '未知级别'
 }
 
-/**
- * 未完工单状态的**写面值域** —— 与读面展示表 `WORK_ORDER_STATUS_LABELS` 是两件事。
- *
- * 读面表回答「拿到这个码怎么显示」，所以它是历史拼写的并集：里面既有 `InProgress` 又有
- * `Started`（两者都显示「生产中」），也含 `Completed` / `Closed`。把它当选择器数据源有两个
- * 后果：屏上并排两条无法区分的「生产中」；以及允许把一张**未完工单**标成「已完成/已关闭」
- * ——那与该实体的定义（`completedQuantity < plannedQuantity`）自相矛盾。
- *
- * ## 码的拼写取自契约，不是常量名
- *
- * 权威有两处且一致，**都是小写**：
- * - 契约：`ListBusinessConsoleMesWorkOrdersData['query']['status']`（api-client 生成物）；
- * - 域常量：`WorkOrder.cs` 的 `CreatedStatus="created"` / `ReleasedStatus="released"` /
- *   `StartedStatus="started"` / `HoldStatus="hold"`。
- *
- * 先前这里写的是 `Planned` / `Released` / `Started` / `OnHold`——把**常量名**当成了值。
- * `Planned` 与 `OnHold` 在系统里**根本不存在**，写进交接单后 PC 读面
- * （`business-console` 的 `useMesReferenceLabels.statusLabel`，解不出即原样回吐）会把
- * 英文码直接显示给用户。本 PR 是这一列唯一的生产者，所以那是本 PR 引入的缺陷。
- *
- * ## 只留流转中的状态
- *
- * 终态（completed / closed / cancelled / scrapped / split / merged）一律排除。
- *
- * ## 文案与 PC 读面对齐
- *
- * 同一张交接单在 PDA 与 PC 上必须读作同一个词，所以这里直接采用 PC 读面对这四个码的说法，
- * 而不是套用 `WORK_ORDER_STATUS_LABELS`（它对 `Released` 说「已下达」，与 PC 的「已释放」不一致）。
- *
- * ## 这条跨界期望被钉到什么程度（覆盖边界，别当成四个码都钉住了）
- *
- * 钉在 `apps/business-pda/src/composables/shiftHandoverWorkOrderStatus.contract.test.ts`
- * （**不是**本文件的 `mesLabels.test.ts`——那边四格都是写面自证）。它是**单向**的：
- *
- * - **改这里的 label → 红**（四个码都红）：契约测试比对本表与它钉的 PC 文案副本。
- * - **改 console 的词表 → 只有 `started` 会红**，红在 console 自己的
- *   `pages/mes/handoversPage.test.ts`「点开交接单按 id 取详情…」那格；
- *   `created` / `released` / `hold` 改了**两侧都绿**（实测：console 2472 全绿 + PDA 1343 全绿）。
- *
- * 也就是说四个码里只有 `started` 是双面红，其余三个只挡得住我方漂移。console 在另一个 app 里，
- * 从这里 import 它的词表只会变成第四份副本，所以这条缝**不在本票内补**——写明它，
- * 好过让后来人以为四个码都有防线。
- */
+/** 交接单只允许选择未完工状态。保存小写业务码，显示名称与控制台交接单一致。 */
 export const SHIFT_HANDOVER_UNFINISHED_WORK_ORDER_STATUS_OPTIONS = [
   { code: 'created', label: '已创建' },
   { code: 'released', label: '已释放' },

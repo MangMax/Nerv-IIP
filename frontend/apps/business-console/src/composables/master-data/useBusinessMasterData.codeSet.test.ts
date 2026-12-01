@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { ref, shallowRef } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { getBusinessConsoleMasterDataResourceDetail } from '@nerv-iip/api-client'
 import { useBusinessContextStore } from '@/stores/businessContext'
-import { useMasterDataResourceActions } from '.'
+import { useMasterDataResourceActions, type useWorkerRegistry } from '.'
 
 /**
  * 字典条目（reference-data）的身份是 **(codeSet, code) 两段**，只有 `code` 定位不到对象：
@@ -82,9 +82,15 @@ beforeEach(() => {
   vi.mocked(getBusinessConsoleMasterDataResourceDetail).mockClear()
 })
 
+type WorkerRegistry = ReturnType<typeof useWorkerRegistry>
+type LifecycleArgs = [code: string, patch: { reason: string }, ...rest: unknown[]]
+
 describe('字典条目动作必须携带 codeSet', () => {
   it('停用把 codeSet 一起发出去', async () => {
     const actions = useMasterDataResourceActions('reference-data', 'material-type')
+    expectTypeOf(actions.disable).parameters.toExtend<LifecycleArgs>()
+    expectTypeOf<WorkerRegistry['disable']>().parameters.toExtend<LifecycleArgs>()
+    expectTypeOf<WorkerRegistry['disable']>().toBeCallableWith('EMP-901', { reason: '离职' })
     await actions.disable('consumable', { reason: '该物料类型不再使用' })
 
     expect(lastBody(mutationCalls.disable)).toMatchObject({
@@ -97,9 +103,15 @@ describe('字典条目动作必须携带 codeSet', () => {
 
   it('启用把 codeSet 一起发出去', async () => {
     const actions = useMasterDataResourceActions('reference-data', 'material-type')
+    expectTypeOf(actions.enable).parameters.toExtend<LifecycleArgs>()
+    expectTypeOf<WorkerRegistry['enable']>().parameters.toExtend<LifecycleArgs>()
+    expectTypeOf<WorkerRegistry['enable']>().toBeCallableWith('EMP-901', { reason: '返岗' })
     await actions.enable('consumable', { reason: '恢复该物料类型' })
 
-    expect(lastBody(mutationCalls.enable)).toMatchObject({ codeSet: 'material-type' })
+    expect(lastBody(mutationCalls.enable)).toMatchObject({
+      codeSet: 'material-type',
+      reason: '恢复该物料类型',
+    })
   })
 
   it('编辑把 codeSet 一起发出去', async () => {

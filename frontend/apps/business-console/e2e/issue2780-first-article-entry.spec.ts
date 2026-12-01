@@ -102,6 +102,36 @@ test('#2780 工序执行行操作能就地打开首件检验记录页签', async
   await expect(detail.getByText('不合格', { exact: true })).toBeVisible()
   await detail.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(page.getByText('IR-FA-2026-0031', { exact: true })).toBeVisible()
+  await expect(page.locator('header').getByText(/\d+ 个检验方案/)).toHaveCount(0)
+})
+
+test('打印检验记录时仅详情可见', async ({ page }) => {
+  await page.goto(
+    '/quality/inspections?view=first-article-records&inspectionRecordId=' + firstArticleRecord.id,
+  )
+  const detail = page.getByRole('dialog', { name: /检验记录/ })
+  await expect(detail.getByText('不合格', { exact: true })).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  const printButton = detail.getByRole('button', { name: '打印检验记录' })
+  const printed = await printButton.evaluate((button: HTMLButtonElement) => {
+    const print = window.print
+    let view
+    window.print = () => {
+      view = {
+        heading: getComputedStyle(document.querySelector('h1')!).visibility,
+        record: getComputedStyle(button.closest('[role="dialog"]')!.querySelector('dd')!)
+          .visibility,
+        button: getComputedStyle(button).display,
+      }
+    }
+    try {
+      button.click()
+      return view
+    } finally {
+      window.print = print
+    }
+  })
+  expect(printed).toEqual({ heading: 'hidden', record: 'visible', button: 'none' })
 })
 
 async function routeConsoleApi(route: Route) {

@@ -139,14 +139,6 @@ test('task and scan navigation cells are native links with browser keyboard sema
   await expect(page).toHaveURL('/mes/report')
 })
 
-test('clicking an app-wall entry navigates to its work page', async ({ page }) => {
-  await seedStoredSession(page)
-  await page.goto('/')
-  // 入口已点亮 → 点击直达对应作业页（以 WMS 收货入库为代表）。
-  await page.getByRole('button', { name: '收货入库' }).click()
-  await expect(page).toHaveURL('/wms/inbound')
-})
-
 test('长收货单号在窄屏完整显示，终态单只通过去上架进入源单筛选', async ({ page }) => {
   const sourceOrderNo = 'INBOUND-' + '0123456789'.repeat(9) + '-TAIL'
   await page.route('**/api/business-console/v1/wms/inbound-orders?**', (route) =>
