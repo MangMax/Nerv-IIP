@@ -63,28 +63,18 @@ public static class ZplV1LabelCompiler
     private static byte[] CompileDocument(BoundLabelDocument document)
     {
         var builder = new StringBuilder();
-        builder.Append("^XA^PW")
-            .Append(document.Template.Media.WidthDots.ToString(CultureInfo.InvariantCulture))
-            .Append("^LL")
-            .Append(document.Template.Media.HeightDots.ToString(CultureInfo.InvariantCulture));
+        var media = document.Template.Media;
+        builder.Append(CultureInfo.InvariantCulture, $"^XA^PW{media.WidthDots}^LL{media.HeightDots}");
 
         foreach (var field in document.Fields)
         {
-            builder.Append("^FO")
-                .Append(field.Field.X.ToString(CultureInfo.InvariantCulture))
-                .Append(',')
-                .Append(field.Field.Y.ToString(CultureInfo.InvariantCulture));
+            builder.Append(CultureInfo.InvariantCulture, $"^FO{field.Field.X},{field.Field.Y}");
 
             switch (field.Field)
             {
                 case LabelTextField textField:
-                    builder.Append("^A0N,")
-                        .Append(textField.FontHeight.ToString(CultureInfo.InvariantCulture))
-                        .Append(',')
-                        .Append(textField.FontWidth.ToString(CultureInfo.InvariantCulture))
-                        .Append("^FD")
-                        .Append(field.Value)
-                        .Append("^FS");
+                    builder.Append(CultureInfo.InvariantCulture,
+                        $"^A0N,{textField.FontHeight},{textField.FontWidth}^FD{field.Value}^FS");
                     break;
                 case LabelBarcodeField barcodeField:
                     AppendBarcode(builder, barcodeField, field.Value, document.BarcodePayload);
@@ -104,7 +94,7 @@ public static class ZplV1LabelCompiler
         string value,
         LabelBarcodePayload barcodePayload)
     {
-        builder.Append("^BY").Append(field.ModuleWidth.ToString(CultureInfo.InvariantCulture));
+        builder.Append(CultureInfo.InvariantCulture, $"^BY{field.ModuleWidth}");
         if (barcodePayload is PlainLabelBarcodePayload plainPayload)
         {
             AppendPlainBarcode(builder, field, value, plainPayload.Type);
@@ -124,9 +114,7 @@ public static class ZplV1LabelCompiler
         switch (barcodeType)
         {
             case PlainLabelBarcodeType.Code128:
-                builder.Append("^BCN,")
-                    .Append(field.Height.ToString(CultureInfo.InvariantCulture))
-                    .Append(",Y,N,N,A^FD>:")
+                builder.Append(CultureInfo.InvariantCulture, $"^BCN,{field.Height},Y,N,N,A^FD>:")
                     .Append(EncodeForCode128(value))
                     .Append("^FS");
                 return;
@@ -153,15 +141,13 @@ public static class ZplV1LabelCompiler
         switch (payload.Type)
         {
             case Gs1LabelBarcodeType.Gs1128:
-                builder.Append("^BCN,")
-                    .Append(field.Height.ToString(CultureInfo.InvariantCulture))
-                    .Append(",Y,N,N,A^FD>;>8")
-                    .Append(EncodeGs1ForCode128(payload.Value, ">8"))
+                builder.Append(CultureInfo.InvariantCulture, $"^BCN,{field.Height},Y,N,N,A^FD>;>8")
+                    .Append(EncodeGs1(payload.Value, ">8", EncodeForCode128))
                     .Append("^FS");
                 return;
             case Gs1LabelBarcodeType.DataMatrix:
                 builder.Append("^BXN,6,200^FD_1")
-                    .Append(EncodeGs1ForDataMatrix(payload.Value, "_1"))
+                    .Append(EncodeGs1(payload.Value, "_1", EncodeForDataMatrix))
                     .Append("^FS");
                 return;
             default:
@@ -169,14 +155,8 @@ public static class ZplV1LabelCompiler
         }
     }
 
-    private static string EncodeGs1ForCode128(Gs1BarcodeValue value, string separatorEscape) =>
-        EncodeGs1(value, separatorEscape, EncodeForCode128);
-
     private static string EncodeForCode128(string value) =>
         value.Replace(">", ">0", StringComparison.Ordinal);
-
-    private static string EncodeGs1ForDataMatrix(Gs1BarcodeValue value, string separatorEscape) =>
-        EncodeGs1(value, separatorEscape, EncodeForDataMatrix);
 
     private static string EncodeForDataMatrix(string value) =>
         value.Replace("_", "__", StringComparison.Ordinal);
@@ -212,7 +192,7 @@ public static class ZplV1LabelCompiler
     private static void ValidateFixedDigits(string? value, int length, string name)
     {
         if (!string.IsNullOrWhiteSpace(value)
-            && (value.Length != length || value.Any(character => character is < '0' or > '9')))
+            && (value.Length != length || !value.All(char.IsAsciiDigit)))
         {
             throw StrictJson.Contract($"GS1 {name} must contain exactly {length} digits.");
         }

@@ -25,7 +25,6 @@ public sealed record LabelVariableSchema(int Version, ImmutableArray<LabelVariab
             var root = StrictJson.Object(
                 document.RootElement,
                 "$",
-                ["version", "variables"],
                 ["version", "variables"]);
             var version = StrictJson.RequiredInt32(root, "version", "$", SupportedVersion, SupportedVersion);
             var variablesElement = root["variables"];
@@ -67,8 +66,8 @@ public sealed record LabelVariableSchema(int Version, ImmutableArray<LabelVariab
         var properties = StrictJson.Object(
             element,
             path,
-            ["name", "label", "type", "required", "maxLength"],
-            ["name", "type"]);
+            ["name", "type"],
+            ["label", "required", "maxLength"]);
         var name = StrictJson.RequiredString(properties, "name", path, allowEmpty: false);
         StrictJson.SafeVariableName(name, $"{path}.name");
         var type = StrictJson.RequiredString(properties, "type", path, allowEmpty: false);

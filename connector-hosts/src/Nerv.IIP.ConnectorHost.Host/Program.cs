@@ -14,7 +14,7 @@ using Nerv.IIP.ServiceAuth;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddNervIipInternalServiceTokenProvider(builder.Configuration, builder.Environment);
-builder.Services.AddSingleton(_ => CreateRuntimeContext(builder.Configuration));
+builder.Services.AddSingleton(sp => CreateRuntimeContext(builder.Configuration, sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(_ => CreateConnectorCredential(builder.Configuration));
 builder.Services.AddSingleton<IDockerProcessRunner, DockerProcessRunner>();
 builder.Services.AddSingleton<IDockerCli, DockerCli>();
@@ -130,7 +130,7 @@ builder.Services.AddHostedService<Worker>();
 var host = builder.Build();
 host.Run();
 
-static ConnectorHostRuntimeContext CreateRuntimeContext(IConfiguration configuration)
+static ConnectorHostRuntimeContext CreateRuntimeContext(IConfiguration configuration, TimeProvider timeProvider)
 {
     return new ConnectorHostRuntimeContext(
         "1.0",
@@ -138,7 +138,7 @@ static ConnectorHostRuntimeContext CreateRuntimeContext(IConfiguration configura
         Required(configuration, "ConnectorHost:OrganizationId"),
         Required(configuration, "ConnectorHost:EnvironmentId"),
         Required(configuration, "ConnectorHost:ConnectorHostId"),
-        DateTimeOffset.UtcNow);
+        timeProvider.GetUtcNow());
 }
 
 static ConnectorHostWorkerOptions CreateWorkerOptions(IConfiguration configuration)

@@ -5,7 +5,7 @@ using MQTTnet.Server;
 
 namespace Nerv.IIP.ConnectorHost.DevSimulator;
 
-public sealed class MqttDevBrokerService(SimulatedPlantState plant, IConfiguration configuration) : BackgroundService
+public sealed class MqttDevBrokerService(SimulatedPlantState plant, IConfiguration configuration, TimeProvider timeProvider) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -20,7 +20,7 @@ public sealed class MqttDevBrokerService(SimulatedPlantState plant, IConfigurati
 
         try
         {
-            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2), timeProvider);
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
                 var snapshot = plant.Current;

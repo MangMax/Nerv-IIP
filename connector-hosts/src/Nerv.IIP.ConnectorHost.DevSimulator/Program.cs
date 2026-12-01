@@ -1,6 +1,7 @@
 using Nerv.IIP.ConnectorHost.DevSimulator;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SimulatedPlantState>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SimulatedPlantState>());
 builder.Services.AddHostedService<ModbusTcpSlaveService>();

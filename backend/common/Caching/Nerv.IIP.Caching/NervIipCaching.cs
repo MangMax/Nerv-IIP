@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -199,9 +198,8 @@ public static class NervIipCacheKeys
 
     public static string HashQuery<T>(T query)
     {
-        var json = JsonSerializer.Serialize(query, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(json));
-        return Convert.ToHexString(hash).ToLowerInvariant();
+        var json = JsonSerializer.SerializeToUtf8Bytes(query, JsonSerializerOptions.Web);
+        return Convert.ToHexStringLower(SHA256.HashData(json));
     }
 }
 
