@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="388" viewBox="0 0 680 388" font-family="system-ui, sans-serif">
+  <title>仓储库存操作流程</title>
+  <rect width="680" height="388" rx="12" fill="#f5f8fa" />
+  <text x="28" y="33" fill="#203947" font-size="22" font-weight="650">仓储库存</text>
+  <circle cx="37" cy="66" r="7" fill="#206b73" />
+  <path d="M37 74v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="72" fill="#345a64" font-size="17">收货员</text>
+  <text x="240" y="72" fill="#152f3b" font-size="20">按入库单核对并收货</text>
+  <circle cx="37" cy="128" r="7" fill="#206b73" />
+  <path d="M37 136v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="134" fill="#345a64" font-size="17">上架员</text>
+  <text x="240" y="134" fill="#152f3b" font-size="20">确认上架库位</text>
+  <circle cx="37" cy="190" r="7" fill="#206b73" />
+  <path d="M37 198v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="196" fill="#345a64" font-size="17">库存管理员</text>
+  <text x="240" y="196" fill="#152f3b" font-size="20">核对在手量、预留量和可用量</text>
+  <circle cx="37" cy="252" r="7" fill="#206b73" />
+  <path d="M37 260v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="258" fill="#345a64" font-size="17">发货员</text>
+  <text x="240" y="258" fill="#152f3b" font-size="20">按任务拣货并确认出库</text>
+  <circle cx="37" cy="314" r="7" fill="#206b73" />
+  <text x="60" y="320" fill="#345a64" font-size="17">库存管理员</text>
+  <text x="240" y="320" fill="#152f3b" font-size="20">按来源单核对库存移动</text>
+  <text x="28" y="371" fill="#385562" font-size="16">使用自动仓时，从出库单追踪关联的 WCS 任务。</text>
+</svg>

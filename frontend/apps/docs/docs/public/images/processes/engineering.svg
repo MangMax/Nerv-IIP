@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="450" viewBox="0 0 680 450" font-family="system-ui, sans-serif">
+  <title>工程资料操作流程</title>
+  <rect width="680" height="450" rx="12" fill="#f5f8fa" />
+  <text x="28" y="33" fill="#203947" font-size="22" font-weight="650">工程资料</text>
+  <circle cx="37" cy="66" r="7" fill="#206b73" />
+  <path d="M37 74v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="72" fill="#345a64" font-size="17">主数据维护员</text>
+  <text x="240" y="72" fill="#152f3b" font-size="20">准备物料、单位和工厂资源</text>
+  <circle cx="37" cy="128" r="7" fill="#206b73" />
+  <path d="M37 136v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="134" fill="#345a64" font-size="17">工程资料维护员</text>
+  <text x="240" y="134" fill="#152f3b" font-size="20">登记工程物料，发布设计 BOM</text>
+  <circle cx="37" cy="190" r="7" fill="#206b73" />
+  <path d="M37 198v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="196" fill="#345a64" font-size="17">工艺工程师</text>
+  <text x="240" y="196" fill="#152f3b" font-size="20">从设计修订编制制造 BOM</text>
+  <circle cx="37" cy="252" r="7" fill="#206b73" />
+  <path d="M37 260v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="258" fill="#345a64" font-size="17">工艺工程师</text>
+  <text x="240" y="258" fill="#152f3b" font-size="20">选择已启用的标准工序，发布路线</text>
+  <circle cx="37" cy="314" r="7" fill="#206b73" />
+  <path d="M37 322v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="320" fill="#345a64" font-size="17">生产准备员</text>
+  <text x="240" y="320" fill="#152f3b" font-size="20">关联制造 BOM 和路线，发布生产版本</text>
+  <circle cx="37" cy="376" r="7" fill="#206b73" />
+  <text x="60" y="382" fill="#345a64" font-size="17">计划员、生产主管</text>
+  <text x="240" y="382" fill="#152f3b" font-size="20">引用已发布的生产版本</text>
+  <text x="28" y="433" fill="#385562" font-size="16">工程变更发布后，核对受影响的 BOM、路线和生产版本。</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="388" viewBox="0 0 680 388" font-family="system-ui, sans-serif">
+  <title>条码追溯操作流程</title>
+  <rect width="680" height="388" rx="12" fill="#f5f8fa" />
+  <text x="28" y="33" fill="#203947" font-size="22" font-weight="650">条码追溯</text>
+  <circle cx="37" cy="66" r="7" fill="#206b73" />
+  <path d="M37 74v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="72" fill="#345a64" font-size="17">主数据维护员</text>
+  <text x="240" y="72" fill="#152f3b" font-size="20">配置 SKU 的条码规则</text>
+  <circle cx="37" cy="128" r="7" fill="#206b73" />
+  <path d="M37 136v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="134" fill="#345a64" font-size="17">标签管理员</text>
+  <text x="240" y="134" fill="#152f3b" font-size="20">启用对应标签模板</text>
+  <circle cx="37" cy="190" r="7" fill="#206b73" />
+  <path d="M37 198v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="196" fill="#345a64" font-size="17">标签管理员</text>
+  <text x="240" y="196" fill="#152f3b" font-size="20">建立打印批次并发送</text>
+  <circle cx="37" cy="252" r="7" fill="#206b73" />
+  <path d="M37 260v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="258" fill="#345a64" font-size="17">一线作业员</text>
+  <text x="240" y="258" fill="#152f3b" font-size="20">扫码核对对象和处理结果</text>
+  <circle cx="37" cy="314" r="7" fill="#206b73" />
+  <text x="60" y="320" fill="#345a64" font-size="17">质量、生产、仓储</text>
+  <text x="240" y="320" fill="#152f3b" font-size="20">按追溯记录查询聚合与拆分关系</text>
+  <text x="28" y="371" fill="#385562" font-size="16">扫码被拒时，先核对标签对象与当前作业。</text>
+</svg>
