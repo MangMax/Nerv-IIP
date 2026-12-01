@@ -22,6 +22,10 @@ const props = withDefaults(
     modelValue?: DateRange | null
     placeholder?: string
     disabled?: boolean
+    id?: string
+    ariaLabel?: string
+    ariaInvalid?: boolean
+    ariaDescribedby?: string
     class?: HTMLAttributes['class']
   }>(),
   { modelValue: null, placeholder: '选择日期范围', disabled: false },
@@ -128,6 +132,11 @@ const label = computed(() =>
     <div class="relative flex w-full" :class="props.class" data-slot="nv-date-range-picker">
       <PopoverTrigger as-child>
         <NvButton
+          :id="id"
+          type="button"
+          :aria-label="ariaLabel"
+          :aria-invalid="ariaInvalid || undefined"
+          :aria-describedby="ariaDescribedby"
           variant="outline"
           :disabled="disabled"
           :class="
@@ -171,6 +180,7 @@ const label = computed(() =>
         <button
           v-for="cell in grid"
           :key="cell.key"
+          :aria-label="cell.key"
           type="button"
           :class="
             cn(

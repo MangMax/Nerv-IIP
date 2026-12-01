@@ -25,7 +25,10 @@
   /* 财务摘要按币种扩展；给金额预留读数宽度，新增币种自动换行。 */
   .finance-metrics {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--finance-metric-min, 11rem)), 1fr)
+    );
     gap: 0;
   }
 

@@ -576,7 +576,7 @@ export function usePlanningWorkbenchController() {
       key: 'actions',
       header: '操作',
       align: 'end',
-      width: 'w-44',
+      width: 'w-24',
       headerClass: 'sticky right-0 z-20 border-l bg-background',
       cellClass: 'sticky right-0 z-10 border-l bg-card',
     },

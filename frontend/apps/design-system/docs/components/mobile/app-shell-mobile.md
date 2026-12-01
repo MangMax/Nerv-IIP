@@ -9,6 +9,7 @@ import { NvAppShellMobile, NvNavBar, NvTabBar, NvCellGroup, NvCell, NvMobileTag 
 import { LayoutGrid, ClipboardList, Bell, User } from '@lucide/vue'
 
 const tab = ref('home')
+const selectedTask = ref('')
 const tabs = [
   { value: 'home', label: '工作台', icon: LayoutGrid },
   { value: 'tasks', label: '任务', icon: ClipboardList },
@@ -36,7 +37,7 @@ const tasks = [
 <template #header>
 <NvNavBar title="车间工作台">
 <template #right>
-<button type="button" class="relative flex size-9 items-center justify-center rounded-full text-foreground active:bg-accent" aria-label="告警">
+<button type="button" class="relative flex size-9 items-center justify-center rounded-full text-foreground active:bg-accent" aria-label="告警" @click="tab = 'alerts'">
 <Bell class="size-5" aria-hidden="true" />
 <span class="absolute top-2 right-2 size-1.5 rounded-full bg-destructive" aria-hidden="true" />
 </button>
@@ -45,7 +46,7 @@ const tasks = [
 </template>
 
 <div class="space-y-4 p-4">
-<div class="grid grid-cols-3 gap-2">
+<div v-if="tab === 'home'" class="grid grid-cols-3 gap-2">
 <div v-for="k in kpis" :key="k.label" class="rounded-xl border border-border bg-card px-3 py-2.5">
 <div class="text-xs text-muted-foreground">{{ k.label }}</div>
 <div class="mt-1 flex items-baseline gap-0.5">
@@ -54,18 +55,19 @@ const tasks = [
 </div>
 </div>
 </div>
-<NvCellGroup title="我的任务">
-<NvCell v-for="t in tasks" :key="t.code" :title="t.product" :note="`${t.code} · ${t.station}`" arrow>
+<NvCellGroup v-if="tab === 'home' || tab === 'tasks'" title="我的任务">
+<NvCell v-for="t in tasks" :key="t.code" :title="t.product" :note="`${t.code} · ${t.station}`" arrow @click="selectedTask = t.code">
 <template #value>
 <NvMobileTag :variant="t.variant" size="sm">{{ t.label }}</NvMobileTag>
 </template>
 </NvCell>
 </NvCellGroup>
-<NvCellGroup title="快捷入口">
-<NvCell title="扫码报工" arrow />
-<NvCell title="设备点检" arrow />
-<NvCell title="物料申请" arrow />
-<NvCell title="异常上报" arrow />
+<p v-if="selectedTask && (tab === 'home' || tab === 'tasks')" role="status" class="text-sm">已选择工单 {{ selectedTask }}</p>
+<NvCellGroup v-if="tab === 'alerts'" title="告警">
+<NvCell title="工单已超时" :note="tasks[2].code" :value="tasks[2].station" />
+</NvCellGroup>
+<NvCellGroup v-if="tab === 'me'" title="我的班组">
+<NvCell title="班组" value="精密一班" />
 </NvCellGroup>
 </div>
 <template #footer>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity as formatQuantity } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { CheckIcon, PlayIcon, PlusIcon, RefreshCwIcon, UsersIcon } from '@lucide/vue'
 import type {
@@ -204,9 +205,11 @@ watch(
   () => route.query,
   (query) => {
     const location = firstQuery(query.locationCode)
+    const lot = firstQuery(query.lotNo)
     const sku = firstQuery(query.skuCode)
 
     if (location) filters.locationCode = location
+    if (lot) filters.lotNo = lot
     if (sku) filters.keyword = sku
   },
   { immediate: true },
@@ -523,9 +526,6 @@ const columns: NvDataTableColumn<PickingRow>[] = [
 function rowKey(row: PickingRow) {
   return row.warehouseTaskId ?? row.taskNo ?? '拣货任务'
 }
-function formatQuantity(value?: number | null) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
-}
 function refreshAll() {
   void refreshWorkScopes()
   void refreshPickingTasks()
@@ -710,6 +710,8 @@ function firstQuery(value: unknown) {
           :uom-code="row.uomCode"
           :site-code="row.siteCode"
           :location-code="row.fromLocationCode"
+          :lot-no="row.lotNo"
+          :serial-no="row.serialNo"
         />
       </template>
     </NvDataTable>
@@ -731,7 +733,7 @@ function firstQuery(value: unknown) {
           <NvDialogTitle>完成拣货</NvDialogTitle>
           <NvDialogDescription class="sr-only">登记本次拣货的实拣数量。</NvDialogDescription>
         </NvDialogHeader>
-        <form class="grid gap-4" @submit.prevent="submitComplete">
+        <form novalidate class="grid gap-4" @submit.prevent="submitComplete">
           <dl class="grid gap-1 text-sm">
             <div class="flex justify-between gap-4">
               <dt class="text-muted-foreground">任务号</dt>
@@ -754,6 +756,7 @@ function firstQuery(value: unknown) {
               <NvInput
                 id="wms-picking-executed"
                 v-model="completeForm.executedQuantity"
+                @update:model-value="completeError = ''"
                 type="number"
                 min="0"
                 :max="completeMaximumQuantity"
@@ -767,6 +770,7 @@ function firstQuery(value: unknown) {
               <NvInput
                 id="wms-picking-reason"
                 v-model="completeForm.differenceReason"
+                @update:model-value="completeError = ''"
                 autocomplete="off"
                 placeholder="如：库存不足、货损、批次不符"
               />

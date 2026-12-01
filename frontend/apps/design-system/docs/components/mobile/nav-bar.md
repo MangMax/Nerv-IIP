@@ -5,7 +5,10 @@ title: NvNavBar 顶部栏
 
 <script setup>
 import { NvNavBar, NvMobileButton } from '@nerv-iip/ui-mobile'
+import { ref } from 'vue'
 import { EllipsisIcon } from '@lucide/vue'
+const detail = ref(true)
+const more = ref(false)
 </script>
 
 <MobileDoc>
@@ -21,13 +24,15 @@ import { EllipsisIcon } from '@lucide/vue'
   <section>
     <p class="nv-mdoc-label">返回与右侧操作</p>
     <div class="border-b border-border bg-card">
-      <NvNavBar title="WO-2406-0413" back>
+      <NvNavBar v-if="detail" title="WO-2406-0413" back @back="detail = false; more = false">
         <template #right>
-          <NvMobileButton variant="text" size="sm" aria-label="更多">
+          <NvMobileButton variant="text" size="sm" aria-label="更多" :aria-expanded="more" @click="more = !more">
             <EllipsisIcon class="size-5" aria-hidden="true" />
           </NvMobileButton>
         </template>
       </NvNavBar>
+      <NvMobileButton v-else variant="text" @click="detail = true">查看工单 WO-2406-0413</NvMobileButton>
+      <p v-if="more" class="p-3 text-sm">工单状态：待开工</p>
     </div>
   </section>
 </template>

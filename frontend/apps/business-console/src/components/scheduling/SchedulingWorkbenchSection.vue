@@ -119,9 +119,6 @@ const emptyWorkbench = computed(() => {
               @click="draftBoard?.openResourceView()"
               ><LayersIcon aria-hidden="true" />打开资源排产板</NvButton
             >
-            <span v-else class="text-xs text-muted-foreground"
-              >生成首版或恢复草稿后可按资源排程</span
-            >
           </div>
           <p class="text-sm text-muted-foreground">
             已选择 {{ draft.includedOrders.value.length }} 个工单，锁定
@@ -156,6 +153,16 @@ const emptyWorkbench = computed(() => {
             @click="generateWorkbenchPlan"
           >
             <NvSpinner v-if="workbench.generatePending.value" aria-hidden="true" />生成首版
+          </NvButton>
+          <NvButton
+            size="sm"
+            variant="default"
+            type="button"
+            :disabled="Boolean(repreviewBlockedReason)"
+            :title="repreviewDisabledReason"
+            @click="repreviewLockedDraft"
+          >
+            <NvSpinner v-if="workbench.revisionPending.value" aria-hidden="true" />锁定重预览
           </NvButton>
           <NvButton
             size="sm"
@@ -258,7 +265,7 @@ const emptyWorkbench = computed(() => {
       </p>
       <details :open="!draft.model.value" class="rounded-lg border bg-card p-3">
         <summary class="cursor-pointer text-sm font-medium">
-          待排工单 · 已选 {{ draft.includedOrders.value.length }} 个（展开调整）
+          待排工单 · 已选 {{ draft.includedOrders.value.length }} 个
         </summary>
         <SchedulingOrderPool
           :candidates="workbench.schedulableCandidates.value"
@@ -306,14 +313,11 @@ const emptyWorkbench = computed(() => {
         @select="selectInsertionCandidate"
       />
       <section
+        v-if="draft.modifiedUnlockedTaskIds.value.length > 0"
         aria-label="草稿编辑操作"
         class="sticky top-14 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-background p-3 shadow-sm"
       >
-        <div
-          v-if="draft.modifiedUnlockedTaskIds.value.length > 0"
-          class="flex min-w-0 flex-1 flex-wrap items-center gap-3 text-sm"
-          role="status"
-        >
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3 text-sm" role="status">
           <span class="text-muted-foreground">
             {{ draft.modifiedUnlockedTaskIds.value.length }}
             道人工修改尚未锁定；重预览前需锁定，避免修改被候选方案覆盖。
@@ -332,23 +336,6 @@ const emptyWorkbench = computed(() => {
             >锁定全部修改</NvButton
           >
         </div>
-        <p
-          v-if="draft.modifiedUnlockedTaskIds.value.length === 0"
-          class="text-sm text-muted-foreground"
-        >
-          本次草案 · 已选 {{ draft.includedOrders.value.length }} 个工单 · 已锁定
-          {{ draft.lockedAssignments.value.length }} 道工序；重预览后查看变化再发布。
-        </p>
-        <NvButton
-          size="sm"
-          variant="default"
-          type="button"
-          :disabled="Boolean(repreviewBlockedReason)"
-          :title="repreviewDisabledReason"
-          @click="repreviewLockedDraft"
-        >
-          <NvSpinner v-if="workbench.revisionPending.value" aria-hidden="true" />锁定重预览
-        </NvButton>
       </section>
       <ScheduleRevisionReview :revision="revisionResult" :base-plan="revisionBasePlan" />
       <SchedulingDraftBoard

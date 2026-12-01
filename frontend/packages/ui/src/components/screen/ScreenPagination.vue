@@ -114,6 +114,7 @@ function go(p: number) {
   }
   .nv-scr-pg-ctrl {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
   }

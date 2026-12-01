@@ -1,5 +1,12 @@
+import { useAuthStore } from '@/stores/auth'
+import {
+  acquirePendingBusinessIntent,
+  completePendingBusinessIntent,
+} from '@nerv-iip/business-core'
+import { newCreateIdempotencyKey } from '../master-data/masterDataShared'
 import { useListSort } from '@/composables/shared/useListSort'
 import {
+  BusinessOperationUnconfirmedError,
   changeBusinessConsoleToolingStatusMutationOptions,
   listBusinessConsoleToolingAssetsQueryOptions,
   recordBusinessConsoleToolingUsageMutationOptions,
@@ -83,6 +90,7 @@ export function toolingTypeLabel(value: string | null | undefined) {
 }
 
 export function useBusinessTooling() {
+  const auth = useAuthStore()
   const { sorts, sortQuery } = useListSort()
   const filters = bindBusinessContext(
     reactive<ToolingFilters>({
@@ -124,6 +132,33 @@ export function useBusinessTooling() {
     onSuccess: invalidate,
   })
 
+  function submitToolingAction(
+    operationType: string,
+    payload: object,
+    submit: (
+      idempotencyKey: string,
+    ) => Promise<{ success?: boolean; data?: { accepted?: boolean } | null }>,
+  ) {
+    const scope = {
+      principalId: auth.principal?.principalId ?? auth.sessionId ?? 'unrestored-session',
+      organizationId: filters.organizationId,
+      environmentId: filters.environmentId,
+      operationType,
+      payloadFingerprint: JSON.stringify(payload),
+    }
+    const intent = acquirePendingBusinessIntent(scope, () => newCreateIdempotencyKey(operationType))
+    return completePendingBusinessIntent(scope, async () => {
+      const reply = await submit(intent.idempotencyKey)
+      if (!reply?.success || reply.data?.accepted !== true) {
+        throw new BusinessOperationUnconfirmedError(
+          '未收到工装操作回执，请刷新核对后重试。',
+          operationType,
+        )
+      }
+      return reply
+    })
+  }
+
   const response = computed(() =>
     toolingQuery.data.value?.success ? toolingQuery.data.value.data : undefined,
   )
@@ -151,25 +186,31 @@ export function useBusinessTooling() {
       }),
     registerPending: registerMutation.isLoading,
     changeStatus: (code: string, status: BusinessConsoleToolingAssetStatus, reason: string) =>
-      statusMutation.mutateAsync({
-        body: {
-          organizationId: filters.organizationId,
-          environmentId: filters.environmentId,
-          code,
-          status,
-          reason,
-        } satisfies BusinessConsoleChangeToolingStatusRequest,
-      }),
+      submitToolingAction('tooling.status', { code, status, reason }, (idempotencyKey) =>
+        statusMutation.mutateAsync({
+          body: {
+            organizationId: filters.organizationId,
+            environmentId: filters.environmentId,
+            code,
+            status,
+            reason,
+            idempotencyKey,
+          } satisfies BusinessConsoleChangeToolingStatusRequest,
+        }),
+      ),
     changeStatusPending: statusMutation.isLoading,
     recordUsage: (code: string, count: number) =>
-      usageMutation.mutateAsync({
-        body: {
-          organizationId: filters.organizationId,
-          environmentId: filters.environmentId,
-          code,
-          count,
-        } satisfies BusinessConsoleRecordToolingUsageRequest,
-      }),
+      submitToolingAction('tooling.usage', { code, count }, (idempotencyKey) =>
+        usageMutation.mutateAsync({
+          body: {
+            organizationId: filters.organizationId,
+            environmentId: filters.environmentId,
+            code,
+            count,
+            idempotencyKey,
+          } satisfies BusinessConsoleRecordToolingUsageRequest,
+        }),
+      ),
     recordUsagePending: usageMutation.isLoading,
   }
 }

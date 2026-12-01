@@ -11,6 +11,7 @@ const principal = {
   permissionCodes: [
     'business.planning.demands.read',
     'business.planning.mps.read',
+    'business.masterdata.resources.read',
     'business.planning.mrp.read',
     'business.planning.suggestions.manage',
     'business.maintenance.work-orders.read',

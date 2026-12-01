@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity as formatQuantity } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleWmsWarehouseTaskItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -374,9 +375,6 @@ const columns: NvDataTableColumn<PutawayRow>[] = [
 function rowKey(row: PutawayRow) {
   return row.warehouseTaskId ?? row.taskNo ?? '上架任务'
 }
-function formatQuantity(value?: number | null) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
-}
 function formatDateTime(value?: string | null) {
   if (!value) return '—'
   const date = new Date(value)
@@ -521,6 +519,8 @@ function firstQuery(value: unknown) {
           :uom-code="row.uomCode"
           :site-code="row.siteCode"
           :location-code="row.fromLocationCode"
+          :lot-no="row.lotNo"
+          :serial-no="row.serialNo"
         />
       </template>
     </NvDataTable>

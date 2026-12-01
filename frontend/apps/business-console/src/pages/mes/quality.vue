@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
-import { pagedBreakdownSegments } from '@/composables/shared/metricSegments'
 import { useMesDefectNcrs } from '@/composables/mes/useMesDefectNcrs'
 import { mesQualityStatusOptions } from '@/composables/mes/useMesReferenceLabels'
 import { useMesKeywordFilter } from '@/composables/mes/useMesKeywordFilter'
@@ -24,7 +23,6 @@ import {
   NvButton,
   NvDataTable,
   NvInput,
-  NvMetricCard,
   NvPageHeader,
   NvSelect,
   NvSelectContent,
@@ -36,7 +34,7 @@ import {
 } from '@nerv-iip/ui'
 import { RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { inlineErrorMessage, notifyOperationFailure, notifySuccess } from '@/utils/notify'
@@ -50,7 +48,6 @@ definePage({
 })
 
 const route = useRoute()
-const router = useRouter()
 const {
   filters,
   sorts,
@@ -141,16 +138,6 @@ const qualityRows = computed(() =>
   })),
 )
 const ncrCount = computed(() => qualityRows.value.filter((row) => row.ncrId).length)
-const ncrNote = computed(() => {
-  if (qualityReadError.value) return '质量记录读取失败，无法判断 NCR 关联。'
-  if (qualityReadPending.value) return '正在读取质量记录。'
-  if (!qualityReadReady.value) return '请选择有效业务范围后查看质量记录。'
-  if (qualityItems.value.length === 0) return '当前没有不良记录。'
-  if (ncrState.value === 'error') return 'NCR 关联读取失败，请刷新重试。'
-  if (ncrState.value === 'idle') return '未选择业务范围。'
-  if (ncrState.value === 'loading') return '正在读取 NCR 关联。'
-  return ncrCount.value > 0 ? '点击不良记录中的 NCR 编号进入质量处置。' : '当前页不良尚未生成 NCR。'
-})
 async function refreshQuality() {
   try {
     await refreshQualityItems()
@@ -160,19 +147,6 @@ async function refreshQuality() {
     notifyOperationFailure('质量记录刷新失败', error, '质量记录或 NCR 关联读取失败，请刷新重试。')
   }
 }
-// 质量项的决策点是「还有多少没关闭」——构成卡按处理状态拆分；已开 NCR 单独标注。
-const qualitySegments = computed(() =>
-  pagedBreakdownSegments(qualityItemsTotal.value, [
-    { key: 'open', label: '未关闭', value: openCount.value, tone: 'danger' },
-    {
-      key: 'closed',
-      label: '已关闭',
-      value: qualityItems.value.length - openCount.value,
-      tone: 'success',
-    },
-  ]),
-)
-
 type QualityRow = (typeof qualityRows)['value'][number]
 const queryFilters = computed(() => [
   queryFilterField('keyword', '关键字', keyword),
@@ -491,26 +465,31 @@ async function submitDefect() {
       </template>
     </NvPageHeader>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <NvMetricCard
-        variant="breakdown"
-        label="质量项"
-        :value="!qualityReadReady ? '—' : qualityItemsTotal"
-        unit="条"
-        :segments="!qualityReadReady ? undefined : qualitySegments"
-      />
-      <NvMetricCard
-        variant="alert"
-        label="当前页已开不合格品单"
-        :value="
-          !qualityReadReady || (qualityItems.length > 0 && ncrState !== 'ready') ? '—' : ncrCount
-        "
-        unit="张"
-        :tone="ncrCount > 0 ? 'danger' : 'neutral'"
-        :foot-start="ncrNote"
-        :action="ncrCount > 0 ? { label: '去质量处置' } : undefined"
-        @action="router.push({ path: '/quality/ncrs' })"
-      />
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+      <span v-if="qualityReadPending" role="status">正在读取质量记录</span>
+      <span
+        >本页未关闭
+        <strong class="tabular-nums">{{ qualityReadReady ? openCount : '—' }}</strong></span
+      >
+      <span
+        >本页已关闭
+        <strong class="tabular-nums">{{
+          qualityReadReady ? qualityItems.length - openCount : '—'
+        }}</strong></span
+      >
+      <RouterLink
+        v-if="canReadNcr && ncrState === 'ready' && ncrCount"
+        to="/quality/ncrs"
+        class="text-brand hover:underline"
+      >
+        本页不合格品单 <strong class="tabular-nums">{{ ncrCount }}张</strong>
+      </RouterLink>
+      <span v-else
+        >本页不合格品单
+        <strong class="tabular-nums">{{
+          !qualityReadReady || (qualityItems.length && ncrState !== 'ready') ? '—' : `${ncrCount}张`
+        }}</strong></span
+      >
     </div>
 
     <NvDataTable

@@ -16,7 +16,13 @@ export interface MaintenanceDowntimeReasonRow {
 }
 
 /** Console 建单使用的 Maintenance 权威目录，码值原样进入 v2 请求。 */
-export function useMaintenanceDowntimeReasonDirectory(scope: BusinessContextFields) {
+export function useMaintenanceDowntimeReasonDirectory(
+  scope: BusinessContextFields,
+  pagination: () => { pageIndex: number; pageSize: number } = () => ({
+    pageIndex: 1,
+    pageSize: 100,
+  }),
+) {
   const keyword = ref('')
   const enabled = computed(() => hasBusinessContext(scope))
   const query = useQuery(() => ({
@@ -25,8 +31,7 @@ export function useMaintenanceDowntimeReasonDirectory(scope: BusinessContextFiel
       query: {
         organizationId: scope.organizationId,
         environmentId: scope.environmentId,
-        pageIndex: 1,
-        pageSize: 100,
+        ...pagination(),
         rankingMode: 'default',
         ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
       },
@@ -35,7 +40,13 @@ export function useMaintenanceDowntimeReasonDirectory(scope: BusinessContextFiel
   }))
   const response = useScopeBoundListResponse(
     () => query.data.value as BusinessConsoleSearchableDirectoryEnvelope | undefined,
-    () => JSON.stringify([scope.organizationId, scope.environmentId, keyword.value.trim()]),
+    () =>
+      JSON.stringify([
+        scope.organizationId,
+        scope.environmentId,
+        keyword.value.trim(),
+        pagination(),
+      ]),
     enabled,
   )
   const state = computed(() => {

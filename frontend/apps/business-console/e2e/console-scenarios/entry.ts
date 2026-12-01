@@ -11,7 +11,7 @@ export function registerEntry() {
         domain: '经营管理',
         path: '/erp/sales',
         pageTitle: '销售机会',
-        forbiddenPath: '/erp',
+        forbiddenPath: '/erp/procurement/purchase-orders',
       },
       {
         permission: 'business.masterdata.resources.read',

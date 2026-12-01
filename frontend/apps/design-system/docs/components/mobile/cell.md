@@ -8,6 +8,7 @@ import { NvCell, NvCellGroup, NvMobileSwitch } from '@nerv-iip/ui-mobile'
 import { ref } from 'vue'
 
 const lockMaterial = ref(true)
+const routeOpen = ref(false)
 </script>
 
 <MobileDoc>
@@ -20,7 +21,8 @@ const lockMaterial = ref(true)
       <NvCellGroup>
         <NvCell title="工单号" value="WO-2406-0413" />
         <NvCell title="产品" value="前桥壳体 A2" />
-        <NvCell title="工艺路线" note="3 道工序" arrow />
+        <NvCell title="工艺路线" note="3 道工序" arrow @click="routeOpen = !routeOpen" />
+        <NvCell v-if="routeOpen" title="工序顺序" value="下料 → 加工 → 质检" />
         <NvCell title="加急插单">
           <template #value><NvMobileSwitch v-model="lockMaterial" /></template>
         </NvCell>
@@ -31,8 +33,8 @@ const lockMaterial = ref(true)
     <p class="nv-mdoc-label">分组标题</p>
     <div class="px-3">
       <NvCellGroup title="生产信息">
-        <NvCell title="目标产线" value="A 线 · 精密加工" arrow />
-        <NvCell title="计划日期" value="2026-06-18" arrow />
+        <NvCell title="目标产线" value="A 线 · 精密加工" />
+        <NvCell title="计划日期" value="2026-06-18" />
       </NvCellGroup>
     </div>
   </section>
@@ -63,8 +65,8 @@ const lockMaterial = ref(true)
 
 ```vue
 <NvCellGroup title="生产信息">
-  <NvCell title="目标产线" value="A 线 · 精密加工" arrow />
-  <NvCell title="计划日期" value="2026-06-18" arrow />
+  <NvCell title="目标产线" value="A 线 · 精密加工" />
+  <NvCell title="计划日期" value="2026-06-18" />
 </NvCellGroup>
 ```
 

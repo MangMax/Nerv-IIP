@@ -170,6 +170,24 @@ public sealed class PlanningInputAdapterTests
         Assert.Equal(7m, document.RootElement.GetProperty("availableQuantity").GetDecimal());
     }
 
+    [Theory]
+    [InlineData("""{"success":false,"message":"validation failed","data":null}""")]
+    [InlineData("""{"success":false,"data":{"skuCode":"PK-BOX-01","uomCode":"%","siteCode":"SITE-001","availableQuantity":5}}""")]
+    public async Task Refused_inventory_read_identifies_the_planning_input_without_using_a_quantity(string json)
+    {
+        using var http = new HttpClient(new StubHttpMessageHandler(_ => JsonResponse(json)))
+        {
+            BaseAddress = new Uri("http://inventory.test")
+        };
+        var client = new HttpPlanningInventorySnapshotClient(http);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAvailabilitySnapshotAsync(
+            "token",
+            new PlanningInventorySnapshotRequest("org-001", "env-dev", [new("PK-BOX-01", "%", "SITE-001")]),
+            CancellationToken.None));
+
+        Assert.Equal("无法读取物料 PK-BOX-01 的可用库存，请核对单位 % 和工厂 SITE-001。", error.Message);
+    }
+
     [Fact]
     public async Task Upstream_adapter_includes_only_released_mps_buckets_as_mrp_inputs_with_source_type()
     {

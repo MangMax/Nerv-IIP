@@ -14,7 +14,6 @@ import {
   NvStatusBadge,
   nvMessage,
 } from '@nerv-iip/ui'
-import { PlusIcon, ListFilterIcon } from '@lucide/vue'
 import { ref } from 'vue'
 
 const columns = [
@@ -60,6 +59,17 @@ const tabs = [
 ]
 const selected = ref(['WO-2406-0401'])
 
+const retrySucceeded = ref(false)
+const copyResult = ref('')
+async function copySelected() {
+  const codes = selected.value.join('、')
+  try {
+    await navigator.clipboard.writeText(codes)
+    copyResult.value = '已复制 ' + selected.value.length + ' 个工单号'
+  } catch {
+    copyResult.value = codes
+  }
+}
 const tbSearch = ref('')
 const tbTab = ref('running')
 const tbDensity = ref('comfortable')
@@ -112,16 +122,10 @@ const pageSize = ref(10)
       </NvRowActions>
     </template>
     <template #bulk-actions>
-      <NvButton variant="outline" size="sm">导出所选</NvButton>
-      <NvButton variant="brand" size="sm">下发排产</NvButton>
-    </template>
-    <template #actions>
-      <NvButton variant="brand" size="sm">
-        <template #leading><PlusIcon /></template>
-        新建工单
-      </NvButton>
+      <NvButton variant="outline" size="sm" @click="copySelected">复制所选单号</NvButton>
     </template>
   </NvDataTable>
+  <p v-if="copyResult" role="status">{{ copyResult }}</p>
 </Demo>
 
 ```vue
@@ -164,14 +168,14 @@ const pageSize = ref(10)
 <Demo block>
   <NvDataTable
     :columns="columns"
-    :rows="[]"
+    :rows="retrySucceeded ? rows.slice(0, 2) : []"
     row-key="code"
     title="工单列表"
     :searchable="false"
     :column-settings="false"
-    :error="'网关返回 502，未能读取工单列表。'"
+    :error="retrySucceeded ? null : '网关返回 502，未能读取工单列表。'"
     empty-message="暂无工单"
-    @retry="nvMessage.info('正在重试…')"
+    @retry="retrySucceeded = true"
   />
 </Demo>
 
@@ -223,21 +227,10 @@ const pageSize = ref(10)
     search-placeholder="搜索工单…"
     show-density
     refreshable
-    show-more
-    @refresh="nvMessage.info('正在刷新…')"
-    @export="nvMessage.success('已导出 CSV')"
+    @refresh="nvMessage.success('已刷新当前视图')"
   >
-    <template #filters>
-      <NvButton variant="outline" size="sm">
-        <template #leading><ListFilterIcon /></template>
-        筛选
-      </NvButton>
-    </template>
     <template #actions>
-      <NvButton variant="brand" size="sm">
-        <template #leading><PlusIcon /></template>
-        新建工单
-      </NvButton>
+      <NvButton variant="brand" size="sm" as="a" href="/components/desktop/dialog">派工示例</NvButton>
     </template>
   </NvDataTableToolbar>
 </Demo>

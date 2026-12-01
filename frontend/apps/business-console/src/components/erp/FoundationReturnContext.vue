@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { queryText } from './costRecovery'
 const route = useRoute()
 const returnUrl = computed(() => {
@@ -13,8 +13,11 @@ const returnUrl = computed(() => {
 })
 </script>
 <template>
-  <section v-if="route.query.fromFoundation === '1'" class="my-3 rounded-md border p-3 text-sm">
-    <p>来自生产准备检查；维护完成后返回原范围，重新检查权威结果。</p>
-    <a :href="returnUrl" class="text-brand hover:underline">返回原准备检查</a>
-  </section>
+  <RouterLink
+    v-if="route.query.fromFoundation === '1'"
+    :to="returnUrl"
+    class="inline-flex min-h-9 items-center text-sm text-brand hover:underline"
+  >
+    返回原准备检查
+  </RouterLink>
 </template>

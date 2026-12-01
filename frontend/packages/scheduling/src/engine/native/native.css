@@ -352,6 +352,7 @@
     color: transparent;
   }
 
+  .nv-native-block[data-selected],
   .nv-native-bar[data-selected],
   .nv-native-bar[data-search='match'] {
     outline: 2px solid var(--nv-brand);

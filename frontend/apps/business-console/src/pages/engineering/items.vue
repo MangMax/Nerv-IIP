@@ -403,10 +403,6 @@ const queryFilters = computed(() => [
       </template>
     </NvPageHeader>
 
-    <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
-      {{ listErrorMessage }}
-    </p>
-
     <NvDataTable
       manual
       :page="page"
@@ -422,6 +418,9 @@ const queryFilters = computed(() => [
       :rows="items"
       :row-key="(r) => `${r.itemCode}:${r.revision}`"
       :loading="itemsPending"
+      :error="itemsError"
+      :error-message="listErrorMessage"
+      @retry="refresh"
       :searchable="false"
       preference-key="business-console.engineering.items"
       empty-message="当前范围没有工程物料。可新建一个物料，或在已有物料上派生新修订。"

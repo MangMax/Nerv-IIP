@@ -13,6 +13,10 @@ const samples = {
   docx: '/file-preview/quality-work-instruction.docx',
   xlsx: '/file-preview/inspection-metrics.xlsx',
   pptx: '/file-preview/preview-review-deck.pptx',
+  drawing: '/file-preview/fixture-line.dxf',
+}
+function openSource(src) {
+  window.open(src, '_blank', 'noopener,noreferrer')
 }
 </script>
 
@@ -24,6 +28,7 @@ const samples = {
 
 <Demo title="图片预览" block>
   <FilePreview
+    @open-source="openSource"
     :src="samples.image"
     file-name="quality-evidence.svg"
     content-type="image/svg+xml"
@@ -54,6 +59,7 @@ import { FilePreview } from '@nerv-iip/ui/file-preview'
 
 <Demo title="PDF 预览" block>
   <FilePreview
+    @open-source="openSource"
     :src="samples.pdf"
     file-name="quality-evidence-report.pdf"
     content-type="application/pdf"
@@ -82,6 +88,7 @@ import { FilePreview } from '@nerv-iip/ui/file-preview'
 
 <Demo title="Word / DOCX 预览" block>
   <FilePreview
+    @open-source="openSource"
     :src="samples.docx"
     file-name="quality-work-instruction.docx"
     content-type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -112,6 +119,7 @@ Excel 示例使用一个包含 `Inspection / Trend / Summary` 3 个工作表的�
 
 <Demo title="Excel / XLSX 预览" block>
   <FilePreview
+    @open-source="openSource"
     :src="samples.xlsx"
     file-name="inspection-metrics.xlsx"
     content-type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -140,6 +148,7 @@ import { FilePreview } from '@nerv-iip/ui/file-preview'
 
 <Demo title="PowerPoint / PPTX 预览" block>
   <FilePreview
+    @open-source="openSource"
     :src="samples.pptx"
     file-name="preview-review-deck.pptx"
     content-type="application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -169,12 +178,14 @@ import { FilePreview } from '@nerv-iip/ui/file-preview'
 <Demo title="状态示例" block>
   <div class="grid gap-4 lg:grid-cols-3">
     <FilePreview
+      @open-source="openSource"
       file-name="待上传预览源.pdf"
       content-type="application/pdf"
       :height="260"
       :show-header="false"
     />
     <FilePreview
+      @open-source="openSource"
       :src="samples.image"
       file-name="图片加载失败.png"
       content-type="image/png"
@@ -183,9 +194,10 @@ import { FilePreview } from '@nerv-iip/ui/file-preview'
       :show-header="false"
     />
     <FilePreview
-      :src="samples.pdf"
-      file-name="不支持的图纸格式.dwg"
-      content-type="application/acad"
+      @open-source="openSource"
+      :src="samples.drawing"
+      file-name="fixture-line.dxf"
+      content-type="application/dxf"
       :height="260"
       :show-header="false"
     />
@@ -214,9 +226,9 @@ import { FilePreview } from '@nerv-iip/ui/file-preview'
       :show-header="false"
     />
     <FilePreview
-      src="/file-preview/quality-evidence-report.pdf"
-      file-name="不支持的图纸格式.dwg"
-      content-type="application/acad"
+      src="/file-preview/fixture-line.dxf"
+      file-name="fixture-line.dxf"
+      content-type="application/dxf"
       :height="260"
       :show-header="false"
     />

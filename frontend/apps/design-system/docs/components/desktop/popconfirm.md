@@ -3,7 +3,7 @@ title: NvPopconfirm 气泡确认
 ---
 
 <script setup>
-import { NvPopconfirm, NvButton, nvMessage } from '@nerv-iip/ui'
+import { NvNotifierHost, NvPopconfirm, NvButton, nvMessage } from '@nerv-iip/ui'
 </script>
 
 # NvPopconfirm 气泡确认
@@ -15,6 +15,7 @@ import { NvPopconfirm, NvButton, nvMessage } from '@nerv-iip/ui'
 默认 `danger` 基调，确认按钮为红色。
 
 <Demo>
+  <NvNotifierHost />
   <NvPopconfirm
     title="确认删除该工单？"
     description="删除后不可恢复。"

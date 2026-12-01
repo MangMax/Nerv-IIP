@@ -5,6 +5,17 @@ import { describe, expect, it } from 'vitest'
 import NvDateRangePicker from './NvDateRangePicker.vue'
 
 describe('NvDateRangePicker', () => {
+  it('日期区间标签关联日历触发按钮', () => {
+    const wrapper = mount(NvDateRangePicker, {
+      attrs: { id: 'report-window', 'aria-label': '统计时段', 'aria-describedby': 'window-hint' },
+    })
+
+    const trigger = wrapper.get('button#report-window')
+    expect(trigger.attributes('aria-label')).toBe('统计时段')
+    expect(trigger.attributes('aria-describedby')).toBe('window-hint')
+    expect(trigger.attributes('type')).toBe('button')
+  })
+
   // 双日期标签（`2026-06-10 ~ 2026-06-18`，约 20 字符）远宽于组件自带的 64px
   // 默认档，不截断会换行把按钮从 h-9 顶高。属于呈现行为，走真渲染断言。
   it('双日期标签在窄触发器上被截断而不是换行', () => {
@@ -51,10 +62,11 @@ describe('NvDateRangePicker', () => {
     const late = Math.min(18, daysInMonth)
     const early = 1
 
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const month = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`
     const click = async (day: number) => {
-      const cell = Array.from(document.querySelectorAll('button')).find(
-        (button) =>
-          !button.hasAttribute('aria-label') && button.textContent?.trim() === String(day),
+      const cell = document.querySelector<HTMLButtonElement>(
+        `button[aria-label="${month}-${pad(day)}"]`,
       )
       if (!cell) throw new Error(`浮层里找不到 ${day} 号`)
       cell.click()
@@ -66,8 +78,6 @@ describe('NvDateRangePicker', () => {
     await click(early)
 
     const last = wrapper.emitted('update:modelValue')?.at(-1)?.[0] as DateRange | undefined
-    const pad = (n: number) => String(n).padStart(2, '0')
-    const month = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`
     expect(last).toEqual({ start: `${month}-${pad(early)}`, end: `${month}-${pad(late)}` })
 
     wrapper.unmount()

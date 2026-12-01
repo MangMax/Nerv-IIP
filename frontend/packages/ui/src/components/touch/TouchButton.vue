@@ -59,6 +59,7 @@ const props = withDefaults(
     :as="as"
     :as-child="asChild"
     :aria-busy="loading || undefined"
+    :disabled="as === 'button' && loading ? true : undefined"
     :class="cn(touchButtonVariants({ variant, size, block }), props.class)"
   >
     <NvLoader v-if="loading" variant="ring" size="default" class="text-current" />

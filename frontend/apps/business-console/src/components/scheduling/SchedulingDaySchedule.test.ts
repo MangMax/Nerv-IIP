@@ -58,7 +58,7 @@ it('shows overlapping assignments on the selected local day and prints only the 
   expect(wrapper.text()).not.toContain('WO-ROD-02')
   expect(wrapper.text()).not.toContain('WO-ASSEMBLY-01')
   await wrapper.get('[data-testid="print-day-schedule"]').trigger('click')
-  const sheet = document.querySelector('.scheduling-day-print')!
+  const sheet = wrapper.get('.scheduling-day-print').element
   expect(sheet.textContent).toContain('2026-09-30')
   expect(sheet.textContent).toContain('WC-CNC')
   expect(sheet.textContent).toContain('已发布')

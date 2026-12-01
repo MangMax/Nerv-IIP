@@ -388,6 +388,17 @@ describe('approval center page permissions and actions', () => {
       .find((button) => button.text().includes('新建委托'))!
     await newDelegation.trigger('click')
     await wrapper.find('#approval-delegate').setValue('manager-c')
+    const submit = () =>
+      wrapper
+        .findAll('form')
+        .find((form) => form.find('#approval-delegate').exists())!
+        .trigger('submit')
+    await submit()
+    expect(approvalState.createDelegation).not.toHaveBeenCalled()
+    await wrapper.find('#approval-delegation-from').setValue('2026-07-05T09:30')
+    await wrapper.find('#approval-delegation-to').setValue('2026-07-03T18:45')
+    await submit()
+    expect(approvalState.createDelegation).not.toHaveBeenCalled()
     await wrapper.find('#approval-delegation-from').setValue('2026-07-01T09:30')
     await wrapper.find('#approval-delegation-to').setValue('2026-07-03T18:45')
     const delegationForm = wrapper

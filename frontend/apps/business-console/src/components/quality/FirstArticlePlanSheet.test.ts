@@ -187,7 +187,7 @@ describe('首件检验方案配置', () => {
     expect(state.createAndActivate).not.toHaveBeenCalled()
   })
 
-  it('固定首件分类提交，启用失败时保留对话框并明确提示可恢复', async () => {
+  it('固定首件分类提交，启用失败时返回方案列表并提示对已有草稿重试', async () => {
     const activationError = new Error('activation failed')
     state.createAndActivate.mockResolvedValue({
       inspectionPlanId: 'plan-1',
@@ -220,6 +220,7 @@ describe('首件检验方案配置', () => {
       activationError,
       '方案已创建但未启用，请在方案列表中重新启用。',
     )
-    expect(wrapper.emitted('update:open')).toBeUndefined()
+    expect(wrapper.emitted('completed')).toHaveLength(1)
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
   })
 })

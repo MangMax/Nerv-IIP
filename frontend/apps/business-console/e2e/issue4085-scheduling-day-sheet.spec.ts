@@ -36,9 +36,14 @@ test('当前页按本地日与工作中心打印，完整方案 CSV 不受日筛
       },
     }),
   )
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
   let csvUrl = ''
   await page.route('**/api/business-console/v1/**', async (route) => {
     const url = new URL(route.request().url())
+    if (url.pathname.endsWith(`/scheduling/plans/${planId}/time-context`)) {
+      return route.fulfill({ json: { success: true, data: [] } })
+    }
     if (url.pathname.endsWith('/scheduling/plans/history'))
       return route.fulfill({
         json: {
@@ -100,6 +105,12 @@ test('当前页按本地日与工作中心打印，完整方案 CSV 不受日筛
   await page.getByRole('option', { name: 'WC-TURN', exact: true }).click()
   await expect(sheet).toContainText('WO-260929-001')
   await expect(sheet).not.toContainText('WO-260930-002')
+  await page.waitForResponse(
+    (response) => new URL(response.url()).pathname.endsWith(`/scheduling/plans/${planId}`),
+    { timeout: 20_000 },
+  )
+  await expect(sheet.getByRole('combobox', { name: '工作中心', exact: true })).toHaveText('WC-TURN')
+  await expect(sheet).toContainText('WO-260929-001')
   await page.screenshot({ path: test.info().outputPath('day-sheet-screen.png'), fullPage: true })
   const downloadEvent = page.waitForEvent('download')
   await page.getByRole('button', { name: '下载方案 CSV' }).click()
@@ -116,6 +127,7 @@ test('当前页按本地日与工作中心打印，完整方案 CSV 不受日筛
   await expect(page.locator('body')).toHaveAttribute('data-print-requested', 'true')
   await page.emulateMedia({ media: 'print' })
   const printSheet = page.locator('.scheduling-day-print')
+  await expect(printSheet).toHaveCount(1)
   await expect(printSheet).toBeVisible()
   await expect(page.getByRole('heading', { name: '排产工作台', exact: true })).not.toBeVisible()
   await expect(printSheet).toContainText('已发布')
@@ -123,4 +135,11 @@ test('当前页按本地日与工作中心打印，完整方案 CSV 不受日筛
   await expect(printSheet).not.toContainText('WO-260930-002')
   await page.pdf({ path: test.info().outputPath('day-sheet.pdf'), preferCSSPageSize: true })
   await page.screenshot({ path: test.info().outputPath('day-sheet-print.png'), fullPage: true })
+
+  await page.emulateMedia({ media: 'screen' })
+  await page.getByRole('tab', { name: '排程总览' }).click()
+  await expect(printSheet).not.toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByRole('tab', { name: '排程总览' })).toBeVisible()
+  expect(pageErrors).toEqual([])
 })

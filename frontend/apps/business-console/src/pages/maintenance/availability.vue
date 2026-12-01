@@ -7,6 +7,7 @@ import {
   describeEquipmentReason,
 } from '@/composables/equipment/useBusinessEquipment'
 import { useEquipmentWorkCenterCatalog } from '@/composables/equipment/useEquipmentPickerCatalog'
+import EquipmentScopeLoadError from '@/components/equipment/EquipmentScopeLoadError.vue'
 import { useEquipmentScopeSelection } from '@/composables/equipment/useEquipmentScopeSelection'
 import EntityMultiPicker from '@/components/business/EntityMultiPicker.vue'
 import { useMasterDataDisplayNames } from '@/composables/master-data/useMasterDataDisplayNames'
@@ -44,6 +45,7 @@ const initialDeviceAssetId =
     .split(',')[0]
     ?.trim() ?? ''
 const {
+  validWindow,
   availabilityError,
   availabilityPending,
   availabilityWindows,
@@ -53,9 +55,10 @@ const {
 
 // 车间 → 产线 → 设备 级联范围：availability-windows 接口天然吃设备编号集合，
 // 未下钻到单台时直接把范围内设备编码全集喂给它做真实范围聚合（全厂 = 台账全部设备）。
-const { scope, levels, devicesInScope, scopeLabel, scopePending } = useEquipmentScopeSelection({
-  device: initialDeviceAssetId,
-})
+const { scope, levels, devicesInScope, scopeLabel, scopePending, scopeError, retryScope } =
+  useEquipmentScopeSelection({
+    device: initialDeviceAssetId,
+  })
 const { workCenterOptions, workCentersPending } = useEquipmentWorkCenterCatalog()
 const MAX_SCOPE_DEVICES = 50
 const scopedDeviceCodes = computed(() =>
@@ -71,6 +74,13 @@ watch(
 )
 
 const hasDeviceScope = computed(() => scopedDeviceCodes.value.length > 0)
+const showMetrics = computed(
+  () =>
+    hasDeviceScope.value &&
+    validWindow.value &&
+    !availabilityPending.value &&
+    !availabilityError.value,
+)
 const unavailableCount = computed(
   () =>
     availabilityWindows.value.filter(
@@ -196,7 +206,7 @@ function formatDateTime(value?: string | null) {
     <NvPageHeader
       title="可用窗口"
       :breadcrumbs="[{ label: '设备监控' }]"
-      :count="hasDeviceScope ? `${scopeLabel} · ${availabilityWindows.length} 个窗口` : scopeLabel"
+      :count="showMetrics ? `${scopeLabel} · ${availabilityWindows.length} 个窗口` : scopeLabel"
     >
       <template #actions>
         <NvButton size="sm" type="button" variant="outline" as-child>
@@ -208,7 +218,7 @@ function formatDateTime(value?: string | null) {
           size="sm"
           type="button"
           variant="outline"
-          :disabled="!hasDeviceScope || availabilityPending"
+          :disabled="!hasDeviceScope || !validWindow || availabilityPending"
           @click="refreshAvailability"
         >
           <RefreshCwIcon aria-hidden="true" />
@@ -249,17 +259,20 @@ function formatDateTime(value?: string | null) {
       </NvFieldGroup>
     </div>
 
-    <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
+    <p v-if="!validWindow" class="text-sm text-destructive" role="alert">
+      请填写起止时间，结束时间须晚于开始时间。
+    </p>
 
+    <EquipmentScopeLoadError v-if="scopeError" @retry="retryScope" />
     <div
-      v-if="!hasDeviceScope"
+      v-else-if="!hasDeviceScope"
       class="rounded-lg border border-dashed p-6 text-sm text-muted-foreground"
     >
       范围内暂无设备主数据。请调整上方范围，或先在基础数据登记设备资产，再查看维护占用、点检阻塞和其他可用性窗口。
     </div>
 
-    <template v-else>
-      <div class="grid gap-4 lg:grid-cols-2">
+    <template v-else-if="validWindow">
+      <div v-if="showMetrics" class="grid gap-4 lg:grid-cols-2">
         <NvMetricCard
           variant="breakdown"
           label="可用性窗口"
@@ -291,6 +304,9 @@ function formatDateTime(value?: string | null) {
         :rows="availabilityWindows"
         :row-key="rowKey"
         :loading="availabilityPending"
+        :error="availabilityError"
+        :error-message="errorMessage"
+        @retry="refreshAvailability"
         :searchable="false"
         preference-key="business-console.maintenance.availability"
         empty-message="当前范围没有维护可用性窗口。"

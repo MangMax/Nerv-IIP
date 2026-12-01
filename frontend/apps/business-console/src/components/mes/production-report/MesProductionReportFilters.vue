@@ -85,8 +85,9 @@ function fromDateInput(value: string, dayOffset: number) {
         </NvSelect>
       </NvField>
       <NvField class="w-full sm:w-64">
-        <NvFieldLabel>统计时段</NvFieldLabel>
+        <NvFieldLabel for="production-report-window">统计时段</NvFieldLabel>
         <NvDateRangePicker
+          id="production-report-window"
           v-model="windowRange"
           placeholder="选择统计时段"
           class="w-full sm:w-64"

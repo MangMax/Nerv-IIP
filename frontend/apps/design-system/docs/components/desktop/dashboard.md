@@ -9,7 +9,9 @@ import {
   NvSidebarBrand, NvSidebarDot, NvSidebarUser,
   Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator,
 } from '@nerv-iip/ui'
+import { ref } from 'vue'
 import { LayoutDashboardIcon, BoxesIcon, ClipboardCheckIcon, WrenchIcon, SettingsIcon } from '@lucide/vue'
+const section = ref('总览')
 </script>
 
 # NvAppShellInset 应用外壳
@@ -22,29 +24,29 @@ import { LayoutDashboardIcon, BoxesIcon, ClipboardCheckIcon, WrenchIcon, Setting
 <div class="nv-shell-demo w-full">
   <NvAppShellInset collapsible="icon">
     <template #sidebar-header>
-      <NvSidebarBrand name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" />
+      <NvSidebarBrand as="div" :caret="false" name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" />
     </template>
     <template #sidebar>
       <SidebarGroup>
         <SidebarGroupLabel>生产</SidebarGroupLabel>
         <SidebarMenu>
-          <SidebarMenuItem><SidebarMenuButton :is-active="true"><LayoutDashboardIcon /><span>总览</span></SidebarMenuButton></SidebarMenuItem>
-          <SidebarMenuItem><SidebarMenuButton><BoxesIcon /><span>工单</span></SidebarMenuButton></SidebarMenuItem>
-          <SidebarMenuItem><SidebarMenuButton><ClipboardCheckIcon /><span>质检</span></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton :is-active="section === '总览'" @click="section = '总览'"><LayoutDashboardIcon /><span>总览</span></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton :is-active="section === '工单'" @click="section = '工单'"><BoxesIcon /><span>工单</span></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton :is-active="section === '质检'" @click="section = '质检'"><ClipboardCheckIcon /><span>质检</span></SidebarMenuButton></SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>
       <SidebarGroup>
         <SidebarGroupLabel>资源</SidebarGroupLabel>
         <SidebarMenu>
-          <SidebarMenuItem><SidebarMenuButton><WrenchIcon /><span>设备</span><NvSidebarDot tone="ok" /></SidebarMenuButton></SidebarMenuItem>
-          <SidebarMenuItem><SidebarMenuButton><SettingsIcon /><span>设置</span></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton :is-active="section === '设备'" @click="section = '设备'"><WrenchIcon /><span>设备</span><NvSidebarDot tone="ok" /></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton :is-active="section === '设置'" @click="section = '设置'"><SettingsIcon /><span>设置</span></SidebarMenuButton></SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>
     </template>
     <template #sidebar-footer>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton size="lg">
+          <SidebarMenuButton size="lg" @click="section = '张伟 · 班长'">
             <NvSidebarUser name="张伟" role="班长 · 早班" initials="张" />
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -53,17 +55,18 @@ import { LayoutDashboardIcon, BoxesIcon, ClipboardCheckIcon, WrenchIcon, Setting
     <template #header>
       <Breadcrumb>
         <BreadcrumbList>
-          <BreadcrumbItem><BreadcrumbLink href="#">控制台</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href="/components/desktop/">桌面组件</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbPage>工单总览</BreadcrumbPage></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbPage>{{ section }}</BreadcrumbPage></BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
     </template>
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div v-if="section === '总览'" class="grid gap-4 sm:grid-cols-3">
       <div class="rounded-xl border border-border bg-card p-4"><div class="text-xs text-muted-foreground">今日产出</div><div class="mt-1 text-2xl font-semibold tabular-nums">412 件</div></div>
       <div class="rounded-xl border border-border bg-card p-4"><div class="text-xs text-muted-foreground">在制工单</div><div class="mt-1 text-2xl font-semibold tabular-nums">18</div></div>
       <div class="rounded-xl border border-border bg-card p-4"><div class="text-xs text-muted-foreground">设备 OEE</div><div class="mt-1 text-2xl font-semibold tabular-nums">78.6%</div></div>
     </div>
+    <p v-else role="status">{{ { '工单': '在制工单 18 张', '质检': '今日首检一次合格率 98.6%', '设备': '设备 OEE 78.6%', '设置': '当前工厂：总装一厂', '张伟 · 班长': '张伟 · 总装一厂 · 早班' }[section] }}</p>
   </NvAppShellInset>
 </div>
 </Demo>
@@ -87,7 +90,7 @@ import { LayoutDashboardIcon, BoxesIcon, ClipboardCheckIcon, WrenchIcon, Setting
 
 ```vue
 <NvAppShellInset collapsible="icon">
-  <template #sidebar-header><NvSidebarBrand name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" /></template>
+  <template #sidebar-header><NvSidebarBrand as="div" :caret="false" name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" /></template>
   <template #sidebar>
     <SidebarGroup>
       <SidebarGroupLabel>生产</SidebarGroupLabel>

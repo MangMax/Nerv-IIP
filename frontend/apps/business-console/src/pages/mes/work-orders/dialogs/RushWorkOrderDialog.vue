@@ -86,6 +86,8 @@ const rushSheetOpen = defineModel<View['rushSheetOpen']>('rushSheetOpen', { requ
               id="rush-quantity"
               v-model="rushForm.quantity"
               inputmode="decimal"
+              min="0"
+              step="any"
               required
               type="number"
             />
@@ -127,6 +129,8 @@ const rushSheetOpen = defineModel<View['rushSheetOpen']>('rushSheetOpen', { requ
             <NvInput
               id="rush-operation-sequence"
               v-model="rushForm.operationSequence"
+              min="1"
+              step="1"
               inputmode="numeric"
               type="number"
             />
@@ -138,6 +142,8 @@ const rushSheetOpen = defineModel<View['rushSheetOpen']>('rushSheetOpen', { requ
             <NvInput
               id="rush-duration"
               v-model="rushForm.durationMinutes"
+              min="1"
+              step="1"
               inputmode="numeric"
               required
               type="number"

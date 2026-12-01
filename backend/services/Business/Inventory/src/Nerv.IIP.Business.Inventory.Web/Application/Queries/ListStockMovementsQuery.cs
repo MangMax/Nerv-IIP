@@ -82,7 +82,7 @@ public sealed class ListStockMovementsQueryValidator : AbstractValidator<ListSto
         RuleFor(x => x.LotNo).OptionalInventoryCode(100);
         RuleFor(x => x.MovementType).OptionalInventoryCode(50);
         RuleFor(x => x.SourceService).OptionalInventoryCode(100);
-        RuleFor(x => x.SourceDocumentId).OptionalInventoryCode(150);
+        RuleFor(x => x.SourceDocumentId).MaximumLength(150);
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
         RuleFor(x => x.PageSize).InclusiveBetween(1, StockCountQueryLimits.MaxPageSize);
         RuleFor(x => x)

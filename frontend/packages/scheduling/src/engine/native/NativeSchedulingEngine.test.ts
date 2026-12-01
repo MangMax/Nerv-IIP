@@ -231,7 +231,13 @@ it('shows calendar and maintenance windows under task bars and binds live theme 
   )
   const selected = vi.fn()
   engine.on('taskSelected', selected)
+  expect(maintenance.getAttribute('aria-pressed')).toBe('false')
   maintenance.click()
+  expect(
+    host
+      .querySelector('[data-block-kind="maintenance"][data-selected]')
+      ?.getAttribute('aria-pressed'),
+  ).toBe('true')
   expect(selected).toHaveBeenCalledWith({
     taskId: model.tasks.find((task) => task.blockKind === 'maintenance')!.id,
   })

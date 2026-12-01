@@ -168,10 +168,12 @@ export function useApprovalPage() {
   // 代理人从员工名录里选；委托人固定为当前登录人（openDelegation 已带入），不做二次挑选。
   const delegateOptions = computed(() => {
     const current = delegationForm.delegateActorRef.trim()
-    const options = workerOptions.value.filter(
-      (option) => option.value !== delegationForm.delegatorActorRef.trim(),
-    )
-    if (current && !options.some((option) => option.value === current)) {
+    const options = workerOptions.value.filter((option) => option.value !== actorRef.value)
+    if (
+      current &&
+      current !== actorRef.value &&
+      !options.some((option) => option.value === current)
+    ) {
       return [{ value: current, label: '—', hint: undefined }, ...options]
     }
     return options
@@ -622,11 +624,18 @@ export function useApprovalPage() {
       return
     }
 
+    const from = new Date(delegationForm.effectiveFromUtc).getTime()
+    const to = new Date(delegationForm.effectiveToUtc).getTime()
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) {
+      delegationError.value = '请选择开始和截止时间，截止时间须晚于开始时间。'
+      return
+    }
+
     try {
       delegationError.value = ''
       await approval.createDelegation({
         delegatorActorType: 'user',
-        delegatorActorRef: delegationForm.delegatorActorRef.trim(),
+        delegatorActorRef: actorRef.value,
         delegateActorType: 'user',
         delegateActorRef: delegationForm.delegateActorRef.trim(),
         documentType: delegationForm.documentType,
@@ -639,7 +648,7 @@ export function useApprovalPage() {
         reason: delegationForm.reason,
       })
       delegationOpen.value = false
-      notifySuccess('审批委托已生效')
+      notifySuccess('审批委托已保存')
     } catch (error) {
       notifyOperationFailure('委托保存失败', error, '委托保存失败，请稍后重试。')
     }

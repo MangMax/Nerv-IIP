@@ -61,6 +61,7 @@ export function renderBands(
   row: Row,
   y: number,
   height: number,
+  selected: string | undefined,
 ) {
   const rest = (span: Span) => {
     const area = band(parent, 'nonworking', axis, clip, span, y, height)
@@ -91,6 +92,9 @@ export function renderBands(
       block.dataset.blockKind = item.task.blockKind
       block.setAttribute('type', 'button')
       block.dataset.taskId = item.task.id
+      const isSelected = selected === item.task.id
+      block.setAttribute('aria-pressed', String(isSelected))
+      if (isSelected) block.dataset.selected = ''
       const kindLabel = BLOCK_LABELS[item.task.blockKind!]
       const description = item.task.text === kindLabel ? '' : item.task.text
       block.title = [kindLabel, description, row.label].filter(Boolean).join(' · ')
@@ -380,7 +384,7 @@ export function renderRow(
   labelWrap.append(label)
   rowElement.append(labelWrap)
   if (row.lane || row.task?.type === 'operation')
-    renderBands(rowElement, axis, clip, row, y, height)
+    renderBands(rowElement, axis, clip, row, y, height, selected)
   rowElement.append(
     box(
       node('div', 'row-line'),

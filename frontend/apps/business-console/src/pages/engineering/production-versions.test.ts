@@ -426,7 +426,7 @@ describe('engineering production-versions page', () => {
     expect((wrapper.get('#pv-mbom').element as HTMLSelectElement).value).toBe('')
     expect((wrapper.get('#pv-routing').element as HTMLSelectElement).value).toBe('')
     expect(wrapper.text()).toContain('此物料暂无已发布MBOM')
-    expect(wrapper.text()).toContain('生产版本当前无需选择工厂')
+    expect(wrapper.text()).toContain('同一物料的现行版本不能有重叠的生效期')
     await wrapper.get('form').trigger('submit')
     expect(stub.createProductionVersion).not.toHaveBeenCalled()
   })

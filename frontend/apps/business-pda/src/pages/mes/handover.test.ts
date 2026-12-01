@@ -47,6 +47,7 @@ vi.mock('@/composables/mes/useBusinessShiftHandover', async (importOriginal) => 
     ...actual,
     useShiftHandoverDirectory: () => ({
       enabled: directoryEnabled,
+      teamsLoaded: computed(() => !directoryError.value),
       shiftsLoaded: computed(() => !directoryError.value),
       shiftOptions: computed(() => shiftOptions.value),
       teamOptions: computed(() => teamOptions.value),
@@ -185,7 +186,7 @@ describe('PDA 交班录入页', () => {
     await pickShiftAndTeam(wrapper)
     await wrapper.get('[data-testid="confirm-details"]').trigger('click')
 
-    expect(wrapper.get('[data-testid="submit-step"]').text()).toContain('本次交班没有登记任何明细')
+    expect(wrapper.get('[data-testid="submit-step"]').text()).toContain('本次将提交空明细交接单')
     await wrapper.get('[data-testid="submit-handover"]').trigger('click')
     await flushPromises()
 
@@ -362,6 +363,14 @@ describe('PDA 交班录入页', () => {
     expect(wrapper.find('[data-testid="no-shift-options"]').exists()).toBe(false)
     await wrapper.get('[data-testid="handover-directory-error"] button').trigger('click')
     expect(refreshDirectory).toHaveBeenCalled()
+  })
+
+  it('keeps an empty team picker closed and identifies where to maintain teams', () => {
+    teamOptions.value = []
+    const wrapper = mountPage()
+    expect(wrapper.get('[data-testid="team-cell"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('暂无班组')
+    expect(wrapper.text()).toContain('组织与班组')
   })
 
   it('explains an empty shift catalogue rather than leaving a dead picker', () => {

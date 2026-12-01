@@ -29,3 +29,9 @@ export function today(): string {
   const date = new Date()
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 }
+
+const warehouseQuantity = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 })
+
+export function formatWarehouseQuantity(value?: number | null): string {
+  return warehouseQuantity.format(value ?? 0)
+}

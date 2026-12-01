@@ -50,6 +50,12 @@ vi.mock('@/composables/maintenance/useMaintenanceDowntimeReasonMutations', () =>
 const passthrough = { template: '<div><slot /></div>' }
 const stubs = {
   BusinessLayout: { template: '<main><slot /></main>' },
+  RowActions: {
+    props: ['label'],
+    template: '<div role="group" :aria-label="label"><slot /></div>',
+  },
+  DropdownMenuLabel: passthrough,
+  DropdownMenuItem: { template: '<button type="button"><slot /></button>' },
   NvSheet: passthrough,
   NvSheetContent: passthrough,
   NvSheetHeader: passthrough,
@@ -120,6 +126,7 @@ describe('停机原因维护页（#3855）', () => {
 
     const labels = wrapper.findAll('button').map((b) => b.text())
     expect(labels.some((t) => t.includes('新建停机原因'))).toBe(false)
+    expect(wrapper.find('[aria-label^="停机原因操作"]').exists()).toBe(false)
     expect(labels.some((t) => t === '编辑' || t === '删除')).toBe(false)
   })
 

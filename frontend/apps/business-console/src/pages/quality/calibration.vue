@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
+import { useFirstInvalidField } from '@/components/masterData/useFirstInvalidField'
 import { usePermission } from '@/composables/usePermission'
 import {
   createBusinessConsoleQualityMeasuringDevice,
@@ -304,6 +305,9 @@ const { can } = usePermission()
 const canManage = computed(() => can(P.qualityMeasuringDevicesManage))
 const writeMode = shallowRef<'device' | 'calibration'>('device')
 const writeOpen = shallowRef(false)
+const { formElement, focusFirstInvalidField } = useFirstInvalidField()
+const dateSubmitted = shallowRef(false)
+const dateInvalid = computed(() => dateSubmitted.value && !writeForm.calibratedOn)
 const saving = shallowRef(false)
 const writeTarget = shallowRef<QualityMeasuringDeviceItem>()
 const writeForm = reactive({
@@ -316,6 +320,7 @@ const writeForm = reactive({
   calibratedOn: '',
 })
 function openWrite(mode: 'device' | 'calibration') {
+  dateSubmitted.value = false
   writeMode.value = mode
   writeTarget.value = selectedDevice.value
   Object.assign(writeForm, {
@@ -333,7 +338,11 @@ async function submitWrite() {
   if (!canManage.value || saving.value || !hasBusinessContext(deviceFilters)) return
   const { organizationId, environmentId } = deviceFilters
   const date = new Date(`${writeForm.calibratedOn}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return
+  dateSubmitted.value = true
+  if (Number.isNaN(date.getTime())) {
+    await focusFirstInvalidField()
+    return
+  }
   const calibratedAtUtc = date.toISOString()
   const isDevice = writeMode.value === 'device'
   saving.value = true
@@ -497,6 +506,16 @@ async function submitWrite() {
           </template>
         </NvToolbar>
       </template>
+      <template #cell-deviceCode="{ row }">
+        <button
+          type="button"
+          class="text-left font-medium text-brand hover:underline focus-visible:outline-ring"
+          @click.stop="selectDevice(row)"
+          :aria-pressed="recordFilters.measuringDeviceId === row.measuringDeviceId"
+        >
+          {{ row.deviceCode || '—' }}
+        </button>
+      </template>
       <template #cell-status="{ row }">
         <NvStatusBadge :value="row.status" :label="measuringDeviceStatusLabel(row.status)" />
       </template>
@@ -574,7 +593,7 @@ async function submitWrite() {
             {{ writeMode === 'device' ? '填写器具规格和校准周期。' : writeTarget?.deviceCode }}
           </NvDialogDescription>
         </NvDialogHeader>
-        <form class="grid gap-4" @submit.prevent="submitWrite">
+        <form ref="formElement" class="grid gap-4" @submit.prevent="submitWrite">
           <template v-if="writeMode === 'device'">
             <NvField>
               <NvFieldLabel for="cal-deviceCode">器具编码（可由系统生成）</NvFieldLabel>
@@ -617,7 +636,16 @@ async function submitWrite() {
           </template>
           <NvField>
             <NvFieldLabel for="cal-calibratedOn">校准日期</NvFieldLabel>
-            <NvDatePicker id="cal-calibratedOn" v-model="writeForm.calibratedOn" clearable />
+            <NvDatePicker
+              id="cal-calibratedOn"
+              v-model="writeForm.calibratedOn"
+              clearable
+              :aria-invalid="dateInvalid"
+              :aria-describedby="dateInvalid ? 'cal-date-error' : undefined"
+            />
+            <p v-if="dateInvalid" id="cal-date-error" class="text-sm text-destructive" role="alert">
+              请选择校准日期。
+            </p>
           </NvField>
           <NvDialogFooter>
             <NvButton type="button" variant="outline" @click="writeOpen = false">取消</NvButton>

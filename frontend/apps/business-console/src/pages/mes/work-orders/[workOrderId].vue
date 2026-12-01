@@ -336,9 +336,9 @@ const {
         :foot-start="
           materialConclusion
             ? materialConclusion.readinessStatus === 'Ready'
-              ? '用料已备齐，可按工序顺序开工。'
+              ? '用料已备齐。'
               : materialShortageCount > 0
-                ? '缺料项需先发起领料，物料到线边后确认收料，否则无法开工。'
+                ? '缺料项需发起领料，到线边后确认收料。'
                 : describeMesReadinessReasons(materialConclusion.blockingReasons)
                     .map((reason) => reason.detail || reason.label)
                     .join('；')

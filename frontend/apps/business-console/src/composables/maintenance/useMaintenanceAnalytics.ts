@@ -258,8 +258,12 @@ export function useMaintenanceAvailabilityWindows(
   initialFilters: Partial<MaintenanceAvailabilityFilters> = {},
 ) {
   const filters = defaultAvailabilityFilters(initialFilters)
+  const validWindow = computed(
+    () => Date.parse(filters.windowStartUtc) < Date.parse(filters.windowEndUtc),
+  )
   const availabilityEnabled = computed(
-    () => hasBusinessContext(filters) && filters.deviceAssetIds.trim().length > 0,
+    () =>
+      hasBusinessContext(filters) && filters.deviceAssetIds.trim().length > 0 && validWindow.value,
   )
   const availabilityQuery = useQuery(() => ({
     ...queryBusinessConsoleMaintenanceAvailabilityWindowsQueryOptions({
@@ -277,6 +281,7 @@ export function useMaintenanceAvailabilityWindows(
 
   return {
     filters,
+    validWindow,
     availabilityError: availabilityQuery.error,
     availabilityPending: availabilityQuery.isLoading,
     availabilityWindows: computed<EquipmentRuntimeAvailabilityWindow[]>(() =>

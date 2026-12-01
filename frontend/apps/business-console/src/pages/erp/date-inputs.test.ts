@@ -52,6 +52,7 @@ vi.mock('@/composables/shared/usePagedList', () => ({
 vi.mock('vue-router', () => ({
   RouterLink: { template: '<a><slot /></a>' },
   useRoute: () => ({ query: {} }),
+  useRouter: () => ({ replace: vi.fn() }),
 }))
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({

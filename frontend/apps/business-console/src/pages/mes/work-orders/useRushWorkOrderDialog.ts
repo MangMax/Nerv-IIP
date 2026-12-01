@@ -74,7 +74,8 @@ export function useRushWorkOrderDialog(
       toOptionalNumber(rushForm.quantity) !== undefined &&
       isNonEmpty(rushForm.dueUtc) &&
       isNonEmpty(rushForm.workCenterId) &&
-      toOptionalNumber(rushForm.durationMinutes) !== undefined,
+      toOptionalInteger(rushForm.durationMinutes) !== undefined &&
+      (!rushForm.operationSequence || toOptionalInteger(rushForm.operationSequence) !== undefined),
   )
 
   async function submitRushWorkOrder() {
@@ -112,11 +113,11 @@ export function useRushWorkOrderDialog(
   }
   function toOptionalNumber(value: string) {
     const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : undefined
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
   }
   function toOptionalInteger(value: string) {
-    const parsed = Number.parseInt(value, 10)
-    return Number.isFinite(parsed) ? parsed : undefined
+    const parsed = Number(value)
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined
   }
   function toIsoFromLocalInput(value: string) {
     const date = new Date(value)

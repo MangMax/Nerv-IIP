@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity as formatQuantity } from '@/utils/format'
 import type { BusinessConsoleWmsInventoryContext } from '@nerv-iip/api-client'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -93,10 +94,6 @@ function lineFrozen(line: NonNullable<BusinessConsoleWmsInventoryContext['items'
     (line.onHandQuantity ?? 0) - (line.availableQuantity ?? 0) - (line.reservedQuantity ?? 0),
     0,
   )
-}
-
-function formatQuantity(value?: number | null) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
 }
 </script>
 

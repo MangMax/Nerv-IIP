@@ -85,6 +85,7 @@ onBeforeUnmount(() => {
 })
 
 const search = ref('')
+const claimed = ref(false)
 const qty = ref(12)
 const lockMaterial = ref(true)
 const inspect = ref('std')
@@ -160,6 +161,11 @@ const procSteps: StepItem[] = [
   { label: '质检' },
   { label: '入库' },
 ]
+function selectSheetAction(label: string) {
+  sheetOpen.value = false
+  nvMessage.info(`已选择「${label}」`)
+}
+
 const actionOpen = ref(false)
 const actions: ActionItem[] = [
   { label: '拆分工单', value: 'split' },
@@ -167,7 +173,7 @@ const actions: ActionItem[] = [
   { label: '报告异常', value: 'fault', danger: true },
 ]
 function onAction(value: string) {
-  nvMessage.info(`操作：${value}`)
+  nvMessage.info(`已选择「${actions.find((action) => action.value === value)?.label}」`)
 }
 
 const swipeActions: SwipeAction[] = [
@@ -179,8 +185,8 @@ const swipeRows = [
   { code: 'WO-2406-0421', product: '齿轮箱端盖' },
   { code: 'WO-2406-0426', product: '液压阀体 V3' },
 ]
-function onSwipe(value: string) {
-  nvMessage.info(`侧滑操作：${value}`)
+function onSwipe(code: string, value: string) {
+  nvMessage.info(`${code} · ${swipeActions.find((action) => action.value === value)?.label}`)
 }
 
 const pickerOpen = ref(false)
@@ -253,7 +259,7 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
 
 <template>
   <div class="nv-phone-wrap">
-    <div class="nv-phone nv-m">
+    <div class="nv-phone nv-m vp-raw">
       <!-- 状态栏（仅大屏预览显示；真机由系统绘制） -->
       <div class="nv-statusbar">
         <span class="font-semibold tabular-nums">{{ clock }}</span>
@@ -307,7 +313,9 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
                   @click="nvMessage.info('查看工艺')"
                 />
                 <NvCell title="加急插单">
-                  <template #value><NvMobileSwitch v-model="lockMaterial" /></template>
+                  <template #value
+                    ><NvMobileSwitch v-model="lockMaterial" aria-label="加急插单"
+                  /></template>
                 </NvCell>
               </NvCellGroup>
             </div>
@@ -570,7 +578,7 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
                 :key="row.code"
                 :actions="swipeActions"
                 class="border-b border-border last:border-0"
-                @select="onSwipe"
+                @select="onSwipe(row.code, $event)"
               >
                 <div class="flex min-h-touch items-center gap-3 px-4 py-3">
                   <div class="min-w-0 flex-1">
@@ -647,9 +655,12 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
           <section>
             <p class="nv-m-eyebrow">空状态 NvMobileEmpty</p>
             <div class="mx-3 rounded-xl border border-border bg-card">
-              <NvMobileEmpty description="暂无待处理工单">
-                <NvMobileButton variant="primary" size="sm">去接单</NvMobileButton>
+              <NvMobileEmpty v-if="!claimed" description="暂无待处理工单">
+                <NvMobileButton variant="primary" size="sm" @click="claimed = true"
+                  >领取示例工单</NvMobileButton
+                >
               </NvMobileEmpty>
+              <p v-else role="status" class="p-3 text-sm">已领取工单 WO-2406-0421</p>
             </div>
           </section>
         </div>
@@ -666,7 +677,7 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
         size="lg"
         block
         class="justify-start gap-3"
-        @click="sheetOpen = false"
+        @click="selectSheetAction('拆分工单')"
       >
         <SplitIcon class="size-5" aria-hidden="true" />拆分工单
       </NvMobileButton>
@@ -675,7 +686,7 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
         size="lg"
         block
         class="justify-start gap-3"
-        @click="sheetOpen = false"
+        @click="selectSheetAction('补打标签')"
       >
         <PrinterIcon class="size-5" aria-hidden="true" />补打标签
       </NvMobileButton>
@@ -684,7 +695,7 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
         size="lg"
         block
         class="justify-start gap-3"
-        @click="sheetOpen = false"
+        @click="selectSheetAction('设备维护')"
       >
         <WrenchIcon class="size-5" aria-hidden="true" />设备维护
       </NvMobileButton>
@@ -693,7 +704,7 @@ function fireMessage(kind: 'success' | 'info' | 'warning' | 'error') {
         size="lg"
         block
         class="justify-start gap-3"
-        @click="sheetOpen = false"
+        @click="selectSheetAction('报告异常')"
       >
         <XCircleIcon class="size-5" aria-hidden="true" />报告异常
       </NvMobileButton>

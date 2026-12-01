@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 /**
  * Screen — big-board tabs. A row of labels over a hairline baseline; the active
@@ -31,14 +31,17 @@ const activeIndex = computed(() =>
   ),
 )
 
+const root = ref<HTMLElement>()
+
 function move(dir: 1 | -1) {
   const next = (activeIndex.value + dir + props.items.length) % props.items.length
   model.value = props.items[next].value
+  nextTick(() => root.value?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus())
 }
 </script>
 
 <template>
-  <div class="nv-scr-tb" role="tablist">
+  <div ref="root" class="nv-scr-tb" role="tablist">
     <button
       v-for="t in items"
       :key="String(t.value)"

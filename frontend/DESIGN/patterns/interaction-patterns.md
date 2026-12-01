@@ -1,9 +1,6 @@
 # 交互模式规范（Interaction Patterns）v1
 
-> 状态：v1（前端第二波 W0 立标，2026-07）。
-> 适用：`apps/business-console` 全部业务域；§6 适用 `apps/business-pda`。
-> 定位：**后续 W2/W3 所有功能 issue 的交互验收依据**——每节 = 规则 + 判定 + 真实正/反例。反例出处均为当前代码，是"为什么立这条"的证据，同时构成各域整改清单（整改随各域 issue 落地，不在本文范围）。
-> 关联（本文内以路径引用，不作链接）：列表基线 `frontend/DESIGN/patterns/pages/list-workbench.md`；主数据页型 `frontend/DESIGN/patterns/pages/master-data-templates.md`（**本文 §1 取代其 §5"Dialog 默认"的承载判定**，其余不变）；反馈规范 `frontend/DESIGN/patterns/feedback-and-notifications.md`；确认流 `frontend/DESIGN/patterns/flows/confirm-destroy.md`。
+用于业务控制台的表单、确认、反馈与列表操作；手持端扫码见第 6 节。
 
 ## 0. 怎么用本规范
 
@@ -457,3 +454,10 @@ const shiftFilter = ref('all')
 ---
 
 > 新页面开发顺序：先按 `master-data-templates.md` §6 判定 IA 载体 → 本文 §1–§5 定交互形态 →（PDA 页）§6 → 提交前对照 §7 逐条自检。
+
+## 版本与相关规范
+
+> 状态：v1（前端第二波 W0 立标，2026-07）。
+> 适用：`apps/business-console` 全部业务域；§6 适用 `apps/business-pda`。
+> 定位：**后续 W2/W3 所有功能 issue 的交互验收依据**——每节 = 规则 + 判定 + 真实正/反例。反例出处均为当前代码，是"为什么立这条"的证据，同时构成各域整改清单（整改随各域 issue 落地，不在本文范围）。
+> 关联（本文内以路径引用，不作链接）：列表基线 `frontend/DESIGN/patterns/pages/list-workbench.md`；主数据页型 `frontend/DESIGN/patterns/pages/master-data-templates.md`（**本文 §1 取代其 §5"Dialog 默认"的承载判定**，其余不变）；反馈规范 `frontend/DESIGN/patterns/feedback-and-notifications.md`；确认流 `frontend/DESIGN/patterns/flows/confirm-destroy.md`。

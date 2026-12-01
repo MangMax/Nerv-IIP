@@ -123,8 +123,13 @@ const demandOpen = defineModel<View['demandOpen']>('demandOpen', { required: tru
             />
           </NvField>
           <NvField>
-            <NvFieldLabel>需求日期</NvFieldLabel>
-            <NvDatePicker v-model="demandForm.dueDate" placeholder="选择需求日期" class="w-full" />
+            <NvFieldLabel for="demand-date">需求日期</NvFieldLabel>
+            <NvDatePicker
+              id="demand-date"
+              v-model="demandForm.dueDate"
+              placeholder="选择需求日期"
+              class="w-full"
+            />
           </NvField>
         </NvFieldGroup>
         <NvDialogFooter>

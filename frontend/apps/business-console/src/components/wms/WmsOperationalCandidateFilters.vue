@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { NvButton, NvInput, NvSearchSelect, type SearchSelectOption } from '@nerv-iip/ui'
-import { computed } from 'vue'
+import { SearchIcon } from '@lucide/vue'
+import { computed, ref, useId } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -32,6 +33,9 @@ const props = withDefaults(
     truncated: false,
   },
 )
+
+const expanded = ref(false)
+const searchPanelId = useId()
 
 const emit = defineEmits<{
   'update:locationCode': [value: string | undefined]
@@ -65,6 +69,15 @@ const lots = computed<SearchSelectOption[]>(() => [
   ...props.lotOptions,
 ])
 
+function toggleSearch() {
+  if (expanded.value || searchModel.value) {
+    searchModel.value = ''
+    expanded.value = false
+  } else {
+    expanded.value = true
+  }
+}
+
 function formatTime(value?: string | null) {
   if (!value) return '尚无时间'
   const parsed = new Date(value)
@@ -77,14 +90,6 @@ function formatTime(value?: string | null) {
 </script>
 
 <template>
-  <NvInput
-    v-if="ready && !error"
-    v-model="searchModel"
-    type="search"
-    class="w-52"
-    placeholder="搜索当前作业范围"
-    aria-label="搜索仓储作业候选"
-  />
   <NvSearchSelect
     v-model="locationModel"
     class="w-40"
@@ -115,9 +120,35 @@ function formatTime(value?: string | null) {
       重试
     </NvButton>
   </div>
-  <p v-else class="max-w-80 text-xs leading-5 text-muted-foreground" data-testid="candidate-source">
-    {{ sourceLabel }} · 截至 {{ formatTime(asOfUtc) }} · 最近记录
-    {{ formatTime(freshnessUtc) }}
-    <span v-if="truncated"> · 结果较多，请继续搜索收窄</span>
-  </p>
+  <template v-else>
+    <NvButton
+      type="button"
+      size="icon-sm"
+      variant="outline"
+      aria-label="搜索库位和批次"
+      title="搜索库位和批次"
+      :aria-expanded="expanded || Boolean(searchModel)"
+      :aria-controls="searchPanelId"
+      @click="toggleSearch"
+    >
+      <SearchIcon aria-hidden="true" />
+    </NvButton>
+    <div
+      v-show="expanded || Boolean(searchModel)"
+      :id="searchPanelId"
+      class="flex w-full flex-wrap items-center gap-2"
+    >
+      <NvInput
+        v-model="searchModel"
+        type="search"
+        class="w-52"
+        placeholder="搜索库位、批次或物料"
+        aria-label="搜索仓储作业候选"
+      />
+      <p class="text-xs text-muted-foreground" data-testid="candidate-source">
+        {{ sourceLabel }} · 截至 {{ formatTime(asOfUtc) }} · 最近记录 {{ formatTime(freshnessUtc) }}
+      </p>
+    </div>
+    <span v-if="truncated" class="text-xs text-muted-foreground">结果较多，请继续搜索收窄</span>
+  </template>
 </template>

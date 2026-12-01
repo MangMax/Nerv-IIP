@@ -396,9 +396,16 @@ export function useBomVersionPickerCatalog() {
   }
 
   /** BOM 编码选项（同一编码多修订时只出现一次，hint 给归属物料 / SKU）。 */
-  function bomCodeOptions(kind: BomVersionKind, current = ''): BomVersionPickerOption[] {
+  function bomCodeOptions(
+    kind: BomVersionKind,
+    current = '',
+    sameOwnerAs = '',
+  ): BomVersionPickerOption[] {
+    const entries = entriesFor(kind)
+    const owner = sameOwnerAs && entries.find((entry) => entry.bomCode === sameOwnerAs)?.ownerCode
     const byCode = new Map<string, BomVersionPickerOption>()
-    for (const entry of entriesFor(kind)) {
+    for (const entry of entries) {
+      if (owner && entry.ownerCode && entry.ownerCode !== owner) continue
       if (byCode.has(entry.bomCode)) continue
       byCode.set(entry.bomCode, {
         value: entry.bomCode,
@@ -406,6 +413,13 @@ export function useBomVersionPickerCatalog() {
         hint: entry.ownerCode,
       })
     }
+    if (
+      owner &&
+      entries.some(
+        (entry) => entry.bomCode === current && entry.ownerCode && entry.ownerCode !== owner,
+      )
+    )
+      return [...byCode.values()]
     return keepCurrentOption([...byCode.values()], current)
   }
 

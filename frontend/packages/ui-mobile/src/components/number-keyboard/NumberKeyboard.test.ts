@@ -32,6 +32,27 @@ describe('NumberKeyboard', () => {
     wrapper.unmount()
   })
 
+  it('moves focus inside, dismisses on Escape and restores the opener', async () => {
+    const trigger = document.createElement('button')
+    document.body.append(trigger)
+    trigger.focus()
+    const wrapper = mount(NumberKeyboard, { props: { show: true }, attachTo: document.body })
+    try {
+      await settle()
+      expect(keyboardButtons()).toContain(document.activeElement)
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      )
+      expect(wrapper.emitted('update:show')).toEqual([[false]])
+      await wrapper.setProps({ show: false })
+      await settle()
+      expect(document.activeElement).toBe(trigger)
+    } finally {
+      wrapper.unmount()
+      trigger.remove()
+    }
+  })
+
   it('renders a single 完成 confirm (no duplicate sub-touch header button)', async () => {
     const wrapper = mount(NumberKeyboard, { props: { show: true }, attachTo: document.body })
     await settle()

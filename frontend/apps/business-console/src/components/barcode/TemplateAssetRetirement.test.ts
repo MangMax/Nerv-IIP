@@ -161,7 +161,7 @@ describe('template asset retirement interaction', () => {
     const wrapper = render()
     await click(wrapper, '资产退役')
     expect(wrapper.find('form').exists()).toBe(false)
-    expect(api.error).toHaveBeenCalledWith('读取退役状态失败，请稍后刷新核实。')
+    expect(wrapper.get('[role=alert]').text()).toContain('读取退役状态失败')
     expect(api.retire).not.toHaveBeenCalled()
   })
 })

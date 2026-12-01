@@ -48,6 +48,7 @@ function move(dir: 1 | -1) {
   const i = props.options.findIndex((o) => o.value === model.value)
   const next = (i + dir + props.options.length) % props.options.length
   model.value = props.options[next].value
+  nextTick(() => root.value?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus())
 }
 </script>
 

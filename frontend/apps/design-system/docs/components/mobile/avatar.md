@@ -30,7 +30,7 @@ import { NvMobileAvatar } from '@nerv-iip/ui-mobile'
     <p class="nv-mdoc-label">回退</p>
     <div class="flex items-center gap-3">
       <NvMobileAvatar name="赵敏" />
-      <NvMobileAvatar src="https://invalid.example/none.png" name="孙明" />
+      <NvMobileAvatar src="data:image/png;base64,AA==" name="孙明" />
       <NvMobileAvatar />
     </div>
   </section>

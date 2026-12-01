@@ -78,7 +78,7 @@ function print() {
         >打印日排程单</NvButton
       >
     </div>
-    <div class="overflow-x-auto">
+    <div class="scheduling-day-print overflow-x-auto">
       <SchedulingDaySheet
         :plan="plan"
         :day="day"
@@ -86,30 +86,26 @@ function print() {
         :assignments="assignments"
       />
     </div>
-    <Teleport to="body">
-      <div class="scheduling-day-print">
-        <SchedulingDaySheet
-          :plan="plan"
-          :day="day"
-          :work-center="workCenter"
-          :assignments="assignments"
-        />
-      </div>
-    </Teleport>
   </section>
 </template>
 
 <style scoped>
 @layer app {
-  .scheduling-day-print {
-    display: none;
-  }
   @media print {
-    :global(body > :not(.scheduling-day-print)) {
+    :global(
+      body:has([role='tabpanel'][data-state='active'] .scheduling-day-print)
+        :has(.scheduling-day-print)
+    ) {
+      display: contents !important;
+    }
+    :global(
+      body:has([role='tabpanel'][data-state='active'] .scheduling-day-print)
+        :not(:has(.scheduling-day-print), .scheduling-day-print, .scheduling-day-print *)
+    ) {
       display: none !important;
     }
     .scheduling-day-print {
-      display: block;
+      overflow: visible;
     }
     @page {
       size: landscape;

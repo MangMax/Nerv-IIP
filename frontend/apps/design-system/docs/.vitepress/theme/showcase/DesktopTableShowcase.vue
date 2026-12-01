@@ -9,7 +9,6 @@ import {
   NvPopconfirm,
   NvStatusBadge,
 } from '@nerv-iip/ui'
-import { ListFilterIcon, PlusIcon } from '@lucide/vue'
 import { ref } from 'vue'
 // ---- NvDataTable (toolbar · filter · column settings · paginate) ----
 interface WoRow {
@@ -39,14 +38,16 @@ const WO_OWNERS = ['张伟', '李娜', '王强', '刘洋', '陈静']
 const WO_STATUS = ['running', 'completed', 'ready', 'blocked', 'pending']
 const WO_QTYS = [480, 1200, 320, 640, 5000, 260, 180, 900, 420, 760, 1500, 340]
 // Deterministic seed (no random) so the showcase renders identically every time.
-const tableAll: WoRow[] = Array.from({ length: 48 }, (_, i) => ({
-  code: `WO-2406-${String(401 + i * 3).padStart(4, '0')}`,
-  product: WO_PRODUCTS[i % WO_PRODUCTS.length],
-  center: WO_CENTERS[i % WO_CENTERS.length],
-  owner: WO_OWNERS[i % WO_OWNERS.length],
-  qty: WO_QTYS[(i * 5) % WO_QTYS.length],
-  status: WO_STATUS[(i * 2) % WO_STATUS.length],
-}))
+const tableAll = ref<WoRow[]>(
+  Array.from({ length: 48 }, (_, i) => ({
+    code: `WO-2406-${String(401 + i * 3).padStart(4, '0')}`,
+    product: WO_PRODUCTS[i % WO_PRODUCTS.length],
+    center: WO_CENTERS[i % WO_CENTERS.length],
+    owner: WO_OWNERS[i % WO_OWNERS.length],
+    qty: WO_QTYS[(i * 5) % WO_QTYS.length],
+    status: WO_STATUS[(i * 2) % WO_STATUS.length],
+  })),
+)
 const tableColumns: NvDataTableColumn<WoRow>[] = [
   {
     key: 'code',
@@ -79,6 +80,12 @@ const tableColumns: NvDataTableColumn<WoRow>[] = [
   },
 ]
 const tableSelected = ref<(string | number)[]>(['WO-2406-0401'])
+function voidSelected() {
+  const selected = new Set(tableSelected.value)
+  tableAll.value = tableAll.value.filter((row) => !selected.has(row.code))
+  tableSelected.value = []
+  nvMessage.success(`已作废 ${selected.size} 张示例工单`)
+}
 const tableTabs = [
   { label: '全部', value: '' },
   { label: '执行中', value: 'running' },
@@ -137,22 +144,14 @@ const pgFewSize = ref(10)
       <NvStatusBadge :value="String(value)" :pulse="value === 'running'" />
     </template>
     <template #bulk-actions>
-      <NvButton variant="outline" size="sm">导出所选</NvButton>
       <NvPopconfirm
         :title="`确认作废选中的 ${tableSelected.length} 张工单？`"
         description="作废后不可恢复，已领用物料需手动退库。"
         confirm-text="作废"
-        @confirm="nvMessage.error('已作废所选工单')"
+        @confirm="voidSelected"
       >
         <NvButton variant="outline" size="sm">作废</NvButton>
       </NvPopconfirm>
-      <NvButton variant="brand" size="sm">下发排产</NvButton>
-    </template>
-    <template #actions>
-      <NvButton variant="brand" size="sm">
-        <template #leading><PlusIcon /></template>
-        新建工单
-      </NvButton>
     </template>
   </NvDataTable>
 
@@ -160,8 +159,7 @@ const pgFewSize = ref(10)
   <div class="mt-8 mb-3">
     <h3 class="text-sm font-semibold">操作栏 NvToolbar</h3>
     <p class="mt-1 text-xs text-muted-foreground">
-      可独立使用：标题 + 实时计数、快捷筛选分段、搜索、字段筛选槽、密度、刷新、更多菜单（导出 /
-      打印）与主操作。
+      可独立使用：标题 + 实时计数、快捷筛选分段、搜索、密度、刷新与主操作。
     </p>
   </div>
   <NvDataTableToolbar
@@ -175,22 +173,12 @@ const pgFewSize = ref(10)
     search-placeholder="搜索工单…"
     show-density
     refreshable
-    show-more
-    @refresh="nvMessage.info('正在刷新…')"
-    @export="nvMessage.success('已导出 CSV')"
-    @print="nvMessage.info('已发送到打印机')"
+    @refresh="nvMessage.success('已刷新当前视图')"
   >
-    <template #filters>
-      <NvButton variant="outline" size="sm">
-        <template #leading><ListFilterIcon /></template>
-        筛选
-      </NvButton>
-    </template>
     <template #actions>
-      <NvButton variant="brand" size="sm">
-        <template #leading><PlusIcon /></template>
-        新建工单
-      </NvButton>
+      <NvButton variant="brand" size="sm" as="a" href="/components/desktop/dialog"
+        >派工示例</NvButton
+      >
     </template>
   </NvDataTableToolbar>
 

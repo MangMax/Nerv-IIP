@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
   invalidations: 0,
 }))
 
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ principal: { principalId: 'tester' } }) }))
+
 vi.mock('@nerv-iip/api-client', () => ({
   listBusinessConsoleToolingAssetsQueryOptions: vi.fn((options) => ({
     key: [{ _id: 'listBusinessConsoleToolingAssets' }],
@@ -51,7 +53,7 @@ vi.mock('@pinia/colada', () => ({
         calls.push(payload)
         state.mutationCalls.set(id, calls)
         await options.onSuccess?.()
-        return { success: true }
+        return { success: true, data: { accepted: true } }
       }),
     }
   }),
@@ -148,6 +150,7 @@ describe('useBusinessTooling', () => {
         code: 'MOULD-001',
         status: 'maintenance',
         reason: '达到规定冲次，安排保养',
+        idempotencyKey: expect.stringMatching(/^tooling.status-/),
       },
     })
     expect(state.mutationCalls.get('recordBusinessConsoleToolingUsage')?.[0]).toEqual({
@@ -156,6 +159,7 @@ describe('useBusinessTooling', () => {
         environmentId: 'env-dev',
         code: 'MOULD-001',
         count: 1200,
+        idempotencyKey: expect.stringMatching(/^tooling.usage-/),
       },
     })
     expect(state.invalidations).toBe(3)

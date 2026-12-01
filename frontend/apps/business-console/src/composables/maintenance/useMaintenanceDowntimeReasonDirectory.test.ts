@@ -17,7 +17,7 @@ vi.mock('@nerv-iip/api-client', async (importOriginal) => ({
 describe('maintenance downtime reason directory', () => {
   afterEach(() => configureApiClient())
 
-  function harness() {
+  function harness(pagination?: () => { pageIndex: number; pageSize: number }) {
     const requests: Array<{ url: URL; resolve: (response: Response) => void }> = []
     configureApiClient({
       baseUrl: 'http://maintenance.local',
@@ -31,7 +31,7 @@ describe('maintenance downtime reason directory', () => {
     const wrapper = mount(
       defineComponent({
         setup() {
-          directory = useMaintenanceDowntimeReasonDirectory(scope)
+          directory = useMaintenanceDowntimeReasonDirectory(scope, pagination)
           return () => h('div', directory.message.value)
         },
       }),
@@ -70,6 +70,40 @@ describe('maintenance downtime reason directory', () => {
     expect(requests[2]!.url.searchParams.get('environmentId')).toBe('env-b')
     requests[2]!.resolve(Response.json({ success: true, data: { items: [], total: 0 } }))
     await flushPromises()
+    wrapper.unmount()
+  })
+
+  it('fetches the requested directory page beyond the first hundred entries', async () => {
+    const pagination = reactive({ pageIndex: 1, pageSize: 10 })
+    const { directory, requests, wrapper } = harness(() => ({ ...pagination }))
+    await flushPromises()
+    requests[0]!.resolve(
+      Response.json({
+        success: true,
+        data: {
+          items: [{ code: 'DT-1', displayName: '第一项' }],
+          total: 101,
+        },
+      }),
+    )
+    await flushPromises()
+    pagination.pageIndex = 11
+    await flushPromises()
+    expect(requests[1]!.url.searchParams.get('pageIndex')).toBe('11')
+    expect(requests[1]!.url.searchParams.get('pageSize')).toBe('10')
+    expect(directory.reasons.value).toEqual([])
+    requests[1]!.resolve(
+      Response.json({
+        success: true,
+        data: {
+          items: [{ code: 'DT-101', displayName: '末项' }],
+          total: 101,
+        },
+      }),
+    )
+    await flushPromises()
+    expect(directory.reasons.value.map((row) => row.reasonCode)).toEqual(['DT-101'])
+    expect(directory.total.value).toBe(101)
     wrapper.unmount()
   })
 

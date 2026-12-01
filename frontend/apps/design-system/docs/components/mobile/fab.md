@@ -70,13 +70,14 @@ function onFabSelect(action) {
 
 ## 属性
 
-| 属性       | 说明                         | 类型                                           | 默认           |
-| ---------- | ---------------------------- | ---------------------------------------------- | -------------- |
-| `icon`     | 主按钮图标（单动作模式）     | `Component`                                    | `PlusIcon`     |
-| `text`     | 扩展态药丸文案（单动作模式） | `string`                                       | —              |
-| `actions`  | 速拨子动作；提供时点击展开   | `FabAction[]`                                  | —              |
-| `position` | 锚定位置                     | `bottom-right \| bottom-left \| bottom-center` | `bottom-right` |
-| `tone`     | 主按钮色调                   | `brand \| default`                             | `brand`        |
+| 属性        | 说明                         | 类型                                           | 默认                   |
+| ----------- | ---------------------------- | ---------------------------------------------- | ---------------------- |
+| `icon`      | 主按钮图标（单动作模式）     | `Component`                                    | `PlusIcon`             |
+| `text`      | 扩展态药丸文案（单动作模式） | `string`                                       | —                      |
+| `actions`   | 速拨子动作；提供时点击展开   | `FabAction[]`                                  | —                      |
+| `ariaLabel` | 图标按钮的可访问名称         | `string`                                       | 操作菜单按展开状态命名 |
+| `position`  | 锚定位置                     | `bottom-right \| bottom-left \| bottom-center` | `bottom-right`         |
+| `tone`      | 主按钮色调                   | `brand \| default`                             | `brand`                |
 
 `FabAction`：`{ key?: string; icon?: Component; text?: string }`
 

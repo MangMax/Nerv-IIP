@@ -69,6 +69,7 @@ vi.mock('@/components/urgency/OrderUrgencyBadge.vue', () => ({
 
 const state = vi.hoisted(() => ({
   quotationNo: '',
+  replaceRoute: vi.fn(),
   createQuotation: vi.fn(async (_body: unknown) => undefined),
   quotations: [] as Array<Record<string, unknown>>,
   deliveries: [] as Array<Record<string, unknown>>,
@@ -95,7 +96,7 @@ vi.mock('@/stores/auth', () => ({
 }))
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: { keyword: 'SO-DEMO-001', quotationNo: state.quotationNo } }),
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace: state.replaceRoute }),
   RouterLink: { props: ['to'], template: '<a :href="String(to)"><slot /></a>' },
 }))
 
@@ -771,6 +772,10 @@ it('来自已批准报价的链接预选报价并等待确认履约工厂', asyn
   await wrapper.get('form').trigger('submit')
   expect(state.createSalesOrder).toHaveBeenCalledWith(
     expect.objectContaining({ quotationNo: 'QUO-READY' }),
+  )
+  await flushPromises()
+  expect(state.replaceRoute).toHaveBeenCalledWith(
+    expect.objectContaining({ query: { keyword: 'SO-DEMO-001', quotationNo: undefined } }),
   )
 })
 

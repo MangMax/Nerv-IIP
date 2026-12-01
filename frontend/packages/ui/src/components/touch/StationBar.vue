@@ -25,12 +25,12 @@ withDefaults(
     data-slot="station-bar"
     :class="
       cn(
-        'flex items-center justify-between gap-4 rounded-2xl border border-border bg-card px-6 py-4',
+        'flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-6 py-4',
         $props.class,
       )
     "
   >
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
       <h1 class="text-2xl font-semibold tracking-tight">{{ station }}</h1>
       <span
         v-if="statusLabel"
@@ -40,7 +40,7 @@ withDefaults(
         {{ statusLabel }}
       </span>
     </div>
-    <div class="flex items-center gap-4 text-right">
+    <div class="flex flex-wrap items-center gap-4 text-right">
       <slot name="right" />
     </div>
   </header>

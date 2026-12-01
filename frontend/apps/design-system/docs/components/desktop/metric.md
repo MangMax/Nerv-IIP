@@ -4,7 +4,10 @@ title: NvMetricCard 指标卡
 
 <script setup>
 import { NvMetricCard, NvMetricRing, NvMetricStrip } from '@nerv-iip/ui'
+import { ref } from 'vue'
 import { WrenchIcon, CircleCheckIcon, ClockIcon, TriangleAlertIcon } from '@lucide/vue'
+const alertResult = ref('')
+const facetResult = ref('')
 </script>
 
 # NvMetricCard 指标卡
@@ -212,10 +215,11 @@ import { WrenchIcon, CircleCheckIcon, ClockIcon, TriangleAlertIcon } from '@luci
 
 <Demo>
   <div class="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3">
-    <NvMetricCard variant="alert" tone="danger" label="超期未完工" :value="6" unit="单" :status="{ label: '需处理', tone: 'danger' }" foot-start="最久已超期 3 天 · WO-2607-0214" :action="{ label: '去处理' }" />
-    <NvMetricCard variant="alert" tone="warning" label="临期库存批次" :value="16" unit="批" :status="{ label: '7 天内', tone: 'warning' }" foot-start="涉及 5 个物料 · 最近 07-26 到效期" :action="{ label: '查看批次' }" />
-    <NvMetricCard variant="alert" tone="success" label="未确认报警" :value="0" unit="条" :status="{ label: '正常', tone: 'success' }" foot-start="近 24h 已确认 14 条" :action="{ label: '报警记录' }" />
+    <NvMetricCard variant="alert" tone="danger" label="超期未完工" :value="6" unit="单" :status="{ label: '需处理', tone: 'danger' }" foot-start="最久已超期 3 天 · WO-2607-0214" :action="{ label: '去处理' }" @action="alertResult = '超期未完工：6 单，最久已超期 3 天。'" />
+    <NvMetricCard variant="alert" tone="warning" label="临期库存批次" :value="16" unit="批" :status="{ label: '7 天内', tone: 'warning' }" foot-start="涉及 5 个物料 · 最近 07-26 到效期" :action="{ label: '查看批次' }" @action="alertResult = '临期库存：16 批，涉及 5 个物料。'" />
+    <NvMetricCard variant="alert" tone="success" label="未确认报警" :value="0" unit="条" :status="{ label: '正常', tone: 'success' }" foot-start="近 24h 已确认 14 条" :action="{ label: '报警记录' }" @action="alertResult = '未确认报警：0 条，近 24 小时已确认 14 条。'" />
   </div>
+  <p v-if="alertResult" role="status">{{ alertResult }}</p>
 </Demo>
 
 ```vue
@@ -240,6 +244,7 @@ import { WrenchIcon, CircleCheckIcon, ClockIcon, TriangleAlertIcon } from '@luci
   <div class="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3">
     <NvMetricCard
       variant="facets"
+      @facet="facet => facetResult = facet.label + '：' + facet.value"
       label="待质检批次"
       :value="12"
       unit="批"
@@ -252,6 +257,7 @@ import { WrenchIcon, CircleCheckIcon, ClockIcon, TriangleAlertIcon } from '@luci
     />
     <NvMetricCard
       variant="facets"
+      @facet="facet => facetResult = facet.label + '：' + facet.value"
       label="在线设备"
       :value="28"
       unit="台"
@@ -263,6 +269,7 @@ import { WrenchIcon, CircleCheckIcon, ClockIcon, TriangleAlertIcon } from '@luci
       ]"
     />
   </div>
+  <p v-if="facetResult" role="status">{{ facetResult }}</p>
 </Demo>
 
 ## NvMetricRing 环形构成型

@@ -24,9 +24,10 @@ provide(MOBILE_OVERLAY_TARGET, '.nv-mdoc-screen')
            fire here — render the scene-availability badge at the top of the prose
            column instead. Auto-detects the mobile family from the route. -->
       <SceneBadge />
+      <a class="nv-mdoc-jump" href="#component-demo">试用组件示例</a>
       <slot />
     </div>
-    <aside class="nv-mdoc-aside">
+    <aside id="component-demo" class="nv-mdoc-aside" aria-label="组件示例" tabindex="-1">
       <div class="nv-mdoc-sticky">
         <ClientOnly>
           <!-- `vp-raw` isolates the phone preview from VitePress base/vp-doc
@@ -74,6 +75,19 @@ provide(MOBILE_OVERLAY_TARGET, '.nv-mdoc-screen')
 .nv-mdoc-main {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.nv-mdoc-jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.nv-mdoc-aside {
+  scroll-margin-top: 6rem;
+}
+@media (min-width: 1200px) {
+  .nv-mdoc-jump {
+    display: none;
+  }
 }
 .nv-mdoc-sticky {
   position: static;

@@ -37,7 +37,7 @@ defineProps<{ wide?: boolean }>()
     #03050b 100%
   );
   padding: 34px 32px;
-  overflow: hidden;
+  overflow-x: auto;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--nv-scr-text, #fff);
   font-variant-numeric: tabular-nums;
@@ -67,5 +67,10 @@ defineProps<{ wide?: boolean }>()
 /* Demo blocks live inside the docs article column — let wide modules breathe. */
 .nv-sd-body.wide > * {
   width: 100%;
+}
+@media (max-width: 640px) {
+  .nv-sd {
+    padding: 20px 12px;
+  }
 }
 </style>

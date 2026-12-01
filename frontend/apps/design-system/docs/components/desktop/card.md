@@ -3,7 +3,9 @@ title: NvCard 卡片
 ---
 
 <script setup>
+import { ref } from 'vue'
 import { NvCard, NvBadge, NvStatusBadge, Separator } from '@nerv-iip/ui'
+const selectedOrder = ref('')
 </script>
 
 # NvCard 卡片
@@ -58,6 +60,7 @@ import { NvCard, NvBadge, NvStatusBadge, Separator } from '@nerv-iip/ui'
 
 <Demo>
   <div class="grid w-full gap-4 sm:grid-cols-2">
+    <button type="button" class="text-left" :aria-expanded="selectedOrder === 'WO-2406-0426'" @click="selectedOrder = selectedOrder === 'WO-2406-0426' ? '' : 'WO-2406-0426'">
     <NvCard interactive class="p-5">
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -68,6 +71,8 @@ import { NvCard, NvBadge, NvStatusBadge, Separator } from '@nerv-iip/ui'
       </div>
       <div class="mt-4 text-sm text-muted-foreground">点击进入工单详情 →</div>
     </NvCard>
+    </button>
+    <button type="button" class="text-left" :aria-expanded="selectedOrder === 'WO-2406-0430'" @click="selectedOrder = selectedOrder === 'WO-2406-0430' ? '' : 'WO-2406-0430'">
     <NvCard interactive class="p-5">
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -78,7 +83,9 @@ import { NvCard, NvBadge, NvStatusBadge, Separator } from '@nerv-iip/ui'
       </div>
       <div class="mt-4 text-sm text-muted-foreground">5000 件 · 良率 99.2%。</div>
     </NvCard>
+    </button>
   </div>
+  <p v-if="selectedOrder" role="status">工单 {{ selectedOrder }} · {{ selectedOrder === 'WO-2406-0426' ? '液压阀体 V3，进行中，计划 640 件。' : '电机定子叠片，已完成 5000 件，良率 99.2%。' }}</p>
 </Demo>
 
 ```vue

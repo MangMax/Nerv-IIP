@@ -125,6 +125,7 @@ const coverageSeries: BarSeries[] = [
           <NvButton
             size="sm"
             type="button"
+            :aria-pressed="granularity === 'week'"
             :variant="granularity === 'week' ? 'secondary' : 'ghost'"
             @click="granularity = 'week'"
           >
@@ -133,6 +134,7 @@ const coverageSeries: BarSeries[] = [
           <NvButton
             size="sm"
             type="button"
+            :aria-pressed="granularity === 'month'"
             :variant="granularity === 'month' ? 'secondary' : 'ghost'"
             @click="granularity = 'month'"
           >

@@ -4,7 +4,7 @@ title: NvScreenTable 数据表格
 
 <script setup>
 import { NvScreenButton, NvScreenPagination, NvScreenPanel, NvScreenSearch, NvScreenSelect, NvScreenTable, NvScreenStatusTag } from '@nerv-iip/ui'
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const columns = [
   { key: 'wo', label: '工单号' },
@@ -14,10 +14,10 @@ const columns = [
   { key: 'status', label: '状态', align: 'center' },
 ]
 const rows = [
-  { wo: 'WO-2406-0312', product: '车架总成', plan: '1,240', actual: '1,156', status: 'run' },
-  { wo: 'WO-2406-0308', product: '门板组件', plan: '980', actual: '742', status: 'idle' },
-  { wo: 'WO-2406-0301', product: '齿轮箱体', plan: '760', actual: '312', status: 'alarm' },
-  { wo: 'WO-2406-0297', product: '外壳面板', plan: '1,080', actual: '1,024', status: 'run' },
+  { wo: 'WO-2406-0312', line: 'a', product: '车架总成', plan: '1,240', actual: '1,156', status: 'run' },
+  { wo: 'WO-2406-0308', line: 'b', product: '门板组件', plan: '980', actual: '742', status: 'idle' },
+  { wo: 'WO-2406-0301', line: 'c', product: '齿轮箱体', plan: '760', actual: '312', status: 'alarm' },
+  { wo: 'WO-2406-0297', line: 'b', product: '外壳面板', plan: '1,080', actual: '1,024', status: 'run' },
 ]
 const tones = { run: '运行中', idle: '待机', alarm: '报警' }
 
@@ -31,6 +31,28 @@ const lineOptions = [
   { label: '装配线 B', value: 'b' },
   { label: 'CNC 线 C', value: 'c' },
 ]
+const selected = ref(null)
+const pageSize = 2
+const filtered = computed(() => rows.filter(row =>
+  (lineFilter.value === 'all' || row.line === lineFilter.value)
+  && [row.wo, row.product].some(value => value.toLowerCase().includes(keyword.value.trim().toLowerCase()))
+))
+const visible = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+watch([keyword, lineFilter], () => { page.value = 1 })
+watch(visible, () => { selected.value = null })
+
+function exportOrders() {
+  const records = [['工单号', '产品', '计划', '实际', '状态'],
+    ...filtered.value.map(row => [row.wo, row.product, row.plan, row.actual, tones[row.status]])]
+  const csv = records.map(record => record.map(value => '"' + value.replaceAll('"', '""') + '"').join(',')).join('\r\n')
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = '工单.csv'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 const fullColumns = [
   { key: 'wo', label: '工单号' },
   { key: 'product', label: '产品' },
@@ -51,7 +73,7 @@ const fullColumns = [
 <ScreenDemo wide>
   <NvScreenTable :columns="columns" :rows="rows" row-key="wo">
     <template #cell-status="{ value }">
-      <NvScreenStatusTag :tone="value">{{ tones[value] }}</NvScreenStatusTag>
+      <NvScreenStatusTag :tone="value" :label="tones[value]" />
     </template>
   </NvScreenTable>
 </ScreenDemo>
@@ -75,7 +97,7 @@ const rows = [
   <NvScreenTable :columns="columns" :rows="rows" row-key="wo">
     <!-- 用 #cell-<key> 插槽渲染状态标签 -->
     <template #cell-status="{ value }">
-      <NvScreenStatusTag :tone="value">{{ tones[value] }}</NvScreenStatusTag>
+      <NvScreenStatusTag :tone="value" :label="tones[value]" />
     </template>
   </NvScreenTable>
 </template>
@@ -90,18 +112,20 @@ const rows = [
     <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
       <div style="flex:1;min-width:200px"><NvScreenSearch v-model="keyword" placeholder="搜索工单号或产品" /></div>
       <div style="width:160px"><NvScreenSelect v-model="lineFilter" :options="lineOptions" /></div>
-      <NvScreenButton variant="secondary">导出</NvScreenButton>
+      <NvScreenButton variant="secondary" :disabled="!filtered.length" @click="exportOrders">导出</NvScreenButton>
     </div>
-    <NvScreenTable :columns="fullColumns" :rows="rows" row-key="wo">
+    <NvScreenTable :columns="fullColumns" :rows="visible" row-key="wo">
       <template #cell-status="{ value }">
-        <NvScreenStatusTag :tone="value">{{ tones[value] }}</NvScreenStatusTag>
+        <NvScreenStatusTag :tone="value" :label="tones[value]" />
       </template>
-      <template #cell-action>
-        <NvScreenButton variant="ghost" size="sm">详情</NvScreenButton>
+      <template #cell-action="{ row }">
+        <NvScreenButton variant="ghost" size="sm" :aria-expanded="selected?.wo === row.wo" @click="selected = selected?.wo === row.wo ? null : row">详情</NvScreenButton>
       </template>
     </NvScreenTable>
+    <p v-if="!filtered.length" role="status">没有匹配的工单</p>
+    <p v-if="selected" role="status">{{ selected.wo }} · {{ selected.product }} · 计划 {{ selected.plan }} 件 · 实际 {{ selected.actual }} 件 · {{ tones[selected.status] }}</p>
     <div style="margin-top:14px">
-      <NvScreenPagination v-model:page="page" :total="248" :page-size="4" />
+      <NvScreenPagination v-model:page="page" :total="filtered.length" :page-size="pageSize" />
     </div>
   </NvScreenPanel>
 </ScreenDemo>

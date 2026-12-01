@@ -41,6 +41,12 @@ export default defineConfig({
   lastUpdated: true,
 
   themeConfig: {
+    notFound: {
+      title: '找不到这个页面',
+      quote: '请检查地址，或返回首页重新查找。',
+      linkLabel: '返回设计系统首页',
+      linkText: '返回设计系统首页',
+    },
     logo: undefined,
     // 表面（桌面 / PDA / 看板）作为顶栏一级入口；各表面内部按分类在侧栏列出组件。
     nav: [
@@ -393,7 +399,26 @@ export default defineConfig({
       // (`<Demo>`/`<ScreenDemo>`/`<MobileDoc>` roots). Replaces the old per-case
       // `.vp-doc` counter-rules; the removed `revert-layer` hack stays removed.
       postcss: {
-        plugins: [postcssIsolateStyles({ includeFiles: [/base\.css/, /vp-doc\.css/] })],
+        plugins: [
+          postcssIsolateStyles({ includeFiles: [/base\.css/, /vp-doc\.css/] }),
+          {
+            postcssPlugin: 'nerv-component-layer-order',
+            Once(styles) {
+              // VitePress can concatenate SFC styles before the theme stylesheet.
+              // Declare precedence wherever a component might register the first layer.
+              if (
+                styles.nodes.some(
+                  (rule) =>
+                    rule.type === 'atrule' &&
+                    rule.name === 'layer' &&
+                    rule.params === 'nv-components',
+                )
+              ) {
+                styles.prepend('@layer theme, nv-tokens, base, components, nv-components;')
+              }
+            },
+          },
+        ],
       },
     },
     resolve: {

@@ -282,7 +282,7 @@ function refreshReport() {
         </NvButton>
       </template>
     </NvPageHeader>
-    <NvSectionCards>
+    <NvSectionCards class="grid-cols-2 gap-2 sm:gap-4">
       <NvMetricCard label="综合 OEE" v-bind="summaries.oee" />
       <NvMetricCard label="可用率" v-bind="summaries.availability" />
       <NvMetricCard label="性能率" v-bind="summaries.performance" />
@@ -303,8 +303,9 @@ function refreshReport() {
           </NvSelect>
         </NvField>
         <NvField class="min-w-64">
-          <NvFieldLabel>统计时段（最多 31 天）</NvFieldLabel>
+          <NvFieldLabel for="oee-window">统计时段（最多 31 天）</NvFieldLabel>
           <NvDateRangePicker
+            id="oee-window"
             v-model="windowRange"
             placeholder="选择统计时段"
             class="w-full sm:w-64"

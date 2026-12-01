@@ -20,28 +20,30 @@ const workerShow = ref(false)
 
   <section>
     <p class="nv-mdoc-label">录入数量（带小数点）</p>
-    <div
-      class="flex h-11 items-center justify-between rounded-xl border border-border bg-card px-3"
+    <button
+      type="button"
+      class="flex h-11 w-full items-center justify-between rounded-xl border border-border bg-card px-3"
       @click="qtyShow = true"
     >
       <span class="text-sm text-muted-foreground">完工数量</span>
       <span class="text-base font-medium tabular-nums text-foreground">
         {{ qty || '点此录入' }}
       </span>
-    </div>
+    </button>
     <NvNumberKeyboard v-model="qty" v-model:show="qtyShow" title="录入完工数量" extra-key="." />
   </section>
   <section>
     <p class="nv-mdoc-label">录入工号（纯数字、无小数点）</p>
-    <div
-      class="flex h-11 items-center justify-between rounded-xl border border-border bg-card px-3"
+    <button
+      type="button"
+      class="flex h-11 w-full items-center justify-between rounded-xl border border-border bg-card px-3"
       @click="workerShow = true"
     >
       <span class="text-sm text-muted-foreground">操作工号</span>
       <span class="text-base font-medium tabular-nums text-foreground">
         {{ worker || '点此录入' }}
       </span>
-    </div>
+    </button>
     <NvNumberKeyboard
       v-model="worker"
       v-model:show="workerShow"

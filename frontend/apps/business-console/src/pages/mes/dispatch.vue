@@ -54,6 +54,7 @@ definePage({
 })
 
 const auth = useAuthStore()
+const canAssign = computed(() => auth.principal?.permissionCodes?.includes(P.mesDispatchManage))
 const canReadWorkOrders = computed(() =>
   auth.principal?.permissionCodes?.includes(P.mesWorkOrdersRead),
 )
@@ -222,7 +223,7 @@ const actionColumn: NvDataTableColumn<DispatchRow> = {
   cellClass: 'sticky end-0 z-10 border-l bg-card',
 }
 // 分组视图的组内表不重复「工单」列（组头已写），平铺视图才需要。
-const groupColumns: NvDataTableColumn<DispatchRow>[] = [
+const groupColumns = computed<NvDataTableColumn<DispatchRow>[]>(() => [
   {
     key: 'operationTaskNo',
     header: '工序',
@@ -241,9 +242,9 @@ const groupColumns: NvDataTableColumn<DispatchRow>[] = [
   },
   { key: 'shiftId', header: '班次', width: 'w-28', accessor: (r) => resolveShiftLabel(r.shiftId) },
   { key: 'plannedStartUtc', header: '计划开始', width: 'w-44' },
-  actionColumn,
-]
-const flatColumns: NvDataTableColumn<DispatchRow>[] = [
+  ...(canAssign.value ? [actionColumn] : []),
+])
+const flatColumns = computed<NvDataTableColumn<DispatchRow>[]>(() => [
   {
     key: 'operationTaskNo',
     header: '工序',
@@ -284,15 +285,15 @@ const flatColumns: NvDataTableColumn<DispatchRow>[] = [
     accessor: (r) => resolveShiftLabel(r.shiftId),
   },
   { key: 'plannedStartUtc', sortable: true, header: '计划开始', width: 'w-44' },
-  actionColumn,
-]
+  ...(canAssign.value ? [actionColumn] : []),
+])
 
 // ── 派工 ────────────────────────────────────────────────────────
 const assignOpen = shallowRef(false)
 const assignTarget = shallowRef<DispatchAssignTarget | null>(null)
 
 function openAssign(row: DispatchRow) {
-  if (!resolveDispatchAffordance(row).enabled) return
+  if (!canAssign.value || !resolveDispatchAffordance(row).enabled) return
   assignTarget.value = row
   assignOpen.value = true
 }

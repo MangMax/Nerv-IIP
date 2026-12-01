@@ -1329,7 +1329,11 @@ public sealed class HttpPlanningInventorySnapshotClient(HttpClient httpClient) :
         using var response = await httpClient.SendAsync(httpRequest, cancellationToken);
         response.EnsureSuccessStatusCode();
         var envelope = await response.Content.ReadFromJsonAsync<ResponseDataEnvelope<InventoryAvailabilityResponse>>(cancellationToken);
-        var body = envelope?.Data ?? throw new InvalidOperationException("Inventory returned an empty response envelope.");
+        if (envelope is not { Success: true, Data: { } body })
+        {
+            throw new InvalidOperationException(
+                $"无法读取物料 {item.SkuCode} 的可用库存，请核对单位 {item.UomCode} 和工厂 {item.SiteCode}。");
+        }
         return new InventoryAvailabilitySnapshot(
             body.SkuCode,
             body.UomCode,

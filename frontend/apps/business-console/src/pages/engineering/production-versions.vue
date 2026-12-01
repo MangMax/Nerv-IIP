@@ -45,7 +45,6 @@ import {
   NvDialogTrigger,
   NvField,
   NvEntityPicker,
-  NvFieldDescription,
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
@@ -632,7 +631,7 @@ const queryFilters = computed(() => [
               </NvFieldGroup>
 
               <FormSectionTitle>有效期与适用范围</FormSectionTitle>
-              <p class="text-sm text-muted-foreground">生产版本当前无需选择工厂。</p>
+              <p class="text-sm text-muted-foreground">同一物料的现行版本不能有重叠的生效期。</p>
               <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
                 <NvField :data-invalid="showErrors && (!validFromValid || !validRangeValid)">
                   <NvFieldLabel>生效起 <span class="text-destructive">*</span></NvFieldLabel>
@@ -673,7 +672,6 @@ const queryFilters = computed(() => [
                 <NvField>
                   <NvFieldLabel for="pv-priority">优先级</NvFieldLabel>
                   <NvInput id="pv-priority" v-model="form.priority" type="number" min="0" />
-                  <NvFieldDescription>命中多个版本时数值越大越优先。</NvFieldDescription>
                 </NvField>
               </NvFieldGroup>
 

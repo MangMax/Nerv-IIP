@@ -55,8 +55,7 @@ export function registerOperationAndReporting() {
     await page.screenshot({ path: testInfo.outputPath('report-actual-hours.png') })
   })
 
-  test('完工入库：直接开为只读、回链工单；带工单上下文进来自动开登记弹窗', async ({ page }) => {
-    // 直接打开：登记需从工单详情带上下文，按钮禁用并提示「从工单详情发起」。
+  test('完工入库：从台账前往工单，有可入库批次时自动打开登记弹窗', async ({ page }) => {
     await page.goto('/mes/receipts', { waitUntil: 'domcontentloaded' })
     await expect(
       page.locator('[data-slot="breadcrumb-page"]').filter({ hasText: '完工入库' }),
@@ -64,10 +63,11 @@ export function registerOperationAndReporting() {
     await expect(page.getByRole('button', { name: 'WO-001' }).first()).toBeVisible({
       timeout: 15_000,
     })
-    await expect(page.getByRole('button', { name: '从工单详情发起' })).toBeDisabled()
+    await page.getByRole('button', { name: '从工单详情发起' }).click()
+    await expect(page).toHaveURL(/\/mes\/work-orders$/)
 
     // 带工单上下文进来（模拟工单完工跳转）→ 登记弹窗自动打开（抓跨页带参+可登记）。
-    await page.goto('/mes/receipts?workOrderId=WO-001&skuId=sku-1&quantity=5', {
+    await page.goto('/mes/receipts?workOrderId=WO-001&skuId=SKU-001&quantity=5', {
       waitUntil: 'domcontentloaded',
     })
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 })

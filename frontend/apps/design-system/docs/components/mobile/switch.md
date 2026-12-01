@@ -19,24 +19,24 @@ const locked = ref(true)
   <section>
     <p class="nv-mdoc-label">基础用法</p>
     <div style="display:flex;align-items:center;gap:16px">
-      <NvMobileSwitch v-model="rush" />
-      <NvMobileSwitch v-model="autoStock" />
+      <NvMobileSwitch v-model="rush" aria-label="加急插单" />
+      <NvMobileSwitch v-model="autoStock" aria-label="完工自动入库" />
     </div>
   </section>
   <section>
     <p class="nv-mdoc-label">配合单元格</p>
     <NvCellGroup>
       <NvCell title="加急插单">
-        <template #value><NvMobileSwitch v-model="rush" /></template>
+        <template #value><NvMobileSwitch v-model="rush" aria-label="加急插单" /></template>
       </NvCell>
       <NvCell title="完工自动入库">
-        <template #value><NvMobileSwitch v-model="autoStock" /></template>
+        <template #value><NvMobileSwitch v-model="autoStock" aria-label="完工自动入库" /></template>
       </NvCell>
     </NvCellGroup>
   </section>
   <section>
     <p class="nv-mdoc-label">禁用</p>
-    <NvMobileSwitch v-model="locked" disabled />
+    <NvMobileSwitch v-model="locked" aria-label="锁定配置" disabled />
   </section>
 </template>
 
@@ -49,7 +49,7 @@ iOS 比例（51×31）的开关，拨动带弹性滑动，触摸端读起来如�
 `v-model` 绑定布尔状态。
 
 ```vue
-<NvMobileSwitch v-model="rush" />
+<NvMobileSwitch v-model="rush" aria-label="加急插单" />
 ```
 
 ## 配合单元格
@@ -59,7 +59,7 @@ iOS 比例（51×31）的开关，拨动带弹性滑动，触摸端读起来如�
 ```vue
 <NvCellGroup>
   <NvCell title="加急插单">
-    <template #value><NvMobileSwitch v-model="rush" /></template>
+    <template #value><NvMobileSwitch v-model="rush" aria-label="加急插单" /></template>
   </NvCell>
 </NvCellGroup>
 ```

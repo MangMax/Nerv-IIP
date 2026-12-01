@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import { BusinessOperationFailedError, BusinessOperationPendingError } from '@nerv-iip/api-client'
 import type {
@@ -319,7 +320,7 @@ function rowKey(row: CountRow) {
 }
 function formatQuantity(value?: number | null) {
   if (value === undefined || value === null) return '—'
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value)
+  return formatWarehouseQuantity(value)
 }
 function varianceLabel(value?: number | null) {
   if (value === undefined || value === null) return '—'

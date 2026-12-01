@@ -963,10 +963,6 @@ const queryFilters = computed(() => [
       </template>
     </NvPageHeader>
 
-    <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
-      {{ listErrorMessage }}
-    </p>
-
     <NvDataTable
       manual
       :page="page"
@@ -984,6 +980,9 @@ const queryFilters = computed(() => [
       preference-key="business-console.engineering.mbom"
       :row-key="(r) => `${r.bomCode}:${r.revision}`"
       :loading="mbomsPending"
+      :error="mbomsError"
+      :error-message="listErrorMessage"
+      @retry="refresh"
       empty-message="当前范围没有制造 BOM。可发布新版本，引用已发布的设计 BOM 并登记物料行。"
     >
       <template #toolbar-start>

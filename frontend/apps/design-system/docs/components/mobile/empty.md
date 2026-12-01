@@ -4,7 +4,9 @@ title: NvMobileEmpty 空状态
 ---
 
 <script setup>
+import { ref } from 'vue'
 import { NvMobileEmpty, NvMobileButton } from '@nerv-iip/ui-mobile'
+const claimed = ref(false)
 </script>
 
 <MobileDoc>
@@ -14,9 +16,10 @@ import { NvMobileEmpty, NvMobileButton } from '@nerv-iip/ui-mobile'
   <section>
     <p class="nv-mdoc-label">基础用法</p>
     <div class="w-full rounded-xl border border-border bg-card">
-      <NvMobileEmpty description="暂无待处理工单">
-        <NvMobileButton variant="primary" size="sm">去接单</NvMobileButton>
+      <NvMobileEmpty v-if="!claimed" description="暂无待处理工单">
+        <NvMobileButton variant="primary" size="sm" @click="claimed = true">领取示例工单</NvMobileButton>
       </NvMobileEmpty>
+      <p v-else role="status" class="p-3 text-sm">已领取工单 WO-2406-0421</p>
     </div>
   </section>
 </template>

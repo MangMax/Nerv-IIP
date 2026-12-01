@@ -39,9 +39,9 @@ import {
       <NvNavigationMenuItem>
         <NvNavigationMenuTrigger>生产</NvNavigationMenuTrigger>
         <NvNavigationMenuContent>
-          <ul class="grid w-[420px] grid-cols-2 gap-1">
+          <ul class="grid w-[min(420px,80vw)] grid-cols-2 gap-1">
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/desktop/data-table">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <ClipboardListIcon aria-hidden="true" /><span>工单</span>
                 </div>
@@ -49,7 +49,7 @@ import {
               </NvNavigationMenuLink>
             </li>
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/desktop/gantt-chart">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <CalendarRangeIcon aria-hidden="true" /><span>排产</span>
                 </div>
@@ -57,7 +57,7 @@ import {
               </NvNavigationMenuLink>
             </li>
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/desktop/chart">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <BarChart3Icon aria-hidden="true" /><span>报表</span>
                 </div>
@@ -65,7 +65,7 @@ import {
               </NvNavigationMenuLink>
             </li>
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/board">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <ActivityIcon aria-hidden="true" /><span>实时看板</span>
                 </div>
@@ -78,9 +78,9 @@ import {
       <NvNavigationMenuItem>
         <NvNavigationMenuTrigger>设备</NvNavigationMenuTrigger>
         <NvNavigationMenuContent>
-          <ul class="grid w-[320px] gap-1">
+          <ul class="grid w-[min(320px,80vw)] gap-1">
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/screen/oee-hero">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <GaugeIcon aria-hidden="true" /><span>OEE 监控</span>
                 </div>
@@ -88,7 +88,7 @@ import {
               </NvNavigationMenuLink>
             </li>
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/desktop/timeline">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <WrenchIcon aria-hidden="true" /><span>点检保养</span>
                 </div>
@@ -101,9 +101,9 @@ import {
       <NvNavigationMenuItem>
         <NvNavigationMenuTrigger>质量</NvNavigationMenuTrigger>
         <NvNavigationMenuContent>
-          <ul class="grid w-[320px] gap-1">
+          <ul class="grid w-[min(320px,80vw)] gap-1">
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/desktop/status">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <ShieldCheckIcon aria-hidden="true" /><span>在线判定</span>
                 </div>
@@ -111,7 +111,7 @@ import {
               </NvNavigationMenuLink>
             </li>
             <li>
-              <NvNavigationMenuLink href="#">
+              <NvNavigationMenuLink href="/components/desktop/group-panel">
                 <div class="flex items-center gap-2 text-sm font-medium text-foreground">
                   <ScanLineIcon aria-hidden="true" /><span>追溯</span>
                 </div>
@@ -122,7 +122,7 @@ import {
         </NvNavigationMenuContent>
       </NvNavigationMenuItem>
       <NvNavigationMenuItem>
-        <NvNavigationMenuLink bar href="#">
+        <NvNavigationMenuLink bar href="/foundations/tokens">
           <span class="flex items-center gap-1.5">
             <SettingsIcon aria-hidden="true" /><span>设置</span>
           </span>

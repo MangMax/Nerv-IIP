@@ -29,12 +29,15 @@ import {
   NvAlertDialogTitle,
   NvButton,
   NvDataTable,
+  NvDropdownMenuItem,
+  NvDropdownMenuLabel,
+  NvRowActions,
   NvPageHeader,
   NvToolbar,
   NvSpinner,
 } from '@nerv-iip/ui'
-import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, shallowRef } from 'vue'
+import { PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from '@lucide/vue'
+import { computed, shallowRef, watch } from 'vue'
 import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
 
 definePage({
@@ -46,8 +49,24 @@ definePage({
 })
 
 const businessContext = useBusinessContextStore()
-const directory = useMaintenanceDowntimeReasonDirectory(businessContext)
+const page = shallowRef(1)
+const pageSize = shallowRef('10')
+const directory = useMaintenanceDowntimeReasonDirectory(businessContext, () => ({
+  pageIndex: page.value,
+  pageSize: Number(pageSize.value),
+}))
 const { keyword, reasons, state, message, total } = directory
+watch(
+  [keyword, pageSize, () => businessContext.organizationId, () => businessContext.environmentId],
+  () => {
+    page.value = 1
+  },
+)
+watch([state, total], ([status, count]) => {
+  if (status === 'empty' || status === 'ok') {
+    page.value = Math.min(page.value, Math.max(1, Math.ceil(count / Number(pageSize.value))))
+  }
+})
 const { deleteReason, deleting } = useMaintenanceDowntimeReasonMutations()
 
 const { can } = usePermission()
@@ -67,11 +86,11 @@ const columns = computed<NvDataTableColumn<MaintenanceDowntimeReasonRow>[]>(() =
     accessor: (row) => downtimeLossCategoryLabel(row.lossCategory),
   },
   ...(canManage.value
-    ? [{ key: 'actions', header: '操作', align: 'end' as const, width: 'w-32' }]
+    ? [{ key: 'actions', header: '操作', align: 'end' as const, width: 'w-16' }]
     : []),
 ])
 
-// 目录一页取 100 条（受控词表），关键字走服务端检索；空结果和失败分开提示。
+// 目录搜索与分页都由服务端执行。
 const emptyMessage = computed(() =>
   state.value === 'empty' || state.value === 'ok' ? '还没有停机原因。' : message.value,
 )
@@ -159,6 +178,12 @@ async function confirmDelete() {
     </p>
 
     <NvDataTable
+      manual
+      :page="page"
+      :page-size="pageSize"
+      :total-items="total"
+      @update:page="page = $event"
+      @update:page-size="pageSize = String($event)"
       :columns="columns"
       :rows="reasons"
       row-key="reasonCode"
@@ -191,10 +216,19 @@ async function confirmDelete() {
         <p v-else class="text-sm text-muted-foreground">{{ message }}</p>
       </template>
       <template #cell-actions="{ row }">
-        <div v-if="canManage" class="flex justify-end gap-1">
-          <NvButton type="button" variant="ghost" size="sm" @click="openEdit(row)">编辑</NvButton>
-          <NvButton type="button" variant="ghost" size="sm" @click="askDelete(row)">删除</NvButton>
-        </div>
+        <NvRowActions v-if="canManage" :label="`停机原因操作 ${row.reasonCode}`">
+          <NvDropdownMenuLabel class="max-w-56 truncate" :title="row.description">{{
+            row.description
+          }}</NvDropdownMenuLabel>
+          <NvDropdownMenuItem @click="openEdit(row)">
+            <PencilIcon aria-hidden="true" />
+            编辑
+          </NvDropdownMenuItem>
+          <NvDropdownMenuItem variant="destructive" @click="askDelete(row)">
+            <Trash2Icon aria-hidden="true" />
+            删除
+          </NvDropdownMenuItem>
+        </NvRowActions>
       </template>
     </NvDataTable>
 

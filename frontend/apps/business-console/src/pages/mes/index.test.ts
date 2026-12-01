@@ -3,6 +3,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import MesIndexPage from './index.vue'
 
+const cockpitAuth = vi.hoisted(() => ({ permissionCodes: ['cockpit-lanes'] }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ principal: cockpitAuth }) }))
+vi.mock('vue-router', async (original) => ({
+  ...(await original<typeof import('vue-router')>()),
+  useRouter: () => ({
+    resolve: () => ({
+      matched: [{}],
+      meta: { requiresAuth: true, requiredPermissions: ['cockpit-lanes'] },
+    }),
+  }),
+}))
+
 // 名录解析不是这些用例的被测对象；给稳定桩（解析不出名称→页面回退显编码），
 // 避免真实实现去取业务上下文 store 而要求测试装 Pinia。
 vi.mock('@/composables/master-data/useSkuNames', async () => {
@@ -122,6 +134,7 @@ vi.mock('@/composables/mes', () => {
 
 describe('MES index page', () => {
   beforeEach(() => {
+    cockpitAuth.permissionCodes = ['cockpit-lanes']
     overviewState.hasOverview = true
     overviewState.blockers = []
     overviewState.counts = []
@@ -173,6 +186,21 @@ describe('MES index page', () => {
     expect(blockerCard).toBeDefined()
     expect(blockerCard!.attributes('data-to')).toBe('/mes/capacity')
     expect(blockerCard!.text()).toContain('查看异常与产能')
+  })
+
+  it('只读驾驶舱显示汇总且不发起工序刷新或提供越权入口', async () => {
+    cockpitAuth.permissionCodes = []
+    overviewState.pendingWork = [{ count: 2 }]
+    const wrapper = mountPage()
+    expect(wrapper.text()).toContain('待办工作')
+    expect(wrapper.text()).not.toContain('我的工序')
+    expect(wrapper.text()).not.toContain('角色工作台')
+    expect(wrapper.findAll('[data-router-link]')).toHaveLength(0)
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '刷新')!
+      .trigger('click')
+    expect(myScopeState.refresh).not.toHaveBeenCalled()
   })
 
   it('以中文展示阻塞来源与原因，未知来源和原因使用通用标签', () => {

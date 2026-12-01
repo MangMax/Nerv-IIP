@@ -42,6 +42,7 @@ const { context, busy, accepted, submitted, canSubmit, refresh, submit } =
 const open = shallowRef(false)
 const reason = shallowRef('')
 const showErrors = shallowRef(false)
+const readFailed = shallowRef(false)
 const reasonId = useId()
 const displays: Record<
   BusinessConsoleBarcodeTemplateAssetRetirementStatus,
@@ -64,8 +65,9 @@ async function load() {
   if (!allowed.value) return
   try {
     await refresh()
+    readFailed.value = false
   } catch {
-    notifyError('读取退役状态失败，请稍后刷新核实。')
+    readFailed.value = true
   }
 }
 async function show() {
@@ -97,7 +99,10 @@ async function confirm() {
             退役后，当前模板文件不能再用于打印。配额释放不代表文件已物理删除。
           </NvAlertDialogDescription>
         </NvAlertDialogHeader>
-        <div v-if="display" role="status" class="py-3">
+        <p v-if="readFailed" role="alert" class="text-sm text-destructive">
+          读取退役状态失败，请刷新状态后重试。
+        </p>
+        <div v-else-if="display" role="status" class="py-3">
           <NvStatusBadge :value="display.value" :label="display.label" />
         </div>
         <p v-else-if="!inactive" class="text-sm text-muted-foreground">

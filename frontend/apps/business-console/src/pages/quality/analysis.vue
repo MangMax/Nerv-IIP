@@ -68,6 +68,8 @@ import {
 } from '@lucide/vue'
 import { computed, ref, shallowRef } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { hasRoutePermission } from '@/router/guards/auth'
 
 definePage({
   meta: {
@@ -78,6 +80,14 @@ definePage({
 })
 
 const router = useRouter()
+const auth = useAuthStore()
+function canOpen(path: string) {
+  const route = router.resolve(path)
+  return (
+    route.matched.length > 0 &&
+    hasRoutePermission(route.meta, auth.principal?.permissionCodes ?? [])
+  )
+}
 const { filters, ncrs, ncrsError, ncrsPending, ncrsTotal, refreshNcrs } = useQualityNcrs()
 const spc = useQualitySpcAnalysis()
 
@@ -261,9 +271,6 @@ const characteristicLabel = computed(
 const summary = computed(() => buildQualityAnalysisSummary(ncrs.value, ncrsTotal.value))
 const listErrorMessage = computed(() => formatError(ncrsError.value))
 const spcErrorMessage = computed(() => formatError(spc.spcError.value))
-const trendGapText =
-  '本页按当前不合格品记录窗口分析；按时间、工位、设备和班次的全量趋势请到质量报表跟进。'
-
 /**
  * 不合格品的构成关系：各处置状态之和 = 当前窗口记录数，所以用环形卡。
  * 后端可能返回窗口内的其它状态，差额补一段中性「其它状态」，
@@ -479,7 +486,7 @@ function spcViolationKey(row: QualitySpcViolation) {
         <NvButton size="sm" type="button" variant="outline" as-child>
           <RouterLink to="/quality/ncrs"><ShieldAlertIcon aria-hidden="true" />不合格品</RouterLink>
         </NvButton>
-        <NvButton size="sm" type="button" variant="outline" as-child>
+        <NvButton v-if="canOpen('/approval')" size="sm" type="button" variant="outline" as-child>
           <RouterLink to="/approval"><FileCheck2Icon aria-hidden="true" />审批中心</RouterLink>
         </NvButton>
         <NvButton
@@ -503,7 +510,7 @@ function spcViolationKey(row: QualitySpcViolation) {
       NCR 数据加载失败：{{ listErrorMessage }}
     </p>
 
-    <div v-else class="grid items-start gap-4 lg:grid-cols-3">
+    <div v-else class="grid items-start gap-4 lg:grid-cols-2">
       <NvMetricRing
         label="不合格品处置构成"
         :value="summary.sampledNcrCount"
@@ -521,24 +528,9 @@ function spcViolationKey(row: QualitySpcViolation) {
         foot-start="缺陷原因前六位"
         :foot-end="defectBars.leader ? `最多：${defectBars.leader.label}` : ''"
       />
-      <NvMetricCard
-        variant="alert"
-        label="尚未处置"
-        :value="summary.openNcrCount"
-        unit="条"
-        :tone="summary.openNcrCount > 0 ? 'danger' : 'neutral'"
-        :status="
-          summary.openNcrCount > 0
-            ? { label: '待处置', tone: 'danger' }
-            : { label: '已清零', tone: 'success' }
-        "
-        :foot-start="summary.sampleNotice"
-        :action="summary.openNcrCount > 0 ? { label: '去处置' } : undefined"
-        @action="router.push({ path: '/quality/ncrs' })"
-      />
     </div>
 
-    <p class="text-sm text-muted-foreground">{{ trendGapText }}</p>
+    <p v-if="!listErrorMessage" class="text-sm text-muted-foreground">{{ summary.sampleNotice }}</p>
 
     <div class="grid gap-4">
       <NvToolbar :show-search="false">
@@ -619,7 +611,11 @@ function spcViolationKey(row: QualitySpcViolation) {
         class="text-sm text-muted-foreground"
       >
         当前方案目录未找到该物料的检验方案。
-        <RouterLink to="/quality/inspections" class="text-brand underline underline-offset-4">
+        <RouterLink
+          v-if="canOpen('/quality/inspections')"
+          to="/quality/inspections"
+          class="text-brand underline underline-offset-4"
+        >
           配置检验方案
         </RouterLink>
       </p>
@@ -771,6 +767,15 @@ function spcViolationKey(row: QualitySpcViolation) {
           empty-message="当前分析时间范围内没有物料维度。"
           @row-click="openBucketDetail('sku', $event)"
         >
+          <template #cell-label="{ row }">
+            <button
+              type="button"
+              class="rounded-sm text-left font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              @click.stop="openBucketDetail('sku', row)"
+            >
+              {{ row.label }}
+            </button>
+          </template>
           <template #cell-defectQuantity="{ row }">{{
             formatQualityQuantity(row.defectQuantity)
           }}</template>
@@ -787,6 +792,15 @@ function spcViolationKey(row: QualitySpcViolation) {
           empty-message="当前分析时间范围内没有来源维度。"
           @row-click="openBucketDetail('sourceType', $event)"
         >
+          <template #cell-label="{ row }">
+            <button
+              type="button"
+              class="rounded-sm text-left font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              @click.stop="openBucketDetail('sourceType', row)"
+            >
+              {{ qualitySourceTypeLabel(row.label) }}
+            </button>
+          </template>
           <template #cell-defectQuantity="{ row }">{{
             formatQualityQuantity(row.defectQuantity)
           }}</template>
@@ -862,17 +876,29 @@ function spcViolationKey(row: QualitySpcViolation) {
 
     <div class="grid gap-3">
       <div class="flex flex-wrap gap-2">
-        <NvButton size="sm" type="button" variant="outline" as-child>
+        <NvButton v-if="canOpen('/mes/quality')" size="sm" type="button" variant="outline" as-child>
           <RouterLink to="/mes/quality"
             ><ClipboardCheckIcon aria-hidden="true" />生产质量记录</RouterLink
           >
         </NvButton>
-        <NvButton size="sm" type="button" variant="outline" as-child>
+        <NvButton
+          v-if="canOpen('/equipment/alarms')"
+          size="sm"
+          type="button"
+          variant="outline"
+          as-child
+        >
           <RouterLink to="/equipment/alarms"
             ><BellRingIcon aria-hidden="true" />设备报警</RouterLink
           >
         </NvButton>
-        <NvButton size="sm" type="button" variant="outline" as-child>
+        <NvButton
+          v-if="canOpen('/engineering/documents')"
+          size="sm"
+          type="button"
+          variant="outline"
+          as-child
+        >
           <RouterLink to="/engineering/documents"
             ><FileTextIcon aria-hidden="true" />工程文档</RouterLink
           >

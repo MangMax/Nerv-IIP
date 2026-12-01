@@ -18,11 +18,11 @@ import {
 <Demo>
   <Breadcrumb>
     <BreadcrumbList>
-      <BreadcrumbItem><BreadcrumbLink href="#">控制台</BreadcrumbLink></BreadcrumbItem>
+      <BreadcrumbItem><BreadcrumbLink href="/">设计系统</BreadcrumbLink></BreadcrumbItem>
       <BreadcrumbSeparator />
-      <BreadcrumbItem><BreadcrumbLink href="#">工单</BreadcrumbLink></BreadcrumbItem>
+      <BreadcrumbItem><BreadcrumbLink href="/components/desktop/">桌面组件</BreadcrumbLink></BreadcrumbItem>
       <BreadcrumbSeparator />
-      <BreadcrumbItem><BreadcrumbPage>WO-2406-0413</BreadcrumbPage></BreadcrumbItem>
+      <BreadcrumbItem><BreadcrumbPage>面包屑</BreadcrumbPage></BreadcrumbItem>
     </BreadcrumbList>
   </Breadcrumb>
 </Demo>
@@ -30,9 +30,9 @@ import {
 ```vue
 <Breadcrumb>
   <BreadcrumbList>
-    <BreadcrumbItem><BreadcrumbLink href="/">控制台</BreadcrumbLink></BreadcrumbItem>
+    <BreadcrumbItem><BreadcrumbLink href="/">设计系统</BreadcrumbLink></BreadcrumbItem>
     <BreadcrumbSeparator />
-    <BreadcrumbItem><BreadcrumbPage>WO-2406-0413</BreadcrumbPage></BreadcrumbItem>
+    <BreadcrumbItem><BreadcrumbPage>面包屑</BreadcrumbPage></BreadcrumbItem>
   </BreadcrumbList>
 </Breadcrumb>
 ```
@@ -44,13 +44,13 @@ import {
 <Demo>
   <Breadcrumb>
     <BreadcrumbList>
-      <BreadcrumbItem><BreadcrumbLink href="#">控制台</BreadcrumbLink></BreadcrumbItem>
+      <BreadcrumbItem><BreadcrumbLink href="/">设计系统</BreadcrumbLink></BreadcrumbItem>
       <BreadcrumbSeparator />
       <BreadcrumbItem><BreadcrumbEllipsis /></BreadcrumbItem>
       <BreadcrumbSeparator />
-      <BreadcrumbItem><BreadcrumbLink href="#">WC-CNC-07</BreadcrumbLink></BreadcrumbItem>
+      <BreadcrumbItem><BreadcrumbLink href="/patterns/overview">交互模式</BreadcrumbLink></BreadcrumbItem>
       <BreadcrumbSeparator />
-      <BreadcrumbItem><BreadcrumbPage>工序 OP-03</BreadcrumbPage></BreadcrumbItem>
+      <BreadcrumbItem><BreadcrumbPage>导航层级示例</BreadcrumbPage></BreadcrumbItem>
     </BreadcrumbList>
   </Breadcrumb>
 </Demo>

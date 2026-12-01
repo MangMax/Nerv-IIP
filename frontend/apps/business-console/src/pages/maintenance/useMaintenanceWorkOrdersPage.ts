@@ -15,7 +15,7 @@ import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { recoverLifecycleAction } from '@/composables/shared/lifecycleAction'
 import { useMaintenanceWorkOrders } from '@/composables/maintenance/useBusinessMaintenance'
 import { useMaintenanceDowntimeReasonDirectory } from '@/composables/maintenance/useMaintenanceDowntimeReasonDirectory'
-import { useBusinessWorkers, useBusinessMasterDataResources } from '@/composables/master-data'
+import { useBusinessWorkers } from '@/composables/master-data'
 import {
   maintenanceWorkOrderNoLabel,
   useDeviceSiteLookup,
@@ -23,6 +23,7 @@ import {
   useEquipmentSkuCatalog,
   useEquipmentUomCatalog,
 } from '@/composables/equipment/useEquipmentPickerCatalog'
+import { useMasterDataDisplayNames } from '@/composables/master-data/useMasterDataDisplayNames'
 import { useBusinessPartnerNames } from '@/composables/master-data/useBusinessPartnerNames'
 import { usePagedList } from '@/composables/shared/usePagedList'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
@@ -76,7 +77,7 @@ export function useMaintenanceWorkOrdersPage() {
   // 技师目录（人员选择器数据源，读自 /master-data/workers）。
   const { workers, workersPending } = useBusinessWorkers()
   // 设备台账（列表里把编号解析成设备名，读自 master-data device-asset 资源）。
-  const { resources: deviceResources } = useBusinessMasterDataResources('device-asset')
+  const { resolveDevice, resolveDeviceCode } = useMasterDataDisplayNames({ devices: true })
   // 完工登记的换件行：物料与单位从主数据选，单位默认跟随物料基本单位。
   const { baseUomBySku } = useEquipmentSkuCatalog()
   const { uomOptions, uomsPending } = useEquipmentUomCatalog()
@@ -98,19 +99,12 @@ export function useMaintenanceWorkOrdersPage() {
       },
     )
   }
-  const deviceNameByCode = computed(() => {
-    const map = new Map<string, string>()
-    for (const r of deviceResources.value) {
-      if (r.code) map.set(r.code, r.displayName ?? r.code)
-    }
-    return map
-  })
   // 设备所在工厂：维修工单归属设备所在工厂，备件从该工厂已登记的库位领出（#3902）。
   const { deviceSiteCode, siteLabel } = useDeviceSiteLookup()
   /** 设备展示串：名称优先，台账查不到就只显编号，不编名字。 */
   function deviceLabel(code?: string | null, fallback = '—') {
     if (!code) return fallback
-    return deviceNameByCode.value.get(code) ?? code
+    return resolveDevice(code) ?? resolveDeviceCode(code) ?? code
   }
   // 外部维修供应商只回编码（SUP-…），客户/供应商中文名在主数据业务伙伴里。
   const { resolvePartner } = useBusinessPartnerNames()
@@ -370,10 +364,11 @@ export function useMaintenanceWorkOrdersPage() {
       header: '设备',
       width: 'w-32',
       cellClass: 'truncate',
-      accessor: (r) =>
-        r.deviceAssetId && deviceNameByCode.value.has(r.deviceAssetId)
-          ? `${deviceLabel(r.deviceAssetId)} ${r.deviceAssetId}`
-          : (r.deviceAssetId ?? '—'),
+      accessor: (r) => {
+        const name = deviceLabel(r.deviceAssetId)
+        const code = resolveDeviceCode(r.deviceAssetId)
+        return code && code !== name ? `${name} ${code}` : name
+      },
     },
     { key: 'warrantyStatus', header: '保修', width: 'w-20' },
     {

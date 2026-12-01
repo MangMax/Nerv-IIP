@@ -22,6 +22,7 @@ const props = withDefaults(
     icon?: Component
     /** Extended pill label (single-action mode only). */
     text?: string
+    ariaLabel?: string
     /** Speed-dial actions; when present the FAB toggles open on tap. */
     actions?: FabAction[]
     position?: 'bottom-right' | 'bottom-left' | 'bottom-center'
@@ -72,6 +73,9 @@ function onSelect(action: FabAction, index: number) {
         :class="text && !actions?.length ? 'nv-m-fab-extended' : ''"
         :data-tone="tone"
         :aria-expanded="actions?.length ? open : undefined"
+        :aria-label="
+          ariaLabel ?? (actions?.length ? (open ? '收起操作菜单' : '展开操作菜单') : text)
+        "
         @click="onMain"
       >
         <component

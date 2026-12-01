@@ -954,7 +954,11 @@ async function registerNcr() {
             </NvButton>
           </section>
 
-          <form v-if="canManageNcr" class="grid gap-3 rounded-lg border p-3" @submit.prevent>
+          <form
+            v-if="canManageNcr && selectedNcr?.status !== 'closed'"
+            class="grid gap-3 rounded-lg border p-3"
+            @submit.prevent
+          >
             <h2 class="text-base font-semibold text-foreground">关闭不合格品</h2>
             <RouterLink
               v-if="

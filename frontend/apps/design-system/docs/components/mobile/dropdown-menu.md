@@ -5,7 +5,7 @@ title: NvMobileDropdownMenu 下拉筛选
 
 <script setup>
 import { NvMobileDropdownMenu, NvMobileDropdownMenuItem, NvCell } from '@nerv-iip/ui-mobile'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const status = ref('')
 const center = ref('')
@@ -32,10 +32,21 @@ const sortOptions = [
 ]
 
 const rows = [
-  { code: 'WO-2406-0421', product: '齿轮箱端盖', center: 'CNC 02' },
-  { code: 'WO-2406-0426', product: '液压阀体 V3', center: '装配 01' },
-  { code: 'WO-2406-0433', product: '主轴箱体', center: '焊接 03' },
+  { code: 'WO-2406-0421', product: '齿轮箱端盖', center: 'CNC 02', group: 'cnc', status: 'running', due: 2, priority: 3 },
+  { code: 'WO-2406-0426', product: '液压阀体 V3', center: '装配 01', group: 'assembly', status: 'pending', due: 1, priority: 1 },
+  { code: 'WO-2406-0433', product: '主轴箱体', center: '焊接 03', group: 'weld', status: 'done', due: 3, priority: 2 },
 ]
+const filteredRows = computed(() => {
+  const matching = rows.filter(row =>
+    (!status.value || row.status === status.value) &&
+    (!center.value || row.group === center.value),
+  )
+  return matching.sort((a, b) => {
+    if (sort.value === 'due') return a.due - b.due
+    if (sort.value === 'priority') return b.priority - a.priority
+    return b.code.localeCompare(a.code)
+  })
+})
 </script>
 
 <MobileDoc>
@@ -44,19 +55,20 @@ const rows = [
 
   <section>
     <p class="nv-mdoc-label">筛选栏</p>
-    <div class="overflow-hidden rounded-xl border border-border">
+    <div class="rounded-xl border border-border">
       <NvMobileDropdownMenu>
         <NvMobileDropdownMenuItem v-model="status" title="状态" :options="statusOptions" />
         <NvMobileDropdownMenuItem v-model="center" title="工作中心" :options="centerOptions" />
         <NvMobileDropdownMenuItem v-model="sort" title="排序" :options="sortOptions" />
       </NvMobileDropdownMenu>
       <NvCell
-        v-for="r in rows"
+        v-for="r in filteredRows"
         :key="r.code"
         :title="r.product"
         :note="r.code"
         :value="r.center"
       />
+      <p v-if="!filteredRows.length" role="status" class="p-3 text-sm">没有符合条件的工单</p>
     </div>
   </section>
 </template>

@@ -405,6 +405,7 @@ export function useShiftHandoverDirectory() {
 
   return {
     enabled,
+    teamsLoaded: computed(() => enabled.value && teamQuery.data.value?.success === true),
     shiftsLoaded: computed(() => enabled.value && shiftQuery.data.value?.success === true),
     shiftOptions: computed(() => toDirectoryOptions(resources(shiftQuery.data.value))),
     teamOptions: computed(() => toDirectoryOptions(resources(teamQuery.data.value))),
