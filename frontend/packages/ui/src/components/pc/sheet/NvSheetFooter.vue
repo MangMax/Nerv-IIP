@@ -10,7 +10,12 @@ const props = defineProps<{ class?: HTMLAttributes['class'] }>()
        短于抽屉时把按钮推到底;内容一长按钮就跟着滚出视口够不着(#1418)。 -->
   <div
     data-slot="nv-sheet-footer"
-    :class="cn('sticky bottom-0 z-10 mt-auto flex flex-col gap-2 bg-card p-4', props.class)"
+    :class="
+      cn(
+        'sticky bottom-0 z-10 mt-auto flex flex-col gap-2 border-t border-border bg-card p-4 sm:flex-row sm:justify-end',
+        props.class,
+      )
+    "
   >
     <slot />
   </div>

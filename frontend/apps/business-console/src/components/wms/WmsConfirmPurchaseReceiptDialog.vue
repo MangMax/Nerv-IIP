@@ -3,6 +3,7 @@ import type { BusinessConsoleWmsInboundOrderItem } from '@nerv-iip/api-client'
 import {
   NvButton,
   NvDialog,
+  NvDialogBody,
   NvDialogContent,
   NvDialogDescription,
   NvDialogFooter,
@@ -90,7 +91,7 @@ async function submit() {
 
 <template>
   <NvDialog :open="true" @update:open="(open) => !open && !sending && emit('close')">
-    <NvDialogContent class="max-h-[85dvh] overflow-y-auto">
+    <NvDialogContent scrollable>
       <NvDialogHeader>
         <NvDialogTitle>确认采购实收</NvDialogTitle>
         <NvDialogDescription>
@@ -100,45 +101,49 @@ async function submit() {
           </span>
         </NvDialogDescription>
       </NvDialogHeader>
+      <form novalidate @submit.prevent="submit">
+        <NvDialogBody>
+          <div class="grid gap-4">
+            <NvField v-for="(line, index) in lines" :key="line.lineNo">
+              <NvFieldLabel :for="`${id}-quantity-${index}`">
+                {{ line.lineNo }} 行 · {{ line.skuCode }} · 实收数量
+              </NvFieldLabel>
+              <p :id="`${id}-expected-${index}`" class="text-sm text-muted-foreground">
+                待收 {{ line.expectedQuantity }} {{ line.uomCode }}
+              </p>
+              <NvInput
+                :id="`${id}-quantity-${index}`"
+                v-model="quantities[index]"
+                inputmode="decimal"
+                required
+                :disabled="sending || !!original"
+                :aria-invalid="submitted && !!errors.lines[index]"
+                :aria-describedby="`${id}-expected-${index}${submitted && errors.lines[index] ? ` ${id}-error-${index}` : ''}`"
+              />
+              <NvFieldError v-if="submitted && errors.lines[index]" :id="`${id}-error-${index}`">
+                {{ errors.lines[index] }}
+              </NvFieldError>
+            </NvField>
 
-      <form class="space-y-4" novalidate @submit.prevent="submit">
-        <NvField v-for="(line, index) in lines" :key="line.lineNo">
-          <NvFieldLabel :for="`${id}-quantity-${index}`">
-            {{ line.lineNo }} 行 · {{ line.skuCode }} · 实收数量
-          </NvFieldLabel>
-          <p :id="`${id}-expected-${index}`" class="text-sm text-muted-foreground">
-            待收 {{ line.expectedQuantity }} {{ line.uomCode }}
-          </p>
-          <NvInput
-            :id="`${id}-quantity-${index}`"
-            v-model="quantities[index]"
-            inputmode="decimal"
-            required
-            :disabled="sending || !!original"
-            :aria-invalid="submitted && !!errors.lines[index]"
-            :aria-describedby="`${id}-expected-${index}${submitted && errors.lines[index] ? ` ${id}-error-${index}` : ''}`"
-          />
-          <NvFieldError v-if="submitted && errors.lines[index]" :id="`${id}-error-${index}`">
-            {{ errors.lines[index] }}
-          </NvFieldError>
-        </NvField>
-
-        <NvField>
-          <NvFieldLabel :for="`${id}-exchange-rate`">汇率</NvFieldLabel>
-          <NvInput
-            :id="`${id}-exchange-rate`"
-            v-model="exchangeRate"
-            inputmode="decimal"
-            required
-            :disabled="sending || !!original"
-            :aria-invalid="submitted && !!errors.exchangeRate"
-            :aria-describedby="submitted && errors.exchangeRate ? `${id}-rate-error` : undefined"
-          />
-          <NvFieldError v-if="submitted && errors.exchangeRate" :id="`${id}-rate-error`">
-            {{ errors.exchangeRate }}
-          </NvFieldError>
-        </NvField>
-
+            <NvField>
+              <NvFieldLabel :for="`${id}-exchange-rate`">汇率</NvFieldLabel>
+              <NvInput
+                :id="`${id}-exchange-rate`"
+                v-model="exchangeRate"
+                inputmode="decimal"
+                required
+                :disabled="sending || !!original"
+                :aria-invalid="submitted && !!errors.exchangeRate"
+                :aria-describedby="
+                  submitted && errors.exchangeRate ? `${id}-rate-error` : undefined
+                "
+              />
+              <NvFieldError v-if="submitted && errors.exchangeRate" :id="`${id}-rate-error`">
+                {{ errors.exchangeRate }}
+              </NvFieldError>
+            </NvField>
+          </div>
+        </NvDialogBody>
         <NvDialogFooter>
           <NvButton type="button" variant="outline" :disabled="sending" @click="emit('close')">
             关闭

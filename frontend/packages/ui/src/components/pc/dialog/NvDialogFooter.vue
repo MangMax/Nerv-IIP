@@ -30,7 +30,7 @@ const scrollable = inject(dialogScrollableKey, undefined)
         'flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end',
         scrollable
           ? 'border-t border-border bg-transparent px-6 py-4'
-          : 'sticky bottom-0 z-10 rounded-b-xl bg-card py-3',
+          : 'sticky bottom-0 z-10 -mx-6 -mb-6 rounded-b-xl border-t border-border bg-card px-6 pt-4 pb-6',
         props.class,
       )
     "

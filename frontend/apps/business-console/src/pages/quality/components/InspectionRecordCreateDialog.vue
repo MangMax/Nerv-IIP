@@ -78,7 +78,7 @@ const recordPlanModel = defineModel<View['recordPlanModel']>('recordPlanModel', 
         <!-- 检验对象由下方只读区或来源字段呈现；此处仅供读屏播报。 -->
         <NvDialogDescription class="sr-only">
           检验对象：来源单据 {{ recordForm.sourceDocumentId || '未指定' }}，物料
-          {{ recordForm.skuCode }}。
+          {{ recordForm.skuCode || '未指定' }}。
         </NvDialogDescription>
       </NvDialogHeader>
       <form class="grid content-start gap-4" @submit.prevent="submitInspectionRecord">
@@ -410,7 +410,7 @@ const recordPlanModel = defineModel<View['recordPlanModel']>('recordPlanModel', 
              `p-6` 的内边距边缘、底色取 `bg-card` 与弹框同色；此前用 `bg-background`
              会露出一条色差，两侧也会漏出滚动内容（#1418）。 -->
         <div
-          class="sticky bottom-0 z-10 -mx-6 -mb-6 grid gap-3 rounded-b-xl bg-card px-6 pt-3 pb-6"
+          class="sticky bottom-0 z-10 -mx-6 -mb-6 grid gap-3 rounded-b-xl border-t border-border bg-card px-6 pt-4 pb-6"
         >
           <div
             v-if="submitBlockers.length"
@@ -426,7 +426,9 @@ const recordPlanModel = defineModel<View['recordPlanModel']>('recordPlanModel', 
 
           <!-- 外层 div 已经是 sticky 单元，页脚在其内部退回普通流，避免双层 sticky
                与重复的负外边距/圆角/底色叠加。 -->
-          <NvDialogFooter class="static mx-0 mt-0 mb-0 rounded-none bg-transparent px-0 pt-0 pb-0">
+          <NvDialogFooter
+            class="static mx-0 mt-0 mb-0 rounded-none border-0 bg-transparent px-0 pt-0 pb-0"
+          >
             <NvButton type="button" variant="outline" @click="recordSheetOpen = false"
               >取消</NvButton
             >

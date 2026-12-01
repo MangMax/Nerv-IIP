@@ -25,6 +25,7 @@ import {
   NvDatePicker,
   NvDialog,
   NvDialogClose,
+  NvDialogBody,
   NvDialogContent,
   NvDialogDescription,
   NvDialogFooter,
@@ -535,148 +536,154 @@ async function submitRevision() {
     </NvDialog>
 
     <NvDialog v-if="canManage" v-model:open="open">
-      <NvDialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <NvDialogContent scrollable class="sm:max-w-2xl">
         <NvDialogHeader>
           <NvDialogTitle>新建采购订单</NvDialogTitle>
           <NvDialogDescription class="sr-only">向供应商下达单项物料采购。</NvDialogDescription>
         </NvDialogHeader>
-        <form novalidate class="grid gap-4" @submit.prevent="submit">
-          <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
-            <NvField>
-              <NvFieldLabel for="erp-po-supplier">
-                供应商 <span class="text-destructive">*</span>
-              </NvFieldLabel>
-              <NvEntityPicker
-                id="erp-po-supplier"
-                v-model="form.supplierCode"
-                :options="supplierOptions"
-                title="选择供应商"
-                placeholder="选择供应商"
-                empty-text="暂无供应商，请先在「基础数据 · 业务伙伴」维护"
-                :loading="partnersPending"
-                aria-label="供应商"
-                :class="pickerInvalidClass(showErrors && invalid.supplierCode)"
-              />
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="erp-po-site">
-                工厂 <span class="text-destructive">*</span>
-              </NvFieldLabel>
-              <NvEntityPicker
-                id="erp-po-site"
-                v-model="form.siteCode"
-                :options="siteOptions"
-                title="选择工厂"
-                placeholder="选择收货工厂"
-                empty-text="暂无工厂，请先在「基础数据 · 工厂」维护"
-                :loading="sitesPending"
-                aria-label="工厂"
-                :class="pickerInvalidClass(showErrors && invalid.siteCode)"
-              />
-            </NvField>
-          </NvFieldGroup>
-          <fieldset
-            v-for="(line, index) in lines"
-            :key="line.id"
-            class="grid gap-3 rounded-md border p-3"
-          >
-            <legend class="px-1 text-sm font-medium">物料明细 {{ index + 1 }}</legend>
-            <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
-              <NvField>
-                <NvFieldLabel :for="`erp-po-sku-${line.id}`">
-                  物料 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <DirectoryPicker
-                  :id="`erp-po-sku-${line.id}`"
-                  v-model="line.skuCode"
-                  directory-type="material"
-                  creatable
-                  :class="pickerInvalidClass(showErrors && invalidLines[index]?.skuCode)"
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-po-uom-${line.id}`">
-                  单位 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvEntityPicker
-                  :id="`erp-po-uom-${line.id}`"
-                  v-model="line.uomCode"
-                  :options="uomOptions"
-                  title="选择单位"
-                  placeholder="选择采购单位"
-                  empty-text="暂无计量单位，请先在「基础数据 · 计量单位」维护"
-                  :loading="uomsPending"
-                  aria-label="单位"
-                  :class="pickerInvalidClass(showErrors && invalidLines[index]?.uomCode)"
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-po-qty-${line.id}`">
-                  数量 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvInput
-                  :id="`erp-po-qty-${line.id}`"
-                  v-model="line.quantity"
-                  type="number"
-                  step="any"
-                  :invalid="showErrors && invalidLines[index]?.quantity"
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-po-price-${line.id}`">
-                  单价（元） <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvInput
-                  :id="`erp-po-price-${line.id}`"
-                  v-model="line.unitPrice"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  :invalid="showErrors && invalidLines[index]?.unitPrice"
-                />
-              </NvField>
-              <NvField>
-                <NvFieldLabel :for="`erp-po-date-${line.id}`">
-                  承诺日期 <span class="text-destructive">*</span>
-                </NvFieldLabel>
-                <NvDatePicker
-                  :id="`erp-po-date-${line.id}`"
-                  v-model="line.promisedDate"
-                  :locale="locale"
-                  clearable
-                  :aria-invalid="showErrors && invalidLines[index]?.promisedDate"
-                  :class="pickerInvalidClass(showErrors && invalidLines[index]?.promisedDate)"
-                />
-              </NvField>
-            </NvFieldGroup>
-            <NvButton
-              type="button"
-              variant="outline"
-              class="justify-self-start"
-              :disabled="lines.length === 1"
-              :aria-label="`删除第 ${index + 1} 行`"
-              @click="lines.splice(index, 1)"
-              >删除行</NvButton
-            >
-            <p
-              v-if="showErrors && Object.values(invalidLines[index] ?? {}).some(Boolean)"
-              role="alert"
-              class="text-sm text-destructive"
-            >
-              请核对第 {{ index + 1 }} 行标出的字段。
-            </p>
-          </fieldset>
-          <NvButton
-            type="button"
-            variant="outline"
-            class="justify-self-start"
-            @click="lines.push(newLine())"
-            >添加明细</NvButton
-          >
-          <p class="text-sm font-medium" aria-live="polite">合计 {{ formatAmount(draftTotal) }}</p>
-          <p v-if="showErrors && !canSubmit" class="text-sm text-destructive" role="alert">
-            请选择供应商、工厂、物料、单位，填写承诺日期，并给出正数数量与正数单价。
-          </p>
+        <form novalidate @submit.prevent="submit">
+          <NvDialogBody>
+            <div class="grid gap-4">
+              <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
+                <NvField>
+                  <NvFieldLabel for="erp-po-supplier">
+                    供应商 <span class="text-destructive">*</span>
+                  </NvFieldLabel>
+                  <NvEntityPicker
+                    id="erp-po-supplier"
+                    v-model="form.supplierCode"
+                    :options="supplierOptions"
+                    title="选择供应商"
+                    placeholder="选择供应商"
+                    empty-text="暂无供应商，请先在「基础数据 · 业务伙伴」维护"
+                    :loading="partnersPending"
+                    aria-label="供应商"
+                    :class="pickerInvalidClass(showErrors && invalid.supplierCode)"
+                  />
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="erp-po-site">
+                    工厂 <span class="text-destructive">*</span>
+                  </NvFieldLabel>
+                  <NvEntityPicker
+                    id="erp-po-site"
+                    v-model="form.siteCode"
+                    :options="siteOptions"
+                    title="选择工厂"
+                    placeholder="选择收货工厂"
+                    empty-text="暂无工厂，请先在「基础数据 · 工厂」维护"
+                    :loading="sitesPending"
+                    aria-label="工厂"
+                    :class="pickerInvalidClass(showErrors && invalid.siteCode)"
+                  />
+                </NvField>
+              </NvFieldGroup>
+              <fieldset
+                v-for="(line, index) in lines"
+                :key="line.id"
+                class="grid gap-3 rounded-md border p-3"
+              >
+                <legend class="px-1 text-sm font-medium">物料明细 {{ index + 1 }}</legend>
+                <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
+                  <NvField>
+                    <NvFieldLabel :for="`erp-po-sku-${line.id}`">
+                      物料 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <DirectoryPicker
+                      :id="`erp-po-sku-${line.id}`"
+                      v-model="line.skuCode"
+                      directory-type="material"
+                      creatable
+                      :class="pickerInvalidClass(showErrors && invalidLines[index]?.skuCode)"
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-po-uom-${line.id}`">
+                      单位 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvEntityPicker
+                      :id="`erp-po-uom-${line.id}`"
+                      v-model="line.uomCode"
+                      :options="uomOptions"
+                      title="选择单位"
+                      placeholder="选择采购单位"
+                      empty-text="暂无计量单位，请先在「基础数据 · 计量单位」维护"
+                      :loading="uomsPending"
+                      aria-label="单位"
+                      :class="pickerInvalidClass(showErrors && invalidLines[index]?.uomCode)"
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-po-qty-${line.id}`">
+                      数量 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvInput
+                      :id="`erp-po-qty-${line.id}`"
+                      v-model="line.quantity"
+                      type="number"
+                      step="any"
+                      :invalid="showErrors && invalidLines[index]?.quantity"
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-po-price-${line.id}`">
+                      单价（元） <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvInput
+                      :id="`erp-po-price-${line.id}`"
+                      v-model="line.unitPrice"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      :invalid="showErrors && invalidLines[index]?.unitPrice"
+                    />
+                  </NvField>
+                  <NvField>
+                    <NvFieldLabel :for="`erp-po-date-${line.id}`">
+                      承诺日期 <span class="text-destructive">*</span>
+                    </NvFieldLabel>
+                    <NvDatePicker
+                      :id="`erp-po-date-${line.id}`"
+                      v-model="line.promisedDate"
+                      :locale="locale"
+                      clearable
+                      :aria-invalid="showErrors && invalidLines[index]?.promisedDate"
+                      :class="pickerInvalidClass(showErrors && invalidLines[index]?.promisedDate)"
+                    />
+                  </NvField>
+                </NvFieldGroup>
+                <NvButton
+                  type="button"
+                  variant="outline"
+                  class="justify-self-start"
+                  :disabled="lines.length === 1"
+                  :aria-label="`删除第 ${index + 1} 行`"
+                  @click="lines.splice(index, 1)"
+                  >删除行</NvButton
+                >
+                <p
+                  v-if="showErrors && Object.values(invalidLines[index] ?? {}).some(Boolean)"
+                  role="alert"
+                  class="text-sm text-destructive"
+                >
+                  请核对第 {{ index + 1 }} 行标出的字段。
+                </p>
+              </fieldset>
+              <NvButton
+                type="button"
+                variant="outline"
+                class="justify-self-start"
+                @click="lines.push(newLine())"
+                >添加明细</NvButton
+              >
+              <p class="text-sm font-medium" aria-live="polite">
+                合计 {{ formatAmount(draftTotal) }}
+              </p>
+              <p v-if="showErrors && !canSubmit" class="text-sm text-destructive" role="alert">
+                请选择供应商、工厂、物料、单位，填写承诺日期，并给出正数数量与正数单价。
+              </p>
+            </div>
+          </NvDialogBody>
           <NvDialogFooter>
             <NvDialogClose as-child
               ><NvButton type="button" variant="outline">取消</NvButton></NvDialogClose

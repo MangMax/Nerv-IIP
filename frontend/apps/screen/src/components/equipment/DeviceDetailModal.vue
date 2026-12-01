@@ -309,7 +309,7 @@ function leaveSpark() {
     display: flex;
     flex-direction: column;
     border-radius: 10px;
-    background: rgba(13, 20, 36, 0.97);
+    background: var(--nv-scr-bg-accent, #081020);
     border: 1px solid rgba(148, 190, 255, 0.16);
     border-top-color: rgba(255, 255, 255, 0.14);
     box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);

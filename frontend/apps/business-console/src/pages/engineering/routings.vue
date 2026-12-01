@@ -420,7 +420,7 @@ const queryFilters = computed(() => [
             </NvDialogHeader>
             <form @submit.prevent="submitForm">
               <NvDialogBody>
-                <div class="grid gap-5">
+                <div class="grid grid-cols-1 gap-5">
                   <p v-if="showErrors && !canSubmit" class="text-sm text-destructive" role="alert">
                     请完整填写带 *
                     的必填项，确保每道工序有工作中心、标准工序与非负工时，且序号正整数且不重复。
@@ -455,6 +455,7 @@ const queryFilters = computed(() => [
                     type="button"
                     variant="outline"
                     size="sm"
+                    class="justify-self-start"
                     :disabled="standardOpsPending"
                     @click="refreshStandardOperations"
                   >
@@ -514,7 +515,7 @@ const queryFilters = computed(() => [
                     <div
                       v-for="(op, index) in form.operations"
                       :key="index"
-                      class="grid sm:grid-cols-[4.5rem_minmax(8rem,1fr)_minmax(12rem,2fr)_6rem_7rem_auto] items-end gap-2 rounded-md border p-2"
+                      class="grid grid-cols-1 items-end gap-3 rounded-md border p-3 sm:grid-cols-3"
                     >
                       <NvField :data-invalid="showErrors && !sequencesValid">
                         <NvFieldLabel :for="`rt-seq-${index}`"

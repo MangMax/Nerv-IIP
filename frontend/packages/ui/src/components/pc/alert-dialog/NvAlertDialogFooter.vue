@@ -12,7 +12,7 @@ const props = defineProps<{
     data-slot="nv-alert-dialog-footer"
     :class="
       cn(
-        'sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-xl bg-card px-6 pt-3 pb-6 sm:flex-row sm:justify-end',
+        'sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-xl border-t border-border bg-card px-6 pt-4 pb-6 sm:flex-row sm:justify-end',
         props.class,
       )
     "

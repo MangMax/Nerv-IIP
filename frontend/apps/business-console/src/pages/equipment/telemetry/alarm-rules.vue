@@ -22,6 +22,7 @@ import {
   NvDataTable,
   NvDialog,
   NvDialogClose,
+  NvDialogBody,
   NvDialogContent,
   NvDialogDescription,
   NvDialogFooter,
@@ -455,130 +456,137 @@ function rowKey(row: BusinessConsoleTelemetryAlarmRuleItem) {
     </NvDataTable>
 
     <NvDialog v-if="canManage" v-model:open="formOpen">
-      <NvDialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <NvDialogContent scrollable class="sm:max-w-2xl">
         <NvDialogHeader>
           <NvDialogTitle>{{ formEditing ? '编辑报警规则' : '新建报警规则' }}</NvDialogTitle>
           <NvDialogDescription class="sr-only">
             {{ formEditing ? `编辑报警规则 ${form.ruleCode}。` : '为设备采集标签配置报警阈值。' }}
           </NvDialogDescription>
         </NvDialogHeader>
-        <form class="grid gap-4" @submit.prevent="submitRule">
-          <!-- 编辑态：规则身份由所选行带出，只读呈现，不做成看起来还能改的输入位。 -->
-          <CarriedContextSummary v-if="formEditing" label="报警规则" :items="ruleContextItems" />
+        <form @submit.prevent="submitRule">
+          <NvDialogBody>
+            <div class="grid gap-4">
+              <!-- 编辑态：规则身份由所选行带出，只读呈现，不做成看起来还能改的输入位。 -->
+              <CarriedContextSummary
+                v-if="formEditing"
+                label="报警规则"
+                :items="ruleContextItems"
+              />
 
-          <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
-            <NvField v-if="!formEditing">
-              <NvFieldLabel for="rule-device">设备</NvFieldLabel>
-              <DirectoryPicker
-                id="rule-device"
-                v-model="form.deviceAssetId"
-                directory-type="equipment"
-                creatable
-              />
-            </NvField>
-            <NvField v-if="!formEditing">
-              <NvFieldLabel for="rule-tag">采集标签</NvFieldLabel>
-              <NvEntityPicker
-                id="rule-tag"
-                v-model="form.tagKey"
-                :options="tagOptions"
-                :show-code="false"
-                title="选择采集标签"
-                :placeholder="form.deviceAssetId ? '选择采集标签' : '请先选择设备'"
-                :disabled="!form.deviceAssetId"
-                empty-text="该设备还没有配置采集标签，请先完成采集映射"
-                :loading="tagsPending"
-                aria-label="采集标签"
-              />
-            </NvField>
-            <NvField v-if="!formEditing">
-              <NvFieldLabel for="rule-code">规则编号</NvFieldLabel>
-              <NvInput
-                id="rule-code"
-                v-model="form.ruleCode"
-                autocomplete="off"
-                placeholder="如 TEMP_HIGH"
-              />
-            </NvField>
-            <NvField v-if="!formEditing">
-              <NvFieldLabel for="rule-alarm">报警编号</NvFieldLabel>
-              <NvInput
-                id="rule-alarm"
-                v-model="form.alarmCode"
-                autocomplete="off"
-                placeholder="如 ALM-TEMP-HIGH"
-              />
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="rule-severity">级别</NvFieldLabel>
-              <NvSelect v-model="form.severity">
-                <NvSelectTrigger id="rule-severity" aria-label="报警级别"
-                  ><NvSelectValue
-                /></NvSelectTrigger>
-                <NvSelectContent>
-                  <NvSelectItem
-                    v-for="option in severityOptions"
-                    :key="option.value"
-                    :value="option.value"
-                    >{{ option.label }}</NvSelectItem
-                  >
-                </NvSelectContent>
-              </NvSelect>
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="rule-operator">比较方式</NvFieldLabel>
-              <NvSelect v-model="form.comparisonOperator">
-                <NvSelectTrigger id="rule-operator" aria-label="比较方式"
-                  ><NvSelectValue
-                /></NvSelectTrigger>
-                <NvSelectContent>
-                  <NvSelectItem
-                    v-for="option in operatorOptions"
-                    :key="option.value"
-                    :value="option.value"
-                    >{{ option.label }}</NvSelectItem
-                  >
-                </NvSelectContent>
-              </NvSelect>
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="rule-threshold">阈值</NvFieldLabel>
-              <NvInput
-                id="rule-threshold"
-                v-model="form.thresholdValue"
-                type="number"
-                step="0.001"
-              />
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="rule-unit">单位</NvFieldLabel>
-              <NvEntityPicker
-                id="rule-unit"
-                v-model="form.unitCode"
-                :options="unitPickerOptions"
-                title="选择单位"
-                placeholder="选择单位"
-                empty-text="暂无计量单位，请先在基础数据维护单位"
-                :loading="uomsPending"
-                aria-label="单位"
-              />
-            </NvField>
-            <NvField>
-              <NvFieldLabel for="rule-enabled">规则状态</NvFieldLabel>
-              <NvSelect v-model="formEnabledValue">
-                <NvSelectTrigger id="rule-enabled" aria-label="规则状态"
-                  ><NvSelectValue
-                /></NvSelectTrigger>
-                <NvSelectContent>
-                  <NvSelectItem value="enabled">启用</NvSelectItem>
-                  <NvSelectItem value="disabled">停用</NvSelectItem>
-                </NvSelectContent>
-              </NvSelect>
-            </NvField>
-          </NvFieldGroup>
+              <NvFieldGroup class="grid gap-3 sm:grid-cols-2">
+                <NvField v-if="!formEditing">
+                  <NvFieldLabel for="rule-device">设备</NvFieldLabel>
+                  <DirectoryPicker
+                    id="rule-device"
+                    v-model="form.deviceAssetId"
+                    directory-type="equipment"
+                    creatable
+                  />
+                </NvField>
+                <NvField v-if="!formEditing">
+                  <NvFieldLabel for="rule-tag">采集标签</NvFieldLabel>
+                  <NvEntityPicker
+                    id="rule-tag"
+                    v-model="form.tagKey"
+                    :options="tagOptions"
+                    :show-code="false"
+                    title="选择采集标签"
+                    :placeholder="form.deviceAssetId ? '选择采集标签' : '请先选择设备'"
+                    :disabled="!form.deviceAssetId"
+                    empty-text="该设备还没有配置采集标签，请先完成采集映射"
+                    :loading="tagsPending"
+                    aria-label="采集标签"
+                  />
+                </NvField>
+                <NvField v-if="!formEditing">
+                  <NvFieldLabel for="rule-code">规则编号</NvFieldLabel>
+                  <NvInput
+                    id="rule-code"
+                    v-model="form.ruleCode"
+                    autocomplete="off"
+                    placeholder="如 TEMP_HIGH"
+                  />
+                </NvField>
+                <NvField v-if="!formEditing">
+                  <NvFieldLabel for="rule-alarm">报警编号</NvFieldLabel>
+                  <NvInput
+                    id="rule-alarm"
+                    v-model="form.alarmCode"
+                    autocomplete="off"
+                    placeholder="如 ALM-TEMP-HIGH"
+                  />
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="rule-severity">级别</NvFieldLabel>
+                  <NvSelect v-model="form.severity">
+                    <NvSelectTrigger id="rule-severity" aria-label="报警级别"
+                      ><NvSelectValue
+                    /></NvSelectTrigger>
+                    <NvSelectContent>
+                      <NvSelectItem
+                        v-for="option in severityOptions"
+                        :key="option.value"
+                        :value="option.value"
+                        >{{ option.label }}</NvSelectItem
+                      >
+                    </NvSelectContent>
+                  </NvSelect>
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="rule-operator">比较方式</NvFieldLabel>
+                  <NvSelect v-model="form.comparisonOperator">
+                    <NvSelectTrigger id="rule-operator" aria-label="比较方式"
+                      ><NvSelectValue
+                    /></NvSelectTrigger>
+                    <NvSelectContent>
+                      <NvSelectItem
+                        v-for="option in operatorOptions"
+                        :key="option.value"
+                        :value="option.value"
+                        >{{ option.label }}</NvSelectItem
+                      >
+                    </NvSelectContent>
+                  </NvSelect>
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="rule-threshold">阈值</NvFieldLabel>
+                  <NvInput
+                    id="rule-threshold"
+                    v-model="form.thresholdValue"
+                    type="number"
+                    step="0.001"
+                  />
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="rule-unit">单位</NvFieldLabel>
+                  <NvEntityPicker
+                    id="rule-unit"
+                    v-model="form.unitCode"
+                    :options="unitPickerOptions"
+                    title="选择单位"
+                    placeholder="选择单位"
+                    empty-text="暂无计量单位，请先在基础数据维护单位"
+                    :loading="uomsPending"
+                    aria-label="单位"
+                  />
+                </NvField>
+                <NvField>
+                  <NvFieldLabel for="rule-enabled">规则状态</NvFieldLabel>
+                  <NvSelect v-model="formEnabledValue">
+                    <NvSelectTrigger id="rule-enabled" aria-label="规则状态"
+                      ><NvSelectValue
+                    /></NvSelectTrigger>
+                    <NvSelectContent>
+                      <NvSelectItem value="enabled">启用</NvSelectItem>
+                      <NvSelectItem value="disabled">停用</NvSelectItem>
+                    </NvSelectContent>
+                  </NvSelect>
+                </NvField>
+              </NvFieldGroup>
 
-          <NvFieldError v-if="formErrorMessage" :errors="[formErrorMessage]" />
-
+              <NvFieldError v-if="formErrorMessage" :errors="[formErrorMessage]" />
+            </div>
+          </NvDialogBody>
           <NvDialogFooter>
             <NvDialogClose as-child>
               <NvButton type="button" variant="outline">取消</NvButton>
