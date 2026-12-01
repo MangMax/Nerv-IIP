@@ -21,7 +21,7 @@ const props = withDefaults(
     id?: string
     placeholder?: string
     disabled?: boolean
-    /** 允许清除已选日期（触发按钮左侧出现清除叉，回传空串）。 */
+    /** 允许清除已选日期（触发按钮右侧显示清除按钮，回传空串）。 */
     clearable?: boolean
     ariaLabel?: string
     ariaInvalid?: boolean
@@ -160,12 +160,9 @@ function clear() {
           :aria-describedby="ariaDescribedby"
           :class="
             cn(
-              'w-full justify-between font-normal aria-invalid:border-destructive',
+              'w-full justify-start font-normal aria-invalid:border-destructive',
               !modelValue && 'text-muted-foreground',
-              // 有清除叉时给右侧让位，否则 `YYYY-MM-DD` 会钻到叉底下。叉 20px 宽
-              // 停在 right-8（32px）上，叉左沿落在 32+8=40px 处，收边到 48px 才
-              // 不压字——`pr-12` 实测还差 3px。
-              clearable && modelValue && !disabled && 'pr-14',
+              clearable && modelValue && !disabled && 'pr-10',
             )
           "
         >
@@ -182,7 +179,7 @@ function clear() {
       <button
         v-if="clearable && modelValue && !disabled"
         type="button"
-        class="absolute right-8 flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        class="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         aria-label="清除所选日期"
         @pointerdown.stop.prevent
         @mousedown.stop.prevent

@@ -93,7 +93,13 @@ test('ERP 单据日期选择器保留布局、本地化显示及清除入口', a
     await expect(trigger).toHaveText('2026/6/19')
     await expect(page.locator('[data-slot="popover-content"]')).toBeHidden()
     await page.screenshot({ path: path.join(out, `${id}-selected.png`), fullPage: true })
-    await trigger.locator('..').getByRole('button', { name: '清除所选日期', exact: true }).click()
+    const clear = trigger.locator('..').getByRole('button', { name: '清除所选日期', exact: true })
+    const [triggerRect, clearRect] = await Promise.all([trigger.boundingBox(), clear.boundingBox()])
+    if (!triggerRect || !clearRect) throw new Error('未找到可见日期控件与清除按钮')
+    const centerOffset =
+      clearRect.y + clearRect.height / 2 - (triggerRect.y + triggerRect.height / 2)
+    expect(Math.abs(centerOffset)).toBeLessThanOrEqual(1)
+    await clear.click()
     await expect(trigger).toHaveText('选择日期')
   }
   expect(errors).toEqual([])

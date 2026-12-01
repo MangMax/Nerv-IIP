@@ -31,6 +31,27 @@ describe('NvEntityPicker', () => {
     expect(wrapper.get('button[aria-haspopup]').attributes('aria-describedby')).toBe('sku-error')
   })
 
+  it('shows an identical unit label and code once in the field and option', async () => {
+    const wrapper = mount(NvEntityPicker, {
+      props: {
+        options: [{ value: 'unit-id', code: '°C', label: '°C' }],
+        modelValue: 'unit-id',
+        title: '单位',
+      },
+      attachTo: document.body,
+    })
+    const trigger = wrapper.get('button[aria-haspopup]')
+    expect(trigger.text()).toBe('°C')
+    expect(trigger.get('[title]').attributes('title')).toBe('°C')
+    await trigger.trigger('click')
+    await flushPromises()
+    const option = document.body.querySelector<HTMLButtonElement>('[role="option"]')!
+    expect(option.textContent?.trim()).toBe('°C')
+    option.click()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['unit-id'])
+    wrapper.unmount()
+  })
+
   it('shows the placeholder when nothing is selected, and name + code when selected', () => {
     const empty = mount(NvEntityPicker, {
       props: { options, title: '选择物料', placeholder: '请选择物料' },
