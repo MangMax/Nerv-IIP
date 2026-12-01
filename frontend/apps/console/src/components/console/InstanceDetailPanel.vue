@@ -31,7 +31,6 @@ function formatInstanceTime(value?: string | null) {
 <template>
   <Card class="min-w-0" aria-labelledby="detail-panel-title">
     <CardHeader class="pb-3">
-      <p class="text-xs font-bold uppercase tracking-wider text-primary">已选实例</p>
       <h2 id="detail-panel-title" class="break-anywhere text-base font-semibold">
         {{ instance?.instanceName ?? instance?.instanceKey ?? '实例详情' }}
       </h2>

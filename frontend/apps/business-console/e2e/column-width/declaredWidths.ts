@@ -57,4 +57,12 @@ export function registerDeclaredWidths() {
       `列「质检门禁」声明 352px，实际渲染 ${measured.width.toFixed(1)}px`,
     ).toBeLessThanOrEqual(1)
   })
+
+  test('窄屏入库台账可以从单号列头排序', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/wms/inbound')
+    const header = page.getByRole('columnheader', { name: '入库单号' })
+    await header.getByRole('button').click()
+    await expect(header).toHaveAttribute('aria-sort', 'ascending')
+  })
 }

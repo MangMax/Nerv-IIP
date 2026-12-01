@@ -74,7 +74,7 @@ const alertCritical = computed(() =>
 const summaryUnscoped = computed(() => !contextReady.value && summary.value === undefined)
 const summaryFailed = computed(() => !summaryPending.value && summaryError.value != null)
 
-const UNSCOPED_HINT = '尚未选择业务范围，工作台还没有发起查询——请先在顶部选择。'
+const UNSCOPED_HINT = '请先选择业务范围。'
 
 function focusSourceState(available: boolean, name: string) {
   if (summaryFailed.value) {
@@ -86,7 +86,7 @@ function focusSourceState(available: boolean, name: string) {
   return {
     error: undefined,
     unavailable: !available,
-    unavailableHint: `${name}来源未接入或当前账号无权查看，工作台无法统计这一路，请联系管理员确认接入状态。`,
+    unavailableHint: `${name}来源未接入或无查看权限。`,
   }
 }
 
@@ -387,7 +387,6 @@ function formatDateTime(value: string) {
     >
       <div>
         <p class="text-sm font-medium text-destructive-strong">工作台摘要读取失败</p>
-        <p class="mt-1 text-sm text-muted-foreground">请重试以更新待办、消息和设备预警。</p>
       </div>
       <NvButton size="sm" type="button" variant="outline" @click="refreshWorkbenchSummary">
         <RefreshCwIcon aria-hidden="true" />
@@ -408,7 +407,6 @@ function formatDateTime(value: string) {
         :unavailable="todoCardState.unavailable"
         :unavailable-hint="todoCardState.unavailableHint"
         empty-title="待办已清空"
-        empty-hint="新的审批或通知复核任务会出现在这里。"
         :to="showApprovalLink ? '/approval' : undefined"
         action-label="查看审批待办"
         @retry="refreshWorkbenchSummary"
@@ -427,7 +425,6 @@ function formatDateTime(value: string) {
         :unavailable="messageCardState.unavailable"
         :unavailable-hint="messageCardState.unavailableHint"
         empty-title="没有未读消息"
-        empty-hint="有新的业务通知时会第一时间出现在这里。"
         @retry="refreshWorkbenchSummary"
       />
 
@@ -444,7 +441,6 @@ function formatDateTime(value: string) {
         :unavailable="alertCardState.unavailable"
         :unavailable-hint="alertCardState.unavailableHint"
         empty-title="没有未解除的设备预警"
-        empty-hint="一旦有设备报出异常就会立刻出现在这里。"
         to="/equipment/alarms"
         action-label="查看设备报警"
         @retry="refreshWorkbenchSummary"

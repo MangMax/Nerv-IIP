@@ -470,10 +470,7 @@ function formatPayload(value: string | null | undefined) {
         role="status"
       >
         <ShieldAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
-          以下服务本次未读到，下方列表与计数均不含它们：{{ unavailableHint }}。
-          计数因此偏小，请勿据此判断这些服务没有死信。
-        </span>
+        <span> 未读到以下服务，列表与计数未包含它们：{{ unavailableHint }}。 </span>
       </p>
 
       <!-- 概览取数失败时不画 0：那会被读成「正常且为零」。 -->
@@ -484,8 +481,7 @@ function formatPayload(value: string | null | undefined) {
       >
         <ShieldAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
-          未能读取死信概览，下方计数、按服务分组与<strong>服务清单</strong>均暂不可用（服务下拉因此为空，
-          这不代表平台只接入了一个来源）：{{ metricsErrorMessage }}
+          未能读取死信概览。计数、按服务分组与服务清单暂不可用：{{ metricsErrorMessage }}
         </span>
       </p>
       <dl
@@ -568,7 +564,6 @@ function formatPayload(value: string | null | undefined) {
         </NvField>
       </section>
 
-      <p class="text-sm text-muted-foreground">在当前结果中搜索事件类型、消费者或失败码。</p>
       <NvDataTable
         class="min-w-0"
         v-model:selected="selectedRowKeys"
@@ -583,7 +578,7 @@ function formatPayload(value: string | null | undefined) {
         awaiting-scope-message="尚未选择业务范围，还没有发起查询。"
         :empty-message="emptyMessage"
         selectable
-        search-placeholder="在当前结果中搜索…"
+        search-placeholder="当前结果：事件类型、消费者或失败码"
         @retry="handleRefresh"
       >
         <template #bulk-actions>

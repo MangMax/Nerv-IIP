@@ -391,7 +391,7 @@ describe('maintenance work-order authoritative detail page', () => {
 
     expect(state.requestedId?.value).toBe('019f0000-0000-7000-8000-000000000109')
     expect(wrapper.text()).toContain('工单不可查看')
-    expect(wrapper.text()).toContain('当前账号不可查看')
+    expect(wrapper.text()).toContain('当前账号无此操作权限')
     expect(wrapper.text()).not.toContain('Self')
     expect(wrapper.text()).not.toContain('服务端')
     expect(wrapper.text()).not.toContain('MWO-2026-0042')

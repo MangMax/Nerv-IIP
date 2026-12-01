@@ -340,7 +340,6 @@ function refreshReport() {
     <section class="grid gap-3 rounded-lg border bg-card p-4" aria-label="范围筛选">
       <div>
         <h2 class="text-sm font-semibold text-foreground">范围筛选</h2>
-        <p class="text-sm text-muted-foreground">留空表示全部。</p>
       </div>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_12rem]">
         <NvField>

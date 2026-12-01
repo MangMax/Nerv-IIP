@@ -606,15 +606,8 @@ function formatDateTime(value?: string | null) {
     </p>
 
     <!-- 库存上下文要「物料 × 单位 × 工厂」才成立；缺物料时给选择入口，不摆技术味提示。 -->
-    <section
-      v-if="contextScopeRequired"
-      class="grid content-start justify-items-start gap-3 rounded-md border border-dashed border-border p-6"
-    >
-      <h2 class="text-sm font-semibold">选择物料，带出收货行的库存可用量</h2>
-      <p class="text-sm text-muted-foreground">
-        入库单列表不受影响；选定物料后这里显示该物料在
-        {{ filters.siteCode || '当前工厂' }} 的现存量、可用量与预留占用。
-      </p>
+    <section v-if="contextScopeRequired" class="flex flex-wrap items-center gap-3">
+      <h2 class="text-sm font-semibold">库存可用量</h2>
       <NvEntityPicker
         v-model="filters.skuCode"
         class="w-64"

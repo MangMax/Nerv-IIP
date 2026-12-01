@@ -103,7 +103,7 @@ function sampleDescription(item: BusinessConsoleConnectorTagCoverageItem) {
     </div>
 
     <div v-else-if="coverageError" class="mt-3 rounded-md border border-destructive/40 p-3">
-      <div class="flex items-start justify-between gap-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <p class="inline-flex items-center gap-1.5 text-destructive">
           <TriangleAlertIcon class="size-3.5" aria-hidden="true" />
           已配置标签加载失败，请稍后重试。
@@ -134,13 +134,13 @@ function sampleDescription(item: BusinessConsoleConnectorTagCoverageItem) {
       当前未配置采集标签。请在现场采集程序中完成标签映射后再查看。
     </div>
 
-    <div v-else-if="items.length" class="mt-3 grid gap-2">
+    <div v-else-if="items.length" class="mt-3 grid grid-cols-1 gap-2">
       <article
         v-for="item in items"
         :key="`${item.deviceAssetId ?? ''}:${item.tagKey ?? ''}`"
         class="rounded-md border bg-background px-3 py-2.5"
       >
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0">
             <p class="truncate font-medium text-foreground">{{ item.tagKey || '未命名标签' }}</p>
             <p class="mt-0.5 truncate text-[11px] text-muted-foreground">

@@ -332,7 +332,6 @@ function refreshAll() {
       :scope-label="scopeLabel"
       :pending="scopePending"
       action-label="查看指标"
-      description="MTBF、MTTR、测量趋势与工时费用按单台设备统计：选中一台设备即可查看它的可靠性指标。"
       @select="(code) => (scope = { ...scope, device: code })"
     />
 
@@ -353,7 +352,6 @@ function refreshAll() {
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 class="text-sm font-medium text-foreground">测量值趋势</h2>
-            <p class="text-sm text-muted-foreground">同设备同特性的历次点检测量值时序。</p>
           </div>
           <NvField class="w-full sm:w-64">
             <NvFieldLabel for="rel-characteristic">测量特性</NvFieldLabel>
@@ -403,10 +401,7 @@ function refreshAll() {
       <!-- 按技师汇总的工时与费用 -->
       <section class="grid gap-3">
         <div>
-          <h2 class="text-sm font-medium text-foreground">工时与费用（按技师汇总）</h2>
-          <p class="text-sm text-muted-foreground">
-            统计时段内，该设备完工工单按指派技师汇总的工时与成本。
-          </p>
+          <h2 class="text-sm font-medium text-foreground">完工维修工时与费用（按技师）</h2>
         </div>
         <p v-if="summaryErrorMessage" class="text-sm text-destructive" role="alert">
           {{ summaryErrorMessage }}

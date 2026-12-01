@@ -363,11 +363,10 @@ describe('WMS picking route context', () => {
   it('renders picking row inventory links without unsupported scan workflow links', () => {
     const wrapper = mount(PickingPage, { global: { stubs: uiStubs } })
 
-    expect(wrapper.text()).toContain('库存明细')
     expect(wrapper.text()).toContain('SKU-001')
     expect(wrapper.text()).toContain('A-01')
     expect(wrapper.text()).toContain('OB-001')
-    expect(wrapper.text()).toContain('请到库存可用量或批次与预留页查看')
+    expect(wrapper.get('[data-cell=inventoryContext]').find('h2').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('后端缺口')
 
     const links = wrapper

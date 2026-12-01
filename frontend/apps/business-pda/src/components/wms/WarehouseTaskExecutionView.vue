@@ -203,7 +203,6 @@ function taskSubtitle(task: WarehouseTaskExecutionItem) {
     task.lotNo ? `批次 ${task.lotNo}` : undefined,
     `${task.fromLocationCode ?? ''} → ${task.toLocationCode ?? ''}`,
     quantity.trim(),
-    warehouseTaskStatusLabel(task.status),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -435,7 +434,9 @@ function emitQuantityAction(action: 'progress' | 'complete') {
     >
       <div v-if="selectedTask" class="space-y-4 px-4 pb-5">
         <div class="rounded-xl border border-border bg-muted/30 p-3 text-sm text-foreground">
-          <p>{{ taskSubtitle(selectedTask) }}</p>
+          <p>
+            {{ taskSubtitle(selectedTask) }} · {{ warehouseTaskStatusLabel(selectedTask.status) }}
+          </p>
         </div>
 
         <div v-if="canProgress || canComplete" class="space-y-2">

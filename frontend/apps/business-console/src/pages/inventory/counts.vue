@@ -524,7 +524,7 @@ function isNonEmpty(value: string) {
       <template #empty>
         <p class="text-sm font-medium">暂无盘点任务</p>
         <p class="max-w-md text-sm text-muted-foreground">
-          这里显示盘点任务与差异确认入口；已下发到仓库执行的盘点单在「仓储作业 · 盘点执行」跟进。
+          已下发的盘点单可在「仓储作业 · 盘点执行」查看。
         </p>
         <div class="flex gap-2">
           <NvButton size="sm" type="button" @click="openTaskSheet">

@@ -16,9 +16,6 @@ defineProps<{
       <h2 id="telemetry-events-title" class="text-base font-semibold text-foreground">
         事件上下文
       </h2>
-      <p class="mt-1 text-sm text-muted-foreground">
-        同一时间窗口内的报警与状态记录；类型文字与节点形态共同区分事件。
-      </p>
     </div>
     <NvTimeline v-if="timelineItems.length" :items="timelineItems" />
     <p v-else class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">

@@ -14,7 +14,10 @@ const delegated = reactiveOmit(props, 'class')
     data-slot="nv-tabs-list"
     v-bind="delegated"
     :class="
-      cn('relative inline-flex h-9 w-fit items-center gap-1 rounded-lg bg-muted p-1', props.class)
+      cn(
+        'relative inline-flex h-9 w-fit max-w-full items-center gap-1 rounded-lg bg-muted p-1 aria-[orientation=horizontal]:overflow-x-auto',
+        props.class,
+      )
     "
   >
     <!-- Sliding card pill behind the triggers — glides to the active tab. -->

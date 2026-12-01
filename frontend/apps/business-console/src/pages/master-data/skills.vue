@@ -333,11 +333,6 @@ async function submitSkill() {
     </NvPageHeader>
 
     <p v-if="hasRegistrations" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-      <span>{{
-        can(P.masterDataResourcesManage)
-          ? '选择工人与技能交叉的单元格，可登记或更新资格。'
-          : '矩阵按工人列出技能等级与资格有效期。'
-      }}</span>
       <span v-if="expiryStats.past" class="text-destructive"
         >{{ expiryStats.past }} 项已过期，影响派工</span
       >

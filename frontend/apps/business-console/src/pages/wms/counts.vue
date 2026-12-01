@@ -700,7 +700,6 @@ function refreshAll() {
           source-workflow="inventory.count"
           source-label="扫码记录"
           :source-document-id="row.countNo ?? row.countExecutionId"
-          gap-message="本页暂不显示冻结、预留与批次序列号明细，请到库存批次与预留页按盘点范围查看账面数据。"
         />
       </template>
       <template #cell-skuCode="{ row }">

@@ -60,7 +60,7 @@ const summaryCells = computed<NvMetricStripCell[]>(() => {
             label: `${label} (${balance.currencyCode})`,
             value: formatAmount(balance.openAmount, balance.currencyCode),
           }))
-        : [{ key, label, value: UNAVAILABLE_TEXT, meta: summaryStateNote.value }],
+        : [{ key, label, value: UNAVAILABLE_TEXT }],
     ),
     {
       key: 'vouchers',
@@ -69,13 +69,6 @@ const summaryCells = computed<NvMetricStripCell[]>(() => {
       unit: '张',
     },
   ]
-})
-
-const headerCount = computed(() => {
-  if (!ready.value) return UNAVAILABLE_TEXT
-  if (summaryError.value != null) return '财务摘要读取失败'
-  if (summary.value === undefined) return undefined
-  return '应收应付概览'
 })
 
 /**
@@ -122,7 +115,7 @@ const voucherReadState = computed(() =>
     error: vouchers.error.value,
     total: vouchers.total.value,
     filtered: false,
-    emptyHint: '还没有已过账的凭证。业务单据入账后会在这里形成流水。',
+    emptyHint: '暂无已过账凭证。',
   }),
 )
 /** 只取最近 8 张——总览页给趋势感，不替代凭证页的完整分页。 */
@@ -139,7 +132,7 @@ function refreshAll() {
     <NvPageHeader
       title="财务摘要"
       :breadcrumbs="[{ label: '经营管理' }, { label: '财务' }]"
-      :count="headerCount"
+      :count="summaryError ? undefined : summaryStateNote || undefined"
     >
       <template #actions>
         <NvButton
@@ -173,14 +166,11 @@ function refreshAll() {
       </NvButton>
     </NvCard>
 
-    <NvMetricStrip v-if="!summaryError" :cells="summaryCells" />
+    <NvMetricStrip v-if="!summaryError" :cells="summaryCells" class="finance-metrics" />
 
     <section aria-label="最近凭证">
       <div class="mb-2 flex items-center justify-between gap-4">
-        <div>
-          <h2 class="text-sm font-medium text-foreground">最近凭证</h2>
-          <p class="mt-0.5 text-xs text-muted-foreground">最近过账的凭证，按记账时间倒序。</p>
-        </div>
+        <h2 class="text-sm font-medium text-foreground">最近凭证</h2>
         <NvButton as-child size="sm" variant="ghost">
           <RouterLink to="/erp/finance/vouchers">
             查看全部凭证

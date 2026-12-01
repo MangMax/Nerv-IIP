@@ -476,7 +476,7 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
 
 <template>
   <BusinessLayout>
-    <NvPageHeader title="BOM 分析" description="多级 BOM 树、滚算爆炸、反查与版本对比" />
+    <NvPageHeader title="BOM 分析" />
 
     <form class="grid gap-4 rounded-md border bg-background p-4" @submit.prevent="submit">
       <div class="flex flex-wrap items-center gap-2" role="group" aria-label="分析视图">

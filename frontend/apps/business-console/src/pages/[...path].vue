@@ -16,9 +16,6 @@ definePage({
   <BusinessLayout>
     <section class="rounded-lg border bg-background p-6">
       <h1 class="text-lg font-semibold text-foreground">页面暂未开放</h1>
-      <p class="mt-1 text-sm text-muted-foreground">
-        这个地址还没有对应的功能页面，可能是链接已过期，或该能力尚在建设中。
-      </p>
       <NvButton as-child class="mt-4" size="sm">
         <RouterLink to="/">
           <LayoutDashboardIcon aria-hidden="true" />

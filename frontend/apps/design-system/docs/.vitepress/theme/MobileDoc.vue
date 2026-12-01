@@ -50,6 +50,7 @@ provide(MOBILE_OVERLAY_TARGET, '.nv-mdoc-screen')
 <style>
 .nv-mdoc {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2.5rem;
   align-items: start;
   /* generous gutters (Arco docs style): breathing room above + on both sides so
@@ -72,6 +73,7 @@ provide(MOBILE_OVERLAY_TARGET, '.nv-mdoc-screen')
 }
 .nv-mdoc-main {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .nv-mdoc-sticky {
   position: static;

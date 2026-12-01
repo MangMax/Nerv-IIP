@@ -109,9 +109,6 @@ const coverageSeries: BarSeries[] = [
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
         <h2 id="planning-time-phased-title" class="text-base font-semibold">MRP 时段视图</h2>
-        <p class="text-sm text-muted-foreground">
-          毛需求、MPS 主计划与建议补充按期间对齐核对，缺口一眼可见。
-        </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <NvSelect v-model="skuScope">
@@ -172,7 +169,6 @@ const coverageSeries: BarSeries[] = [
       <article class="rounded-xl border bg-card p-4 shadow-sm">
         <div class="mb-2 flex items-center justify-between gap-2">
           <h3 class="font-semibold">需求 · 主计划 · 建议对比</h3>
-          <span class="text-xs text-muted-foreground">数量按期间汇总</span>
         </div>
         <NvBarChart
           v-if="timePhasedRows.length"

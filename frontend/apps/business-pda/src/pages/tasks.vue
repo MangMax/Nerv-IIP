@@ -50,7 +50,6 @@ const warehouseEntrances = computed(() => {
             v-if="canSeeMesOperations"
             to="/mes/operation"
             title="生产作业"
-            note="查看当前账号可执行的生产作业"
             accessible-name="生产作业，查看当前账号可执行的生产作业"
           >
             <template #icon><Factory /></template>
@@ -60,7 +59,6 @@ const warehouseEntrances = computed(() => {
             data-testid="quality-self-tasks"
             to="/quality/tasks"
             title="我的质检任务"
-            note="查看分派给当前账号的质检任务"
           >
             <template #icon><ClipboardCheck /></template>
           </PdaNavigationCell>
@@ -69,7 +67,7 @@ const warehouseEntrances = computed(() => {
             data-testid="maintenance-self-work-orders"
             to="/equipment/work-orders"
             title="维修工单"
-            note="查看分派给当前维修人员的工单与设备位置"
+            accessible-name="维修工单，查看分派给当前维修人员的工单与设备位置"
           >
             <template #icon><Wrench /></template>
           </PdaNavigationCell>
@@ -78,7 +76,6 @@ const warehouseEntrances = computed(() => {
 
       <section v-if="warehouseEntrances.length">
         <h2 class="pda-section-heading">仓储作业</h2>
-        <p class="mb-2 text-xs text-muted-foreground">按当前作业范围查看</p>
         <div class="divide-y divide-border border-y border-border">
           <PdaNavigationCell
             v-for="entry in warehouseEntrances"

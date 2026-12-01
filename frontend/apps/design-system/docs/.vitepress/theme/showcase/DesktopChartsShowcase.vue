@@ -149,7 +149,7 @@ const progress = computed(
       </p>
     </div>
 
-    <div class="mt-6 grid gap-4 lg:grid-cols-2">
+    <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <NvCard class="p-6">
         <div class="flex items-center justify-between">
           <div>

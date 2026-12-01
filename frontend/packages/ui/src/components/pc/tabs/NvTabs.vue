@@ -23,7 +23,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     data-slot="nv-tabs"
     :data-orientation="forwarded.orientation || 'horizontal'"
     v-bind="forwarded"
-    :class="cn('group/tabs flex gap-2 data-horizontal:flex-col', props.class)"
+    :class="cn('group/tabs flex min-w-0 gap-2 data-horizontal:flex-col', props.class)"
   >
     <slot v-bind="slotProps" />
   </TabsRoot>

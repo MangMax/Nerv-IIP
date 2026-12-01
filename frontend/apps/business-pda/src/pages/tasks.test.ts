@@ -70,7 +70,6 @@ describe('PDA tasks page', () => {
     expect(wrapper.text()).toContain('生产作业')
     expect(wrapper.text()).toContain('我的质检任务')
     expect(wrapper.text()).toContain('维修工单')
-    expect(wrapper.text()).toContain('查看分派给当前维修人员的工单与设备位置')
     expect(wrapper.text()).not.toContain('Self')
     expect(wrapper.text()).not.toContain('服务端')
     expect(wrapper.text()).not.toContain('我的维修工单')
@@ -83,7 +82,7 @@ describe('PDA tasks page', () => {
     expect(production.attributes('aria-label')).toBe('生产作业，查看当前账号可执行的生产作业')
 
     const maintenance = wrapper.get('a[href="/equipment/work-orders"]')
-    expect(maintenance.text()).toContain('维修工单')
+    expect(maintenance.attributes('aria-label')).toContain('分派给当前维修人员的工单')
 
     await production.trigger('click')
     await flushPromises()

@@ -331,7 +331,7 @@ describe('master-data scheduling page', () => {
     await flushPromises()
     await switchTab(wrapper, '工作日历')
 
-    expect(wrapper.text()).toContain('先在左侧选择或新建一个工作日历')
+    expect(wrapper.text()).toContain('请选择或新建工作日历')
     // 未选中前不调用 detail。
     expect(actionStub.calFetchDetail).not.toHaveBeenCalled()
   })

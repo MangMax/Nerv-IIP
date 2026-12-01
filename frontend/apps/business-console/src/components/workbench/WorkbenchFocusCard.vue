@@ -26,7 +26,6 @@ const props = withDefaults(
     badge?: string
     items?: WorkbenchFocusItem[]
     emptyTitle: string
-    emptyHint: string
     /** 出口路由；省略时不渲染 CTA（该域当前没有落地页）。 */
     to?: string
     actionLabel?: string
@@ -74,8 +73,7 @@ const showEmptyState = computed(() => trustworthy.value && visibleItems.value.le
 const readout = computed(() => (trustworthy.value ? String(props.count) : '—'))
 
 const unavailableText = computed(
-  () =>
-    props.unavailableHint ?? `${props.title}来源未接入或当前账号无权查看，工作台无法统计这一路。`,
+  () => props.unavailableHint ?? `${props.title}来源未接入或无查看权限。`,
 )
 </script>
 
@@ -120,9 +118,6 @@ const unavailableText = computed(
           <AlertTriangleIcon class="size-5 text-destructive-strong" aria-hidden="true" />
         </span>
         <p class="text-sm font-medium text-destructive-strong">{{ title }}读取失败</p>
-        <p class="text-sm leading-6 text-muted-foreground">
-          没有取到{{ title }}数据，无法判断当前是否有需要处理的事项。
-        </p>
         <NvButton class="mt-1" size="sm" type="button" variant="outline" @click="emit('retry')">
           <RefreshCwIcon aria-hidden="true" />
           重试
@@ -155,12 +150,8 @@ const unavailableText = computed(
         </li>
       </ul>
 
-      <div
-        v-else-if="showEmptyState"
-        class="flex flex-1 flex-col items-baseline gap-2 border-t px-4 py-3 sm:flex-row"
-      >
+      <div v-else-if="showEmptyState" class="border-t px-4 py-3">
         <p class="text-sm font-medium text-foreground">{{ emptyTitle }}</p>
-        <p class="text-sm leading-6 text-muted-foreground">{{ emptyHint }}</p>
       </div>
     </div>
   </NvCard>

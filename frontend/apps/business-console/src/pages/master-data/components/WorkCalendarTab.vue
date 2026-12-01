@@ -246,10 +246,7 @@ const deleteConfirmOpen = defineModel<View['deleteConfirmOpen']>('deleteConfirmO
           class="flex flex-col items-center justify-center gap-3 py-16 text-center"
         >
           <CalendarRangeIcon class="size-8 text-muted-foreground" aria-hidden="true" />
-          <p class="text-sm font-medium">先在左侧选择或新建一个工作日历</p>
-          <p class="text-xs text-muted-foreground">
-            选中后这里按工作日 / 休息日 / 节假日 / 例外日渲染月历，可直接维护。
-          </p>
+          <p class="text-sm font-medium">请选择或新建工作日历</p>
         </div>
 
         <template v-else>
@@ -324,7 +321,7 @@ const deleteConfirmOpen = defineModel<View['deleteConfirmOpen']>('deleteConfirmO
                 </NvButton>
               </div>
               <p class="text-xs text-muted-foreground">
-                点亮的星期为工作日；点击切换，立即保存。每天的作息时段由「班次」定义，日历只决定哪几天开工。
+                切换工作日后立即保存。作息时段在「班次」维护。
               </p>
             </div>
 

@@ -114,7 +114,7 @@ const offlineDuration = computed(() => {
 </script>
 
 <template>
-  <div class="rounded-lg border bg-card" :class="cardTone">
+  <div class="min-w-0 rounded-lg border bg-card" :class="cardTone">
     <button
       type="button"
       class="flex w-full items-start justify-between gap-3 px-4 py-3 text-left"
@@ -159,20 +159,26 @@ const offlineDuration = computed(() => {
       </span>
     </div>
 
-    <div v-if="expanded" :id="detailId" class="grid gap-2 border-t bg-muted/30 px-4 py-3 text-xs">
+    <div
+      v-if="expanded"
+      :id="detailId"
+      class="grid min-w-0 grid-cols-1 gap-2 border-t bg-muted/30 px-4 py-3 text-xs"
+    >
       <div class="grid grid-cols-2 gap-2">
         <span class="text-muted-foreground">连接器编号</span>
-        <span class="text-right font-medium text-foreground">{{ connector.connectorId }}</span>
+        <span class="text-right font-medium wrap-anywhere text-foreground">{{
+          connector.connectorId
+        }}</span>
         <span class="text-muted-foreground">采集协议</span>
-        <span class="text-right font-medium text-foreground">{{
+        <span class="text-right font-medium wrap-anywhere text-foreground">{{
           connectorSourceSystemLabel(connector.sourceSystem)
         }}</span>
         <span class="text-muted-foreground">指标上报时间</span>
-        <span class="text-right font-medium text-foreground">{{
+        <span class="text-right font-medium wrap-anywhere text-foreground">{{
           formatDateTime(connector.metricsReportedAtUtc)
         }}</span>
         <span class="text-muted-foreground">最近采样时间</span>
-        <span class="text-right font-medium text-foreground">{{
+        <span class="text-right font-medium wrap-anywhere text-foreground">{{
           formatDateTime(connector.lastSampleAtUtc)
         }}</span>
       </div>

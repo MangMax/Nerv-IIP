@@ -146,7 +146,7 @@ function fireNotification(kind: 'info' | 'success' | 'warning' | 'error') {
     </div>
 
     <!-- 徽章 + 状态 + 表单 -->
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <NvCard class="p-6">
         <h3 class="text-sm font-semibold">徽章与状态</h3>
         <div class="mt-4 flex flex-wrap gap-2">
@@ -223,7 +223,7 @@ function fireNotification(kind: 'info' | 'success' | 'warning' | 'error') {
     </div>
 
     <!-- 标签页 + 加载态 -->
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <NvCard class="p-6">
         <h3 class="mb-4 text-sm font-semibold">标签页</h3>
         <NvTabs default-value="overview">
@@ -272,7 +272,7 @@ function fireNotification(kind: 'info' | 'success' | 'warning' | 'error') {
     </div>
 
     <!-- 反馈：Message / Notification / Tooltip / ⌘K -->
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <NvCard class="p-6">
         <h3 class="text-sm font-semibold">轻提示 Message</h3>
         <p class="mt-1 text-sm text-muted-foreground">
@@ -299,7 +299,7 @@ function fireNotification(kind: 'info' | 'success' | 'warning' | 'error') {
           <NvButton size="sm" variant="outline" @click="fireNotification('warning')">预警</NvButton>
           <NvButton size="sm" variant="outline" @click="fireNotification('error')">错误</NvButton>
         </div>
-        <div class="mt-4 flex items-center gap-3">
+        <div class="mt-4 flex flex-wrap items-center gap-3">
           <NvTooltip>
             <NvTooltipTrigger as-child>
               <NvButton variant="ghost" size="sm">

@@ -538,11 +538,7 @@ function spcViolationKey(row: QualitySpcViolation) {
       />
     </div>
 
-    <NvToolbar :show-search="false">
-      <template #filters>
-        <p class="max-w-3xl text-sm text-muted-foreground">{{ trendGapText }}</p>
-      </template>
-    </NvToolbar>
+    <p class="text-sm text-muted-foreground">{{ trendGapText }}</p>
 
     <div class="grid gap-4">
       <NvToolbar :show-search="false">
@@ -759,7 +755,7 @@ function spcViolationKey(row: QualitySpcViolation) {
 
     <div
       v-if="!listErrorMessage"
-      class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.7fr)]"
+      class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.7fr)]"
     >
       <QualityParetoPanel :rows="summary.defectPareto" :pending="ncrsPending" />
 

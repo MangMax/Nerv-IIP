@@ -125,7 +125,7 @@ export function registerPlanning() {
               const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
               while (walker.nextNode()) {
                 const node = walker.currentNode
-                if (!node.textContent?.trim()) continue
+                if (!node.textContent?.trim() || node.parentElement?.closest('.sr-only')) continue
                 const range = document.createRange()
                 range.selectNodeContents(node)
                 for (const rect of range.getClientRects()) {

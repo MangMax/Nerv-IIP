@@ -144,11 +144,6 @@
     letter-spacing: 0.06em;
     color: var(--nv-scr-muted);
   }
-  .lb-devs-t small {
-    font-weight: 400;
-    color: var(--nv-scr-faint);
-    margin-left: 6px;
-  }
   .lb-dev {
     appearance: none;
     width: 100%;

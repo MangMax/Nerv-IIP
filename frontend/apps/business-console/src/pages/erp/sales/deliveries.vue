@@ -154,9 +154,7 @@ function clearFilters() {
         </template>
         <template v-else>
           <p class="text-sm font-medium">还没有发货单</p>
-          <p class="max-w-md text-sm text-muted-foreground">
-            发货单从销售订单释放生成，去「销售订单」对已下达的订单点「释放发货」。
-          </p>
+          <p class="max-w-md text-sm text-muted-foreground">在已下达的销售订单上释放发货。</p>
           <NvButton size="sm" type="button" variant="outline" as-child>
             <RouterLink to="/erp/sales/orders">去销售订单</RouterLink>
           </NvButton>

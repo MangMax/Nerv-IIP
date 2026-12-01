@@ -180,9 +180,7 @@ function wTipSet(i: number, v: number, e: MouseEvent) {
           </dl>
 
           <NvScreenScrollArea class="lb-devs">
-            <h5 class="lb-devs-t">
-              线上设备 · {{ board.devices.length }} 台 <small>点击展开参数</small>
-            </h5>
+            <h5 class="lb-devs-t">线上设备 · {{ board.devices.length }} 台</h5>
             <div v-for="d in board.devices" :key="d.id" class="lb-dev-wrap">
               <button type="button" class="lb-dev" :class="d.state" @click="toggleDev(d.id)">
                 <i class="dot" :class="d.state" />

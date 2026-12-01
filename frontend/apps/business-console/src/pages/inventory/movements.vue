@@ -334,7 +334,7 @@ function isNonEmpty(value: string) {
       row-key="movementId"
       :searchable="false"
       preference-key="business-console.inventory.movements"
-      empty-message="当前范围内没有库存流水。库存移动一般由收货、完工入库、领料或盘点自动产生；确需补录时点右上角新建移动。"
+      empty-message="当前范围内没有库存流水。"
     >
       <template #toolbar-start>
         <NvToolbar :show-search="false">

@@ -3,7 +3,6 @@ export const messages = {
     app: {
       brand: 'Nerv-IIP',
       tagline: '工业物联网控制平面',
-      description: '通过网关管理应用实例和操作任务。',
       title: 'Nerv-IIP 控制台',
     },
     action: {
@@ -14,7 +13,6 @@ export const messages = {
     },
     login: {
       title: '登录',
-      description: '使用控制台账号继续。',
       loginName: '登录名',
       password: '密码',
       pending: '正在登录',
@@ -49,7 +47,6 @@ export const messages = {
     app: {
       brand: 'Nerv-IIP',
       tagline: 'Industrial IoT Control Plane',
-      description: 'Manage application instances and operation tasks through the Gateway.',
       title: 'Nerv-IIP Console',
     },
     action: {
@@ -60,7 +57,6 @@ export const messages = {
     },
     login: {
       title: 'Sign in',
-      description: 'Use your Console account to continue.',
       loginName: 'Login name',
       password: 'Password',
       pending: 'Signing in',

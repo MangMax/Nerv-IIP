@@ -138,6 +138,7 @@ const bandCells = computed<BandCell[]>(() => {
             <i class="sec-glyph" aria-hidden="true" />
             <span class="sec-t">车间运行状态</span>
             <span class="sec-rule" aria-hidden="true" />
+            <NvScreenStatusTag tone="amber" :label="FACTORY_OEE_PLACEHOLDER_BADGE" />
             <span class="legend">
               <i class="lg green" />正常 <i class="lg yellow" />关注 · 停机/达成率低
               <i class="lg red" />异常 · 严重告警/超期
@@ -154,23 +155,10 @@ const bandCells = computed<BandCell[]>(() => {
             >
               <WorkshopHealthCard :cell="w" />
             </component>
-            <div class="more-card">
-              <span class="more-t">更多指标</span>
-              <span class="more-d">不良率 · 设备在线率 · 产出良率趋势</span>
-              <NvScreenStatusTag tone="amber" label="当前窗口未提供" />
-            </div>
           </div>
         </section>
 
-        <div class="side">
-          <NvScreenPanel title="综合效率 OEE">
-            <template #extra>
-              <NvScreenStatusTag tone="amber" :label="FACTORY_OEE_PLACEHOLDER_BADGE" />
-            </template>
-            <p class="oee-note">请在设备详情查看由报工、运行时长和理论速率计算的真实单机 OEE。</p>
-            <p class="oee-note">当前数据窗口未提供全厂综合 OEE。</p>
-          </NvScreenPanel>
-
+        <div class="event-feeds">
           <NvScreenPanel title="实时告警" class="feed">
             <template #extra>
               <span :class="['live', { stale: isStale }]">{{ isStale ? '数据滞留' : '实时' }}</span>
@@ -206,10 +194,7 @@ const bandCells = computed<BandCell[]>(() => {
 
       <footer class="scr-foot">
         <RouterLink :to="backLink.to" class="scr-back">‹ {{ backLink.label }}</RouterLink>
-        <span
-          >车间卡为该车间向下游交付的工序件数，全厂成品下线取末道包装线口径，
-          两者不可相加；点车间卡进入车间总览</span
-        >
+        <span>车间交付按工序件数，全厂成品按末道包装线计数，两者不可相加。</span>
         <NvScreenFreshness :tone="freshness.tone" :label="freshness.text" />
       </footer>
     </div>
@@ -341,7 +326,7 @@ const bandCells = computed<BandCell[]>(() => {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 1.9fr 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     gap: 16px;
   }
   .matrix-wrap {
@@ -437,44 +422,12 @@ const bandCells = computed<BandCell[]>(() => {
     background: var(--nv-scr-red);
   }
 
-  /* 🟠 占位卡：接入中的指标，虚线边示意非实数据 */
-  .more-card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 9px;
-    padding: 18px 20px;
-    border-radius: var(--nv-scr-radius);
-    border: 1px dashed var(--nv-scr-line-2);
-    color: var(--nv-scr-muted);
-  }
-  .more-t {
-    font-size: 15px;
-    color: var(--nv-scr-text-2);
-  }
-  .more-d {
-    font-size: 12.5px;
-  }
-
-  /* —— 右列 —— */
-  .side {
+  /* 实时告警与停机事件 */
+  .event-feeds {
     display: grid;
-    grid-template-rows: auto 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     min-height: 0;
-  }
-  .rings {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    padding: 4px 0 0;
-  }
-  .oee-note {
-    margin: 9px 0 0;
-    font-size: 12px;
-    color: var(--nv-scr-muted);
-    text-align: center;
   }
   .feed {
     display: flex;

@@ -74,9 +74,6 @@ const statisticCells = computed<NvMetricStripCell[]>(() => {
   <section class="grid gap-3 rounded-lg border bg-card p-4" aria-labelledby="telemetry-trend-title">
     <div>
       <h2 id="telemetry-trend-title" class="text-base font-semibold text-foreground">遥测趋势</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
-        数值点与下方原始明细来自同一设备、采集标签和时间窗口。
-      </p>
     </div>
 
     <div

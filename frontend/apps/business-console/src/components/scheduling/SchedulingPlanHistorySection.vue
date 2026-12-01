@@ -88,15 +88,9 @@ const queryFilters = computed(() => [
          不写这句，用户会在表里反复点、以为"表格坏了"（MAN-691 / #1259）。 -->
     <div
       data-testid="plan-table-readonly-notice"
-      class="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/30 p-3"
+      class="flex flex-wrap items-center justify-between gap-2"
     >
-      <div class="grid gap-1">
-        <p class="text-sm font-medium text-foreground">历史方案：只读查阅</p>
-        <p class="max-w-2xl text-sm text-muted-foreground">
-          这里列的是已生成的排程方案，只能查看明细、发布或撤销发布；工序的资源与时间不能在这张表上改。
-          要调整排程，回草案工作区改完再重预览生成新版本。
-        </p>
-      </div>
+      <h2 class="text-sm font-semibold">历史方案 · 只读查阅</h2>
       <NvButton
         size="sm"
         variant="outline"
@@ -104,7 +98,7 @@ const queryFilters = computed(() => [
         title="回到草案工作区调整工序资源与时间，再重预览生成新版本"
         @click="activeView = 'workbench'"
       >
-        去草案工作区修改
+        回草案工作区修改
       </NvButton>
     </div>
     <div class="flex flex-wrap items-end gap-3">

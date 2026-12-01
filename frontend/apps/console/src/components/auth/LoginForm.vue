@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -53,7 +52,6 @@ function submit() {
     <form class="flex flex-col gap-4" @submit.prevent="submit">
       <CardHeader class="text-center">
         <CardTitle class="text-xl">{{ t('login.title') }}</CardTitle>
-        <CardDescription>{{ t('login.description') }}</CardDescription>
       </CardHeader>
 
       <CardContent class="flex flex-col gap-4">

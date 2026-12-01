@@ -2,8 +2,6 @@ export const messages = {
   'zh-CN': {
     app: {
       brand: 'Nerv-IIP 业务控制台',
-      tagline: '业务控制台',
-      description: '面向主数据、库存、质量和 MES 的独立业务操作台。',
       title: 'Nerv-IIP 业务控制台',
     },
     breadcrumb: {
@@ -16,7 +14,6 @@ export const messages = {
     },
     login: {
       title: '登录',
-      description: '使用控制台账号继续访问业务应用。',
       loginName: '登录名',
       loginNameHint: '使用平台管理台的同一账号登录。',
       password: '密码',
@@ -58,8 +55,6 @@ export const messages = {
   'en-US': {
     app: {
       brand: 'Nerv-IIP 业务控制台',
-      tagline: '业务控制台',
-      description: '面向主数据、库存、质量和 MES 的独立业务操作台。',
       title: 'Nerv-IIP 业务控制台',
     },
     breadcrumb: {
@@ -72,7 +67,6 @@ export const messages = {
     },
     login: {
       title: '登录',
-      description: '使用控制台账号继续访问业务应用。',
       loginName: '登录名',
       loginNameHint: '使用平台管理台的同一账号登录。',
       password: '密码',

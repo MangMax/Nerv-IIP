@@ -204,8 +204,7 @@ const columns: NvDataTableColumn<BusinessConsoleMesReadinessArea>[] = [
     </NvPageHeader>
 
     <p class="text-sm text-muted-foreground">
-      按所选范围核对基础准备缺项。此检查不核验员工与技能、人员授权或具体工序的开工条件，
-      不能据此宣称现场派工就绪。工序开工以具体工序的检查结果为准。
+      此处仅检查基础资料。员工与技能、权限及开工条件以工序检查结果为准。
     </p>
 
     <div class="grid gap-3 rounded-lg border bg-card p-4">

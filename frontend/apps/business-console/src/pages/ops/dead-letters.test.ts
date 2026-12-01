@@ -229,7 +229,7 @@ describe('集成事件死信运维页', () => {
 
     expect(text).toContain('Erp')
     expect(text).toContain('未读到')
-    expect(text).toContain('计数因此偏小')
+    expect(text).toContain('列表与计数未包含它们')
   })
 
   // #4285 Regression：对象取自原事件，维护后返回同一事件与登记。
@@ -367,7 +367,9 @@ describe('集成事件死信运维页', () => {
     const conditions = wrapper.get('section[aria-labelledby="dead-letter-query-title"]')
     expect(conditions.text()).toContain('查询条件')
     expect(conditions.get('label[for="dead-letter-event-type"]').text()).toBe('完整事件类型')
-    expect(wrapper.text()).toContain('在当前结果中搜索事件类型、消费者或失败码。')
+    expect(wrapper.find('input[placeholder="当前结果：事件类型、消费者或失败码"]').exists()).toBe(
+      true,
+    )
   })
 
   it('超时与不可用对用户不是同一句话', async () => {
@@ -478,7 +480,7 @@ describe('集成事件死信运维页', () => {
 
     // 降级条要点全受影响面：服务清单与概览同源，一起失效。
     expect(text).toContain('服务清单')
-    expect(text).toContain('这不代表平台只接入了一个来源')
+    expect(text).toContain('按服务分组与服务清单暂不可用')
     // 只剩「全部服务」一项的可用下拉本身就是那个错误结论的来源，必须停用。
     // 只剩「全部服务」一项的**可用**下拉本身就是那个错误结论的来源，必须停用。
     const serviceTrigger = wrapper.findAll('button').find((b) => b.text() === '全部服务')

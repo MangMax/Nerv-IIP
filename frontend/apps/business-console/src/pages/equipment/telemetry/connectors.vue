@@ -146,15 +146,15 @@ async function change(config: TelemetryConnectorConfigItem, remove = false) {
     >
       暂无连接器。
     </p>
-    <div class="grid items-start gap-4 xl:grid-cols-2">
+    <div class="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <article
         v-for="{ id, config, health } in rows"
         :key="id"
-        class="grid gap-3 rounded-lg border bg-card p-4"
+        class="grid min-w-0 grid-cols-1 gap-3 rounded-lg border bg-card p-4"
       >
-        <div v-if="config" class="grid gap-2">
+        <div v-if="config" class="grid min-w-0 gap-2">
           <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
+            <div class="min-w-0 wrap-anywhere">
               <h2 class="font-semibold">{{ config.displayName }}</h2>
               <p class="text-xs text-muted-foreground">{{ id }}</p>
             </div>
