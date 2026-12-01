@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
 import type { FileUploadRow } from './types'
-import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { useObjectUrl } from '@vueuse/core'
+import { computed } from 'vue'
 import { getFileFamily } from '../../../lib/file'
 import { cn } from '../../../lib/utils'
 import { rowKind } from './useFileUpload'
@@ -11,31 +12,16 @@ const props = defineProps<{
   class?: HTMLAttributes['class']
 }>()
 
-const previewUrl = shallowRef<string | null>(null)
 const kind = computed(() => rowKind(props.row))
 const isImage = computed(() => getFileFamily(props.row.fileName, props.row.contentType) === 'image')
 
-watch(
-  () => [props.row.file, isImage.value] as const,
-  () => {
-    revokePreviewUrl()
-
-    if (isImage.value && typeof URL.createObjectURL === 'function') {
-      previewUrl.value = URL.createObjectURL(props.row.file)
-    }
-  },
-  { immediate: true },
+const previewUrl = useObjectUrl(() =>
+  isImage.value &&
+  typeof URL.createObjectURL === 'function' &&
+  typeof URL.revokeObjectURL === 'function'
+    ? props.row.file
+    : undefined,
 )
-
-onBeforeUnmount(revokePreviewUrl)
-
-function revokePreviewUrl() {
-  if (previewUrl.value && typeof URL.revokeObjectURL === 'function') {
-    URL.revokeObjectURL(previewUrl.value)
-  }
-
-  previewUrl.value = null
-}
 </script>
 
 <template>

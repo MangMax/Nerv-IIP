@@ -203,6 +203,7 @@ describe('quality route location behavior', () => {
       await flushPromises()
       const download = wrapper.findAll('button').find((button) => button.text() === '下载证据 1')
       expect(download).toBeDefined()
+      vi.useFakeTimers({ toFake: ['setTimeout'] })
       await download!.trigger('click')
       await flushPromises()
 
@@ -214,6 +215,8 @@ describe('quality route location behavior', () => {
       })
       expect(create).toHaveBeenCalledWith(data)
       expect(saved).toHaveBeenCalledWith('blob:ncr-evidence', '复检.txt')
+      expect(revoke).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1000)
       expect(revoke).toHaveBeenCalledWith('blob:ncr-evidence')
 
       evidenceApi.download.mockRejectedValueOnce(new Error('文件不可用'))
@@ -226,6 +229,7 @@ describe('quality route location behavior', () => {
       )
       expect(saved).toHaveBeenCalledTimes(1)
     } finally {
+      vi.useRealTimers()
       click.mockRestore()
       vi.unstubAllGlobals()
     }

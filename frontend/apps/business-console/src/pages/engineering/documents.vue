@@ -15,8 +15,8 @@ import {
   createSopUploadSession,
   transferSopFile,
   completeSopUploadSession,
-  readSopFile,
 } from '@/components/engineering/sopFileTransfer'
+import { useEngineeringDocumentPreview } from '@/composables/engineering/useEngineeringDocumentPreview'
 import { useAuthStore } from '@/stores/auth'
 import FormSectionTitle from '@/components/masterData/FormSectionTitle.vue'
 import { useBomItemCatalog, useEngineeringDocuments } from '@/composables/engineering'
@@ -58,7 +58,7 @@ import {
   NvToolbar,
 } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { formatDateTime } from '@/utils/format'
 import {
   inlineErrorMessage,
@@ -374,111 +374,17 @@ async function submitForm() {
   }
 }
 
-// ── 查看文档明细（get-by-id）────────────────────────────────────
-const fileOpening = ref(false)
-const fileFailed = ref(false)
-const openedFileUrl = ref('')
-const previewTypes = new Set([
-  'application/pdf',
-  'image/png',
-  'image/jpeg',
-  'image/gif',
-  'image/webp',
-  'text/plain',
-])
-const previewType = computed(() => {
-  const type = viewTarget.value?.contentType?.split(';')[0]?.trim().toLowerCase()
-  return type && previewTypes.has(type) ? type : undefined
-})
-
-function clearPreview() {
-  if (openedFileUrl.value) URL.revokeObjectURL(openedFileUrl.value)
-  openedFileUrl.value = ''
-}
-
-onBeforeUnmount(() => {
-  viewGeneration += 1
-  clearPreview()
-})
-
-function downloadAttachment(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  document.body.append(link)
-  try {
-    link.click()
-  } finally {
-    link.remove()
-    // 浏览器开始下载后再释放地址。
-    const revokeObjectURL = URL.revokeObjectURL.bind(URL)
-    window.setTimeout(() => revokeObjectURL(url), 1000)
-  }
-}
-
-async function openFile(mode: 'preview' | 'download') {
-  const target = viewTarget.value
-  if (!target?.fileId || fileOpening.value) return
-  const generation = viewGeneration
-  const type = mode === 'preview' ? previewType.value : undefined
-  fileOpening.value = true
-  fileFailed.value = false
-  if (type) clearPreview()
-  try {
-    const blob = await readSopFile(target.fileId, {
-      organizationId: filters.organizationId,
-      environmentId: filters.environmentId,
-    })
-    if (generation !== viewGeneration || !viewOpen.value || viewTarget.value !== target) return
-    if (type) {
-      openedFileUrl.value = URL.createObjectURL(blob.slice(0, blob.size, type))
-    } else {
-      downloadAttachment(blob, target.fileName || '工程文档')
-    }
-  } catch (error) {
-    if (generation !== viewGeneration) return
-    fileFailed.value = true
-    notifyError(error, '打开附件失败，请重试。')
-  } finally {
-    if (generation === viewGeneration) fileOpening.value = false
-  }
-}
-let viewGeneration = 0
-const viewOpen = shallowRef(false)
-const viewTarget = shallowRef<BusinessConsoleEngineeringDocumentItem | null>(null)
-const detailPending = ref(false)
-watch(
+const {
   viewOpen,
-  (open) => {
-    if (!open) {
-      viewGeneration += 1
-      fileOpening.value = false
-      clearPreview()
-    }
-  },
-  { flush: 'sync' },
-)
-async function openView(row: BusinessConsoleEngineeringDocumentItem) {
-  const generation = ++viewGeneration
-  fileOpening.value = false
-  fileFailed.value = false
-  clearPreview()
-  detailPending.value = false
-  viewTarget.value = row
-  viewOpen.value = true
-  if (!row.documentNumber || !row.revision) return
-  detailPending.value = true
-  try {
-    const detail = await fetchDocumentDetail(row.documentNumber, row.revision)
-    if (detail && generation === viewGeneration && viewOpen.value) viewTarget.value = detail
-  } catch (error) {
-    // 结果一律 toast；列表行数据仍可展示，不在抽屉里留常驻错误条。
-    if (generation === viewGeneration) notifyError(error, '加载文档明细失败，请稍后重试。')
-  } finally {
-    if (generation === viewGeneration) detailPending.value = false
-  }
-}
+  viewTarget,
+  detailPending,
+  fileOpening,
+  fileFailed,
+  openedFileUrl,
+  previewType,
+  openFile,
+  openView,
+} = useEngineeringDocumentPreview(filters, fetchDocumentDetail)
 const queryFilters = computed(() => [
   queryFilterField('sku', '关联物料', itemSearch),
   queryFilterField('type', '文档类型', documentTypeFilter, 'all', documentTypeOptions),

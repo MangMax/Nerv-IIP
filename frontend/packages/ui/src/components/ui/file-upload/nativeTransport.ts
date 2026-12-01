@@ -18,7 +18,13 @@ export async function uploadWithNativeFileStorageTransport(context: FileUploadTr
 }
 
 async function uploadWithTus({ file, session, onProgress, signal }: FileUploadTransportContext) {
-  let offset = await readTusOffset(session, signal)
+  const head = await fetch(session.upload.url, {
+    method: 'HEAD',
+    headers: { ...session.upload.headers, 'Tus-Resumable': tusVersion },
+    signal,
+  })
+  if (!head.ok) throw new Error(toTusError(head.status))
+  let offset = readTusOffset(head, 0, file.size) ?? 0
   onProgress(toProgress(offset, file.size))
 
   while (offset < file.size) {
@@ -39,27 +45,22 @@ async function uploadWithTus({ file, session, onProgress, signal }: FileUploadTr
       throw new Error(toTusError(response.status))
     }
 
-    const nextOffset = Number(response.headers.get('Upload-Offset'))
-    offset = Number.isFinite(nextOffset) ? nextOffset : offset + chunk.size
+    // A successful PATCH can hide its response headers under CORS. The upload session
+    // still requires successful completion before FileUpload publishes the file.
+    const chunkEnd = offset + chunk.size
+    offset = readTusOffset(response, offset + 1, chunkEnd) ?? chunkEnd
     onProgress(toProgress(offset, file.size))
   }
 }
 
-async function readTusOffset(session: FileUploadSession, signal?: AbortSignal) {
-  const response = await fetch(session.upload.url, {
-    method: 'HEAD',
-    headers: {
-      ...session.upload.headers,
-      'Tus-Resumable': tusVersion,
-    },
-    signal,
-  })
-
-  if (!response.ok) {
-    throw new Error(toTusError(response.status))
+function readTusOffset(response: Response, min: number, max: number) {
+  const raw = response.headers.get('Upload-Offset')
+  if (raw === null) return undefined
+  const offset = Number(raw)
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(offset) || offset < min || offset > max) {
+    throw new Error('Invalid upload offset. Please retry the upload.')
   }
-
-  return Number(response.headers.get('Upload-Offset') ?? 0)
+  return offset
 }
 
 async function uploadWithServerProxy({

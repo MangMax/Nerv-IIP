@@ -11,7 +11,7 @@ import {
   type OperationTaskEnvelope,
   type OperationTaskResponse,
 } from '@nerv-iip/api-client'
-import { useMutation, useQuery, useQueryCache, type UseQueryEntry } from '@pinia/colada'
+import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import { useAuthStore } from '@/stores/auth'
 import { storeToRefs } from 'pinia'
 import { computed, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
@@ -55,19 +55,6 @@ function getRequiredConsoleContext(context: ConsoleContext | undefined) {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
-}
-
-function isListConsoleInstancesEntry(entry: UseQueryEntry) {
-  const keyParts = Array.isArray(entry.key) ? entry.key : [entry.key]
-
-  return keyParts.some((part) => {
-    return (
-      typeof part === 'object' &&
-      part !== null &&
-      '_id' in part &&
-      part._id === 'listConsoleInstances'
-    )
-  })
 }
 
 export function useConsoleInstances(initialInstanceKey?: string) {
@@ -147,7 +134,7 @@ export function useRestartOperation() {
     onSuccess(taskEnvelope) {
       latestOperationTask.value = unwrapResponseData(taskEnvelope)
       void queryCache
-        .invalidateQueries({ predicate: isListConsoleInstancesEntry })
+        .invalidateQueries({ key: [{ _id: 'listConsoleInstances' }] })
         .catch(ignoreBackgroundError)
     },
   })

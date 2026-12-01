@@ -33,7 +33,6 @@ import {
 import {
   DEFAULT_TAKE,
   ignoreBackgroundError,
-  isBusinessQuery,
   optionalQuery,
   runQueryOption,
   unwrapDetail,
@@ -109,7 +108,7 @@ export function useEngineeringItems() {
 
   function invalidateList() {
     void queryCache
-      .invalidateQueries({ predicate: isBusinessQuery('listBusinessConsoleEngineeringItems') })
+      .invalidateQueries({ key: [{ _id: 'listBusinessConsoleEngineeringItems' }] })
       .catch(ignoreBackgroundError)
   }
 
@@ -191,7 +190,7 @@ export function useEngineeringDocuments() {
 
   function invalidateList() {
     void queryCache
-      .invalidateQueries({ predicate: isBusinessQuery('listBusinessConsoleEngineeringDocuments') })
+      .invalidateQueries({ key: [{ _id: 'listBusinessConsoleEngineeringDocuments' }] })
       .catch(ignoreBackgroundError)
   }
 
@@ -274,7 +273,7 @@ export function useEngineeringChanges() {
 
   function invalidateList() {
     void queryCache
-      .invalidateQueries({ predicate: isBusinessQuery('listBusinessConsoleEngineeringChanges') })
+      .invalidateQueries({ key: [{ _id: 'listBusinessConsoleEngineeringChanges' }] })
       .catch(ignoreBackgroundError)
   }
 

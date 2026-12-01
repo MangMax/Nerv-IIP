@@ -1,4 +1,5 @@
 import { downloadBusinessConsoleSopFileContent } from '@nerv-iip/api-client'
+import { openBlobInNewTab } from './blobLink'
 
 /**
  * 业务范围：网关字节面从 `X-Organization-Id` / `X-Environment-Id` 取范围，缺了直接 400。
@@ -23,12 +24,12 @@ export interface OpenFileContentOptions {
 export const ORGANIZATION_HEADER = 'X-Organization-Id'
 export const ENVIRONMENT_HEADER = 'X-Environment-Id'
 
-/** 使用已配置鉴权的 generated SDK 读取 SOP 字节，再打开文件。 */
-export async function openSopFileContent(
+/** 使用已配置鉴权的 generated SDK 读取 SOP 原始字节。 */
+export async function readSopFileContent(
   fileId: string,
   scope: BusinessScopeLike,
   options: OpenFileContentOptions = {},
-): Promise<void> {
+): Promise<Blob> {
   const { timeoutMs } = options
 
   // Only arm an overall ceiling when the caller opted in; otherwise stay unbounded.
@@ -53,15 +54,7 @@ export async function openSopFileContent(
       },
       ...(controller ? { signal: controller.signal } : {}),
     })
-    const blobUrl = URL.createObjectURL(data)
-    const link = document.createElement('a')
-    link.href = blobUrl
-    link.target = '_blank'
-    link.rel = 'noopener'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
+    return data
   } catch (error) {
     // Our opted-in ceiling fired (headers or a stalled body) → actionable, retryable copy.
     if (timedOut) throw new Error('网络超时，请检查连接后重试')
@@ -69,4 +62,12 @@ export async function openSopFileContent(
   } finally {
     if (timer !== undefined) clearTimeout(timer)
   }
+}
+
+export async function openSopFileContent(
+  fileId: string,
+  scope: BusinessScopeLike,
+  options?: OpenFileContentOptions,
+) {
+  openBlobInNewTab(await readSopFileContent(fileId, scope, options))
 }

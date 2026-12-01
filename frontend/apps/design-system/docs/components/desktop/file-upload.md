@@ -227,6 +227,8 @@ import { FileUpload, uploadWithNativeFileStorageTransport } from '@nerv-iip/ui'
 </template>
 ```
 
+默认 tus 传输从服务端 HEAD 返回的位置续传。PATCH 成功但浏览器读不到 `Upload-Offset` 时，下一片从刚发送的字节末尾开始。可读取的偏移量必须在本片内向前推进，否则队列显示失败。只有会话完成接口返回成功后才触发 `completed`。
+
 ## 队列上传
 
 `variant="queue"` 使用拖拽面板、文件统计和内置添加/清空操作；`autoUpload=false` 时组件只入队，不创建上传会话。父级可以通过 `ref` 暴露的 `addFiles()` 和 `uploadQueued()` 组合外部按钮、批量保存或表单提交。

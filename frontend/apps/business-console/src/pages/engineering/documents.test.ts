@@ -30,7 +30,11 @@ vi.mock('@/components/engineering/sopFileTransfer', () => ({
   createSopUploadSession: stub.createUpload,
   transferSopFile: stub.transfer,
   completeSopUploadSession: stub.uploadFile,
-  readSopFile: stub.readFile,
+}))
+
+vi.mock('@nerv-iip/business-core', async (original) => ({
+  ...(await original<typeof import('@nerv-iip/business-core')>()),
+  readSopFileContent: stub.readFile,
 }))
 
 const docRow = {
