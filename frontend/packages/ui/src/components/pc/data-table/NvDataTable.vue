@@ -577,7 +577,7 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
 
     <!-- ░░ Table ░░ -->
     <div
-      class="overflow-auto"
+      class="overflow-auto [container-type:inline-size]"
       :class="roundTop ? 'rounded-t-xl' : ''"
       :style="maxBodyHeight ? { maxHeight: maxBodyHeight } : undefined"
     >
@@ -809,6 +809,14 @@ const roundTop = computed(() => !hasToolbar.value && !showBulk.value)
      columns with explicit widths. */
   .nv-dt-fill {
     width: 100%;
+  }
+
+  /* On compact tables fixed columns can consume the entire row. Give the
+     remaining columns a readable width and let the table scroll locally. */
+  @container (width < 48rem) {
+    .nv-dt-fill {
+      width: 10rem;
+    }
   }
 
   /* Header: a slightly recessed second surface, sticky when asked. */
