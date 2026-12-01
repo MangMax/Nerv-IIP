@@ -179,7 +179,6 @@ const form = reactive({
   supplierCode: '',
   quotationNo: '',
 })
-// 点提交才标红；结果一律 toast，弹窗不留常驻结果条。
 const showErrors = shallowRef(false)
 
 const quoteRow = computed<BusinessConsoleErpRequestForQuotationItem | null>(

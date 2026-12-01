@@ -121,7 +121,6 @@ function fireNotification(kind: 'info' | 'success' | 'warning' | 'error') {
       </p>
     </div>
 
-    <!-- 按钮 -->
     <div class="mt-6 space-y-5 rounded-xl border border-border bg-card p-6 shadow-xs">
       <div class="flex flex-wrap items-center gap-3">
         <NvButton variant="brand">主操作</NvButton>

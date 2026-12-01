@@ -124,7 +124,6 @@ const emit = defineEmits<{
               autocomplete="off"
               placeholder="如 1000"
             />
-            <!-- 换算口径（非显而易见），保留一行。 -->
             <NvFieldDescription>1 源单位等于多少目标单位。</NvFieldDescription>
           </NvField>
           <NvField :data-invalid="conversionShowErrors && !isOffsetValid(offset)">
@@ -137,7 +136,6 @@ const emit = defineEmits<{
               autocomplete="off"
               placeholder="可留空"
             />
-            <!-- 换算口径（非显而易见），保留一行。 -->
             <NvFieldDescription>线性换算的常数项，如温标换算。</NvFieldDescription>
           </NvField>
           <NvField

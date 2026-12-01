@@ -388,7 +388,6 @@ function onCreateScanAccepted(value: MesScanAccepted) {
       </div>
     </template>
 
-    <!-- 写操作结果反馈 -->
     <NvMobileResult
       v-if="result"
       :status="result.status"
@@ -502,7 +501,6 @@ function onCreateScanAccepted(value: MesScanAccepted) {
           步
         </p>
 
-        <!-- 步骤 1：选工单 -->
         <div v-if="!selectedWorkOrder" class="space-y-2">
           <MesScanPrevalidation
             :organization-id="filters.organizationId"

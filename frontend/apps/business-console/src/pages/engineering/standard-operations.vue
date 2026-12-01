@@ -161,7 +161,6 @@ function controlKeyLabel(value?: string | null) {
   return label ?? raw
 }
 
-// ── 新建 / 编辑表单 ─────────────────────────────────────────────
 interface StandardOperationForm {
   operationCode: string
   operationName: string
@@ -319,7 +318,6 @@ async function submitForm() {
   }
 }
 
-// ── 停用 ────────────────────────────────────────────────────────
 const archiveOpen = shallowRef(false)
 const archiveTarget = shallowRef<BusinessConsoleStandardOperationItem | null>(null)
 function openArchive(row: BusinessConsoleStandardOperationItem) {
@@ -372,7 +370,6 @@ const queryFilters = computed(() => [queryFilterField('search', '关键字', sea
           <NvDialogContent scrollable class="sm:max-w-2xl">
             <NvDialogHeader>
               <NvDialogTitle>{{ editingCode ? '编辑标准工序' : '新建标准工序' }}</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">
                 {{
                   editingCode

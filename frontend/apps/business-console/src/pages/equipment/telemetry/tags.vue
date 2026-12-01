@@ -74,7 +74,6 @@ function openPoint(action: typeof pointAction.value, point?: BusinessConsoleTele
 const errorMessage = computed(() => inlineErrorMessage(tagsError.value))
 
 const { resolveDevice, resolveDeviceCode } = useMasterDataDisplayNames({ devices: true })
-/** 设备展示串：名称优先，名录查不到就只显编号，不编名字。 */
 function deviceLabel(code?: string | null, fallback = '无设备') {
   if (!code) return fallback
   return resolveDevice(code) ?? readFaceText(code, '设备名称待核对')

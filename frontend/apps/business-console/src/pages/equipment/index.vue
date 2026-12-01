@@ -165,7 +165,6 @@ const { resolveDevice, resolveDeviceCode, resolveWorkCenter } = useMasterDataDis
   devices: true,
   workCenters: true,
 })
-/** 设备展示串：名称优先，名录查不到就只显编号，不编名字。 */
 function deviceLabel(code?: string | null, fallback = '无编号') {
   if (!code) return fallback
   return resolveDevice(code) ?? code

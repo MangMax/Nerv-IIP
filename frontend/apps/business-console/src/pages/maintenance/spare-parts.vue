@@ -141,13 +141,11 @@ watch(
 const listErrorMessage = computed(() =>
   sparePartsError.value ? '备件需求暂时无法加载，请稍后重试。' : '',
 )
-// 服务端错误走 toast；这里只留点提交后的字段级校验汇总。
 const createErrorMessage = computed(() => createError.value)
 
 // 备件读面只回编码（DEV-… / SKU-… / EA），名称在主数据里，按编码 join 出中文名。
 const { resolveSkuName } = useSkuNames()
 const { formatUom, resolveDevice } = useMasterDataDisplayNames({ devices: true, uoms: true })
-/** 「名称 编码」串，供排序与导出用；名录查不到就只有编码，不编名字。 */
 function skuText(code?: string | null, fallback = '未记录') {
   const name = resolveSkuName(code)
   return name ? `${name} ${code}` : (code ?? fallback)

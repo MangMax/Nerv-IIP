@@ -328,7 +328,6 @@ function lineKey(line: DisplayLine) {
 function skuCodeOf(line: { skuCode?: string | null }) {
   return (line.skuCode ?? filters.skuCode) || ''
 }
-/** 「名称 编码」串，供排序与导出用；名录查不到就只有编码，不编名字。 */
 function skuLabelOf(line: { skuCode?: string | null }) {
   const code = skuCodeOf(line)
   if (!code) return '—'

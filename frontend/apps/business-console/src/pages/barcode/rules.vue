@@ -361,7 +361,6 @@ const queryFilters = computed(() => [
               <NvDialogTitle>{{
                 editingRuleCode ? `编辑条码规则 · ${editingRuleCode}` : '新建条码规则'
               }}</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only">{{
                 editingRuleCode ? `条码规则 ${editingRuleCode} 的配置。` : '登记一条条码规则。'
               }}</NvDialogDescription>

@@ -576,7 +576,6 @@ const queryFilters = computed(() => [
           <NvDialogContent class="sm:max-w-2xl">
             <NvDialogHeader>
               <NvDialogTitle>新建打印批次</NvDialogTitle>
-              <!-- 说明不上界面：仅供读屏播报。 -->
               <NvDialogDescription class="sr-only"
                 >按标签模板与业务对象提交打印批次。</NvDialogDescription
               >
