@@ -55,12 +55,7 @@ internal sealed partial class AppHostComposition
             .WaitFor(appHubDatabase)
             .WaitFor(redis);
 
-        if (rabbitmq is not null)
-        {
-            apphub = apphub
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(apphub);
 
         var iam = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Iam_Web>("iam")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5102, name: "http")
@@ -107,12 +102,7 @@ internal sealed partial class AppHostComposition
             .WaitFor(opsDatabase)
             .WaitFor(iam);
         ops = WithRedisMessagingTransport(ops);
-        if (rabbitmq is not null)
-        {
-            ops = ops
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(ops);
 
         // 上传字节走 tus：complete 的提交证据由 FileStorage 从本地 tus 盘读回，默认的 server-proxy 没有字节面。
         // tus 盘同时承载已 complete 文件的字节，FileStorage:Tus:RootPath 必须显式、绝对、持久（ADR 0024 §5），缺它服务拒绝启动：
@@ -204,12 +194,7 @@ internal sealed partial class AppHostComposition
             .WaitFor(iam)
             .WaitFor(notificationDatabase);
         notification = WithRedisMessagingTransport(notification);
-        if (rabbitmq is not null)
-        {
-            notification = notification
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(notification);
 
         var businessMasterData = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_MasterData_Web>("business-master-data")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5107, name: "http")
@@ -233,12 +218,7 @@ internal sealed partial class AppHostComposition
                 .WithHttpHealthCheck("/health");
         }
 
-        if (rabbitmq is not null)
-        {
-            businessMasterData = businessMasterData
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessMasterData);
 
         var businessProductEngineering = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_ProductEngineering_Web>("business-product-engineering")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5108, name: "http")
@@ -254,12 +234,7 @@ internal sealed partial class AppHostComposition
             .WaitFor(businessProductEngineeringDatabase)
             .WaitFor(businessMasterData);
         businessProductEngineering = WithRedisMessagingTransport(businessProductEngineering);
-        if (rabbitmq is not null)
-        {
-            businessProductEngineering = businessProductEngineering
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessProductEngineering);
 
         // MasterData 删除防护需要反查 ProductEngineering 的引用占用（HttpProductEngineeringReferenceUsageChecker）。
         // 缺这一行时 MasterData 回退固定端口 5108，在动态端口的 ephemeral 会话上必打错端口。
@@ -284,12 +259,7 @@ internal sealed partial class AppHostComposition
             .WaitFor(businessInventoryDatabase)
             .WaitFor(businessMasterData);
         businessInventory = WithRedisMessagingTransport(businessInventory);
-        if (rabbitmq is not null)
-        {
-            businessInventory = businessInventory
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessInventory);
 
         var businessQuality = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_Quality_Web>("business-quality")))
             .WithEnvironment("FileStorage__BaseUrl", fileStorage.GetEndpoint("http"))
@@ -305,12 +275,7 @@ internal sealed partial class AppHostComposition
             .WithReference(redis)
             .WaitFor(businessQualityDatabase)
             .WaitFor(redis);
-        if (rabbitmq is not null)
-        {
-            businessQuality = businessQuality
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessQuality);
 
         var businessMes = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_Mes_Web>("business-mes")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5111, name: "http")
@@ -365,12 +330,7 @@ internal sealed partial class AppHostComposition
                 "Inventory:FinishedGoodsLocationCode",
                 "loc-fg-01"));
         businessMes = WithRedisMessagingTransport(businessMes);
-        if (rabbitmq is not null)
-        {
-            businessMes = businessMes
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessMes);
 
         // Inventory 的成品入库权威成本读取回查 MES；MES 已等待 Inventory，反向只回填服务发现，
         // 不加 WaitFor，避免 Aspire 资源依赖成环并避免 ephemeral 会话回落到固定端口 5111。
@@ -399,12 +359,7 @@ internal sealed partial class AppHostComposition
             .WaitFor(businessInventory)
             .WaitFor(businessMes);
         businessDemandPlanning = WithRedisMessagingTransport(businessDemandPlanning);
-        if (rabbitmq is not null)
-        {
-            businessDemandPlanning = businessDemandPlanning
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessDemandPlanning);
 
         var businessBarcodeLabel = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_BarcodeLabel_Web>("business-barcode-label")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5113, name: "http")
@@ -447,12 +402,7 @@ internal sealed partial class AppHostComposition
                 .WithEnvironment("LabelPrinter__Printers__0__Enabled", "true");
         }
         businessBarcodeLabel = WithRedisMessagingTransport(businessBarcodeLabel);
-        if (rabbitmq is not null)
-        {
-            businessBarcodeLabel = businessBarcodeLabel
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessBarcodeLabel);
 
         var businessApproval = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_Approval_Web>("business-approval")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5114, name: "http")
@@ -469,12 +419,7 @@ internal sealed partial class AppHostComposition
             .WithReference(businessApprovalDatabase, "PostgreSQL")
             .WaitFor(businessApprovalDatabase);
         businessApproval = WithRedisMessagingTransport(businessApproval);
-        if (rabbitmq is not null)
-        {
-            businessApproval = businessApproval
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessApproval);
 
         ConfigureApprovalMasterDataDepartment(businessApproval, businessMasterData);
 
@@ -520,12 +465,7 @@ internal sealed partial class AppHostComposition
                 "MaterialIssue:LineSideLocationCode",
                 "loc-line-01"));
         businessWms = WithRedisMessagingTransport(businessWms);
-        if (rabbitmq is not null)
-        {
-            businessWms = businessWms
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessWms);
 
         var businessIndustrialTelemetry = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_IndustrialTelemetry_Web>("business-industrial-telemetry")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5116, name: "http")
@@ -559,12 +499,7 @@ internal sealed partial class AppHostComposition
         }
 
         businessIndustrialTelemetry = WithRedisMessagingTransport(businessIndustrialTelemetry);
-        if (rabbitmq is not null)
-        {
-            businessIndustrialTelemetry = businessIndustrialTelemetry
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessIndustrialTelemetry);
 
         var businessMaintenance = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_Maintenance_Web>("business-maintenance")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5117, name: "http")
@@ -588,12 +523,7 @@ internal sealed partial class AppHostComposition
             businessMaintenance = businessMaintenance.WithEnvironment("Maintenance__PmGeneration__Interval", maintenancePmGenerationInterval);
         }
         businessMaintenance = WithRedisMessagingTransport(businessMaintenance);
-        if (rabbitmq is not null)
-        {
-            businessMaintenance = businessMaintenance
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessMaintenance);
 
         var businessErp = infrastructure.WithNervIipTelemetry(WithAppHostEnvironment(builder.AddProject<Projects.Nerv_IIP_Business_Erp_Web>("business-erp")))
             .WithHttpEndpoint(port: fullStackEphemeral ? null : 5118, name: "http")
@@ -635,12 +565,7 @@ internal sealed partial class AppHostComposition
                 .WithEnvironment(gatewayScopedCaller + "Permissions__0", "business.erp.finance.read");
         }
         businessErp = WithRedisMessagingTransport(businessErp);
-        if (rabbitmq is not null)
-        {
-            businessErp = businessErp
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessErp);
 
         ConfigurePurchaseOrderReceiving(businessErp, "WmsScopes", ["OrganizationId", "EnvironmentId", "SiteCode"]);
         ConfigurePurchaseOrderReceiving(businessWms, "Routes",
@@ -711,12 +636,7 @@ internal sealed partial class AppHostComposition
 
         businessScheduling = businessScheduling.WaitFor(fileStorage);
         businessScheduling = WithRedisMessagingTransport(businessScheduling);
-        if (rabbitmq is not null)
-        {
-            businessScheduling = businessScheduling
-                .WithReference(rabbitmq)
-                .WaitFor(rabbitmq);
-        }
+        AddRabbitMqTransport(businessScheduling);
 
         return new ServiceResources(
             apphub,
@@ -737,6 +657,14 @@ internal sealed partial class AppHostComposition
             businessMaintenance,
             businessErp,
             businessScheduling);
+
+        void AddRabbitMqTransport(IResourceBuilder<ProjectResource> project)
+        {
+            if (rabbitmq is not null)
+            {
+                project.WithReference(rabbitmq).WaitFor(rabbitmq);
+            }
+        }
 
         IResourceBuilder<ProjectResource> WithRedisMessagingTransport(
             IResourceBuilder<ProjectResource> project)

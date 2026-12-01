@@ -69,7 +69,8 @@ function Get-NervCiRequiredSummaryFindings {
         $fullChainAggregateDiagnostic = 'Stable Business FullChain Acceptance must retain the exact real authority result contract.'
         $fullChainAggregateValid = $true
         $fullChainAggregateProperty = $jobs.PSObject.Properties['business-full-chain-acceptance']
-        if ($null -eq $fullChainAggregateProperty) {
+        if ($null -eq $fullChainAggregateProperty -or
+            -not [string]::Equals($fullChainAggregateProperty.Name, 'business-full-chain-acceptance', [StringComparison]::Ordinal)) {
             $fullChainAggregateValid = $false
         }
         else {
