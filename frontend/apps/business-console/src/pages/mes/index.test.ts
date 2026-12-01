@@ -69,6 +69,8 @@ const myScopeState = vi.hoisted(() => ({
   scope: undefined as { kind: string; id: string; displayName?: string } | undefined,
   scopeMessage: '',
   readState: 'ready' as 'idle' | 'loading' | 'error' | 'ready',
+  failedBucket: '',
+  refresh: vi.fn(),
   totals: {} as Record<string, number>,
 }))
 
@@ -107,7 +109,10 @@ vi.mock('@/composables/mes', () => {
       return {
         filters,
         operationTasksTotal: readonlyRef(() => myScopeState.totals[filters.status ?? ''] ?? 0),
-        operationTasksState: readonlyRef(() => myScopeState.readState),
+        operationTasksState: readonlyRef(() =>
+          filters.status === myScopeState.failedBucket ? 'error' : myScopeState.readState,
+        ),
+        refreshOperationTasks: myScopeState.refresh,
         operationListScope: readonlyRef(() => myScopeState.scope),
         operationListScopeMessage: readonlyRef(() => myScopeState.scopeMessage),
       }
@@ -126,6 +131,8 @@ describe('MES index page', () => {
     overviewState.pendingWork = []
     overviewState.refreshOverview.mockReset()
     myScopeState.scope = { kind: 'team', id: 'TEAM-A', displayName: '注塑一班' }
+    myScopeState.failedBucket = ''
+    myScopeState.refresh.mockReset()
     myScopeState.scopeMessage = ''
     myScopeState.readState = 'ready'
     myScopeState.totals = { Queued: 0, InProgress: 0, Paused: 0, ScheduleInvalidated: 0 }
@@ -161,7 +168,7 @@ describe('MES index page', () => {
     const wrapper = mountPage()
     const blockerCard = wrapper
       .findAll('[data-router-link]')
-      .find((link) => link.text().includes('先处理阻塞'))
+      .find((link) => link.text().includes('查看异常与产能'))
 
     expect(blockerCard).toBeDefined()
     expect(blockerCard!.attributes('data-to')).toBe('/mes/capacity')
@@ -251,37 +258,22 @@ describe('MES index page', () => {
       const wrapper = mountPage()
       const text = wrapper.text()
 
-      expect(text).toContain('我的班组 · 现在该干什么')
-      expect(text).toContain('作业范围：注塑一班（班组）')
-      expect(text).toContain('我负责的 · 待开工')
-      expect(text).toContain('12')
-      expect(text).toContain('我负责的 · 进行中')
-      expect(text).toContain('3')
-      // 暂停与排程失效此前完全漏在外面（「进行中」的文案还把 paused 一起讲了进去）。
-      expect(text).toContain('我负责的 · 已暂停')
-      expect(text).toContain('5')
-      expect(text).toContain('我负责的 · 排程已失效')
-      expect(text).toContain('7')
-      // 「范围」是取数口径不是产品语义（#3735），产品语义是「我负责的这一摊」；
-      // 口径由标题下那行 `作业范围：…` 交代。旧标签不许再出现。
-      expect(text).not.toContain('我的范围 ·')
+      expect(text).toContain('我的工序')
+      expect(text).toContain('注塑一班（班组）')
+      const cells = wrapper
+        .get('section[aria-labelledby="my-tasks-heading"]')
+        .findAll('[data-slot="nv-metric-strip"] > *')
+      expect(cells.map((cell) => cell.text())).toEqual([
+        '待开工12个',
+        '进行中3个',
+        '已暂停5个',
+        '排程已失效7个',
+      ])
 
       const queueLink = wrapper
         .findAll('[data-router-link]')
-        .find((link) => link.text().includes('打开我的工序队列'))
+        .find((link) => link.text().includes('工序队列'))
       expect(queueLink?.attributes('data-to')).toBe('/mes/operation-tasks')
-    })
-
-    // 一格一个后端状态码，不做归并：文案不许替某个状态"代言"另一个状态。
-    it('四格逐一对应未终态状态码，终态不混进来', () => {
-      const text = mountPage().text()
-
-      expect(text).toContain('已排程、尚未开工')
-      expect(text).toContain('已开工、正在做')
-      expect(text).toContain('开工后被挂起，等着恢复')
-      expect(text).toContain('排程作废，需重新排产才能开工')
-      // 旧文案把 paused 归并进「进行中」，这句不许再出现。
-      expect(text).not.toContain('等着报工或完工')
     })
 
     // 全厂总量与「我负责的」并排出现，口径必须自带标注，否则两组数字会被读成同一回事。
@@ -301,6 +293,20 @@ describe('MES index page', () => {
 
       expect(text).not.toContain('12')
       expect(text).toContain('—')
+    })
+
+    it('单个状态查询失败时显示范围与失败提示，刷新可重查全部指标', async () => {
+      myScopeState.failedBucket = 'InProgress'
+      myScopeState.totals = { Queued: 12, InProgress: 3 }
+      const wrapper = mountPage()
+      const scope = wrapper.get('section[aria-labelledby="my-tasks-heading"]')
+      expect(scope.text()).toContain('注塑一班（班组） · 数据获取失败')
+      expect(scope.text()).toContain('进行中—')
+      expect(scope.text()).toContain('待开工12个')
+      const refresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
+      await refresh!.trigger('click')
+      expect(myScopeState.refresh).toHaveBeenCalledTimes(4)
+      expect(overviewState.refreshOverview).toHaveBeenCalledOnce()
     })
 
     it('作业范围本身还没确定时，把原因说出来而不是空着', () => {

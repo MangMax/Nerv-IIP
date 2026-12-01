@@ -9,15 +9,8 @@ import {
 } from '@/composables/mes'
 import { labelFor, MES_READINESS_AREA_LABELS } from '@/data/businessLabels'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
-import {
-  NvButton,
-  NvCard,
-  NvCardContent,
-  NvDataTable,
-  NvMetricStrip,
-  NvPageHeader,
-} from '@nerv-iip/ui'
-import { ArrowRightIcon, PackageCheckIcon, RefreshCwIcon } from '@lucide/vue'
+import { NvButton, NvDataTable, NvMetricStrip, NvPageHeader } from '@nerv-iip/ui'
+import { ArrowRightIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { inlineErrorMessage } from '@/utils/notify'
@@ -60,8 +53,7 @@ const pendingWorkCount = computed(() =>
   pendingWork.value.reduce((total, item) => total + (item.count ?? 0), 0),
 )
 
-// 指挥卡已经承担「先看什么、去哪里」；这一条只压缩成一行现场总量，不再重复副标题。
-// 没读到数据时给 `—` 而不是 0，并在副行写明原因——0 是结论，`—` 才是「不知道」。
+// 未取得全厂汇总时显示占位，读取状态在分组标题旁统一呈现。
 function metricCell(
   key: string,
   label: string,
@@ -75,8 +67,6 @@ function metricCell(
     value: readStateValue(isReady.value ? 'ready' : 'loading', value),
     unit: isReady.value ? unit : undefined,
     valueTone: isReady.value ? tone : undefined,
-    meta: stateNote.value || undefined,
-    metaTone: 'neutral',
   }
 }
 // 口径标注：这一条全是**全厂**总量（overview 读面不带作业范围、也不区分执行状态——
@@ -96,54 +86,13 @@ const overviewCells = computed<NvMetricStripCell[]>(() => [
   metricCell('pending', '待办', pendingWorkCount.value, '项'),
 ])
 
-// 阻塞指挥卡的措辞完全由读面状态决定：
-// 只有确实读到了数据、且结果为空，才允许说「没有阻塞、可以继续推进」。
-const blockerCard = computed(() => {
-  if (overviewState.value === 'idle') {
-    return {
-      title: '现场状态未知',
-      description: '尚未选择业务范围，没有读取现场阻塞，无法判断能否放行。',
-      action: '查看异常与产能',
-      route: '/mes/capacity',
-    }
-  }
-  if (overviewState.value === 'loading') {
-    return {
-      title: '现场状态读取中',
-      description: '正在读取物料、质量、设备与产能的阻塞汇总，请稍候。',
-      action: '查看异常与产能',
-      route: '/mes/capacity',
-    }
-  }
-  if (overviewState.value === 'error') {
-    return {
-      title: '现场状态未知',
-      description: '阻塞数据获取失败，无法判断现场是否存在阻塞，请重试后再决定是否放行。',
-      action: '查看异常与产能',
-      route: '/mes/capacity',
-    }
-  }
-  if (blockerCount.value > 0) {
-    return {
-      title: '先处理阻塞',
-      description: '物料、质量、设备或产能存在阻塞，先排除再放行。',
-      action: '查看异常与产能',
-      route: '/mes/capacity',
-    }
-  }
-  return {
-    title: '当前无阻塞',
-    description: '当前范围内没有阻塞，可进入工单与派工继续推进。',
-    action: '进入工单与派工',
-    route: '/mes/work-orders',
-  }
-})
+const showWorkOrdersLink = computed(() => isReady.value && blockerCount.value === 0)
 
-const MY_SCOPE_TASK_BUCKETS: { key: MesStatusValue; label: string; meta: string }[] = [
-  { key: 'Queued', label: '待开工', meta: '已排程、尚未开工' },
-  { key: 'InProgress', label: '进行中', meta: '已开工、正在做' },
-  { key: 'Paused', label: '已暂停', meta: '开工后被挂起，等着恢复' },
-  { key: 'ScheduleInvalidated', label: '排程已失效', meta: '排程作废，需重新排产才能开工' },
+const MY_SCOPE_TASK_BUCKETS: { key: MesStatusValue; label: string }[] = [
+  { key: 'Queued', label: '待开工' },
+  { key: 'InProgress', label: '进行中' },
+  { key: 'Paused', label: '已暂停' },
+  { key: 'ScheduleInvalidated', label: '排程已失效' },
 ]
 
 // 一格一次查询：只要服务端算好的 total，不需要行——页大小取 1，别为一个数字拉回 100 行。
@@ -160,28 +109,31 @@ const myScopeLabel = computed(() => {
   const scope = myScope.value
   if (!scope) return ''
   const kind = mesWorkScopeKindLabel(scope.kind)
-  return scope.displayName ? `${scope.displayName}（${kind}）` : kind
+  const name = scope.displayName
+  if (!name || name === kind || name === `当前${kind}`) return name || kind
+  return `${name}（${kind}）`
 })
-/** 任一格还没读到就整块显「—」：范围数字宁可说不知道，也不能拿 0 当结论。 */
-const myScopeReady = computed(() =>
-  myScopeQueries.every(({ query }) => query.operationTasksState.value === 'ready'),
-)
 const myScopeNote = computed(() => {
   if (!myScope.value)
     return myScopeAnchor.operationListScopeMessage.value || '尚未确定你的作业范围。'
-  if (!myScopeReady.value) return readStateNote(myScopeAnchor.operationTasksState.value)
-  return `作业范围：${myScopeLabel.value}`
+  const states = myScopeQueries.map(({ query }) => query.operationTasksState.value)
+  const unavailable = (['error', 'idle', 'loading'] as const).find((state) =>
+    states.includes(state),
+  )
+  return unavailable ? `${myScopeLabel.value} · ${readStateNote(unavailable)}` : myScopeLabel.value
 })
+async function refreshDashboard() {
+  await Promise.all([
+    refreshOverview(),
+    ...myScopeQueries.map(({ query }) => query.refreshOperationTasks()),
+  ])
+}
 const myScopeCells = computed<NvMetricStripCell[]>(() =>
   myScopeQueries.map(({ bucket, query }) => ({
     key: `my-${bucket.key}`,
-    // 「范围」是取数口径（作业范围可以是班组、也可以是工作中心），不是产品语义；
-    // 用户认的是「我负责的这一摊」。口径另由标题下的 `作业范围：…` 那行交代。
-    label: `我负责的 · ${bucket.label}`,
+    label: bucket.label,
     value: readStateValue(query.operationTasksState.value, query.operationTasksTotal.value),
-    unit: myScopeReady.value ? '个' : undefined,
-    meta: bucket.meta,
-    metaTone: 'neutral',
+    unit: query.operationTasksState.value === 'ready' ? '个' : undefined,
   })),
 )
 
@@ -193,25 +145,25 @@ function blockerCountByArea(keywords: string[]) {
 const roleLanes = computed(() => [
   {
     role: '调度员',
-    focus: '工单释放、插单影响、派工顺序',
+    focus: '工单与派工',
     route: '/mes/work-orders',
     count: readStateValue(overviewState.value, workOrderCount.value),
   },
   {
     role: '班组长',
-    focus: '可开工任务、报工进度、班次遗留',
+    focus: '工序执行',
     route: '/mes/operation-tasks',
     count: readStateValue(overviewState.value, operationTaskCount.value),
   },
   {
     role: '物料员',
-    focus: '齐套、领料、补料和退料线索',
+    focus: '领料与齐套',
     route: '/mes/materials',
     count: readStateValue(overviewState.value, blockerCountByArea(['material'])),
   },
   {
     role: '质检/设备',
-    focus: '质量阻塞、停机、产能影响',
+    focus: '异常与产能',
     route: '/mes/capacity',
     count: readStateValue(
       overviewState.value,
@@ -256,7 +208,8 @@ const pendingWorkItems = computed(() =>
 const blockerEmptyMessage = computed(() => {
   if (overviewState.value === 'idle') return '尚未选择业务范围，未读取现场阻塞。'
   if (overviewState.value === 'loading') return '正在读取现场阻塞。'
-  return '当前范围内没有阻塞记录。物料、质量、设备或产能出现卡点时会汇总到这里。'
+  if (!isReady.value) return '尚未取得现场阻塞数据。'
+  return '当前范围内没有阻塞记录。'
 })
 const pendingEmptyMessage = computed(() => {
   if (overviewState.value === 'idle') return '尚未选择业务范围，未读取待办。'
@@ -264,7 +217,7 @@ const pendingEmptyMessage = computed(() => {
   if (overviewState.value === 'error')
     return '待办获取失败，无法判断各角色是否有待办。请点右上角「刷新」重试。'
   if (!isReady.value) return '尚未取得待办数据。'
-  return '当前没有按角色汇总的待办。各角色可从上方工作台直接进入自己的队列。'
+  return '当前没有待办。'
 })
 
 const blockerAreaLabels: Readonly<Record<string, string>> = {
@@ -322,7 +275,7 @@ function countValue(key: string) {
           type="button"
           variant="outline"
           :disabled="overviewPending"
-          @click="refreshOverview"
+          @click="refreshDashboard"
         >
           <RefreshCwIcon aria-hidden="true" />
           刷新
@@ -335,43 +288,36 @@ function countValue(key: string) {
       class="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground"
       role="alert"
     >
-      尚未确定当前组织，现场数据未读取，暂时无法判断产线状态。
+      尚未确定当前组织，现场数据未读取。
     </p>
 
-    <NvCard>
-      <NvCardContent class="grid gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="grid gap-0.5">
-            <p class="text-sm font-semibold text-foreground">我的班组 · 现在该干什么</p>
-            <p class="text-sm text-muted-foreground">{{ myScopeNote }}</p>
-          </div>
-          <RouterLink
-            class="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-            :to="{ path: '/mes/operation-tasks' }"
-          >
-            打开我的工序队列
-            <ArrowRightIcon class="size-4" aria-hidden="true" />
-          </RouterLink>
+    <section class="grid gap-2" aria-labelledby="my-tasks-heading">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-x-3">
+          <h2 id="my-tasks-heading" class="text-sm font-semibold">我的工序</h2>
+          <span class="text-sm text-muted-foreground">{{ myScopeNote }}</span>
         </div>
-        <NvMetricStrip :cells="myScopeCells" />
-      </NvCardContent>
-    </NvCard>
-
-    <!-- 两栏各自按内容定高：默认 stretch 会把矮的一栏拉到高的一栏那么高，
-         留出整片空边框（阻塞表为空时尤其明显）。 -->
-    <div class="grid items-start gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-      <div class="grid min-w-0 content-start gap-2">
+        <RouterLink
+          class="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
+          to="/mes/operation-tasks"
+          >工序队列 <ArrowRightIcon class="size-4" aria-hidden="true"
+        /></RouterLink>
+      </div>
+      <NvMetricStrip class="cockpit-metrics" :cells="myScopeCells" />
+    </section>
+    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section class="grid min-w-0 gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-semibold">现场阻塞</h2>
           <RouterLink
             class="text-sm font-medium text-brand hover:underline"
-            :to="{ path: blockerCard.route }"
+            :to="showWorkOrdersLink ? '/mes/work-orders' : '/mes/capacity'"
           >
-            {{ blockerCard.title }} · {{ blockerCard.action }}
+            {{ showWorkOrdersLink ? '进入工单与派工' : '查看异常与产能' }}
           </RouterLink>
         </div>
         <p v-if="overviewState === 'error'" class="text-sm text-destructive-strong">
-          {{ blockerCard.description }}
+          无法判断现场是否存在阻塞。
         </p>
         <NvDataTable
           :columns="blockerColumns"
@@ -390,64 +336,76 @@ function countValue(key: string) {
             ><span class="tabular-nums">{{ row.count ?? 0 }}</span></template
           >
         </NvDataTable>
-      </div>
-
-      <div class="grid gap-4">
-        <NvCard>
-          <NvCardContent class="p-0">
-            <div class="flex items-center gap-2 border-b px-4 py-3">
-              <PackageCheckIcon class="size-4 text-primary" aria-hidden="true" />
-              <h2 class="text-sm font-semibold text-foreground">待办工作</h2>
-            </div>
-            <div v-if="isReady && pendingWorkItems.length" class="divide-y">
-              <RouterLink
-                v-for="item in pendingWorkItems"
-                :key="item.key"
-                class="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted/50"
-                :to="{ path: item.route }"
-              >
-                <div class="min-w-0">
-                  <p class="text-sm font-semibold text-foreground">{{ item.workType }}</p>
-                  <p class="mt-1 truncate text-sm text-muted-foreground">{{ item.role }}</p>
-                </div>
-                <div class="flex items-center gap-3">
-                  <span class="text-lg font-semibold tabular-nums">{{ item.count }}</span>
-                  <ArrowRightIcon class="size-4 text-muted-foreground" aria-hidden="true" />
-                </div>
-              </RouterLink>
-            </div>
-            <p v-else class="px-4 py-6 text-sm text-muted-foreground">{{ pendingEmptyMessage }}</p>
-          </NvCardContent>
-        </NvCard>
-      </div>
+      </section>
+      <section class="grid min-w-0 gap-2">
+        <h2 class="text-sm font-semibold">待办工作</h2>
+        <div class="overflow-hidden rounded-lg border border-border bg-card">
+          <div v-if="isReady && pendingWorkItems.length" class="divide-y">
+            <RouterLink
+              v-for="item in pendingWorkItems"
+              :key="item.key"
+              class="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted/50"
+              :to="{ path: item.route }"
+            >
+              <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                <p class="text-sm font-semibold text-foreground">{{ item.workType }}</p>
+                <p class="text-sm text-muted-foreground">{{ item.role }}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-lg font-semibold tabular-nums">{{ item.count }}</span>
+                <ArrowRightIcon class="size-4 text-muted-foreground" aria-hidden="true" />
+              </div>
+            </RouterLink>
+          </div>
+          <p v-else class="px-4 py-6 text-sm text-muted-foreground">{{ pendingEmptyMessage }}</p>
+        </div>
+      </section>
     </div>
     <section class="grid gap-2" aria-label="全厂总量">
-      <h2 class="text-sm font-semibold">全厂总量</h2>
-      <NvMetricStrip :cells="overviewCells" />
+      <div class="flex flex-wrap items-baseline gap-x-3">
+        <h2 class="text-sm font-semibold">全厂总量</h2>
+        <span v-if="stateNote" class="text-sm text-muted-foreground">{{ stateNote }}</span>
+      </div>
+      <NvMetricStrip class="cockpit-metrics" :cells="overviewCells" />
     </section>
-    <NvCard>
-      <NvCardContent class="p-0">
-        <div class="border-b px-4 py-3">
-          <h2 class="text-sm font-semibold text-foreground">角色工作台</h2>
-        </div>
-        <div class="grid divide-y sm:grid-cols-2 xl:grid-cols-4">
-          <RouterLink
-            v-for="lane in roleLanes"
-            :key="lane.role"
-            class="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted/50"
-            :to="{ path: lane.route }"
-          >
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-foreground">{{ lane.role }}</p>
-              <p class="mt-1 truncate text-sm text-muted-foreground">{{ lane.focus }}</p>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="text-lg font-semibold tabular-nums">{{ lane.count }}</span>
-              <ArrowRightIcon class="size-4 text-muted-foreground" aria-hidden="true" />
-            </div>
-          </RouterLink>
-        </div>
-      </NvCardContent>
-    </NvCard>
+    <section class="grid gap-2">
+      <h2 class="text-sm font-semibold">角色工作台</h2>
+      <div
+        class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <RouterLink
+          v-for="lane in roleLanes"
+          :key="lane.role"
+          class="flex items-center justify-between gap-3 bg-card p-4 transition-colors hover:bg-muted"
+          :to="{ path: lane.route }"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-foreground">{{ lane.role }}</p>
+            <p class="text-sm text-muted-foreground">{{ lane.focus }}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-lg font-semibold tabular-nums">{{ lane.count }}</span>
+            <ArrowRightIcon class="size-4 text-muted-foreground" aria-hidden="true" />
+          </div>
+        </RouterLink>
+      </div>
+    </section>
   </BusinessLayout>
 </template>
+
+<style scoped>
+@media (width < 40rem) {
+  .cockpit-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cockpit-metrics > :deep(:nth-child(2)) {
+    border-top-width: 0;
+  }
+
+  .cockpit-metrics > :deep(:nth-child(even)) {
+    border-inline-start-width: 1px;
+  }
+}
+</style>
