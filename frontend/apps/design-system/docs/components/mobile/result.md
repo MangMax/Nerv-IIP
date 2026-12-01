@@ -4,7 +4,9 @@ title: NvMobileResult 结果页
 ---
 
 <script setup>
+import { ref } from 'vue'
 import { NvMobileButton, NvMobileResult } from '@nerv-iip/ui-mobile'
+const retried = ref(false)
 </script>
 
 <MobileDoc>
@@ -25,12 +27,12 @@ import { NvMobileButton, NvMobileResult } from '@nerv-iip/ui-mobile'
     <p class="nv-mdoc-label">失败（带操作）</p>
     <div class="w-full rounded-xl border border-border bg-card">
       <NvMobileResult
-        status="error"
-        title="工单上报失败"
-        description="网关连接超时，请检查网络后重试。"
+        :status="retried ? 'success' : 'error'"
+        :title="retried ? '工单已上报' : '工单上报失败'"
+        :description="retried ? '已收到工单上报回执。' : '网关连接超时，请检查网络后重试。'"
       >
         <template #actions>
-          <NvMobileButton variant="primary" size="md" block>重新上报</NvMobileButton>
+          <NvMobileButton v-if="!retried" variant="primary" size="md" block @click="retried = true">重新上报</NvMobileButton>
         </template>
       </NvMobileResult>
     </div>

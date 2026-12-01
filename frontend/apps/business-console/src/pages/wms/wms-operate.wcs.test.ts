@@ -36,6 +36,20 @@ describe('WMS operate actions', () => {
       },
     }
     async function openAction(label: string) {
+      if (label !== '重新下发') {
+        wms.wcsRows = [
+          {
+            wcsTaskId: 'w-1',
+            externalTaskId: 'EXT-1',
+            warehouseTaskId: 'WT-1',
+            adapterType: 'agv',
+            status: 'Dispatched',
+            warehouseTaskVersion: 7,
+            plannedQuantity: 10,
+            executedQuantity: 4,
+          },
+        ]
+      }
       const wrapper = mount(WcsPage, { global: { stubs: wcsStubs }, attachTo: document.body })
       await flushPromises()
       await wrapper
@@ -132,6 +146,11 @@ describe('WMS operate actions', () => {
         .findAll('[data-menu-item]')
         .find((item) => item.text().includes('重新下发'))!
       expect(redispatch.attributes('disabled')).toBeDefined()
+      expect(
+        wrapper
+          .findAll('[data-menu-item]')
+          .every((item) => item.attributes('disabled') !== undefined),
+      ).toBe(true)
       expect(wrapper.text()).not.toContain('设备故障')
       expect(wrapper.text()).not.toContain('需人工跟进')
     })

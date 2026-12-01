@@ -9,6 +9,7 @@ import { ref } from 'vue'
 
 const confirmOpen = ref(false)
 const dangerOpen = ref(false)
+const decision = ref('')
 </script>
 
 <MobileDoc>
@@ -25,6 +26,7 @@ const dangerOpen = ref(false)
       title="下发到产线？"
       description="工单 WO-2406-0413 将下发至 A 线排队，物料即时锁定。"
       confirm-text="下发"
+      @confirm="decision = '已下发到 A 线'"
     />
   </section>
   <section>
@@ -38,8 +40,10 @@ const dangerOpen = ref(false)
       description="作废后不可恢复，已领用物料需手动退库。"
       confirm-text="作废"
       confirm-tone="danger"
+      @confirm="decision = '工单已作废'"
     />
   </section>
+  <p v-if="decision" role="status" class="px-3 text-sm">{{ decision }}</p>
 </template>
 
 # NvMobileDialog 对话框

@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   success: vi.fn(),
 }))
 vi.mock('vue-router', () => ({
+  RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
   useRoute: () => ({
     query: { date: state.date, fromFoundation: '1', foundationWorkCenterCode: 'WC-A' },
   }),

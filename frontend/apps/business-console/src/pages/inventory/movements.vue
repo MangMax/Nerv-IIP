@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity } from '@/utils/format'
 import type {
   BusinessConsoleInventoryMovementLineResponse,
   BusinessConsolePostStockMovementRequest,
@@ -126,6 +127,19 @@ const form = reactive({
 
 /** 调拨是两腿业务：出库位减、入库位增、数量等额，单腿会凭空增减库存。 */
 const isTransfer = computed(() => form.movementType === 'transfer')
+const movementQuantity = computed(() => toOptionalNumber(form.quantity))
+const quantityLabel = computed(() => {
+  switch (form.movementType) {
+    case 'transfer':
+      return '调拨数量'
+    case 'outbound':
+      return '出库数量'
+    case 'adjustment':
+      return '调整数量（增为正、减为负）'
+    default:
+      return '入库数量'
+  }
+})
 
 const movementSheetOpen = shallowRef(false)
 
@@ -166,11 +180,12 @@ const canSubmit = computed(
     isNonEmpty(form.uomCode) &&
     isNonEmpty(form.siteCode) &&
     isNonEmpty(form.locationCode) &&
-    toOptionalNumber(form.quantity) !== undefined &&
+    (form.movementType === 'adjustment'
+      ? (movementQuantity.value ?? 0) !== 0
+      : (movementQuantity.value ?? 0) > 0) &&
     (!isTransfer.value ||
       (isNonEmpty(form.transferInLocationCode) &&
-        form.transferInLocationCode.trim() !== form.locationCode.trim() &&
-        (toOptionalNumber(form.quantity) ?? 0) > 0)),
+        form.transferInLocationCode.trim() !== form.locationCode.trim())),
 )
 
 // 读面只回编码，名称在主数据里，按编码 join 出中文名。
@@ -231,7 +246,7 @@ const columns: NvDataTableColumn<MovementRow>[] = [
 
 function formatQuantity(value: number | null | undefined) {
   if (value === null || value === undefined) return '—'
-  return `${value > 0 ? '+' : ''}${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 }).format(value)}`
+  return `${value > 0 ? '+' : ''}${formatWarehouseQuantity(value)}`
 }
 function formatDateTime(value: string | undefined) {
   if (!value) return '—'
@@ -243,9 +258,10 @@ function formatDateTime(value: string | undefined) {
 
 async function submitMovement() {
   if (!canSubmit.value) return
-  const quantity = toOptionalNumber(form.quantity)
+  const quantity = movementQuantity.value
+  if (quantity === undefined) return
   // 调拨提交的是配平两腿：出库腿取负、入库腿取正，等额相消。
-  const transferQuantity = isTransfer.value ? Math.abs(quantity ?? 0) : undefined
+  const transferQuantity = isTransfer.value ? quantity : undefined
   const body: BusinessConsolePostStockMovementRequest = {
     organizationId: businessContext.organizationId.trim(),
     environmentId: businessContext.environmentId.trim(),
@@ -263,7 +279,7 @@ async function submitMovement() {
     qualityStatus: form.qualityStatus.trim(),
     // 手工移动只记本公司库存；寄售库存的货主差异走盘点差异确认，不在这里补录。
     ownerType: 'owned',
-    quantity: transferQuantity === undefined ? quantity : -transferQuantity,
+    quantity: isTransfer.value || form.movementType === 'outbound' ? -quantity : quantity,
     transferInLocationCode: isTransfer.value ? form.transferInLocationCode.trim() : undefined,
     transferInQuantity: transferQuantity,
   }
@@ -285,6 +301,7 @@ function optionalText(value: string) {
   return trimmed ? trimmed : undefined
 }
 function toOptionalNumber(value: string) {
+  if (String(value).trim() === '') return undefined
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : undefined
 }
@@ -489,11 +506,11 @@ function isNonEmpty(value: string) {
               />
             </NvField>
             <NvField>
-              <NvFieldLabel for="movement-quantity">{{
-                isTransfer ? '调拨数量' : '数量'
-              }}</NvFieldLabel>
+              <NvFieldLabel for="movement-quantity">{{ quantityLabel }}</NvFieldLabel>
               <NvInput
                 id="movement-quantity"
+                :min="form.movementType === 'adjustment' ? undefined : 0.000001"
+                step="0.000001"
                 v-model="form.quantity"
                 inputmode="decimal"
                 required

@@ -18,7 +18,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import { useBarcodeTemplateRetirement } from '@/composables/barcode/useBarcodeTemplateRetirement'
-import { notifyError, notifySuccess } from '@/utils/notify'
+import { errorStatusCode, notifyError, notifySuccess } from '@/utils/notify'
 
 const props = defineProps<{
   organizationId: string
@@ -42,6 +42,8 @@ const { context, busy, accepted, submitted, canSubmit, refresh, submit } =
 const open = shallowRef(false)
 const reason = shallowRef('')
 const showErrors = shallowRef(false)
+const readFailed = shallowRef(false)
+const referenceConflict = shallowRef(false)
 const reasonId = useId()
 const displays: Record<
   BusinessConsoleBarcodeTemplateAssetRetirementStatus,
@@ -64,8 +66,9 @@ async function load() {
   if (!allowed.value) return
   try {
     await refresh()
+    readFailed.value = false
   } catch {
-    notifyError('读取退役状态失败，请稍后刷新核实。')
+    readFailed.value = true
   }
 }
 async function show() {
@@ -78,9 +81,14 @@ async function confirm() {
     showErrors.value = true
     return
   }
+  referenceConflict.value = false
   try {
     if (await submit(reason.value)) notifySuccess('模板资产退役申请已受理，请刷新查看处理状态。')
-  } catch {
+  } catch (error) {
+    if (errorStatusCode(error) === 409) {
+      referenceConflict.value = true
+      return
+    }
     notifyError('退役申请结果尚未确认，请先刷新核实。再次确认将使用原提交内容。')
   }
 }
@@ -97,7 +105,10 @@ async function confirm() {
             退役后，当前模板文件不能再用于打印。配额释放不代表文件已物理删除。
           </NvAlertDialogDescription>
         </NvAlertDialogHeader>
-        <div v-if="display" role="status" class="py-3">
+        <p v-if="readFailed" role="alert" class="text-sm text-destructive">
+          读取退役状态失败，请刷新状态后重试。
+        </p>
+        <div v-else-if="display" role="status" class="py-3">
           <NvStatusBadge :value="display.value" :label="display.label" />
         </div>
         <p v-else-if="!inactive" class="text-sm text-muted-foreground">
@@ -117,6 +128,9 @@ async function confirm() {
               请填写退役原因。
             </p>
           </NvField>
+          <p v-if="referenceConflict" role="alert" class="text-sm text-destructive">
+            模板资产仍被引用，当前不能退役。
+          </p>
           <NvButton type="submit" variant="destructive" :disabled="!canSubmit">
             <NvSpinner v-if="busy" aria-hidden="true" />确认退役
           </NvButton>

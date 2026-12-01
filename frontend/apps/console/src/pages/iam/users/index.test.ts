@@ -310,6 +310,32 @@ describe('IAM users page', () => {
     )
   })
 
+  it('keeps creation pending until membership is assigned and recovers a partial creation', async () => {
+    let rejectMembership!: (error: Error) => void
+    iamState.replaceUserMembership.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectMembership = reject
+        }),
+    )
+    const wrapper = mountPage()
+    await flushPromises()
+    const create = wrapper.findComponent(UserCreateDialog)
+    create.vm.$emit('update:open', true)
+    create.vm.$emit('submit', { roleIds: ['role-qa'], user: { loginName: 'operator' } })
+    await flushPromises()
+    expect(create.props('open')).toBe(true)
+    expect(create.props('pending')).toBe(true)
+    rejectMembership(new Error('roles unavailable'))
+    await flushPromises()
+    expect(create.props('open')).toBe(false)
+    expect(create.props('pending')).toBe(false)
+    const roles = wrapper.findComponent(UserRolesDialog)
+    expect(roles.props('open')).toBe(true)
+    expect(roles.props('user')?.userId).toBe('user-created')
+    expect(iamState.createUser).toHaveBeenCalledTimes(1)
+  })
+
   it('assigns roles to an existing user starting from the current membership', async () => {
     const wrapper = mountPage()
     await flushPromises()

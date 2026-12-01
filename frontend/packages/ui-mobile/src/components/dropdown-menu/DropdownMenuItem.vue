@@ -37,7 +37,7 @@ const open = computed(() => ctx.openId.value === id)
 const selectedLabel = computed(
   () => props.options.find((o) => o.value === model.value)?.label ?? props.title,
 )
-const isActive = computed(() => model.value != null)
+const isActive = computed(() => model.value != null && model.value !== '')
 
 function pick(value: string | number) {
   model.value = value
@@ -47,21 +47,17 @@ function pick(value: string | number) {
 </script>
 
 <template>
-  <!-- min-w-0 lets the flex-1 trigger shrink below its content width so the label
-       truncates and the filter bar never overflows (Arco equal-width behaviour);
-       without it the item keeps min-width:auto and long labels push the bar past
-       the viewport with no way to scroll. -->
-  <div data-slot="dropdown-menu-item" class="relative flex min-w-0 flex-1 items-stretch">
+  <div data-slot="dropdown-menu-item" class="flex min-w-0 flex-1 items-stretch">
     <button
       type="button"
-      class="nv-m-ddm-trigger flex h-full w-full min-w-0 items-center justify-center gap-1 px-3 text-[15px] transition-colors"
+      class="nv-m-ddm-trigger flex h-full w-full min-w-0 items-center justify-center gap-1 px-1.5 text-[15px] transition-colors"
       :class="
         cn(open || isActive ? 'text-brand' : 'text-foreground', 'active:bg-accent', $props.class)
       "
       :aria-expanded="open"
       @click="ctx!.toggle(id)"
     >
-      <span class="truncate">{{ selectedLabel }}</span>
+      <span class="line-clamp-2 min-w-0 wrap-anywhere leading-tight">{{ selectedLabel }}</span>
       <ChevronDown
         class="nv-m-ddm-chevron size-4 shrink-0 transition-transform"
         :class="open && 'rotate-180'"

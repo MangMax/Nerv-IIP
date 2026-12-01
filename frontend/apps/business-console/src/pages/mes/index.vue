@@ -1,20 +1,17 @@
 <script setup lang="ts">
 import type { NvDataTableColumn, NvMetricStripCell } from '@nerv-iip/ui'
 import { readStateNote, readStateValue } from '@/composables/shared/businessReadState'
-import {
-  describeMesReadinessReason,
-  mesWorkScopeKindLabel,
-  useMesOperationTasks,
-  useMesOverview,
-} from '@/composables/mes'
+import { describeMesReadinessReason, useMesOverview } from '@/composables/mes'
 import { labelFor, MES_READINESS_AREA_LABELS } from '@/data/businessLabels'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
 import { NvButton, NvDataTable, NvMetricStrip, NvPageHeader } from '@nerv-iip/ui'
 import { ArrowRightIcon, RefreshCwIcon } from '@lucide/vue'
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, useTemplateRef } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { inlineErrorMessage } from '@/utils/notify'
-import { type MesStatusValue } from '@/composables/mes/useMesReferenceLabels'
+import MesCockpitOperationSummary from '@/components/mes/MesCockpitOperationSummary.vue'
+import { useAuthStore } from '@/stores/auth'
+import { hasRoutePermission } from '@/router/guards/auth'
 
 definePage({
   meta: {
@@ -88,89 +85,58 @@ const overviewCells = computed<NvMetricStripCell[]>(() => [
 
 const showWorkOrdersLink = computed(() => isReady.value && blockerCount.value === 0)
 
-const MY_SCOPE_TASK_BUCKETS: { key: MesStatusValue; label: string }[] = [
-  { key: 'Queued', label: '待开工' },
-  { key: 'InProgress', label: '进行中' },
-  { key: 'Paused', label: '已暂停' },
-  { key: 'ScheduleInvalidated', label: '排程已失效' },
-]
+const auth = useAuthStore()
+const router = useRouter()
+const operationSummary =
+  useTemplateRef<InstanceType<typeof MesCockpitOperationSummary>>('operationSummary')
 
-// 一格一次查询：只要服务端算好的 total，不需要行——页大小取 1，别为一个数字拉回 100 行。
-const myScopeQueries = MY_SCOPE_TASK_BUCKETS.map((bucket) => {
-  const query = useMesOperationTasks()
-  query.filters.status = bucket.key
-  query.filters.take = 1
-  return { bucket, query }
-})
-const myScopeAnchor = myScopeQueries[0].query
-
-const myScope = computed(() => myScopeAnchor.operationListScope.value)
-const myScopeLabel = computed(() => {
-  const scope = myScope.value
-  if (!scope) return ''
-  const kind = mesWorkScopeKindLabel(scope.kind)
-  const name = scope.displayName
-  if (!name || name === kind || name === `当前${kind}`) return name || kind
-  return `${name}（${kind}）`
-})
-const myScopeNote = computed(() => {
-  if (!myScope.value)
-    return myScopeAnchor.operationListScopeMessage.value || '尚未确定你的作业范围。'
-  const states = myScopeQueries.map(({ query }) => query.operationTasksState.value)
-  const unavailable = (['error', 'idle', 'loading'] as const).find((state) =>
-    states.includes(state),
+function canOpen(path: string) {
+  const page = router.resolve(path)
+  return (
+    page.matched.length > 0 && hasRoutePermission(page.meta, auth.principal?.permissionCodes ?? [])
   )
-  return unavailable ? `${myScopeLabel.value} · ${readStateNote(unavailable)}` : myScopeLabel.value
-})
-async function refreshDashboard() {
-  await Promise.all([
-    refreshOverview(),
-    ...myScopeQueries.map(({ query }) => query.refreshOperationTasks()),
-  ])
 }
-const myScopeCells = computed<NvMetricStripCell[]>(() =>
-  myScopeQueries.map(({ bucket, query }) => ({
-    key: `my-${bucket.key}`,
-    label: bucket.label,
-    value: readStateValue(query.operationTasksState.value, query.operationTasksTotal.value),
-    unit: query.operationTasksState.value === 'ready' ? '个' : undefined,
-  })),
-)
+
+function refreshDashboard() {
+  return Promise.all([refreshOverview(), operationSummary.value?.refresh()])
+}
 
 function blockerCountByArea(keywords: string[]) {
   return blockers.value.filter((i) =>
     keywords.some((k) => (i.areaCode ?? '').toLowerCase().includes(k)),
   ).length
 }
-const roleLanes = computed(() => [
-  {
-    role: '调度员',
-    focus: '工单与派工',
-    route: '/mes/work-orders',
-    count: readStateValue(overviewState.value, workOrderCount.value),
-  },
-  {
-    role: '班组长',
-    focus: '工序执行',
-    route: '/mes/operation-tasks',
-    count: readStateValue(overviewState.value, operationTaskCount.value),
-  },
-  {
-    role: '物料员',
-    focus: '领料与齐套',
-    route: '/mes/materials',
-    count: readStateValue(overviewState.value, blockerCountByArea(['material'])),
-  },
-  {
-    role: '质检/设备',
-    focus: '异常与产能',
-    route: '/mes/capacity',
-    count: readStateValue(
-      overviewState.value,
-      blockerCountByArea(['quality', 'equipment', 'capacity']),
-    ),
-  },
-])
+const roleLanes = computed(() =>
+  [
+    {
+      role: '调度员',
+      focus: '工单与派工',
+      route: '/mes/work-orders',
+      count: readStateValue(overviewState.value, workOrderCount.value),
+    },
+    {
+      role: '班组长',
+      focus: '工序执行',
+      route: '/mes/operation-tasks',
+      count: readStateValue(overviewState.value, operationTaskCount.value),
+    },
+    {
+      role: '物料员',
+      focus: '领料与齐套',
+      route: '/mes/materials',
+      count: readStateValue(overviewState.value, blockerCountByArea(['material'])),
+    },
+    {
+      role: '质检/设备',
+      focus: '异常与产能',
+      route: '/mes/capacity',
+      count: readStateValue(
+        overviewState.value,
+        blockerCountByArea(['quality', 'equipment', 'capacity']),
+      ),
+    },
+  ].filter((lane) => canOpen(lane.route)),
+)
 
 // 角色码 → 一线称呼；facade 未来加新角色码时按原样显示，不吞掉。
 const PENDING_ROLE_LABELS: Record<string, string> = {
@@ -186,7 +152,7 @@ const PENDING_ROLE_LABELS: Record<string, string> = {
 // facade 的 routeHint 是相对路径提示；只接受站内 /mes 路径，其余回落到工序执行。
 function resolvePendingRoute(routeHint?: string | null) {
   const hint = (routeHint ?? '').trim()
-  return hint.startsWith('/mes') ? hint : '/mes/operation-tasks'
+  return hint.startsWith('/mes/') ? hint : '/mes/operation-tasks'
 }
 const pendingWorkLabels: Record<string, string> = {
   'dispatch-operation-tasks': '工序派工',
@@ -291,25 +257,13 @@ function countValue(key: string) {
       尚未确定当前组织，现场数据未读取。
     </p>
 
-    <section class="grid gap-2" aria-labelledby="my-tasks-heading">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="my-tasks-heading" class="text-sm font-semibold">我的工序</h2>
-          <span class="text-sm text-muted-foreground">{{ myScopeNote }}</span>
-        </div>
-        <RouterLink
-          class="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
-          to="/mes/operation-tasks"
-          >工序队列 <ArrowRightIcon class="size-4" aria-hidden="true"
-        /></RouterLink>
-      </div>
-      <NvMetricStrip class="cockpit-metrics" :cells="myScopeCells" />
-    </section>
+    <MesCockpitOperationSummary v-if="canOpen('/mes/operation-tasks')" ref="operationSummary" />
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section class="grid min-w-0 gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-semibold">现场阻塞</h2>
           <RouterLink
+            v-if="canOpen(showWorkOrdersLink ? '/mes/work-orders' : '/mes/capacity')"
             class="text-sm font-medium text-brand hover:underline"
             :to="showWorkOrdersLink ? '/mes/work-orders' : '/mes/capacity'"
           >
@@ -341,11 +295,13 @@ function countValue(key: string) {
         <h2 class="text-sm font-semibold">待办工作</h2>
         <div class="overflow-hidden rounded-lg border border-border bg-card">
           <div v-if="isReady && pendingWorkItems.length" class="divide-y">
-            <RouterLink
+            <component
+              :is="canOpen(item.route) ? RouterLink : 'div'"
               v-for="item in pendingWorkItems"
               :key="item.key"
-              class="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted/50"
-              :to="{ path: item.route }"
+              class="flex items-center justify-between gap-3 p-4"
+              :class="{ 'transition-colors hover:bg-muted/50': canOpen(item.route) }"
+              :to="canOpen(item.route) ? item.route : undefined"
             >
               <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
                 <p class="text-sm font-semibold text-foreground">{{ item.workType }}</p>
@@ -353,9 +309,13 @@ function countValue(key: string) {
               </div>
               <div class="flex items-center gap-3">
                 <span class="text-lg font-semibold tabular-nums">{{ item.count }}</span>
-                <ArrowRightIcon class="size-4 text-muted-foreground" aria-hidden="true" />
+                <ArrowRightIcon
+                  v-if="canOpen(item.route)"
+                  class="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </div>
-            </RouterLink>
+            </component>
           </div>
           <p v-else class="px-4 py-6 text-sm text-muted-foreground">{{ pendingEmptyMessage }}</p>
         </div>
@@ -368,7 +328,7 @@ function countValue(key: string) {
       </div>
       <NvMetricStrip class="cockpit-metrics" :cells="overviewCells" />
     </section>
-    <section class="grid gap-2">
+    <section v-if="roleLanes.length" class="grid gap-2">
       <h2 class="text-sm font-semibold">角色工作台</h2>
       <div
         class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 xl:grid-cols-4"

@@ -99,6 +99,7 @@ function openEffectiveAccess(row: ConsoleIamUserResponse) {
   effectiveAccessOpen.value = true
 }
 const createDialogOpen = shallowRef(false)
+const creating = shallowRef(false)
 const editDialogOpen = shallowRef(false)
 const resetPasswordDialogOpen = shallowRef(false)
 const rolesDialogOpen = shallowRef(false)
@@ -236,18 +237,36 @@ function openRolesDialog(user: ConsoleIamUserResponse) {
 }
 
 async function handleCreate(payload: { roleIds: string[]; user: ConsoleCreateIamUserRequest }) {
-  const data: CreateUserData = { body: payload.user }
-  const created = await createUser(data)
-  const userId = created.data?.userId
-  if (userId) {
+  if (creating.value) return
+  creating.value = true
+  let createdUser: ConsoleIamUserResponse | undefined
+  try {
+    const data: CreateUserData = { body: payload.user }
+    createdUser = (await createUser(data)).data ?? undefined
+    if (!createdUser?.userId) {
+      toast.error('服务未返回新用户编号，请刷新台账核实')
+      return
+    }
     const membershipData: ReplaceUserMembershipData = {
       body: { roleIds: payload.roleIds },
-      path: { userId },
+      path: { userId: createdUser.userId },
     }
     await replaceUserMembership(membershipData)
+    createDialogOpen.value = false
+    toast.success('用户已创建')
+  } catch {
+    if (createdUser?.userId) {
+      createDialogOpen.value = false
+      openRolesDialog(createdUser)
+      toast.error('用户已创建，请重新分配角色')
+    } else {
+      toast.error('创建用户失败，请核对账号信息后重试')
+    }
+    return
+  } finally {
+    creating.value = false
   }
   await refreshUsers()
-  toast.success('用户已创建')
 }
 
 async function handleAssignRoles(roleIds: string[]) {
@@ -441,6 +460,7 @@ async function handleResetPassword(payload: Required<ConsoleResetIamUserPassword
 
       <UserCreateDialog
         v-model:open="createDialogOpen"
+        :pending="creating"
         :roles="roleOptions"
         @submit="handleCreate"
       />

@@ -127,7 +127,10 @@ public sealed class ListInspectionRecordsQueryHandler(ApplicationDbContext dbCon
 
             var capaReference = id.ToString();
             var ncrReference = sourceNcrId.SourceNcrId;
-            query = query.Where(x => x.SourceDocumentId == capaReference || x.SourceDocumentId == ncrReference);
+            var reinspections = await CapaReinspectionEvidence.FindPassedAsync(dbContext, tenant.OrganizationId, tenant.EnvironmentId, ncrReference, cancellationToken);
+            query = reinspections.Count == 0
+                ? query.Where(x => x.SourceDocumentId == capaReference || x.SourceDocumentId == ncrReference)
+                : query.Where(x => x.SourceDocumentId == capaReference || x.SourceDocumentId == ncrReference || reinspections.Contains(x.Id));
         }
 
         if (request.NcrId is { } ncrId)

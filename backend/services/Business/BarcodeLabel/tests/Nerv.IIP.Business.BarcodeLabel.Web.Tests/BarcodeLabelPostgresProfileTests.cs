@@ -1595,7 +1595,7 @@ public sealed partial class BarcodeLabelPostgresProfileTests
         await using (var commandScope = pendingProvider.CreateAsyncScope())
         {
             var sender = commandScope.ServiceProvider.GetRequiredService<ISender>();
-            var exception = await Assert.ThrowsAsync<KnownException>(() => sender.Send(
+            var exception = await Assert.ThrowsAsync<ReferencedTemplateAssetException>(() => sender.Send(
                 new CreateTemplateAssetRetirementDecisionCommand(
                     "org-retirement",
                     "env-retirement",
@@ -1653,7 +1653,7 @@ public sealed partial class BarcodeLabelPostgresProfileTests
 
         await using var commandScope = provider.CreateAsyncScope();
         var sender = commandScope.ServiceProvider.GetRequiredService<ISender>();
-        var exception = await Assert.ThrowsAsync<KnownException>(() => sender.Send(
+        var exception = await Assert.ThrowsAsync<ReferencedTemplateAssetException>(() => sender.Send(
             new CreateTemplateAssetRetirementDecisionCommand(
                 "org-retirement",
                 "env-retirement",

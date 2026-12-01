@@ -28,6 +28,7 @@ export const BUSINESS_PERMISSION_CODES = {
   mesMaterialsRead: 'business.mes.materials.read',
   mesMaterialsManage: 'business.mes.materials.manage',
   mesDispatchRead: 'business.mes.dispatch.read',
+  mesDispatchManage: 'business.mes.dispatch.manage',
   mesOperationsRead: 'business.mes.operations.read',
   mesReportingRead: 'business.mes.reporting.read',
   mesReportingWrite: 'business.mes.reporting.write',

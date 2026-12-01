@@ -16,14 +16,14 @@ const rows = [
 
 # NvAlarmTable 告警列表
 
-大屏告警清单:极简表格(无竖线、发丝行线),以严重度圆点起首 —— 红点为「严重」,琥珀点为「一般」;工单号以等宽字体呈现,状态为「已恢复」时转绿。纯数据驱动,组件自带 `NvScreenPanel` 容器(含标题与「查看全部」入口),直接使用即可。横向铺满,放进 `<ScreenDemo wide>`。
+大屏告警清单:极简表格(无竖线、发丝行线),以严重度圆点起首 —— 红点为「严重」,琥珀点为「一般」;工单号以等宽字体呈现,状态为「已恢复」时转绿。纯数据驱动,组件自带 `NvScreenPanel` 容器(含标题和可选辅助文字),直接使用即可。横向铺满,放进 `<ScreenDemo wide>`。
 
 ## 基础用法
 
 不传 `rows` 时使用内置示例。下例传入一组真实告警(温度超限 / 主轴振动 / 缺料)。
 
 <ScreenDemo wide>
-  <NvAlarmTable :rows="rows" />
+  <NvAlarmTable :rows="rows" more="" />
 </ScreenDemo>
 
 ```vue
@@ -58,7 +58,7 @@ const rows = [
 ]
 </script>
 
-<NvAlarmTable :rows="rows" />
+<NvAlarmTable :rows="rows" more="" />
 ```
 
 ## 属性

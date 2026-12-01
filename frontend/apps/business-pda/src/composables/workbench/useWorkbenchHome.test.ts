@@ -45,6 +45,9 @@ function queryOptions(id: string) {
 // 零依赖，直接深引即可。
 vi.mock('@nerv-iip/api-client', async () => ({
   ...(await import('../../../../../packages/api-client/src/transport/request-error-status')),
+  getBusinessConsoleWmsReceiptWorkScopesQueryOptions: queryOptions('receipts-scope'),
+  getBusinessConsoleWmsShipmentWorkScopesQueryOptions: queryOptions('shipments-scope'),
+  getBusinessConsoleWmsCountWorkScopesQueryOptions: queryOptions('counts-scope'),
   listBusinessConsoleMesDispatchTasksQueryOptions: queryOptions('dispatch'),
   getBusinessConsolePrincipalWorkContextQueryOptions: queryOptions('work-context'),
   listBusinessConsoleQualityInspectionTasksQueryOptions: queryOptions('inspection'),
@@ -93,6 +96,12 @@ describe('useWarehouseSummary', () => {
     coladaState.optionsById.clear()
     coladaState.refetchById.clear()
     coladaState.dataById.clear()
+    for (const catalog of ['receipts-scope', 'shipments-scope', 'counts-scope']) {
+      coladaState.dataById.set(catalog, {
+        success: true,
+        data: { items: [{ scopeKind: 'site', scopeId: 'SITE-001', displayName: '一号仓' }] },
+      })
+    }
     coladaState.dataRefById.clear()
     coladaState.loadingById.clear()
     coladaState.errorById.clear()
@@ -109,11 +118,32 @@ describe('useWarehouseSummary', () => {
     const warehouse = useWarehouseSummary()
 
     expect(warehouse.enabled.value).toBe(true)
-    expect(coladaState.optionsById.get('inbound')?.enabled).toBe(true)
+    expect(coladaState.optionsById.get('inbound')).toMatchObject({
+      enabled: true,
+      key: [{ request: { query: { scopeKind: 'site', scopeId: 'SITE-001' } } }, expect.any(String)],
+    })
     expect(coladaState.optionsById.get('putaway')?.enabled).toBe(true)
     expect(coladaState.optionsById.get('picking')?.enabled).toBe(false)
     expect(coladaState.optionsById.get('count')?.enabled).toBe(false)
     expect(warehouse.entries.value.map((entry) => entry.key)).toEqual(['inbound', 'putaway'])
+  })
+
+  it('withholds task queries and reports missing scope when the authorized catalog is empty', () => {
+    authState.principal = {
+      organizationId: 'org-001',
+      environmentId: 'env-dev',
+      permissionCodes: [HOME_PERMISSIONS.wmsReceipts],
+    }
+    coladaState.dataById.set('receipts-scope', { success: true, data: { items: [] } })
+
+    const warehouse = useWarehouseSummary()
+
+    expect(coladaState.optionsById.get('inbound')?.enabled).toBe(false)
+    expect(coladaState.optionsById.get('putaway')?.enabled).toBe(false)
+    expect(warehouse.entries.value.map(({ count, state }) => ({ count, state }))).toEqual([
+      { count: null, state: 'denied' },
+      { count: null, state: 'denied' },
+    ])
   })
 
   it('requests and exposes only count work for a counts-read principal', () => {

@@ -79,6 +79,7 @@ const createShowErrors = ref(false)
 // 编辑态：null=新建，否则=正在编辑的伙伴编码（编码不可改）。
 const editingCode = shallowRef<string | null>(null)
 const editLoading = shallowRef(false)
+let editRequest = 0
 const originalCreditLimitValue = shallowRef('')
 
 const keyword = ref('')
@@ -241,6 +242,8 @@ function resetCreateForm() {
 }
 function openCreate() {
   if (!canManage.value) return
+  editRequest++
+  editLoading.value = false
   editingCode.value = null
   resetCreateForm()
   createShowErrors.value = false
@@ -251,12 +254,14 @@ function openCreate() {
 async function openEdit(row: BusinessConsoleResourceItem) {
   if (!canManage.value) return
   if (!row.code) return
+  const request = ++editRequest
   editingCode.value = row.code
   createShowErrors.value = false
   editLoading.value = true
   createOpen.value = true
   try {
     const d = await partnerActions.fetchDetail(row.code)
+    if (request !== editRequest || !createOpen.value) return
     const type = d?.partnerType ?? row.partnerType ?? PARTNER_FORM_DEFAULTS.partnerType
     originalCreditLimitValue.value = d?.creditLimit?.toString() ?? row.creditLimit?.toString() ?? ''
     Object.assign(createForm, {
@@ -273,8 +278,13 @@ async function openEdit(row: BusinessConsoleResourceItem) {
     for (const o of PARTNER_TYPE_OPTIONS) {
       extraRoleState[o.value] = extras.has(o.value) && o.value !== type
     }
+  } catch (error) {
+    if (request === editRequest && createOpen.value) {
+      createOpen.value = false
+      notifyOperationFailure('读取业务伙伴失败', error, '请重新打开业务伙伴。')
+    }
   } finally {
-    editLoading.value = false
+    if (request === editRequest) editLoading.value = false
   }
 }
 async function submitPartner() {
@@ -392,7 +402,10 @@ const queryFilters = computed(() => [
                 editingCode ? `业务伙伴 ${editingCode}` : '新建业务伙伴'
               }}</NvDialogDescription>
             </NvDialogHeader>
-            <form class="grid gap-4" @submit.prevent="submitPartner">
+            <p v-if="editLoading" role="status" class="text-sm text-muted-foreground">
+              正在读取伙伴资料…
+            </p>
+            <form v-else class="grid gap-4" @submit.prevent="submitPartner">
               <CarriedContextSummary
                 v-if="editingCode"
                 label="伙伴标识"

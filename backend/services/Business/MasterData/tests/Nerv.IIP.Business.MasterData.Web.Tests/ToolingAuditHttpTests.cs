@@ -48,7 +48,7 @@ public sealed class ToolingAuditHttpTests
             organizationId = "org-001",
             environmentId = "env-dev",
             code = "TOOL-HTTP-001",
-            status = ToolingAssetStatus.Maintenance,
+            status = "maintenance",
             reason = " planned service ",
         });
         Assert.True(status.StatusCode == HttpStatusCode.NoContent, await status.Content.ReadAsStringAsync());

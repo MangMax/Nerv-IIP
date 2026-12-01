@@ -141,8 +141,13 @@ function selectSku(code: string) {
             />
           </NvField>
           <NvField>
-            <NvFieldLabel>计划周期日期</NvFieldLabel>
-            <NvDatePicker v-model="mpsForm.bucketDate" placeholder="选择计划日期" class="w-full" />
+            <NvFieldLabel for="mps-date">计划周期日期</NvFieldLabel>
+            <NvDatePicker
+              id="mps-date"
+              v-model="mpsForm.bucketDate"
+              placeholder="选择计划日期"
+              class="w-full"
+            />
           </NvField>
         </NvFieldGroup>
         <NvDialogFooter>

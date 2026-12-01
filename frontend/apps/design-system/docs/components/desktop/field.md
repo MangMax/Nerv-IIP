@@ -11,10 +11,11 @@ import {
   NvFieldError,
   NvInput,
 } from '@nerv-iip/ui'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const orderNo = ref('WO-2406-0431')
 const planQty = ref('')
+const missingQty = computed(() => !String(planQty.value).trim())
 </script>
 
 # NvField 表单字段
@@ -33,10 +34,10 @@ const planQty = ref('')
         <NvInput id="field-order-no" v-model="orderNo" placeholder="请输入工单号" />
         <NvFieldDescription>派工后将以此编号锁定物料并生成领料单。</NvFieldDescription>
       </NvField>
-      <NvField data-invalid="true">
+      <NvField :data-invalid="missingQty || undefined">
         <NvFieldLabel for="field-plan-qty">计划数量</NvFieldLabel>
-        <NvInput id="field-plan-qty" v-model="planQty" invalid placeholder="请输入计划数量" />
-        <NvFieldError>计划数量不能为空。</NvFieldError>
+        <NvInput id="field-plan-qty" v-model="planQty" :invalid="missingQty" :aria-describedby="missingQty ? 'field-qty-error' : undefined" placeholder="请输入计划数量" />
+        <NvFieldError v-if="missingQty" id="field-qty-error">计划数量不能为空。</NvFieldError>
       </NvField>
     </NvFieldGroup>
   </div>
@@ -52,9 +53,10 @@ import {
   NvFieldError,
   NvInput,
 } from '@nerv-iip/ui'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 const orderNo = ref('WO-2406-0431')
 const planQty = ref('')
+const missingQty = computed(() => !String(planQty.value).trim())
 </script>
 
 <template>
@@ -64,10 +66,16 @@ const planQty = ref('')
       <NvInput id="field-order-no" v-model="orderNo" placeholder="请输入工单号" />
       <NvFieldDescription>派工后将以此编号锁定物料并生成领料单。</NvFieldDescription>
     </NvField>
-    <NvField data-invalid="true">
+    <NvField :data-invalid="missingQty || undefined">
       <NvFieldLabel for="field-plan-qty">计划数量</NvFieldLabel>
-      <NvInput id="field-plan-qty" v-model="planQty" invalid placeholder="请输入计划数量" />
-      <NvFieldError>计划数量不能为空。</NvFieldError>
+      <NvInput
+        id="field-plan-qty"
+        v-model="planQty"
+        :invalid="missingQty"
+        :aria-describedby="missingQty ? 'field-qty-error' : undefined"
+        placeholder="请输入计划数量"
+      />
+      <NvFieldError v-if="missingQty" id="field-qty-error">计划数量不能为空。</NvFieldError>
     </NvField>
   </NvFieldGroup>
 </template>

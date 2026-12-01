@@ -58,7 +58,8 @@ const delegationDocumentType = defineModel<View['delegationDocumentType']>(
             <NvFieldLabel for="approval-delegator">委托人</NvFieldLabel>
             <NvInput
               id="approval-delegator"
-              v-model="delegationForm.delegatorActorRef"
+              :model-value="delegationForm.delegatorActorRef"
+              readonly
               autocomplete="off"
             />
           </NvField>
@@ -95,7 +96,9 @@ const delegationDocumentType = defineModel<View['delegationDocumentType']>(
             </NvSelect>
           </NvField>
           <NvField>
-            <NvFieldLabel for="approval-delegation-from">开始时间</NvFieldLabel>
+            <NvFieldLabel for="approval-delegation-from"
+              >开始时间 <span class="text-destructive">*</span></NvFieldLabel
+            >
             <NvDatePicker
               id="approval-delegation-from"
               v-model="delegationForm.effectiveFromUtc"
@@ -104,7 +107,9 @@ const delegationDocumentType = defineModel<View['delegationDocumentType']>(
             />
           </NvField>
           <NvField>
-            <NvFieldLabel for="approval-delegation-to">截止时间</NvFieldLabel>
+            <NvFieldLabel for="approval-delegation-to"
+              >截止时间 <span class="text-destructive">*</span></NvFieldLabel
+            >
             <NvDatePicker
               id="approval-delegation-to"
               v-model="delegationForm.effectiveToUtc"

@@ -60,7 +60,9 @@ withDefaults(
 @layer nv-components {
   .nv-scr-hd {
     position: relative;
-    height: 70px;
+    min-height: 70px;
+    flex-wrap: wrap;
+    gap: 8px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -142,12 +144,14 @@ withDefaults(
   }
   .nv-scr-hd-tools {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 28px;
     color: var(--nv-scr-text-2);
     font-size: 14px;
   }
   .nv-scr-hd-tools span {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 8px;

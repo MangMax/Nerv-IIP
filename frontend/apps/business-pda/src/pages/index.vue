@@ -86,13 +86,13 @@ const WAREHOUSE_STATE_TEXT: Record<WarehouseSummaryEntryState, string> = {
  */
 const warehouseScopeNote = computed(() => {
   if (warehouse.scopeDenied.value) {
-    return '当前账号没有仓储数据范围，看不到任何仓储单据——这不是「0 件」。请联系管理员分配仓库范围。'
+    return '尚无仓储作业范围，请联系管理员分配。'
   }
   if (warehouse.hasDeniedEntry.value) {
-    return '标「无范围」的项目没有分配给当前账号，其数量不可知，不是 0。需要这几项请联系管理员分配仓库范围。'
+    return '部分作业未授权，请联系管理员分配对应范围。'
   }
   if (warehouse.hasFailedEntry.value) {
-    return '标「加载失败」的项目本次没读到，数量不可知，不是 0。请下拉刷新或稍后重试。'
+    return '部分任务数量加载失败，请打开对应作业重试。'
   }
   return ''
 })

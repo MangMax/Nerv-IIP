@@ -1,5 +1,6 @@
 using FluentValidation;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using FastEndpoints;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.DeviceAssetAggregate;
 using Nerv.IIP.Business.MasterData.Domain.AggregatesModel.ToolingAssetAggregate;
@@ -1912,7 +1913,12 @@ public sealed class RegisterToolingAssetEndpoint(
     }
 }
 
-public sealed record ChangeToolingStatusRequest(string OrganizationId, string EnvironmentId, string Code, ToolingAssetStatus Status, string Reason);
+public sealed record ChangeToolingStatusRequest(
+    string OrganizationId,
+    string EnvironmentId,
+    string Code,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ToolingAssetStatus>))] ToolingAssetStatus Status,
+    string Reason);
 public sealed class ChangeToolingStatusEndpoint(
     ISender sender,
     IToolingOperationAdmission operationAdmission)

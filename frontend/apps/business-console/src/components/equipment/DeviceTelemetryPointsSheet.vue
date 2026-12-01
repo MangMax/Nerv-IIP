@@ -73,6 +73,9 @@ const phase = ref<Phase>('list')
 const editing = ref<BusinessConsoleTelemetryTagItem | null>(null)
 const disableTarget = ref<BusinessConsoleTelemetryTagItem | null>(null)
 const disableOpen = ref(false)
+watch(disableOpen, (visible) => {
+  if (!visible && props.action === 'disable') open.value = false
+})
 const showErrors = ref(false)
 
 const TAG_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
@@ -286,7 +289,7 @@ async function confirmDisable() {
 </script>
 
 <template>
-  <NvSheet v-model:open="open">
+  <NvSheet v-if="action !== 'disable'" v-model:open="open">
     <NvSheetContent class="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">
       <NvSheetHeader class="border-b">
         <NvSheetTitle>采集点位 · {{ deviceTitle }}</NvSheetTitle>

@@ -193,12 +193,14 @@ public sealed class HttpWmsInventoryReservationClient(
         using var response = await httpClient.SendAsync(httpRequest, cancellationToken);
         response.EnsureSuccessStatusCode();
         var envelope = await response.Content.ReadFromJsonAsync<ResponseDataEnvelope<WmsInventoryFefoReservationResult>>(cancellationToken);
-        if (envelope is null || !envelope.Success || envelope.Data is null)
+        if (envelope is { Success: false, Code: 0 or 400 or 409 or 422 })
         {
-            throw new KnownException("库存按批次预留失败，请检查库存可用量后重试。");
+            throw new KnownException("库存按批次预留失败，请检查库存可用量后重试。", 400);
         }
 
-        return envelope.Data;
+        return envelope is { Success: true, Data: not null }
+            ? envelope.Data
+            : throw new InvalidOperationException("Inventory returned an invalid FEFO reservation response.");
     }
 
     public async Task<WmsInventoryReservationReleaseResult> ReleaseAsync(

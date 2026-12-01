@@ -630,10 +630,6 @@ const queryFilters = computed(() => [
       </template>
     </NvPageHeader>
 
-    <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
-      {{ listErrorMessage }}
-    </p>
-
     <NvDataTable
       manual
       :page="page"
@@ -649,6 +645,9 @@ const queryFilters = computed(() => [
       :rows="routings"
       :row-key="(r) => `${r.routingCode}:${r.revision}`"
       :loading="routingsPending"
+      :error="routingsError"
+      :error-message="listErrorMessage"
+      @retry="refresh"
       :searchable="false"
       preference-key="business-console.engineering.routings"
       empty-message="当前范围没有工艺路线。可发布新版本，按顺序编排工序并指派工作中心。"

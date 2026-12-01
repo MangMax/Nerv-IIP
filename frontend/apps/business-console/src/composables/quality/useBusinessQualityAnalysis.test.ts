@@ -77,7 +77,7 @@ describe('business quality analysis summary', () => {
         {
           id: 'ncr-3',
           code: 'NCR-003',
-          status: 'dispositioned',
+          status: 'disposition-in-progress',
           skuCode: 'SKU-B',
           sourceType: 'receiving',
           defectReason: '外观划伤',
@@ -99,6 +99,7 @@ describe('business quality analysis summary', () => {
     expect(summary.sampledNcrCount).toBe(4)
     expect(summary.totalNcrCount).toBe(10)
     expect(summary.openNcrCount).toBe(2)
+    expect(summary.dispositionedNcrCount).toBe(1)
     expect(summary.totalDefectQuantity).toBe(10)
     expect(summary.sampleNotice).toContain('4 / 10')
     expect(summary.sampleNotice).toContain('不是全量趋势')

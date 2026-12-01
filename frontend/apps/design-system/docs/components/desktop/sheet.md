@@ -4,6 +4,7 @@ title: NvSheet 抽屉
 
 <script setup>
 import {
+  NvSelect, NvSelectContent, NvSelectItem, NvSelectTrigger, NvSelectValue,
   NvSheet,
   NvSheetTrigger,
   NvSheetContent,
@@ -15,9 +16,16 @@ import {
   NvButton,
 } from '@nerv-iip/ui'
 import { SlidersHorizontalIcon } from '@lucide/vue'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 const sheetOpen = ref(false)
+const line = ref('全部产线')
+const appliedLine = ref('全部产线')
+watch(sheetOpen, open => { if (open) line.value = appliedLine.value })
+function applyLine() {
+  appliedLine.value = line.value
+  sheetOpen.value = false
+}
 </script>
 
 # NvSheet 抽屉
@@ -42,31 +50,27 @@ const sheetOpen = ref(false)
       <NvSheetHeader>
         <NvSheetTitle>高级筛选</NvSheetTitle>
         <NvSheetDescription>
-          按产线、状态与时间范围筛选工单，结果实时刷新列表。
+          选择产线后点「应用」。
         </NvSheetDescription>
       </NvSheetHeader>
-      <div class="flex flex-col gap-4 px-4">
-        <div class="flex flex-col gap-1.5">
-          <label class="text-sm text-muted-foreground">产线</label>
-          <div class="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">A 线 / B 线 / C 线</div>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-sm text-muted-foreground">工单状态</label>
-          <div class="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">待派发 · 生产中 · 已完工</div>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-sm text-muted-foreground">计划完工日期</label>
-          <div class="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm tabular-nums">2406-01 ~ 2406-30</div>
-        </div>
+      <div class="flex flex-col gap-2 px-4">
+        <label for="sheet-line-filter">产线</label>
+        <NvSelect v-model="line">
+          <NvSelectTrigger id="sheet-line-filter"><NvSelectValue /></NvSelectTrigger>
+          <NvSelectContent>
+            <NvSelectItem v-for="option in ['全部产线', 'A 线', 'B 线', 'C 线']" :key="option" :value="option">{{ option }}</NvSelectItem>
+          </NvSelectContent>
+        </NvSelect>
       </div>
       <NvSheetFooter>
         <NvSheetClose as-child>
           <NvButton variant="ghost">取消</NvButton>
         </NvSheetClose>
-        <NvButton variant="brand" @click="sheetOpen = false">应用</NvButton>
+        <NvButton variant="brand" @click="applyLine">应用</NvButton>
       </NvSheetFooter>
     </NvSheetContent>
   </NvSheet>
+  <span role="status">当前产线：{{ appliedLine }}</span>
 </Demo>
 
 ```vue
@@ -94,7 +98,7 @@ const sheetOpen = ref(false)
     <NvSheetContent side="right">
       <NvSheetHeader>
         <NvSheetTitle>高级筛选</NvSheetTitle>
-        <NvSheetDescription>按产线、状态与时间范围筛选工单，结果实时刷新列表。</NvSheetDescription>
+        <NvSheetDescription>选择产线后点「应用」。</NvSheetDescription>
       </NvSheetHeader>
       <div class="flex flex-col gap-4 px-4">
         <!-- 表单字段 -->

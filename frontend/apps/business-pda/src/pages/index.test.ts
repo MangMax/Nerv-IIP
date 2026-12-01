@@ -246,9 +246,7 @@ describe('PDA home', () => {
 
     expect(wrapper.findAll('[data-testid$="-value"]')).toHaveLength(0)
     expect(tileByLabel(wrapper, '收货入库').exists()).toBe(true)
-    expect(wrapper.get(NOTE).text()).toBe(
-      '当前账号没有仓储数据范围，看不到任何仓储单据——这不是「0 件」。请联系管理员分配仓库范围。',
-    )
+    expect(wrapper.get(NOTE).text()).toBe('尚无仓储作业范围，请联系管理员分配。')
   })
 
   it('keeps a real zero rendered as 0 and shows no scope note', () => {
@@ -275,9 +273,7 @@ describe('PDA home', () => {
     expect(valueOf(wrapper, 'inbound')).toBe('无范围')
     expect(valueOf(wrapper, 'putaway')).toBe('4')
     // 部分被拒时不得改口成「整块都看不到」——那会把真读到的 4 也谎报掉。
-    expect(wrapper.get(NOTE).text()).toBe(
-      '标「无范围」的项目没有分配给当前账号，其数量不可知，不是 0。需要这几项请联系管理员分配仓库范围。',
-    )
+    expect(wrapper.get(NOTE).text()).toBe('部分作业未授权，请联系管理员分配对应范围。')
   })
 
   it('separates a read failure from both a denied scope and a real zero', () => {
@@ -290,9 +286,7 @@ describe('PDA home', () => {
 
     expect(valueOf(wrapper, 'inbound')).toBe('加载失败')
     expect(valueOf(wrapper, 'inbound')).not.toMatch(/\d/)
-    expect(wrapper.get(NOTE).text()).toBe(
-      '标「加载失败」的项目本次没读到，数量不可知，不是 0。请下拉刷新或稍后重试。',
-    )
+    expect(wrapper.get(NOTE).text()).toBe('部分任务数量加载失败，请打开对应作业重试。')
   })
 
   // 三句说明必须互不相同、且每句都给出下一步动作。缺了这条，把三个分支返回同一句、
@@ -312,7 +306,7 @@ describe('PDA home', () => {
       notes.add(mount(HomePage).get(NOTE).text())
     }
     expect(notes.size).toBe(3)
-    for (const note of notes) expect(note).toMatch(/请联系管理员|请下拉刷新/)
+    for (const note of notes) expect(note).toMatch(/请联系管理员|请打开对应作业/)
   })
 
   it('explains when work context grants no inspection scope', () => {

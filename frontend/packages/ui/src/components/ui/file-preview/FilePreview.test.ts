@@ -653,7 +653,12 @@ describe('FilePreview', () => {
 
     expect(docs).toContain('待上传预览源')
     expect(docs).toContain('图片加载失败')
-    expect(docs).toContain('不支持的图纸格式')
+    expect(docs).toContain('/file-preview/fixture-line.dxf')
+    const drawing = resolve(
+      process.cwd(),
+      '../../apps/design-system/docs/public/file-preview/fixture-line.dxf',
+    )
+    expect(readFileSync(drawing, 'utf8')).toContain('ENTITIES')
     expect(docs).toContain('包含 `Inspection / Trend / Summary` 3 个工作表')
     expect(docs).not.toContain('pending-preview.pdf')
     expect(docs).not.toContain('missing-image.png')

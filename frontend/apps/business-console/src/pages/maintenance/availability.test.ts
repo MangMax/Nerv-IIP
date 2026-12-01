@@ -35,9 +35,11 @@ vi.mock('vue-router', async (importOriginal) => ({
   useRoute: () => reactive({ query: {} }),
 }))
 
+const windowState = vi.hoisted(() => ({ error: undefined as Error | undefined }))
 vi.mock('@/composables/maintenance/useBusinessMaintenance', () => ({
   useMaintenanceAvailabilityWindows: () => ({
-    availabilityError: shallowRef(),
+    validWindow: shallowRef(true),
+    availabilityError: shallowRef(windowState.error),
     availabilityPending: shallowRef(false),
     availabilityWindows: computed(() => windows),
     filters: reactive({
@@ -91,6 +93,18 @@ function mountPage() {
 }
 
 describe('维保可用窗口页', () => {
+  it('读取失败时展示重试并撤下无阻塞结论', async () => {
+    windowState.error = new Error('窗口读取失败')
+    try {
+      const page = mountPage()
+      await flushPromises()
+      expect(page.text()).toContain('重新加载')
+      expect(page.text()).not.toContain('无阻塞')
+      expect(page.text()).not.toContain('0 个窗口')
+    } finally {
+      windowState.error = undefined
+    }
+  })
   it('设备列显示「名称（编码）」，关联业务显示工单号，不露 GUID 与合成键', async () => {
     const wrapper = mountPage()
     await flushPromises()

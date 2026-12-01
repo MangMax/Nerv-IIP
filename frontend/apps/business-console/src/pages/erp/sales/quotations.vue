@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { usePermission } from '@/composables/usePermission'
 import { BUSINESS_PERMISSION_CODES as P } from '@/permissions'
 import type { BusinessConsoleErpQuotationItem } from '@nerv-iip/api-client'
@@ -57,6 +57,7 @@ definePage({
 })
 
 const quotationRoute = useRoute()
+const router = useRouter()
 const quotations = useErpQuotations()
 const auth = useAuthStore()
 function canConvert(row: BusinessConsoleErpQuotationItem) {
@@ -199,6 +200,19 @@ watch(
   },
   { immediate: true },
 )
+
+watch(open, (isOpen) => {
+  if (isOpen || typeof quotationRoute.query.opportunityId !== 'string') return
+  void router.replace({
+    query: {
+      ...quotationRoute.query,
+      opportunityId: undefined,
+      opportunityNo: undefined,
+      customerCode: undefined,
+    },
+    hash: quotationRoute.hash,
+  })
+})
 
 async function submit() {
   if (!can(P.erpSalesManage)) return

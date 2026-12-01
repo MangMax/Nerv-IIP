@@ -271,7 +271,7 @@ function goHome() {
           type="button"
           data-testid="shift-cell"
           class="min-h-touch flex w-full items-center justify-between rounded-xl border border-border bg-card px-3.5 text-[15px]"
-          :disabled="Boolean(blocker)"
+          :disabled="Boolean(blocker) || !shiftOptions.length"
           @click="shiftPickerOpen = true"
         >
           <span class="text-muted-foreground">班次</span>
@@ -281,11 +281,14 @@ function goHome() {
           type="button"
           data-testid="team-cell"
           class="min-h-touch flex w-full items-center justify-between rounded-xl border border-border bg-card px-3.5 text-[15px]"
-          :disabled="Boolean(blocker)"
+          :disabled="Boolean(blocker) || !teamOptions.length"
           @click="teamPickerOpen = true"
         >
           <span class="text-muted-foreground">班组</span>
-          <span class="font-medium text-foreground">{{ selectedTeam?.label ?? '点击选择' }}</span>
+          <span class="font-medium text-foreground">{{
+            selectedTeam?.label ??
+            (directory.teamsLoaded.value && !teamOptions.length ? '暂无班组' : '点击选择')
+          }}</span>
         </button>
         <p
           v-if="
@@ -298,6 +301,17 @@ function goHome() {
           class="text-sm text-muted-foreground"
         >
           主数据里没有可选班次，请联系管理员维护班次主数据后再交班。
+        </p>
+        <p
+          v-if="
+            directory.teamsLoaded.value &&
+            !teamOptions.length &&
+            !directory.error.value &&
+            !directory.pending.value
+          "
+          class="text-sm text-muted-foreground"
+        >
+          请在「基础数据 · 组织与班组」添加班组后交班。
         </p>
       </section>
 
@@ -348,7 +362,7 @@ function goHome() {
             {{ openIssues.length }} 条 · 照片 {{ attachments.length }} 张
           </p>
           <p v-if="detailCount === 0" class="mt-1 text-xs text-muted-foreground">
-            本次交班没有登记任何明细——这在业务上是合法的，接班人会看到一张空明细的交接单。
+            本次将提交空明细交接单。
           </p>
         </div>
         <NvMobileButton

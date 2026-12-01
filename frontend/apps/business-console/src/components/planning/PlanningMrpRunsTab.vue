@@ -85,7 +85,13 @@ defineProps<{
         ><span class="tabular-nums">{{ row.demandCount ?? 0 }}</span></template
       >
       <template #cell-inputDegradationSources="{ row }">
+        <span
+          v-if="!row.inputSources?.length && !row.hasInputDegradation"
+          class="text-muted-foreground"
+          >未记录</span
+        >
         <NvStatusBadge
+          v-else
           :label="inputDegradationLabel(row.inputDegradationSources)"
           :tone="row.hasInputDegradation ? 'warning' : 'success'"
         />
@@ -151,7 +157,13 @@ defineProps<{
         <template #cell-demandSourceReference="{ row }">
           <div class="flex items-center justify-between gap-2">
             <span class="min-w-0 truncate">{{ row.demandSourceReference }}</span>
-            <NvButton size="sm" type="button" variant="ghost" @click="openPeggingSource(row)">
+            <NvButton
+              size="sm"
+              type="button"
+              variant="ghost"
+              :aria-label="'查看需求来源 ' + (row.demandSourceReference ?? '')"
+              @click="openPeggingSource(row)"
+            >
               <ExternalLinkIcon aria-hidden="true" />
             </NvButton>
           </div>

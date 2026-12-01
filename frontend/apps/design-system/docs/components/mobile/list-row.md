@@ -4,7 +4,9 @@ title: NvListRow 列表行
 ---
 
 <script setup>
+import { ref } from 'vue'
 import { NvListRow } from '@nerv-iip/ui-mobile'
+const selected = ref('')
 </script>
 
 <MobileDoc>
@@ -14,10 +16,11 @@ import { NvListRow } from '@nerv-iip/ui-mobile'
   <section>
     <p class="nv-mdoc-label">基础用法</p>
     <div class="overflow-hidden border-y border-border">
-      <NvListRow title="齿轮箱端盖" subtitle="WO-2406-0421 · 320 件" />
-      <NvListRow title="液压阀体 V3" subtitle="WO-2406-0426 · 640 件" />
-      <NvListRow title="电机定子叠片" subtitle="WO-2406-0430 · 1,200 件" />
+      <NvListRow title="齿轮箱端盖" subtitle="WO-2406-0421 · 320 件" @select="selected = 'WO-2406-0421'" />
+      <NvListRow title="液压阀体 V3" subtitle="WO-2406-0426 · 640 件" @select="selected = 'WO-2406-0426'" />
+      <NvListRow title="电机定子叠片" subtitle="WO-2406-0430 · 1,200 件" @select="selected = 'WO-2406-0430'" />
     </div>
+    <p v-if="selected" role="status" class="mt-2 px-3 text-sm">已选择工单 {{ selected }}</p>
   </section>
   <section>
     <p class="nv-mdoc-label">非交互行</p>

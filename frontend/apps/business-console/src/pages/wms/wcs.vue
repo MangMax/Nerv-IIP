@@ -42,7 +42,7 @@ import {
   NvToolbar,
 } from '@nerv-iip/ui'
 import { CheckCircle2Icon, RefreshCwIcon, SendIcon, XCircleIcon } from '@lucide/vue'
-import { computed, reactive, shallowRef } from 'vue'
+import { computed, reactive, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 definePage({
@@ -76,6 +76,27 @@ const { page, pageSize } = usePagedList(filters, {
     () => filters.warehouseTaskId,
   ],
 })
+
+const warehouseTaskDraft = shallowRef(filters.warehouseTaskId ?? '')
+const warehouseIdPattern = /^(?:[a-f\d]{32}|[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})$/i
+const invalidWarehouseTask = computed(() =>
+  Boolean(
+    warehouseTaskDraft.value.trim() && !warehouseIdPattern.test(warehouseTaskDraft.value.trim()),
+  ),
+)
+
+function updateWarehouseTask(value: string | number) {
+  warehouseTaskDraft.value = String(value)
+  if (!invalidWarehouseTask.value)
+    filters.warehouseTaskId = warehouseTaskDraft.value.trim() || undefined
+}
+
+watch(
+  () => filters.warehouseTaskId,
+  (value) => {
+    warehouseTaskDraft.value = value ?? ''
+  },
+)
 
 /**
  * 读错误只归列表区域。派发 / 标记失败 / 标记完成的失败一律走 toast，不并进这一条：
@@ -212,6 +233,9 @@ const headerCount = computed(() => {
 function isFailed(task: WcsRow) {
   return (task.status ?? '').toLowerCase() === 'failed'
 }
+function canRecordReceipt(task: WcsRow) {
+  return Boolean(task.externalTaskId) && task.status?.toLowerCase() === 'dispatched'
+}
 const failedCount = computed(() => wcsTasks.value.filter(isFailed).length)
 const runningCount = computed(
   () => wcsTasks.value.filter((t) => (t.status ?? '').toLowerCase() === 'dispatched').length,
@@ -307,6 +331,7 @@ function formatDateTime(value?: string | null) {
         documentFilterFields(
           filters,
           taskStatuses.map((value) => ({ value, label: statusLabel(value) })),
+          ['externalTaskId', 'warehouseTaskId'],
         )
       "
       manual
@@ -337,12 +362,24 @@ function formatDateTime(value?: string | null) {
               placeholder="外部任务号"
               aria-label="外部任务号"
             />
-            <NvInput
-              v-model="filters.warehouseTaskId"
-              class="h-9 w-40"
-              placeholder="仓库任务"
-              aria-label="仓库任务"
-            />
+            <div class="w-40">
+              <NvInput
+                :model-value="warehouseTaskDraft"
+                class="h-9"
+                placeholder="仓库任务 ID"
+                aria-label="仓库任务 ID"
+                :aria-invalid="invalidWarehouseTask || undefined"
+                :aria-describedby="invalidWarehouseTask ? 'wcs-task-id-error' : undefined"
+                @update:model-value="updateWarehouseTask"
+              />
+              <p
+                v-if="invalidWarehouseTask"
+                id="wcs-task-id-error"
+                class="mt-1 text-xs text-destructive"
+              >
+                请输入完整的仓库任务 ID 以应用筛选。
+              </p>
+            </div>
             <NvSelect v-model="statusFilter">
               <NvSelectTrigger class="w-32" aria-label="任务状态"
                 ><NvSelectValue
@@ -395,17 +432,25 @@ function formatDateTime(value?: string | null) {
       <template #cell-actions="{ row }">
         <NvRowActions :label="`WCS 任务操作 ${row.externalTaskId ?? ''}`">
           <NvDropdownMenuItem
-            :disabled="!row.warehouseTaskId || !isFailed(row)"
+            :disabled="
+              !row.warehouseTaskId ||
+              !row.externalTaskId ||
+              !Number.isInteger(row.warehouseTaskVersion) ||
+              !isFailed(row)
+            "
             @click="openDialog('dispatch', row)"
           >
             <SendIcon aria-hidden="true" />
             重新下发
           </NvDropdownMenuItem>
-          <NvDropdownMenuItem :disabled="!row.externalTaskId" @click="openDialog('fail', row)">
+          <NvDropdownMenuItem :disabled="!canRecordReceipt(row)" @click="openDialog('fail', row)">
             <XCircleIcon aria-hidden="true" />
             标记失败
           </NvDropdownMenuItem>
-          <NvDropdownMenuItem :disabled="!row.externalTaskId" @click="openDialog('complete', row)">
+          <NvDropdownMenuItem
+            :disabled="!canRecordReceipt(row)"
+            @click="openDialog('complete', row)"
+          >
             <CheckCircle2Icon aria-hidden="true" />
             标记完成
           </NvDropdownMenuItem>

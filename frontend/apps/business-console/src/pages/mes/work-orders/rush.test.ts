@@ -220,6 +220,20 @@ describe('创建急单', () => {
     )
   })
 
+  it('rejects zero quantity and fractional task minutes before sending a rush order', async () => {
+    const wrapper = mountPage()
+    rushState.filters.organizationId = 'org-1'
+    rushState.filters.environmentId = 'prod'
+    await openAndFill(wrapper, { version: 'PV-1' })
+    await wrapper.get('#rush-quantity').setValue('0')
+    expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
+    await wrapper.get('#rush-quantity').setValue('0.5')
+    await wrapper.get('#rush-duration').setValue('1.5')
+    expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
+    await wrapper.get('#rush-duration').setValue('2')
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
   // #3858：急单与计划工单一样要按生产版本出物料清单、冻结齐套需求，没选版本不让提交。
   it('requires a production version before submitting', async () => {
     const wrapper = mountPage()

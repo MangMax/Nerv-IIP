@@ -19,7 +19,7 @@ import {
   X,
   Zap,
 } from '@lucide/vue'
-import { type Component, computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { type Component, computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { DeviceDetail, DeviceParamSeries, ParamKind } from '@/data/contracts/equipment'
 import { fetchDeviceDetail } from '@/data/fetchers/equipment'
 import ReadError from '@/components/ReadError.vue'
@@ -51,11 +51,24 @@ const {
   { intervalMs: 3000 },
 )
 
-function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') emit('close')
+const modal = useTemplateRef<HTMLDialogElement>('modal')
+onMounted(() => modal.value?.showModal())
+onBeforeUnmount(() => modal.value?.close())
+
+function cycleFocus(event: KeyboardEvent) {
+  const controls = Array.from(
+    modal.value?.querySelectorAll<HTMLElement>('button:enabled, [tabindex="0"]') ?? [],
+  ).filter((control) => control.getClientRects().length > 0)
+  const first = controls.at(0)
+  const last = controls.at(-1)
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last?.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first?.focus()
+  }
 }
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 const tone = computed(() => {
   const s = detail.value?.device.state
@@ -116,13 +129,15 @@ function leaveSpark() {
 
 <template>
   <Teleport to="body">
-    <div class="ddm-mask" @click.self="emit('close')">
-      <section
-        class="ddm"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="detail?.device.name || '设备详情'"
-      >
+    <dialog
+      ref="modal"
+      class="ddm-mask"
+      :aria-label="detail?.device.name || '设备详情'"
+      @keydown.tab="cycleFocus"
+      @cancel.prevent="emit('close')"
+      @click.self="emit('close')"
+    >
+      <section class="ddm">
         <header class="ddm-h">
           <NvScreenStatusLight v-if="detail" :tone="tone" :label="detail.device.stateLabel" />
           <h3 class="ddm-t">{{ detail?.device.name || '设备详情' }}</h3>
@@ -288,7 +303,7 @@ function leaveSpark() {
           </div>
         </NvScreenScrollArea>
       </section>
-    </div>
+    </dialog>
   </Teleport>
 </template>
 
@@ -297,11 +312,23 @@ function leaveSpark() {
   .ddm-mask {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: inherit;
     background: rgba(2, 4, 10, 0.64);
-    display: grid;
     place-items: center;
     animation: ddm-fade 0.2s var(--nv-scr-ease);
+  }
+  .ddm-mask[open] {
+    display: grid;
+  }
+  .ddm-mask::backdrop {
+    background: transparent;
   }
   .ddm {
     width: min(1120px, 94vw);

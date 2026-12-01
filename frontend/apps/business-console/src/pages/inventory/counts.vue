@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleConfirmStockCountAdjustmentRequest,
@@ -108,7 +109,7 @@ const taskForm = reactive({
 })
 const adjustmentForm = reactive({
   countTaskId: '',
-  countedQuantity: '0',
+  countedQuantity: '',
   idempotencyKey: '',
 })
 const closeForm = reactive({
@@ -216,7 +217,7 @@ const canConfirmAdjustment = computed(
     isNonEmpty(filters.environmentId) &&
     isNonEmpty(adjustmentForm.countTaskId) &&
     isNonEmpty(adjustmentForm.idempotencyKey) &&
-    toOptionalNumber(adjustmentForm.countedQuantity) !== undefined,
+    (toOptionalNumber(adjustmentForm.countedQuantity) ?? -1) >= 0,
 )
 
 type CountTaskRow = BusinessConsoleInventoryCountTaskLineResponse
@@ -408,7 +409,7 @@ function openAdjustment(row: CountTaskRow) {
   const countTaskId = row.countTaskId ?? ''
   adjustmentTarget.value = row
   adjustmentForm.countTaskId = countTaskId
-  adjustmentForm.countedQuantity = String(row.countedQuantity ?? 0)
+  adjustmentForm.countedQuantity = String(row.countedQuantity ?? '')
   adjustmentForm.idempotencyKey = createAdjustmentIdempotencyKey(countTaskId)
   adjustmentSheetOpen.value = true
 }
@@ -417,7 +418,7 @@ function statusLabel(status: string | undefined) {
 }
 function formatQuantity(value: number | null | undefined) {
   if (value === null || value === undefined) return '—'
-  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 }).format(value)
+  return formatWarehouseQuantity(value)
 }
 function formatSignedQuantity(value: number | null | undefined) {
   if (value === null || value === undefined) return '—'
@@ -432,6 +433,7 @@ function optionalText(value: string) {
   return trimmed ? trimmed : undefined
 }
 function toOptionalNumber(value: string) {
+  if (String(value).trim() === '') return undefined
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : undefined
 }
@@ -702,6 +704,8 @@ function isNonEmpty(value: string) {
               <NvFieldLabel for="count-adjust-quantity">实盘数量</NvFieldLabel>
               <NvInput
                 id="count-adjust-quantity"
+                min="0"
+                step="0.000001"
                 v-model="adjustmentForm.countedQuantity"
                 inputmode="decimal"
                 required

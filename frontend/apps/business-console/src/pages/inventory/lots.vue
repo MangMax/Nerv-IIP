@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity as formatQuantity } from '@/utils/format'
 import { inventoryFilterFields } from '@/composables/inventory/inventoryFilterFields'
 import type { BusinessConsoleInventoryAvailabilityLineResponse } from '@nerv-iip/api-client'
 import type { NvDataTableColumn, NvMetricSegment, NvMetricStripCell } from '@nerv-iip/ui'
@@ -400,10 +401,6 @@ function movementBlockReason(line: DisplayLine) {
 
 function sumQuantity(lines: Line[], key: 'reservedQuantity') {
   return lines.reduce((total, line) => total + (line[key] ?? 0), 0)
-}
-
-function formatQuantity(value?: number) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
 }
 
 function firstQuery(value: unknown) {

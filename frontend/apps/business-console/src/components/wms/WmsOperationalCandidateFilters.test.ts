@@ -75,7 +75,7 @@ describe('WmsOperationalCandidateFilters', () => {
     expect(wrapper.find('input[type="search"]').exists()).toBe(false)
   })
 
-  it('uses the branded NvInput boundary for remote search', () => {
+  it('opens and closes remote candidate search with the scope metadata', async () => {
     const wrapper = mount(WmsOperationalCandidateFilters, {
       props: {
         locationOptions: [],
@@ -85,6 +85,14 @@ describe('WmsOperationalCandidateFilters', () => {
     })
 
     expect(wrapper.findComponent(NvInput).exists()).toBe(true)
-    expect(wrapper.get('input[type="search"]').attributes('placeholder')).toBe('搜索当前作业范围')
+    const trigger = wrapper.get('button[aria-label="搜索库位和批次"]')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('input[type="search"]').attributes('placeholder')).toBe(
+      '搜索库位、批次或物料',
+    )
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
   })
 })

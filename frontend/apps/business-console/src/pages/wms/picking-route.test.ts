@@ -131,6 +131,8 @@ vi.mock('@/composables/wms', () => ({
         {
           allowedActions: ['complete'],
           fromLocationCode: 'A-01',
+          lotNo: 'LOT-001',
+          serialNo: 'SN-01',
           plannedQuantity: 5,
           siteCode: 'S1',
           skuCode: 'SKU-001',
@@ -356,6 +358,7 @@ describe('WMS picking route context', () => {
       expect.objectContaining({
         keyword: 'SKU-001',
         locationCode: 'A-01',
+        lotNo: 'LOT-001',
       }),
     )
   })
@@ -383,6 +386,10 @@ describe('WMS picking route context', () => {
         (to) => to.includes('/inventory/lots') && to.includes('SKU-001') && to.includes('A-01'),
       ),
     ).toBe(true)
+    for (const link of links.filter((to) => to.includes('/inventory/'))) {
+      expect(link).toContain('LOT-001')
+      expect(link).toContain('SN-01')
+    }
     expect(links.some((to) => to.includes('/barcode/scans'))).toBe(false)
   })
 

@@ -31,6 +31,12 @@ function fillOf(index: number) {
   return 0
 }
 
+function changeBy(direction: number) {
+  if (props.readonly) return
+  const step = props.allowHalf ? 0.5 : 1
+  emit('update:modelValue', Math.max(0, Math.min(props.count, props.modelValue + direction * step)))
+}
+
 function pick(index: number, ev: PointerEvent | MouseEvent) {
   if (props.readonly) return
   let next = index
@@ -49,6 +55,13 @@ function pick(index: number, ev: PointerEvent | MouseEvent) {
     data-slot="rate"
     :class="cn('inline-flex items-center', props.class)"
     role="slider"
+    aria-label="评分"
+    :aria-readonly="readonly"
+    :tabindex="readonly ? undefined : 0"
+    @keydown.right.prevent="changeBy(1)"
+    @keydown.up.prevent="changeBy(1)"
+    @keydown.left.prevent="changeBy(-1)"
+    @keydown.down.prevent="changeBy(-1)"
     :aria-valuenow="modelValue"
     aria-valuemin="0"
     :aria-valuemax="count"
@@ -58,6 +71,7 @@ function pick(index: number, ev: PointerEvent | MouseEvent) {
       :key="i"
       type="button"
       :disabled="readonly"
+      tabindex="-1"
       class="nv-m-rate-star grid size-11 place-items-center disabled:cursor-default"
       :aria-label="`${i} 星`"
       @click="pick(i, $event)"

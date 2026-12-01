@@ -126,6 +126,7 @@ public sealed class ProductionVersionApiContractTests
                 20,
                 true),
             CancellationToken.None));
+        Assert.Equal(409, exception.ErrorCode);
         Assert.Contains("该生效区间已有生产版本", exception.Message, StringComparison.Ordinal);
     }
 
@@ -161,6 +162,7 @@ public sealed class ProductionVersionApiContractTests
             NewCreateCommand("MBOM-1000:B", "ROUTE-1000:B", validFrom: new DateOnly(2026, 6, 1)),
             CancellationToken.None));
 
+        Assert.Equal(409, exception.ErrorCode);
         Assert.Contains("该生效区间已有生产版本", exception.Message, StringComparison.Ordinal);
     }
 

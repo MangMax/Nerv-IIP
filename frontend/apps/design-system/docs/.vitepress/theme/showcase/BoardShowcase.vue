@@ -37,13 +37,16 @@ const done = ref(412)
 const reportQty = ref(12)
 const progress = computed(() => Math.round((done.value / qty) * 100))
 const running = ref(true)
+const closed = ref(false)
 
 function report() {
-  done.value = Math.min(qty, done.value + reportQty.value)
+  const reported = Math.min(reportQty.value, qty - done.value)
+  if (!running.value || closed.value || reported <= 0) return
+  done.value += reported
   nvNotification.success('报工成功', {
-    description: `本次 ${reportQty.value} 件，累计 ${done.value}/${qty}。`,
+    description: `本次 ${reported} 件，累计 ${done.value}/${qty}。`,
   })
-  reportQty.value = 12
+  reportQty.value = Math.min(12, Math.max(1, qty - done.value))
 }
 function pause() {
   running.value = !running.value
@@ -53,6 +56,9 @@ function call() {
   nvNotification.info('已呼叫班组长', { description: 'WC-CNC-07 请求支援，预计 3 分钟到位。' })
 }
 function finish() {
+  if (closed.value) return
+  closed.value = true
+  finished.value.unshift({ code: 'WO-2406-0413', product: '前桥壳体 A2', qty: done.value })
   nvNotification.success('工单完工', { description: 'WO-2406-0413 已提交质检。' })
 }
 
@@ -67,11 +73,11 @@ const queue = [
   { code: 'WO-2406-0426', product: '液压阀体 V3', qty: 640 },
   { code: 'WO-2406-0430', product: '电机定子叠片', qty: 5000 },
 ]
-const finished = [
+const finished = ref([
   { code: 'WO-2406-0408', product: '前桥壳体 A1', qty: 480 },
   { code: 'WO-2406-0405', product: '转向节 R', qty: 1200 },
-]
-const list = computed(() => (view.value === 'queue' ? queue : finished))
+])
+const list = computed(() => (view.value === 'queue' ? queue : finished.value))
 
 const takt = [
   { label: '1', value: 47 },
@@ -88,9 +94,9 @@ const takt = [
     <div class="mx-auto flex max-w-[1400px] flex-col gap-5">
       <NvStationBar
         station="WC-CNC-07 · 精密加工"
-        :status-label="running ? '运行中' : '已暂停'"
-        :tone="running ? 'success' : 'warning'"
-        :pulse="running"
+        :status-label="closed ? '已完工' : running ? '运行中' : '已暂停'"
+        :tone="running || closed ? 'success' : 'warning'"
+        :pulse="running && !closed"
       >
         <template #right>
           <div class="text-sm text-muted-foreground">早班 · 张伟</div>
@@ -118,16 +124,22 @@ const takt = [
           <Progress :model-value="progress" class="mt-4 h-2.5" />
 
           <div class="mt-6 flex flex-wrap items-center gap-4">
-            <div>
-              <p class="mb-1.5 text-sm text-muted-foreground">报工数量</p>
-              <NvQtyStepper v-model="reportQty" :min="1" :max="qty - done" :step="1" />
-            </div>
+            <fieldset :disabled="closed || !running || done >= qty">
+              <legend class="mb-1.5 text-sm text-muted-foreground">报工数量</legend>
+              <NvQtyStepper v-model="reportQty" :min="1" :max="Math.max(1, qty - done)" :step="1" />
+            </fieldset>
             <div class="flex flex-1 flex-wrap items-end gap-3">
-              <NvTouchButton variant="success" size="xl" class="flex-1" @click="report">
+              <NvTouchButton
+                variant="success"
+                size="xl"
+                class="flex-1"
+                :disabled="closed || !running || done >= qty"
+                @click="report"
+              >
                 <template #leading><CheckCircleIcon aria-hidden="true" /></template>
                 报工
               </NvTouchButton>
-              <NvTouchButton variant="warning" size="xl" @click="pause">
+              <NvTouchButton variant="warning" size="xl" :disabled="closed" @click="pause">
                 <template #leading><PauseIcon aria-hidden="true" /></template>
                 {{ running ? '暂停' : '恢复' }}
               </NvTouchButton>
@@ -135,7 +147,7 @@ const takt = [
                 <template #leading><BellRingIcon aria-hidden="true" /></template>
                 呼叫
               </NvTouchButton>
-              <NvTouchButton variant="brand" size="xl" @click="finish">
+              <NvTouchButton variant="brand" size="xl" :disabled="closed" @click="finish">
                 <template #leading><CircleStopIcon aria-hidden="true" /></template>
                 完工
               </NvTouchButton>

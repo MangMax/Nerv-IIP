@@ -206,7 +206,13 @@ describe('master-data partners page', () => {
   })
 
   it('opens the partner dialog in edit mode (full-field) when a row 编辑 is triggered', async () => {
-    actionStub.fetchDetail.mockClear()
+    let loadDetail!: (value: { name: string; partnerType: string }) => void
+    actionStub.fetchDetail.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          loadDetail = resolve
+        }),
+    )
     const wrapper = mount(PartnersPage, { global: { stubs: { ...layoutStub, ...rowActionStubs } } })
     await flushPromises()
 
@@ -214,6 +220,12 @@ describe('master-data partners page', () => {
     expect(editItem).toBeTruthy()
     await editItem!.trigger('click')
     await flushPromises()
+
+    expect(document.getElementById('partner-name')).toBeNull()
+    expect(document.body.textContent).toContain('正在读取伙伴资料')
+    loadDetail({ name: '广汽集团', partnerType: 'customer' })
+    await flushPromises()
+    expect((document.getElementById('partner-name') as HTMLInputElement).value).toBe('广汽集团')
 
     // 详情被拉取用于全字段回填（第一行编码 P-001）。
     expect(actionStub.fetchDetail).toHaveBeenCalledWith('P-001')

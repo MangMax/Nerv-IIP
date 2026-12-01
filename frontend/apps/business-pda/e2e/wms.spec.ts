@@ -44,8 +44,10 @@ async function expectTaskSheetKeyboardOverlay(
   await quantity.click()
   await expect(keyboard).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(sheet).toHaveCount(0)
   await expect(keyboard).toHaveCount(0)
+  await expect(sheet).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -151,12 +153,14 @@ test('盘点: select CN-1, enter counted quantity, confirm, see success result',
   await expect(keyboard).toHaveCount(0)
   await expect(sheet).toBeVisible()
 
-  // Closing the business sheet while the keyboard is open synchronously closes both overlays.
+  // Escape dismisses one layer at a time, keeping the count editable until the sheet closes.
   await counted.click()
   await expect(keyboard).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(sheet).toHaveCount(0)
   await expect(keyboard).toHaveCount(0)
+  await expect(sheet).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
 
   // Re-open the task and finish the original business flow.
   await page.getByText('盘点 CN-1').click()

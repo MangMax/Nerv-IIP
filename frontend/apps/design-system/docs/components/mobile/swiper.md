@@ -19,6 +19,7 @@ const orders = [
   { code: 'WO-2406-0433', product: '主轴箱体', qty: '15 / 50', station: 'CNC 02' },
 ]
 const current = ref(0)
+const reported = ref([])
 </script>
 
 <MobileDoc>
@@ -51,7 +52,7 @@ const current = ref(0)
             </div>
             <div class="mt-2 text-lg font-medium">{{ item.product }}</div>
             <div class="mt-1 text-sm text-muted-foreground">完成进度 {{ item.qty }}</div>
-            <NvMobileButton variant="primary" size="sm" block class="mt-3">报工</NvMobileButton>
+            <NvMobileButton variant="primary" size="sm" block class="mt-3" :disabled="reported.includes(item.code)" @click="reported.push(item.code)">{{ reported.includes(item.code) ? '已报工' : '报工' }}</NvMobileButton>
           </div>
         </div>
       </template>

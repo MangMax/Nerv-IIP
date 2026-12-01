@@ -140,7 +140,10 @@ function resize(pageSize: number) {
       <p v-if="order" class="text-sm">
         效率方向：{{ efficiencyDirection(order.laborEfficiencyVarianceDirection) }}
       </p>
-      <NvMetricStrip :cells="varianceCells" />
+      <NvMetricStrip
+        :cells="varianceCells"
+        class="finance-metrics [--finance-metric-min:12.5rem]"
+      />
       <p v-if="order" class="text-sm text-muted-foreground">
         {{ laborReason(order.laborRateVarianceReason) }}
       </p>

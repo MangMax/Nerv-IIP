@@ -25,6 +25,12 @@ export default defineConfig({
   },
 
   themeConfig: {
+    notFound: {
+      title: '找不到这个页面',
+      quote: '请检查地址，或返回首页重新查找。',
+      linkLabel: '返回产品手册首页',
+      linkText: '返回产品手册首页',
+    },
     nav: [
       { text: '按角色入门', link: '/roles/', activeMatch: '/roles/' },
       {

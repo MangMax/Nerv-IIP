@@ -6,6 +6,7 @@ import { computed, reactive, shallowRef } from 'vue'
 
 import SkillsPage from './skills.vue'
 import { i18n } from '@/i18n'
+import { today } from '@/utils/format'
 
 const stub = vi.hoisted(() => ({
   assign: vi.fn().mockResolvedValue({}),
@@ -24,7 +25,12 @@ const stub = vi.hoisted(() => ({
     },
   ] as Array<{
     userId: string
-    skills: Array<{ skillCode: string; level: string; effectiveTo?: string }>
+    skills: Array<{
+      skillCode: string
+      level: string
+      effectiveFrom?: string
+      effectiveTo?: string
+    }>
   }>,
 }))
 
@@ -287,6 +293,24 @@ describe('master-data skills page (matrix)', () => {
 
     expect(wrapper.text()).toContain('请完整填写带 * 的必填项')
     expect(stub.assign).not.toHaveBeenCalled()
+  })
+
+  it('shows the conflicting start date on the field before sending a duplicate assignment', async () => {
+    resetMatrix()
+    stub.rows[0]!.skills[0]!.effectiveFrom = today()
+    stub.assign.mockClear()
+    const wrapper = mount(SkillsPage, {
+      global: { stubs: { ...layoutStub, ...dialogStubs, ...formSelectStubs } },
+    })
+    await wrapper.get('tbody td button').trigger('click')
+    await wrapper
+      .findAll('select')
+      .find((item) => item.html().includes('senior'))!
+      .setValue('junior')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.get('#skill-from-error').text()).toContain('该生效日已有登记')
+    expect(stub.assign).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('真实生效日期选择器随 locale 显示，提交 ISO，清空即时生效', async () => {

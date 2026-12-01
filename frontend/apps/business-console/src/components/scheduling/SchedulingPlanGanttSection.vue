@@ -100,7 +100,7 @@ const detailOpen = defineModel<View['detailOpen']>('detailOpen', { required: tru
         :summary="selectedPlanSummary"
         :work-orders="displayWorkOrders"
         :work-order-facts-unavailable="Boolean(associatedWorkOrders.error.value)"
-        :loading="planDetailPending"
+        :loading="planDetailPending && planDetail?.planId !== detailSelection.planId"
         :error="planDetailError"
         :release-pending="releasePlanPending"
         :release-forbidden="releaseForbidden"
@@ -108,7 +108,7 @@ const detailOpen = defineModel<View['detailOpen']>('detailOpen', { required: tru
         @release="publish(selectedPlanSummary)"
       />
       <SchedulingDaySchedule
-        v-if="planDetail && !planDetailPending && !planDetailError"
+        v-if="planDetail && planDetail.planId === detailSelection.planId && !planDetailError"
         :plan="planDetail"
       />
     </template>

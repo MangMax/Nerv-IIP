@@ -122,10 +122,11 @@ withDefaults(
   .nv-scr-at-body {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow: auto;
   }
   .nv-scr-at-tbl {
     width: 100%;
+    min-width: 40rem;
     border-collapse: collapse;
     font-size: 14px;
     font-variant-numeric: tabular-nums;

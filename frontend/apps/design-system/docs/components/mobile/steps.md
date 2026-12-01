@@ -8,10 +8,11 @@ import { NvMobileSteps } from '@nerv-iip/ui-mobile'
 
 const procSteps = [
   { label: '下料' },
-  { label: '加工', note: '进行中' },
+  { label: '加工' },
   { label: '质检' },
   { label: '入库' },
 ]
+const activeSteps = procSteps.map((step, index) => index === 1 ? { ...step, note: '进行中' } : step)
 </script>
 
 <MobileDoc>
@@ -21,7 +22,7 @@ const procSteps = [
   <section>
     <p class="nv-mdoc-label">基础用法</p>
     <div class="px-3">
-      <NvMobileSteps :steps="procSteps" :current="1" />
+      <NvMobileSteps :steps="activeSteps" :current="1" />
     </div>
   </section>
   <section>
@@ -44,12 +45,7 @@ const procSteps = [
 <script setup lang="ts">
 import { NvMobileSteps } from '@nerv-iip/ui-mobile'
 
-const procSteps = [
-  { label: '下料' },
-  { label: '加工', note: '进行中' },
-  { label: '质检' },
-  { label: '入库' },
-]
+const procSteps = [{ label: '下料' }, { label: '加工' }, { label: '质检' }, { label: '入库' }]
 </script>
 
 <template>

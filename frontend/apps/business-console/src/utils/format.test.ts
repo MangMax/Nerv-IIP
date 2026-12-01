@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatDateTime } from './format'
+import { formatDate, formatDateTime, formatWarehouseQuantity } from './format'
 
 describe('formatDateTime', () => {
   it('空值返回「无」', () => {
@@ -33,4 +33,10 @@ describe('formatDate', () => {
     expect(formatDate(null)).toBe('无')
     expect(formatDate('本次录入')).toBe('本次录入')
   })
+})
+
+it('保留仓储数量六位精度，微小盘点差异仍可见', () => {
+  expect(formatWarehouseQuantity(0.2525)).toBe('0.2525')
+  expect(formatWarehouseQuantity(0.000001)).toBe('0.000001')
+  expect(formatWarehouseQuantity(0)).toBe('0')
 })

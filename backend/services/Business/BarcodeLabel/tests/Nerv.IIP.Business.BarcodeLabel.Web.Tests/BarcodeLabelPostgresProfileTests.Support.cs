@@ -187,7 +187,7 @@ public sealed partial class BarcodeLabelPostgresProfileTests
             return;
         }
 
-        var exception = await Assert.ThrowsAsync<KnownException>(() => sender.Send(command));
+        var exception = await Assert.ThrowsAnyAsync<KnownException>(() => sender.Send(command));
         Assert.Equal(rejectionMessage, exception.Message);
     }
 
@@ -309,7 +309,7 @@ public sealed partial class BarcodeLabelPostgresProfileTests
             return;
         }
 
-        var exception = await Assert.ThrowsAsync<KnownException>(() => sender.Send(command));
+        var exception = await Assert.ThrowsAnyAsync<KnownException>(() => sender.Send(command));
         Assert.Equal(rejectionMessage, exception.Message);
     }
 

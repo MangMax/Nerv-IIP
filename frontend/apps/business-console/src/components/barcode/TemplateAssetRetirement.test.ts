@@ -18,7 +18,11 @@ vi.mock('@/stores/auth', () => ({
     principal: { permissionCodes: api.allowed ? ['business.barcodes.template-assets.retire'] : [] },
   }),
 }))
-vi.mock('@/utils/notify', () => ({ notifyError: api.error, notifySuccess: api.success }))
+vi.mock('@/utils/notify', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/notify')>()),
+  notifyError: api.error,
+  notifySuccess: api.success,
+}))
 
 const props = {
   organizationId: 'org-001',
@@ -156,12 +160,23 @@ describe('template asset retirement interaction', () => {
     expect(wrapper.text()).not.toMatch(/secret|internal-object|敏感原因/)
   })
 
+  it('shows the reference conflict after the server refuses retirement', async () => {
+    api.retire.mockRejectedValue({ status: 409 })
+    const wrapper = render()
+    await click(wrapper, '资产退役')
+    await wrapper.get('textarea').setValue('隔离样例退役')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role=alert]').text()).toContain('模板资产仍被引用')
+    expect(api.success).not.toHaveBeenCalled()
+  })
+
   it('does not enable submission when the initial read fails', async () => {
     api.read.mockRejectedValue(new Error('签名 secret'))
     const wrapper = render()
     await click(wrapper, '资产退役')
     expect(wrapper.find('form').exists()).toBe(false)
-    expect(api.error).toHaveBeenCalledWith('读取退役状态失败，请稍后刷新核实。')
+    expect(wrapper.get('[role=alert]').text()).toContain('读取退役状态失败')
     expect(api.retire).not.toHaveBeenCalled()
   })
 })

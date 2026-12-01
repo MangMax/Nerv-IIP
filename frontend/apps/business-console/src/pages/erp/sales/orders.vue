@@ -48,7 +48,7 @@ import {
 } from '@nerv-iip/ui'
 import { LockOpenIcon, PlusIcon, RefreshCwIcon, RouteIcon, TruckIcon } from '@lucide/vue'
 import { computed, nextTick, reactive, shallowRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useBusinessContextStore } from '@/stores/businessContext'
 import { errorStatusCode, notifyOperationFailure, notifySuccess } from '@/utils/notify'
 import {
@@ -97,6 +97,7 @@ function refreshUrgency() {
   orders.refreshSalesOrders()
 }
 const route = useRoute()
+const router = useRouter()
 const { page, pageSize } = usePagedList(orders.filters, {
   resetOn: [() => orders.sorts?.value, () => orders.filters.keyword, () => orders.filters.status],
 })
@@ -338,6 +339,14 @@ watch(
   },
   { immediate: true },
 )
+
+watch(open, (isOpen) => {
+  if (isOpen || !firstQueryParam(route.query.quotationNo)) return
+  void router.replace({
+    query: { ...route.query, quotationNo: undefined },
+    hash: route.hash,
+  })
+})
 
 async function submit() {
   if (!can(P.erpSalesManage)) return

@@ -1,3 +1,4 @@
+import { useAuthorizedWmsScope } from '../wms/wmsShared'
 import { QUALITY_INSPECTION_READ, useAuthorizedWorkScope } from '../shared/useAuthorizedWorkScope'
 import {
   isForbiddenRequestError,
@@ -123,7 +124,19 @@ interface CountQueryFace {
 }
 
 /** 一格计数的读数 + 状态。403 与「真的是 0」在这里就分开，不留给呈现层去猜。 */
-function readCount(query: CountQueryFace): Pick<WarehouseSummaryEntry, 'count' | 'state'> {
+function readCount(
+  query: CountQueryFace,
+  scope: ReturnType<typeof useAuthorizedWmsScope>,
+): Pick<WarehouseSummaryEntry, 'count' | 'state'> {
+  if (!scope.hasSelection.value) {
+    if (scope.hasFailedResponse.value) {
+      return {
+        count: null,
+        state: isForbiddenRequestError(scope.error.value) ? 'denied' : 'failed',
+      }
+    }
+    return { count: null, state: scope.hasSuccessfulResponse.value ? 'denied' : 'loading' }
+  }
   if (query.error.value) {
     return { count: null, state: isForbiddenRequestError(query.error.value) ? 'denied' : 'failed' }
   }
@@ -146,30 +159,39 @@ export function useWarehouseSummary() {
   )
   const enabled = computed(() => canReceipts.value || canShipments.value || canCounts.value)
 
-  const scopeQuery = () => ({
-    organizationId: identity.organizationId.value,
-    environmentId: identity.environmentId.value,
-    status: 'Open',
-    skip: 0,
-    take: 1,
-  })
+  const receipts = useAuthorizedWmsScope('receipts', canReceipts)
+  const shipments = useAuthorizedWmsScope('shipments', canShipments)
+  const counts = useAuthorizedWmsScope('counts', canCounts)
+  const filters = { status: 'Open', skip: 0, take: 1 }
 
-  const inboundQuery = useQuery(() => ({
-    ...listBusinessConsoleWmsInboundOrdersQueryOptions({ query: scopeQuery() }),
-    enabled: canReceipts.value,
-  }))
-  const putawayQuery = useQuery(() => ({
-    ...listBusinessConsoleWmsPutawayTasksQueryOptions({ query: scopeQuery() }),
-    enabled: canReceipts.value,
-  }))
-  const pickingQuery = useQuery(() => ({
-    ...listBusinessConsoleWmsPickingTasksQueryOptions({ query: scopeQuery() }),
-    enabled: canShipments.value,
-  }))
-  const countQuery = useQuery(() => ({
-    ...listBusinessConsoleWmsCountExecutionsQueryOptions({ query: scopeQuery() }),
-    enabled: canCounts.value,
-  }))
+  const inboundQuery = useQuery(() =>
+    receipts.bindQuery(
+      listBusinessConsoleWmsInboundOrdersQueryOptions({
+        query: receipts.scopeQueryWithPaging(filters),
+      }),
+    ),
+  )
+  const putawayQuery = useQuery(() =>
+    receipts.bindQuery(
+      listBusinessConsoleWmsPutawayTasksQueryOptions({
+        query: receipts.scopeQueryWithPaging(filters),
+      }),
+    ),
+  )
+  const pickingQuery = useQuery(() =>
+    shipments.bindQuery(
+      listBusinessConsoleWmsPickingTasksQueryOptions({
+        query: shipments.scopeQueryWithPaging(filters),
+      }),
+    ),
+  )
+  const countQuery = useQuery(() =>
+    counts.bindQuery(
+      listBusinessConsoleWmsCountExecutionsQueryOptions({
+        query: counts.scopeQueryWithPaging(filters),
+      }),
+    ),
+  )
 
   const entries = computed<WarehouseSummaryEntry[]>(() => {
     const result: WarehouseSummaryEntry[] = []
@@ -178,13 +200,13 @@ export function useWarehouseSummary() {
         key: 'inbound',
         label: '待收货',
         route: '/wms/inbound',
-        ...readCount(inboundQuery),
+        ...readCount(inboundQuery, receipts),
       })
       result.push({
         key: 'putaway',
         label: '待上架',
         route: '/wms/putaway',
-        ...readCount(putawayQuery),
+        ...readCount(putawayQuery, receipts),
       })
     }
     if (canShipments.value) {
@@ -192,7 +214,7 @@ export function useWarehouseSummary() {
         key: 'pick',
         label: '待拣货',
         route: '/wms/pick',
-        ...readCount(pickingQuery),
+        ...readCount(pickingQuery, shipments),
       })
     }
     if (canCounts.value) {
@@ -200,7 +222,7 @@ export function useWarehouseSummary() {
         key: 'count',
         label: '待盘点',
         route: '/wms/count',
-        ...readCount(countQuery),
+        ...readCount(countQuery, counts),
       })
     }
     return result

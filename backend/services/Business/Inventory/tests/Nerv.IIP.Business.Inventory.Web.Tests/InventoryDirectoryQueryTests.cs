@@ -13,6 +13,15 @@ public sealed class InventoryDirectoryQueryTests
     private const string Env = "env-directory";
 
     [Fact]
+    public void Movement_filter_accepts_the_same_source_document_text_as_posting()
+    {
+        var validator = new ListStockMovementsQueryValidator();
+        var query = new ListStockMovementsQuery(Org, Env, SourceDocumentId: "一期备件出库");
+        Assert.True(validator.Validate(query).IsValid);
+        Assert.False(validator.Validate(query with { SourceDocumentId = new string('单', 151) }).IsValid);
+    }
+
+    [Fact]
     public async Task Movement_pages_sort_filtered_rows_and_keep_the_filtered_quantity_total()
     {
         await using var db = CreateDbContext();

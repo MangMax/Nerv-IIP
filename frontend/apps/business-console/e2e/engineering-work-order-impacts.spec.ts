@@ -159,7 +159,9 @@ test('工程变更与工单双向定位，保存后重新读取决策，计划�
   await page.evaluate(() => sessionStorage.setItem('engineering-fixture-read-only', '1'))
   const readsBeforeReadOnly = impactReads.length
   await page.goto(`/mes/work-orders/${workOrderId}`, { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('link', { name: `工单 ${workOrderId}`, exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 1, name: `工单 ${workOrderId}`, exact: true }),
+  ).toBeVisible()
   await expect(page.getByText('已开工', { exact: true })).toBeVisible()
   await expect(workOrderImpacts).toHaveCount(0)
   await expect(page.getByTestId('record-engineering-change-decision')).toHaveCount(0)

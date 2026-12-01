@@ -53,6 +53,19 @@ function scrollTo(key: 'y' | 'm' | 'd', items: number[], value: number) {
   const el = scrollers.value[key]
   if (el) el.scrollTop = idx * ITEM
 }
+function selectValue(key: 'y' | 'm' | 'd', items: number[], value: number) {
+  draft.value = { ...draft.value, [key]: value }
+  scrollTo(key, items, value)
+}
+watch(
+  days,
+  (available) => {
+    const last = available.length
+    if (draft.value.d > last) selectValue('d', available, last)
+  },
+  { flush: 'sync' },
+)
+
 function pad(n: number) {
   return String(n).padStart(2, '0')
 }
@@ -96,12 +109,31 @@ watch(open, (isOpen) => {
             :key="col.key"
             :ref="(el) => setScroller(col.key, el)"
             class="nv-m-mdp-scroll"
+            role="spinbutton"
+            tabindex="0"
+            :aria-label="col.unit"
+            :aria-valuenow="draft[col.key]"
+            :aria-valuemin="col.items[0]"
+            :aria-valuemax="col.items[col.items.length - 1]"
+            @keydown.up.prevent="
+              selectValue(
+                col.key,
+                col.items,
+                Math.min(draft[col.key] + 1, col.items[col.items.length - 1]),
+              )
+            "
+            @keydown.down.prevent="
+              selectValue(col.key, col.items, Math.max(draft[col.key] - 1, col.items[0]))
+            "
+            @keydown.home.prevent="selectValue(col.key, col.items, col.items[0])"
+            @keydown.end.prevent="selectValue(col.key, col.items, col.items[col.items.length - 1])"
             @scroll="onScroll(col.key, col.items)"
           >
             <div class="nv-m-mdp-pad" />
             <div
               v-for="it in col.items"
               :key="it"
+              @click="selectValue(col.key, col.items, it)"
               :class="[
                 'nv-m-mdp-item',
                 draft[col.key] === it ? 'font-medium text-foreground' : 'text-muted-foreground',

@@ -25,7 +25,10 @@ const emit = defineEmits<{ retry: []; reset: [] }>()
                      列表已渲染时分页失败，错误面板是唯一变化的部分，不播报读屏用户
                      察觉不到。此前由各页面手写错误行携带，页面改接组件一等 error
                      态后无人承担。包住整个插槽，调用点自定义呈现同样被播报。 -->
-        <div role="alert" class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+        <div
+          role="alert"
+          class="sticky start-0 flex w-full max-w-[100cqw] flex-col items-center justify-center gap-2 px-3 py-10 text-center whitespace-normal"
+        >
           <slot name="error" :message="resolvedErrorMessage" :error="error">
             <div class="nv-dt-state-icon nv-dt-state-icon--error">
               <TriangleAlertIcon class="size-5" aria-hidden="true" />
@@ -54,7 +57,9 @@ const emit = defineEmits<{ retry: []; reset: [] }>()
   <template v-else-if="bodyState === 'awaiting'">
     <TableRow class="hover:bg-transparent">
       <TableCell :colspan="colSpan" class="h-40 p-0">
-        <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+        <div
+          class="sticky start-0 flex w-full max-w-[100cqw] flex-col items-center justify-center gap-2 px-3 py-10 text-center whitespace-normal"
+        >
           <slot name="awaiting">
             <div class="nv-dt-state-icon nv-dt-state-icon--awaiting">
               <ListFilterIcon class="size-5" aria-hidden="true" />
@@ -73,7 +78,9 @@ const emit = defineEmits<{ retry: []; reset: [] }>()
   <template v-else>
     <TableRow class="hover:bg-transparent">
       <TableCell :colspan="colSpan" class="h-40 p-0">
-        <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+        <div
+          class="sticky start-0 flex w-full max-w-[100cqw] flex-col items-center justify-center gap-2 px-3 py-10 text-center whitespace-normal"
+        >
           <slot name="empty">
             <div
               class="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground"

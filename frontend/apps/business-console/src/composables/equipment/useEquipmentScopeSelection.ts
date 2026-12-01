@@ -134,7 +134,21 @@ export function useEquipmentScopeSelection(initial?: Partial<EquipmentScopeSelec
       deviceSource.resourcesPending.value,
   )
 
+  const sources = [workshopSource, lineSource, deviceSource]
+  const scopeError = computed(
+    () => sources.find((source) => source.resourcesError.value)?.resourcesError.value,
+  )
+  function retryScope() {
+    return Promise.all(
+      sources
+        .filter((source) => source.resourcesError.value)
+        .map((source) => source.refreshResources()),
+    )
+  }
+
   return {
+    scopeError,
+    retryScope,
     devicesInScope,
     levels,
     scope,

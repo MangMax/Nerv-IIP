@@ -1,8 +1,17 @@
 import { mount } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import FoundationReturnContext from './FoundationReturnContext.vue'
-vi.mock('vue-router', () => ({
-  useRoute: () => ({
+it('维护后返回完整原范围', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/finance', component: FoundationReturnContext },
+      { path: '/mes/foundation', component: { template: '<div />' } },
+    ],
+  })
+  await router.push({
+    path: '/finance',
     query: {
       fromFoundation: '1',
       foundationSiteCode: 'SITE-A',
@@ -11,10 +20,8 @@ vi.mock('vue-router', () => ({
       foundationSkuId: 'SKU-A',
       foundationProductionVersionId: 'PV-A',
     },
-  }),
-}))
-it('维护后返回完整原范围', () => {
-  const wrapper = mount(FoundationReturnContext)
+  })
+  const wrapper = mount(FoundationReturnContext, { global: { plugins: [router] } })
   const url = new URL(wrapper.get('a').attributes('href')!, 'http://localhost')
   expect(url.pathname).toBe('/mes/foundation')
   expect(Object.fromEntries(url.searchParams)).toEqual({

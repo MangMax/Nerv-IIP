@@ -45,6 +45,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  'bound-chain-status': [value: string]
 }>()
 
 const auth = useAuthStore()
@@ -86,6 +87,12 @@ const displayedDetail = computed(() => {
   const detail = approval.chainDetail.value
   return detail?.chainId === displayedChainId.value ? detail : undefined
 })
+watch(
+  () =>
+    boundChainId.value ? (displayedDetail.value?.status ?? selectedChain.value?.status ?? '') : '',
+  (status) => emit('bound-chain-status', status),
+  { immediate: true },
+)
 const displayedSteps = computed(() => displayedDetail.value?.steps ?? [])
 const displayedDecisions = computed(() => {
   if (!displayedChainId.value) return []

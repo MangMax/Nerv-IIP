@@ -27,6 +27,10 @@ const weld = ref(false)
 const line = ref('L01')
 // 待办选中
 const todo = ref('待派工单')
+const query = ref('')
+const recent = ['WO-2406-0413', 'WO-2406-0421', '工位 CNC-07']
+const selectedRecent = ref('')
+const unreadAlerts = ref(3)
 </script>
 
 # Sidebar 侧栏
@@ -43,7 +47,7 @@ const todo = ref('待派工单')
   <SidebarProvider>
     <NvSidebar collapsible="icon">
       <SidebarHeader>
-        <NvSidebarBrand name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" />
+        <NvSidebarBrand as="div" :caret="false" name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -82,7 +86,7 @@ const todo = ref('待派工单')
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip="张伟 · 班长">
+            <SidebarMenuButton size="lg" tooltip="张伟 · 班长" @click="nav = '张伟 · 班长'">
               <NvSidebarUser name="张伟" role="班长 · 早班" initials="张" />
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -114,7 +118,7 @@ const todo = ref('待派工单')
 ```vue
 <NvSidebar collapsible="icon">
   <SidebarHeader>
-    <NvSidebarBrand name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" />
+    <NvSidebarBrand as="div" :caret="false" name="Nerv-IIP" sub="总装一厂 · 早班" logo="N" />
   </SidebarHeader>
   <SidebarContent>
     <SidebarGroup>
@@ -156,7 +160,6 @@ const todo = ref('待派工单')
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>车间</SidebarGroupLabel>
-          <SidebarGroupAction title="新增车间"><PlusIcon /></SidebarGroupAction>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton @click="press = !press">
@@ -199,14 +202,14 @@ const todo = ref('待派工单')
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton :is-active="todo === '设备告警'" @click="todo = '设备告警'"><BellIcon /><span>设备告警</span></SidebarMenuButton>
-              <SidebarMenuAction title="全部标记已读" show-on-hover><PlusIcon /></SidebarMenuAction>
+              <SidebarMenuAction v-if="unreadAlerts" aria-label="全部标记已读" title="全部标记已读" show-on-hover @click="unreadAlerts = 0"><PlusIcon /></SidebarMenuAction>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
     </NvSidebar>
     <main class="nv-nv-scr-main">
-      <span class="nv-nv-scr-hint"><ActivityIcon class="size-4" />点击车间展开 / 收起，二级带高度动画</span>
+      <span class="nv-nv-scr-hint"><ActivityIcon class="size-4" />{{ line }} · {{ todo }} · {{ unreadAlerts }} 条未读告警</span>
     </main>
   </SidebarProvider>
 </div>
@@ -240,22 +243,24 @@ const todo = ref('待派工单')
       <SidebarHeader>
         <div class="relative">
           <SearchIcon class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <SidebarInput placeholder="搜索工单 / 工位…" class="pl-8" />
+          <SidebarInput v-model="query" placeholder="搜索工单 / 工位…" class="pl-8" />
         </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>最近</SidebarGroupLabel>
           <SidebarMenu>
-            <SidebarMenuItem><SidebarMenuButton :is-active="todo === 'a'" @click="todo = 'a'"><BoxesIcon /><span>WO-2406-0413</span></SidebarMenuButton></SidebarMenuItem>
-            <SidebarMenuItem><SidebarMenuButton :is-active="todo === 'b'" @click="todo = 'b'"><BoxesIcon /><span>WO-2406-0421</span></SidebarMenuButton></SidebarMenuItem>
-            <SidebarMenuItem><SidebarMenuButton :is-active="todo === 'c'" @click="todo = 'c'"><WrenchIcon /><span>工位 CNC-07</span></SidebarMenuButton></SidebarMenuItem>
+            <SidebarMenuItem v-for="entry in recent.filter(item => item.toLowerCase().includes(query.trim().toLowerCase()))" :key="entry">
+              <SidebarMenuButton :is-active="selectedRecent === entry" @click="selectedRecent = entry">
+                <WrenchIcon v-if="entry.startsWith('工位')" /><BoxesIcon v-else /><span>{{ entry }}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
     </NvSidebar>
     <main class="nv-nv-scr-main">
-      <span class="nv-nv-scr-hint"><SearchIcon class="size-4" />输入即过滤工单 / 工位</span>
+      <span class="nv-nv-scr-hint"><SearchIcon class="size-4" />{{ selectedRecent || (recent.some(item => item.toLowerCase().includes(query.trim().toLowerCase())) ? '最近查看' : '没有匹配记录') }}</span>
     </main>
   </SidebarProvider>
 </div>

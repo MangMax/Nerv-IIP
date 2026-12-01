@@ -57,7 +57,7 @@ const lines = [
 未选中时显示 `placeholder`;`disabled` 整体淡出。
 
 <ScreenDemo>
-  <div style="display:flex;gap:16px">
+  <div style="display:flex;gap:16px;flex-wrap:wrap;max-width:100%">
     <div style="width:240px">
       <NvScreenSelect v-model="shift" :options="shifts" placeholder="请选择班次" />
     </div>

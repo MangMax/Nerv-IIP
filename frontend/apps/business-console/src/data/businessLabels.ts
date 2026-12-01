@@ -196,10 +196,12 @@ export const REPORT_SUSPENSION_REASON_LABELS: Readonly<Record<string, string>> =
 
 /** 质量数据来源类型（sourceType）。 */
 export const QUALITY_SOURCE_TYPE_LABELS: Readonly<Record<string, string>> = {
+  defect: '缺陷登记',
   'in-process': '过程检验',
   operation: '工序检验',
   'mes-operation': '工序报工',
   incoming: '来料检验',
+  receiving: '来料检验',
   final: '成品检验',
   audit: '审核抽检',
 }

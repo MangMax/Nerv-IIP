@@ -222,15 +222,18 @@ export function useWmsTenantScope() {
   }
 }
 
-export function useAuthorizedWmsScope(catalog: WmsWorkScopeCatalogKind) {
-  const scope = useWmsWorkScope(catalog)
+export function useAuthorizedWmsScope(
+  catalog: WmsWorkScopeCatalogKind,
+  consumerEnabled: MaybeRefOrGetter<boolean> = true,
+) {
+  const scope = useWmsWorkScope(catalog, consumerEnabled)
   const responseScopeKey = computed(() =>
     JSON.stringify([scope.sessionKey.value, scope.scopeKey.value]),
   )
   const bindQuery = <T extends { key: EntryKey }>(options: T) => ({
     ...options,
     key: [...options.key, scope.sessionKey.value],
-    enabled: scope.hasSelection.value,
+    enabled: toValue(consumerEnabled) && scope.hasSelection.value,
   })
   const tenantQuery = () => ({
     organizationId: scope.organizationId.value,

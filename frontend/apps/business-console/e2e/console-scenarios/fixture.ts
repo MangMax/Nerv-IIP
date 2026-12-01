@@ -273,22 +273,23 @@ export async function routeBusinessConsoleApi(route: Route) {
       envelope({
         items: [
           {
-            productionPlanId: 'PLAN-READY',
+            productionPlanId: 'plan-1',
+            sourceDemandReference: 'SO-PLAN-001',
+            status: 'created',
             sourceSystem: 'sales',
             skuId: 'sku-1',
             plannedQuantity: 10,
             uomCode: 'EA',
-            readinessStatus: 'Ready',
             plannedStartUtc: '2026-06-01T08:00:00.000Z',
             blockingReasons: [],
           },
           {
-            productionPlanId: 'PLAN-BLOCKED',
+            productionPlanId: 'plan-2',
+            sourceDemandReference: null,
+            status: 'completed',
             sourceSystem: 'forecast',
             skuId: 'sku-2',
             plannedQuantity: 5,
-            readinessStatus: 'Blocked',
-            blockingReasons: ['material_shortage'],
           },
         ],
         total: 2,
@@ -539,6 +540,22 @@ export async function routeBusinessConsoleApi(route: Route) {
     )
   }
 
+  if (pathname === '/api/business-console/v1/mes/work-orders/WO-001/produced-lots') {
+    return fulfillJson(
+      route,
+      envelope({
+        items: [
+          {
+            producedLotNo: 'LOT-WO-001',
+            reportNo: 'PRPT-20260826-001',
+            goodQuantity: 5,
+            remainingQuantity: 5,
+          },
+        ],
+      }),
+    )
+  }
+
   if (pathname === '/api/business-console/v1/mes/finished-goods-receipt-requests') {
     return fulfillJson(
       route,
@@ -547,6 +564,7 @@ export async function routeBusinessConsoleApi(route: Route) {
           {
             receiptRequestId: 'receipt-1',
             workOrderId: 'WO-001',
+            workOrderNo: 'WO-001',
             skuId: 'SKU-001',
             quantity: 5,
             receiptStatus: 'Pending',

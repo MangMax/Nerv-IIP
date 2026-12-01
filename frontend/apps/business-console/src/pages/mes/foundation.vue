@@ -15,7 +15,6 @@ import {
   NvField,
   NvFieldGroup,
   NvFieldLabel,
-  NvMetricCard,
   NvPageHeader,
   NvStatusBadge,
 } from '@nerv-iip/ui'
@@ -137,23 +136,6 @@ function statusMeta(status?: string): {
   if (s === 'blocked') return { label: '阻塞', tone: 'danger' }
   return { label: status ?? '未知', tone: 'neutral' }
 }
-const overall = computed(() => statusMeta(readiness.value?.status))
-const issueTotal = computed(() => blockingIssues.value.length + warningIssues.value.length)
-const issueSegments = computed(() => [
-  { key: 'blocking', label: '阻塞', value: blockingIssues.value.length, tone: 'danger' as const },
-  { key: 'warning', label: '警告', value: warningIssues.value.length, tone: 'warning' as const },
-])
-// 就绪卡的落点是「基础缺项是什么、下一步做什么」，不是复述状态码。
-const readinessGuidance = computed(() => {
-  // 读失败与「还没查」是两种状态：错误条已删，卡片自己不能把失败说成未发起（#2946）。
-  if (readinessError.value)
-    return '就绪检查结果没取到，先在下方表格里重试读取，再判断基础准备缺项。'
-  if (!readiness.value)
-    return '填写上方范围后点「重新检查」，按工厂、产线或工作中心核对基础准备条件。'
-  if (blockingIssues.value.length) return '先按下方类别补齐基础数据，再重新检查。'
-  if (warningIssues.value.length) return '基础检查有提醒，请查看对象明细并确认。'
-  return '已检查的基础区域均已就绪；工序能否开工仍以工序开工检查为准。'
-})
 const readinessStatusPill = computed(() => {
   if (readinessError.value) return { label: '结论未取得', tone: 'neutral' as const }
   if (!readiness.value) return { label: '尚未检查', tone: 'neutral' as const }
@@ -204,7 +186,7 @@ const columns: NvDataTableColumn<BusinessConsoleMesReadinessArea>[] = [
     </NvPageHeader>
 
     <p class="text-sm text-muted-foreground">
-      此处仅检查基础资料。员工与技能、权限及开工条件以工序检查结果为准。
+      员工与技能、权限在工序检查中核验。工序能否开工仍以工序开工检查为准。
     </p>
 
     <div class="grid gap-3 rounded-lg border bg-card p-4">
@@ -299,23 +281,12 @@ const columns: NvDataTableColumn<BusinessConsoleMesReadinessArea>[] = [
       </NvFieldGroup>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <NvMetricCard
-        variant="alert"
-        label="基础准备"
-        :value="overall.label"
-        :tone="overall.tone"
-        :status="readinessStatusPill"
-        :foot-start="readinessGuidance"
-      />
-      <NvMetricCard
-        v-if="issueTotal > 0"
-        variant="breakdown"
-        label="待处理问题"
-        :value="issueTotal"
-        unit="项"
-        :segments="issueSegments"
-      />
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-live="polite">
+      <NvStatusBadge :label="readinessStatusPill.label" :tone="readinessStatusPill.tone" />
+      <template v-if="readiness && !readinessError">
+        <span v-if="blockingIssues.length">{{ blockingIssues.length }} 项阻塞</span>
+        <span v-if="warningIssues.length">{{ warningIssues.length }} 项警告</span>
+      </template>
     </div>
 
     <NvDataTable

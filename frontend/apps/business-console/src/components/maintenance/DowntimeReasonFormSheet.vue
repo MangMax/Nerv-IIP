@@ -7,6 +7,7 @@
  * 传了 `reason` 是编辑（原因编码即身份，只读）。
  */
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
+import { useFirstInvalidField } from '@/components/masterData/useFirstInvalidField'
 import type { MaintenanceDowntimeReasonRow } from '@/composables/maintenance/useMaintenanceDowntimeReasonDirectory'
 import { useMaintenanceDowntimeReasonMutations } from '@/composables/maintenance/useMaintenanceDowntimeReasonMutations'
 import {
@@ -56,6 +57,7 @@ const form = reactive({
   lossCategory: knownCategory(DOWNTIME_LOSS_CATEGORY_OPTIONS, props.reason?.lossCategory),
 })
 
+const { formElement, focusFirstInvalidField } = useFirstInvalidField()
 const showErrors = ref(false)
 const codeMissing = computed(() => !editingCode && !form.reasonCode.trim())
 // 编码即身份：服务端是唯一权威（409 `downtime-reason-code-already-exists`）。`existingCodes` 只是
@@ -79,7 +81,10 @@ const errors = computed(() => {
 
 async function submit() {
   showErrors.value = true
-  if (errors.value.length > 0) return
+  if (errors.value.length > 0) {
+    await focusFirstInvalidField()
+    return
+  }
   const scope = {
     organizationId: businessContext.organizationId,
     environmentId: businessContext.environmentId,
@@ -110,6 +115,7 @@ async function submit() {
     if (!editingCode && isDuplicateCodeError(error)) {
       // 编码已被占用：留在抽屉里提示换编码，不关闭、不回传，调用方也就不会误选另一条原因。
       serverRejectedCode.value = reasonCode
+      await focusFirstInvalidField()
       return
     }
     notifyOperationFailure('保存停机原因失败', error, '保存停机原因失败，请稍后重试。')
@@ -132,7 +138,7 @@ function isDuplicateCodeError(error: unknown) {
           报修登记设备占用、完工登记停机与生产停机都从这份目录里选原因。
         </NvSheetDescription>
       </NvSheetHeader>
-      <form class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
+      <form ref="formElement" class="flex flex-1 flex-col gap-4" @submit.prevent="submit">
         <CarriedContextSummary
           v-if="editingCode"
           label="正在编辑的停机原因"
@@ -167,7 +173,7 @@ function isDuplicateCodeError(error: unknown) {
               :aria-invalid="showErrors && descriptionMissing"
             />
           </NvField>
-          <NvField>
+          <NvField :data-invalid="showErrors && !form.reasonCategory">
             <NvFieldLabel for="dtr-category"
               >停机分类 <span class="text-destructive">*</span></NvFieldLabel
             >
@@ -177,9 +183,10 @@ function isDuplicateCodeError(error: unknown) {
               :options="[...DOWNTIME_REASON_CATEGORY_OPTIONS]"
               placeholder="请选择停机分类"
               aria-label="停机分类"
+              :aria-invalid="showErrors && !form.reasonCategory"
             />
           </NvField>
-          <NvField>
+          <NvField :data-invalid="showErrors && !form.lossCategory">
             <NvFieldLabel for="dtr-loss"
               >损失类别 <span class="text-destructive">*</span></NvFieldLabel
             >
@@ -189,6 +196,7 @@ function isDuplicateCodeError(error: unknown) {
               :options="[...DOWNTIME_LOSS_CATEGORY_OPTIONS]"
               placeholder="请选择损失类别"
               aria-label="损失类别"
+              :aria-invalid="showErrors && !form.lossCategory"
             />
             <NvFieldDescription>
               决定这类停机在设备综合效率里计入哪一项损失；计划停机不计入损失。

@@ -9,6 +9,11 @@ import { PrinterIcon, SplitIcon, WrenchIcon, XCircleIcon } from '@lucide/vue'
 import { ref } from 'vue'
 
 const sheetOpen = ref(false)
+const chosen = ref('')
+function choose(action) {
+  chosen.value = action
+  sheetOpen.value = false
+}
 </script>
 
 <MobileDoc>
@@ -22,20 +27,21 @@ const sheetOpen = ref(false)
     </NvMobileButton>
     <NvBottomSheet v-model:open="sheetOpen" title="更多操作">
       <div class="space-y-2 py-1">
-        <NvMobileButton variant="default" size="lg" block class="justify-start gap-3" @click="sheetOpen = false">
+        <NvMobileButton variant="default" size="lg" block class="justify-start gap-3" @click="choose('拆分工单')">
           <SplitIcon class="size-5" aria-hidden="true" />拆分工单
         </NvMobileButton>
-        <NvMobileButton variant="default" size="lg" block class="justify-start gap-3" @click="sheetOpen = false">
+        <NvMobileButton variant="default" size="lg" block class="justify-start gap-3" @click="choose('补打标签')">
           <PrinterIcon class="size-5" aria-hidden="true" />补打标签
         </NvMobileButton>
-        <NvMobileButton variant="default" size="lg" block class="justify-start gap-3" @click="sheetOpen = false">
+        <NvMobileButton variant="default" size="lg" block class="justify-start gap-3" @click="choose('设备维护')">
           <WrenchIcon class="size-5" aria-hidden="true" />设备维护
         </NvMobileButton>
-        <NvMobileButton variant="danger" size="lg" block class="justify-start gap-3" @click="sheetOpen = false">
+        <NvMobileButton variant="danger" size="lg" block class="justify-start gap-3" @click="choose('报告异常')">
           <XCircleIcon class="size-5" aria-hidden="true" />报告异常
         </NvMobileButton>
       </div>
     </NvBottomSheet>
+    <p v-if="chosen" role="status" class="mt-2 text-sm">已选择「{{ chosen }}」</p>
   </section>
 </template>
 

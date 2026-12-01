@@ -16,9 +16,9 @@ import { NvOeeHero, NvScreenPanel, NvRingGauge, NvScreenStatusTag, NvScreenStatu
   </NvScreenPanel>
   <NvRingGauge :value="78" label="稼动率" />
   <div style="display:flex;flex-direction:column;gap:12px">
-    <NvScreenStatusTag tone="run">运行中</NvScreenStatusTag>
-    <NvScreenStatusTag tone="idle">待机</NvScreenStatusTag>
-    <NvScreenStatusTag tone="alarm">报警</NvScreenStatusTag>
+    <NvScreenStatusTag tone="run" label="运行中" />
+    <NvScreenStatusTag tone="idle" label="待机" />
+    <NvScreenStatusTag tone="alarm" label="报警" />
   </div>
 </ScreenDemo>
 

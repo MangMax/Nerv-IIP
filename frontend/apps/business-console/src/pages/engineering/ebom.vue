@@ -581,10 +581,6 @@ const queryFilters = computed(() => [
       </template>
     </NvPageHeader>
 
-    <p v-if="listErrorMessage" class="text-sm text-destructive" role="alert">
-      {{ listErrorMessage }}
-    </p>
-
     <NvDataTable
       manual
       :page="page"
@@ -600,6 +596,9 @@ const queryFilters = computed(() => [
       :rows="eboms"
       :row-key="(r) => `${r.bomCode}:${r.revision}`"
       :loading="ebomsPending"
+      :error="ebomsError"
+      :error-message="listErrorMessage"
+      @retry="refresh"
       :searchable="false"
       preference-key="business-console.engineering.ebom"
       empty-message="当前范围没有设计 BOM。可发布新版本，把父项物料与其组件行登记为一个不可变版本。"

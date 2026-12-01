@@ -3,7 +3,7 @@ title: NvCommand 命令面板
 ---
 
 <script setup>
-import { NvCommand, NvButton, nvMessage } from '@nerv-iip/ui'
+import { NvNotifierHost, NvCommand, NvButton, nvMessage } from '@nerv-iip/ui'
 import {
   ActivityIcon,
   GaugeIcon,
@@ -45,6 +45,7 @@ function onCommandSelect(item) {
 ## 基础用法
 
 <Demo>
+  <NvNotifierHost />
   <NvButton variant="ghost" size="sm" @click="cmdOpen = true">
     <template #leading><SearchIcon aria-hidden="true" /></template>
     命令面板 ⌘K

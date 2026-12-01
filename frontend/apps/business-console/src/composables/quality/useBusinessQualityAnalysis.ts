@@ -127,7 +127,7 @@ export function buildQualityAnalysisSummary(
     sampledNcrCount,
     totalNcrCount,
     openNcrCount: countByStatus(ncrs, 'open'),
-    dispositionedNcrCount: countByStatus(ncrs, 'dispositioned'),
+    dispositionedNcrCount: countByStatus(ncrs, 'disposition-in-progress', 'dispositioned'),
     closedNcrCount: countByStatus(ncrs, 'closed'),
     totalDefectQuantity,
     sampleNotice: buildSampleNotice(sampledNcrCount, totalNcrCount),
@@ -348,8 +348,8 @@ function summarizeBy(
     )
 }
 
-function countByStatus(ncrs: ReadonlyArray<BusinessConsoleQualityNcrItem>, status: string) {
-  return ncrs.filter((item) => item.status?.toLowerCase() === status).length
+function countByStatus(ncrs: ReadonlyArray<BusinessConsoleQualityNcrItem>, ...statuses: string[]) {
+  return ncrs.filter((item) => statuses.includes(item.status?.toLowerCase() ?? '')).length
 }
 
 function displayLabel(value: string | null | undefined) {

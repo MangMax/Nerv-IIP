@@ -27,6 +27,7 @@ import {
   NvDialogTitle,
   NvField,
   NvFieldDescription,
+  NvFieldError,
   NvFieldGroup,
   NvFieldLabel,
   NvInput,
@@ -216,6 +217,15 @@ const requiresCertification = computed(
     skillCatalog.value.find((item) => item.skillCode === skillForm.skillCode)
       ?.requiresCertification === true,
 )
+const startDateError = computed(() => {
+  const row = matrix.rows.value.find((item) => item.userId === skillForm.userId)
+  const date = skillForm.effectiveFrom || today()
+  return row?.skills?.some(
+    (cell) => cell.skillCode === skillForm.skillCode && cell.effectiveFrom?.slice(0, 10) === date,
+  )
+    ? '该生效日已有登记，请选择新的生效日期。'
+    : ''
+})
 const expiryError = computed(() => {
   if (!requiresCertification.value) return ''
   if (!skillForm.effectiveTo) return '请选择证书到期日。'
@@ -247,6 +257,7 @@ const assignLockedUser = ref(false)
 const assignLockedSkill = ref(false)
 let restoreAssignFocus: ReturnType<typeof useReturnFocusOnClose> | undefined
 function openAssign(prefill?: { userId?: string; skillCode?: string }) {
+  if (!can(P.masterDataResourcesManage)) return
   restoreAssignFocus = useReturnFocusOnClose()
   Object.assign(skillForm, {
     userId: prefill?.userId ?? '',
@@ -261,7 +272,7 @@ function openAssign(prefill?: { userId?: string; skillCode?: string }) {
   skillOpen.value = true
 }
 async function submitSkill() {
-  if (!canAssignSkill.value || expiryError.value) {
+  if (!canAssignSkill.value || expiryError.value || startDateError.value) {
     skillShowErrors.value = true
     return
   }
@@ -452,6 +463,7 @@ async function submitSkill() {
                 v-if="cellOf(row, code)?.level"
                 type="button"
                 class="flex w-full flex-col items-start gap-1 rounded-sm px-2 py-1 text-left transition-colors hover:bg-accent"
+                :disabled="!can(P.masterDataResourcesManage)"
                 @click="openAssign({ userId: row.userId, skillCode: code })"
               >
                 <NvBadge
@@ -466,7 +478,16 @@ async function submitSkill() {
                     · {{ EXPIRY_BADGE[expiryTone(cellOf(row, code)!.effectiveTo)] }}
                   </span>
                 </NvBadge>
-                <span v-if="cellOf(row, code)!.effectiveTo" class="text-xs text-muted-foreground">
+                <span
+                  v-if="(cellOf(row, code)!.effectiveFrom ?? '') > today()"
+                  class="text-xs text-muted-foreground"
+                >
+                  自 {{ cellOf(row, code)!.effectiveFrom?.slice(0, 10) }} 生效
+                </span>
+                <span
+                  v-else-if="cellOf(row, code)!.effectiveTo"
+                  class="text-xs text-muted-foreground"
+                >
                   {{
                     cellOf(row, code)!.effectiveTo === noExpiryDate
                       ? '长期有效'
@@ -479,6 +500,7 @@ async function submitSkill() {
                 type="button"
                 class="flex w-full items-center justify-center rounded-sm px-2 py-1 text-muted-foreground/50 transition-colors hover:bg-accent hover:text-muted-foreground"
                 :aria-label="`为 ${workerName(row.userId)} 登记「${skillName(code)}」`"
+                :disabled="!can(P.masterDataResourcesManage)"
                 @click="openAssign({ userId: row.userId, skillCode: code })"
               >
                 <PlusIcon class="size-4" aria-hidden="true" />
@@ -569,15 +591,24 @@ async function submitSkill() {
                 </NvSelectContent>
               </NvSelect>
             </NvField>
-            <NvField>
+            <NvField :data-invalid="skillShowErrors && !!startDateError">
               <NvFieldLabel for="skill-from">生效日期</NvFieldLabel>
               <NvDatePicker
                 id="skill-from"
                 v-model="skillForm.effectiveFrom"
+                :aria-invalid="skillShowErrors && !!startDateError"
+                :aria-describedby="
+                  skillShowErrors && startDateError ? 'skill-from-error' : undefined
+                "
                 :locale="locale"
                 clearable
               />
-              <NvFieldDescription>留空表示当天生效。</NvFieldDescription>
+              <NvFieldError
+                v-if="skillShowErrors && startDateError"
+                id="skill-from-error"
+                :errors="[startDateError]"
+              />
+              <NvFieldDescription v-else>留空表示当天生效。</NvFieldDescription>
             </NvField>
             <NvField v-if="requiresCertification" :data-invalid="skillShowErrors && !!expiryError">
               <NvFieldLabel for="skill-to"

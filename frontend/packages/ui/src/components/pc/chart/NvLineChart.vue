@@ -105,6 +105,7 @@ const tooltipTemplate = (d: Row) => {
 @layer nv-components {
   .nv-chart {
     width: 100%;
+    contain: inline-size;
     --vis-axis-grid-color: var(--border);
     --vis-axis-tick-label-color: var(--muted-foreground);
     --vis-axis-tick-label-font-size: 11px;

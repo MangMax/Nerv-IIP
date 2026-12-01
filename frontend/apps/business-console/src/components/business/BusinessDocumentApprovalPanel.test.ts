@@ -262,6 +262,7 @@ describe('business document approval panel', () => {
     })
     await flushPromises()
 
+    expect(wrapper.emitted('bound-chain-status')?.at(-1)).toEqual(['Approved'])
     expect(wrapper.text()).toContain('ncr-disposition-default v2')
     expect(wrapper.text()).not.toContain(rawChainId)
     expect(wrapper.html()).toContain(`title="${rawChainId}"`)

@@ -4,7 +4,13 @@ title: NvMobileTag 标签
 ---
 
 <script setup>
+import { ref } from 'vue'
 import { NvMobileTag } from '@nerv-iip/ui-mobile'
+const tags = ref([
+  { label: '注塑', variant: 'brand' },
+  { label: 'CNC', variant: 'success' },
+  { label: '装配', variant: 'default' },
+])
 </script>
 
 <MobileDoc>
@@ -31,9 +37,13 @@ import { NvMobileTag } from '@nerv-iip/ui-mobile'
   <section>
     <p class="nv-mdoc-label">可关闭</p>
     <div class="flex flex-wrap items-center gap-1.5">
-      <NvMobileTag variant="brand" closable>注塑</NvMobileTag>
-      <NvMobileTag variant="success" closable>CNC</NvMobileTag>
-      <NvMobileTag variant="default" closable>装配</NvMobileTag>
+      <NvMobileTag
+        v-for="tag in tags"
+        :key="tag.label"
+        :variant="tag.variant"
+        closable
+        @close="tags = tags.filter((item) => item.label !== tag.label)"
+      >{{ tag.label }}</NvMobileTag>
     </div>
   </section>
 </template>

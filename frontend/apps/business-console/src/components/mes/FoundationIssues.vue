@@ -4,7 +4,7 @@ import type { MesFoundationReadinessFilters } from '@/composables/mes'
 import { hasRoutePermission } from '@/router/guards/auth'
 import { useAuthStore } from '@/stores/auth'
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 const props = defineProps<{
   issues: BusinessConsoleMesReadinessIssue[]
@@ -68,9 +68,9 @@ function maintenanceUrl(issue: BusinessConsoleMesReadinessIssue) {
         <ul class="mt-2 grid gap-2">
           <li v-for="({ issue, href }, index) in group.issues" :key="index">
             <p>{{ issue.message }}</p>
-            <a v-if="href" :href="href" class="text-brand hover:underline">
+            <RouterLink v-if="href" :to="href" class="text-brand hover:underline">
               去维护{{ issue.referenceDisplayName ? `：${issue.referenceDisplayName}` : '' }}
-            </a>
+            </RouterLink>
           </li>
         </ul>
       </details>

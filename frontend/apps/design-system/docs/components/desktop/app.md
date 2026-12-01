@@ -43,14 +43,14 @@ import { NvApp } from '@nerv-iip/ui'
       <span class="text-sm font-semibold">Nerv-IIP</span>
     </template>
     <nav class="ms-2 hidden items-center gap-1 text-sm sm:flex">
-      <a class="rounded-md px-2 py-1 font-medium text-brand-strong">控制台</a>
-      <a class="rounded-md px-2 py-1 text-muted-foreground">工单</a>
-      <a class="rounded-md px-2 py-1 text-muted-foreground">设备</a>
+      <a class="rounded-md px-2 py-1 font-medium text-brand-strong" href="/components/desktop/dashboard">控制台</a>
+      <a class="rounded-md px-2 py-1 text-muted-foreground" href="/components/desktop/data-table">工单</a>
+      <a class="rounded-md px-2 py-1 text-muted-foreground" href="/components/desktop/resource-scheduler">设备</a>
     </nav>
     <template #trailing>
-      <NvButton variant="ghost" size="icon" aria-label="搜索"><SearchIcon class="size-4" /></NvButton>
-      <NvButton variant="ghost" size="icon" aria-label="通知"><BellIcon class="size-4" /></NvButton>
-      <NvButton variant="brand" size="sm">新建工单</NvButton>
+      <NvButton variant="ghost" size="icon" as="a" href="/components/desktop/command" aria-label="搜索示例"><SearchIcon class="size-4" /></NvButton>
+      <NvButton variant="ghost" size="icon" as="a" href="/components/desktop/notify" aria-label="通知示例"><BellIcon class="size-4" /></NvButton>
+      <NvButton variant="brand" size="sm" as="a" href="/components/desktop/dialog">派工示例</NvButton>
     </template>
   </NvAppHeader>
 </Demo>

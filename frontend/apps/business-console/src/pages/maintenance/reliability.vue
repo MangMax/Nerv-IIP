@@ -14,6 +14,7 @@ import {
   useMaintenanceReliabilitySummary,
 } from '@/composables/maintenance/useBusinessMaintenance'
 import EquipmentScopeOverviewCard from '@/components/equipment/EquipmentScopeOverviewCard.vue'
+import EquipmentScopeLoadError from '@/components/equipment/EquipmentScopeLoadError.vue'
 import { useEquipmentScopeSelection } from '@/composables/equipment/useEquipmentScopeSelection'
 import { useBusinessWorkers } from '@/composables/master-data'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
@@ -59,9 +60,10 @@ const summary = useMaintenanceReliabilitySummary({ deviceAssetId: initialDeviceA
 const { workers } = useBusinessWorkers()
 // 车间 → 产线 → 设备 级联范围：MTBF/MTTR 等后端指标按单台设备计算，
 // 未下钻时展示范围设备总览引导下钻。深链 query 初始化下钻设备。
-const { scope, levels, devicesInScope, scopeLabel, scopePending } = useEquipmentScopeSelection({
-  device: initialDeviceAssetId,
-})
+const { scope, levels, devicesInScope, scopeLabel, scopePending, scopeError, retryScope } =
+  useEquipmentScopeSelection({
+    device: initialDeviceAssetId,
+  })
 watch(
   () => scope.value.device,
   (device) => {
@@ -112,7 +114,7 @@ const hasCharacteristic = computed(() => trend.filters.characteristicCode.trim()
 // 日期控件用本地 YYYY-MM-DD，查询窗口用 ISO 瞬时：开始取当日 00:00，结束取次日 00:00（含尾日整天）。
 const windowRange = computed<DateRange>({
   get: () => ({
-    end: toDateInput(filters.windowEndUtc),
+    end: toDateInput(filters.windowEndUtc, true),
     start: toDateInput(filters.windowStartUtc),
   }),
   set: (range) => {
@@ -262,8 +264,8 @@ function shortDateTime(value?: string | null) {
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
 }
-function toDateInput(value: string) {
-  const date = new Date(value)
+function toDateInput(value: string, exclusiveEnd = false) {
+  const date = new Date(Date.parse(value) - (exclusiveEnd ? 1 : 0))
   if (Number.isNaN(date.getTime())) return null
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
   return local.toISOString().slice(0, 10)
@@ -326,8 +328,9 @@ function refreshAll() {
 
     <p v-if="errorMessage" class="text-sm text-destructive" role="alert">{{ errorMessage }}</p>
 
+    <EquipmentScopeLoadError v-if="scopeError" @retry="retryScope" />
     <EquipmentScopeOverviewCard
-      v-if="!hasDeviceScope"
+      v-else-if="!hasDeviceScope"
       :devices="devicesInScope"
       :scope-label="scopeLabel"
       :pending="scopePending"

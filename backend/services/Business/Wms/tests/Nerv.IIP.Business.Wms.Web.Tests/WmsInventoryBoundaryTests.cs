@@ -1976,6 +1976,25 @@ public sealed class WmsInventoryBoundaryTests
     }
 
     [Fact]
+    public async Task Fefo_shortage_has_a_business_error_code_for_the_shipping_operator()
+    {
+        using var http = new HttpClient(new StubHttpMessageHandler(
+            """{"data":null,"success":false,"message":"Insufficient stock","code":0}"""))
+        {
+            BaseAddress = new Uri("http://inventory.test"),
+        };
+        var client = new HttpWmsInventoryReservationClient(http, new TestInternalServiceTokenProvider());
+        var request = new WmsInventoryFefoReservationRequest(
+            "org-001", "env-dev", "wms", "OUT-001", "1", "idem-fefo", "SKU-001", "pcs",
+            "SITE-01", "unrestricted", "company", null, 2m, "LOC-01");
+
+        var error = await Assert.ThrowsAsync<KnownException>(() => client.ReserveFefoAsync(request, CancellationToken.None));
+
+        Assert.Equal(400, error.ErrorCode);
+        Assert.Equal("库存按批次预留失败，请检查库存可用量后重试。", error.Message);
+    }
+
+    [Fact]
     public async Task Complete_count_execution_creates_pending_count_adjustment_request()
     {
         await using var dbContext = CreateContext();

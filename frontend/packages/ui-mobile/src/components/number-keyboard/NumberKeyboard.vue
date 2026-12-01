@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
 import { Delete } from '@lucide/vue'
+import { FocusScope } from 'reka-ui'
 import { computed, inject } from 'vue'
 import { MOBILE_OVERLAY_LAYER, MOBILE_OVERLAY_TARGET } from '../../lib/overlay-target'
 import { cn } from '../../lib/utils'
@@ -72,88 +73,93 @@ function confirm() {
       />
     </Transition>
     <Transition name="nv-m-nk-slide">
-      <div
-        v-if="show"
-        data-slot="number-keyboard"
-        data-mobile-overlay-layer="input-surface"
-        :style="{ zIndex: MOBILE_OVERLAY_LAYER.inputSurface }"
-        :class="
-          cn(
-            'pointer-events-auto fixed inset-x-0 bottom-0 select-none rounded-t-2xl border-t border-border bg-card pb-safe shadow-[0_-8px_40px_-12px_rgb(0_0_0/0.45)]',
-            props.class,
-          )
-        "
-      >
-        <!-- 头部仅标题：确认走底部大「完成」键（触点足够）或点背板关闭；不再放头部重复小按钮
+      <FocusScope v-if="show" as-child loop trapped>
+        <div
+          role="dialog"
+          aria-modal="true"
+          :aria-label="title ?? '数字键盘'"
+          @keydown.esc.stop.prevent="emit('update:show', false)"
+          data-slot="number-keyboard"
+          data-mobile-overlay-layer="input-surface"
+          :style="{ zIndex: MOBILE_OVERLAY_LAYER.inputSurface }"
+          :class="
+            cn(
+              'pointer-events-auto fixed inset-x-0 bottom-0 select-none rounded-t-2xl border-t border-border bg-card pb-safe shadow-[0_-8px_40px_-12px_rgb(0_0_0/0.45)]',
+              props.class,
+            )
+          "
+        >
+          <!-- 头部仅标题：确认走底部大「完成」键（触点足够）或点背板关闭；不再放头部重复小按钮
              （其真实高度 <44px 不满足触点基线，与底部完成重复）。 -->
-        <div class="px-4 py-2.5">
-          <span class="text-sm text-muted-foreground">{{ title ?? '请输入' }}</span>
-        </div>
-        <!-- 键面文字走 v-text 而不是 `{{ }}` 插值：插值写法下 fmt 会把文本折到独立行，
+          <div class="px-4 py-2.5">
+            <span class="text-sm text-muted-foreground">{{ title ?? '请输入' }}</span>
+          </div>
+          <!-- 键面文字走 v-text 而不是 `{{ }}` 插值：插值写法下 fmt 会把文本折到独立行，
              键的 textContent 变成 " 0 " 这类带首尾空白的串，按 textContent 精确匹配的
              定位器（如 Playwright `hasText: /^0$/`）就找不到元素。v-text 直接写 textContent。 -->
-        <div class="grid grid-cols-4 gap-1.5 px-1.5 pb-2">
-          <!-- digits 1-9 span the first three columns -->
-          <button
-            v-for="k in keys"
-            :key="k"
-            type="button"
-            class="nv-m-nk-key col-span-1 grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground tabular-nums"
-            v-text="k"
-            @click="input(k)"
-          />
-          <!-- backspace, spanning the right column across the top two rows -->
-          <button
-            type="button"
-            class="nv-m-nk-key col-start-4 row-start-1 row-span-2 grid h-auto place-items-center rounded-xl bg-muted text-foreground"
-            aria-label="删除"
-            @click="backspace"
-          >
-            <Delete class="size-6" aria-hidden="true" />
-          </button>
-          <!-- confirm, spanning the right column across the bottom two rows -->
-          <button
-            type="button"
-            class="nv-m-nk-key col-start-4 row-start-3 row-span-2 grid h-auto place-items-center rounded-xl bg-brand text-base font-medium text-brand-foreground"
-            v-text="confirmText"
-            @click="confirm"
-          />
-          <!-- extra key (decimal / alnum) -->
-          <button
-            v-if="extraKey"
-            type="button"
-            class="nv-m-nk-key col-span-1 grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground"
-            v-text="extraKey"
-            @click="input(extraKey)"
-          />
-          <!-- zero, widening to fill the remaining bottom-row columns.
+          <div class="grid grid-cols-4 gap-1.5 px-1.5 pb-2">
+            <!-- digits 1-9 span the first three columns -->
+            <button
+              v-for="k in keys"
+              :key="k"
+              type="button"
+              class="nv-m-nk-key col-span-1 grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground tabular-nums"
+              v-text="k"
+              @click="input(k)"
+            />
+            <!-- backspace, spanning the right column across the top two rows -->
+            <button
+              type="button"
+              class="nv-m-nk-key col-start-4 row-start-1 row-span-2 grid h-auto place-items-center rounded-xl bg-muted text-foreground"
+              aria-label="删除"
+              @click="backspace"
+            >
+              <Delete class="size-6" aria-hidden="true" />
+            </button>
+            <!-- confirm, spanning the right column across the bottom two rows -->
+            <button
+              type="button"
+              class="nv-m-nk-key col-start-4 row-start-3 row-span-2 grid h-auto place-items-center rounded-xl bg-brand text-base font-medium text-brand-foreground"
+              v-text="confirmText"
+              @click="confirm"
+            />
+            <!-- extra key (decimal / alnum) -->
+            <button
+              v-if="extraKey"
+              type="button"
+              class="nv-m-nk-key col-span-1 grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground"
+              v-text="extraKey"
+              @click="input(extraKey)"
+            />
+            <!-- zero, widening to fill the remaining bottom-row columns.
                signToggle 恒为 ± 预留一列（含 extraKey='' 组合），避免 ± 溢出到第 5 行破版。 -->
-          <button
-            type="button"
-            class="nv-m-nk-key grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground tabular-nums"
-            :class="
-              signToggle
-                ? extraKey
-                  ? 'col-span-1'
-                  : 'col-span-2'
-                : extraKey
-                  ? 'col-span-2'
-                  : 'col-span-3'
-            "
-            v-text="'0'"
-            @click="input('0')"
-          />
-          <!-- sign toggle (±) for negative values (温度 / 压力 / 上下限)，opt-in -->
-          <button
-            v-if="signToggle"
-            type="button"
-            class="nv-m-nk-key col-span-1 grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground"
-            aria-label="正负号"
-            v-text="'±'"
-            @click="toggleSign"
-          />
+            <button
+              type="button"
+              class="nv-m-nk-key grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground tabular-nums"
+              :class="
+                signToggle
+                  ? extraKey
+                    ? 'col-span-1'
+                    : 'col-span-2'
+                  : extraKey
+                    ? 'col-span-2'
+                    : 'col-span-3'
+              "
+              v-text="'0'"
+              @click="input('0')"
+            />
+            <!-- sign toggle (±) for negative values (温度 / 压力 / 上下限)，opt-in -->
+            <button
+              v-if="signToggle"
+              type="button"
+              class="nv-m-nk-key col-span-1 grid h-14 place-items-center rounded-xl bg-muted text-2xl font-medium text-foreground"
+              aria-label="正负号"
+              v-text="'±'"
+              @click="toggleSign"
+            />
+          </div>
         </div>
-      </div>
+      </FocusScope>
     </Transition>
   </Teleport>
 </template>

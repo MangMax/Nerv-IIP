@@ -3,6 +3,16 @@ title: NvDropdownMenu 动作菜单
 ---
 
 <script setup>
+import { ref } from 'vue'
+const choice = ref('')
+async function copyOrder() {
+  try {
+    await navigator.clipboard.writeText('WO-2406-0413')
+    choice.value = '单号已复制'
+  } catch {
+    choice.value = '单号 WO-2406-0413'
+  }
+}
 import {
   NvDropdownMenu,
   NvDropdownMenuTrigger,
@@ -38,25 +48,26 @@ import {
     </NvDropdownMenuTrigger>
     <NvDropdownMenuContent align="end" class="w-44">
       <NvDropdownMenuLabel>操作</NvDropdownMenuLabel>
-      <NvDropdownMenuItem>
+      <NvDropdownMenuItem @select="choice = '已选择查看详情'">
         <EyeIcon aria-hidden="true" />
         查看详情
       </NvDropdownMenuItem>
-      <NvDropdownMenuItem>
+      <NvDropdownMenuItem @select="choice = '已选择编辑'">
         <PencilIcon aria-hidden="true" />
         编辑
       </NvDropdownMenuItem>
-      <NvDropdownMenuItem>
+      <NvDropdownMenuItem @select="copyOrder()">
         <CopyIcon aria-hidden="true" />
         复制单号
       </NvDropdownMenuItem>
       <NvDropdownMenuSeparator />
-      <NvDropdownMenuItem variant="destructive">
+      <NvDropdownMenuItem variant="destructive" @select="choice = '已选择删除'">
         <Trash2Icon aria-hidden="true" />
         删除
       </NvDropdownMenuItem>
     </NvDropdownMenuContent>
   </NvDropdownMenu>
+  <span v-if="choice" role="status">{{ choice }}</span>
 </Demo>
 
 ```vue

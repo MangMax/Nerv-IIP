@@ -223,7 +223,7 @@ const fromBomOptions = computed(() => bomCodeOptions(form.kind, form.fromBomCode
 const fromRevisionOptions = computed(() =>
   revisionOptions(form.kind, form.fromBomCode, form.fromRevision),
 )
-const toBomOptions = computed(() => bomCodeOptions(form.kind, form.toBomCode))
+const toBomOptions = computed(() => bomCodeOptions(form.kind, form.toBomCode, form.fromBomCode))
 const toRevisionOptions = computed(() =>
   revisionOptions(form.kind, form.toBomCode, form.toRevision),
 )
@@ -252,7 +252,13 @@ watch(
 )
 watch(
   () => form.fromBomCode,
-  () => syncRevision('fromBomCode'),
+  () => {
+    syncRevision('fromBomCode')
+    if (form.toBomCode && !toBomOptions.value.some((option) => option.value === form.toBomCode)) {
+      form.toBomCode = ''
+      form.toRevision = ''
+    }
+  },
 )
 watch(
   () => form.toBomCode,
@@ -485,6 +491,7 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
           :key="option.value"
           type="button"
           size="sm"
+          :aria-pressed="form.view === option.value"
           :variant="form.view === option.value ? 'default' : 'outline'"
           @click="form.view = option.value"
         >
@@ -495,8 +502,8 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
       <div class="grid gap-3 md:grid-cols-[11rem_1fr_1fr_9rem]">
         <NvField>
           <NvFieldLabel for="bom-kind">BOM 类型</NvFieldLabel>
-          <NvSelect id="bom-kind" v-model="form.kind">
-            <NvSelectTrigger class="h-9"><NvSelectValue /></NvSelectTrigger>
+          <NvSelect v-model="form.kind">
+            <NvSelectTrigger id="bom-kind" class="h-9"><NvSelectValue /></NvSelectTrigger>
             <NvSelectContent>
               <NvSelectItem
                 v-for="option in kindOptions"
@@ -541,10 +548,6 @@ function isContextNode(row: Pick<TreeRow, 'itemCode'>) {
             aria-label="组件物料"
             clearable
           />
-        </NvField>
-        <NvField v-else>
-          <NvFieldLabel>对比对象</NvFieldLabel>
-          <NvInput :model-value="form.kind === 'engineering' ? 'EBOM' : 'MBOM'" disabled />
         </NvField>
 
         <NvField v-if="form.view !== 'diff'">

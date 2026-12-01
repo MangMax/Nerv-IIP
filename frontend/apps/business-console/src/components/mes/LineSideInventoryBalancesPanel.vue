@@ -6,6 +6,7 @@ import { NvButton, NvDataTable, NvInput, NvPagination, NvStatusBadge } from '@ne
 import { RefreshCwIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import { inlineErrorMessage } from '@/utils/notify'
+import { formatWarehouseQuantity as quantity } from '@/utils/format'
 
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import { toRef } from 'vue'
@@ -43,10 +44,6 @@ const queryFilters = computed(() =>
 )
 
 const errorMessage = computed(() => inlineErrorMessage(props.error))
-
-function quantity(value?: number | null) {
-  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 }).format(value ?? 0)
-}
 
 function rowKey(item: BusinessConsoleMesLineSideInventoryBalanceItem) {
   return `${item.siteCode}-${item.locationCode}-${item.skuCode}-${item.uomCode}`

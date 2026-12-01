@@ -30,7 +30,7 @@ import {
 } from '@nerv-iip/ui'
 import { ref } from 'vue'
 
-const input = ref('WO-2406-0312')
+const input = ref('1156')
 const search = ref('')
 const sel = ref('line-a')
 const seg = ref('today')
@@ -70,7 +70,6 @@ const lines = [
     downtime: '114 分钟',
   },
 ] as const
-const tones = { run: '运行中', idle: '待机', alarm: '报警' } as const
 </script>
 
 <template>
@@ -191,7 +190,9 @@ const tones = { run: '运行中', idle: '待机', alarm: '报警' } as const
       <div class="g-cell" v-for="l in lines" :key="l.name">
         <span class="g-t">NvScreenStatusCard</span><NvScreenStatusCard v-bind="l" />
       </div>
-      <div class="g-cell g-span2"><span class="g-t">NvAlarmTable</span><NvAlarmTable /></div>
+      <div class="g-cell g-span2">
+        <span class="g-t">NvAlarmTable</span><NvAlarmTable more="" />
+      </div>
       <div class="g-cell">
         <span class="g-t">NvScreenStatusLight / NvScreenStatusTag</span>
         <NvScreenPanel
@@ -202,11 +203,10 @@ const tones = { run: '运行中', idle: '待机', alarm: '报警' } as const
             /><NvScreenStatusLight tone="alarm" label="报警" />
           </div>
           <div class="g-row" style="margin-top: 12px">
-            <NvScreenStatusTag tone="run">运行中</NvScreenStatusTag
-            ><NvScreenStatusTag tone="idle">待机</NvScreenStatusTag
-            ><NvScreenStatusTag tone="alarm">报警</NvScreenStatusTag>
-          </div></NvScreenPanel
-        >
+            <NvScreenStatusTag tone="run" label="运行中" />
+            <NvScreenStatusTag tone="idle" label="待机" />
+            <NvScreenStatusTag tone="alarm" label="报警" /></div
+        ></NvScreenPanel>
       </div>
       <div class="g-cell g-span3"><span class="g-t">NvKpiBar</span><NvKpiBar /></div>
     </div>

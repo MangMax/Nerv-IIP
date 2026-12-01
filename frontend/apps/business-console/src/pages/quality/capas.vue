@@ -404,6 +404,15 @@ function actionRowKey(row: QualityCapaActionItem) {
           </template>
         </NvToolbar>
       </template>
+      <template #cell-capaCode="{ row }">
+        <button
+          type="button"
+          class="text-left font-medium text-brand hover:underline focus-visible:outline-ring"
+          @click.stop="openCapa(row)"
+        >
+          {{ row.capaCode || '—' }}
+        </button>
+      </template>
       <template #cell-status="{ row }">
         <NvStatusBadge
           :value="row.status"
@@ -421,9 +430,7 @@ function actionRowKey(row: QualityCapaActionItem) {
       <NvSheetContent class="w-full gap-0 overflow-y-auto sm:max-w-2xl">
         <NvSheetHeader>
           <NvSheetTitle>{{ detailCapa?.capaCode ?? '纠正措施详情' }}</NvSheetTitle>
-          <NvSheetDescription>
-            8D 措施明细、效果验证结论与关单信息，来自该纠正措施单据。
-          </NvSheetDescription>
+          <NvSheetDescription class="sr-only">8D 措施、验证与关单记录</NvSheetDescription>
         </NvSheetHeader>
 
         <!-- `grid-cols-1` 把隐式的 auto 轨道换成 `minmax(0,1fr)`；`[&>*]:min-w-0` 解掉栅格子项
@@ -448,8 +455,8 @@ function actionRowKey(row: QualityCapaActionItem) {
           </p>
 
           <template v-if="detailCapa">
-            <dl class="grid gap-3 sm:grid-cols-2">
-              <div class="rounded-lg border bg-card p-3">
+            <dl class="capa-facts">
+              <div>
                 <dt class="text-xs text-muted-foreground">状态</dt>
                 <dd class="mt-1">
                   <NvStatusBadge
@@ -459,21 +466,21 @@ function actionRowKey(row: QualityCapaActionItem) {
                   />
                 </dd>
               </div>
-              <div class="rounded-lg border bg-card p-3">
+              <div>
                 <dt class="text-xs text-muted-foreground">措施进度</dt>
                 <dd class="mt-1 text-lg font-semibold tabular-nums">
                   {{ actionProgress(detailCapa) }}
                 </dd>
               </div>
-              <div class="rounded-lg border bg-card p-3">
+              <div>
                 <dt class="text-xs text-muted-foreground">来源 NCR</dt>
                 <dd class="mt-1 text-sm">{{ sourceNcrLabel(detailCapa) }}</dd>
               </div>
-              <div class="rounded-lg border bg-card p-3">
+              <div>
                 <dt class="text-xs text-muted-foreground">负责人</dt>
                 <dd class="mt-1 text-sm">{{ workerLabel(detailCapa.ownerUserId) }}</dd>
               </div>
-              <div class="rounded-lg border bg-card p-3">
+              <div>
                 <dt class="text-xs text-muted-foreground">到期</dt>
                 <dd
                   class="mt-1 text-sm"
@@ -483,11 +490,11 @@ function actionRowKey(row: QualityCapaActionItem) {
                   <span v-if="detailCapa.overdue">（已逾期）</span>
                 </dd>
               </div>
-              <div class="rounded-lg border bg-card p-3">
+              <div>
                 <dt class="text-xs text-muted-foreground">临时围堵措施</dt>
                 <dd class="mt-1 text-sm">{{ detailCapa.containmentAction?.trim() || '无' }}</dd>
               </div>
-              <div class="rounded-lg border bg-card p-3 sm:col-span-2">
+              <div>
                 <dt class="text-xs text-muted-foreground">根本原因</dt>
                 <dd class="mt-1 text-sm">{{ detailCapa.rootCause?.trim() || '待分析' }}</dd>
               </div>
@@ -590,30 +597,30 @@ function actionRowKey(row: QualityCapaActionItem) {
                 />
                 <NvButton type="submit" :disabled="capaWritePending">关闭 CAPA</NvButton>
               </form>
-              <dl class="grid gap-3 sm:grid-cols-2">
-                <div class="rounded-lg border bg-card p-3 sm:col-span-2">
+              <dl class="capa-facts">
+                <div>
                   <dt class="text-xs text-muted-foreground">效果验证结论</dt>
                   <dd class="mt-1 text-sm">
                     {{ detailCapa.effectivenessResult?.trim() || '尚未给出验证结论' }}
                   </dd>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div>
                   <dt class="text-xs text-muted-foreground">验证人</dt>
                   <dd class="mt-1 text-sm">
                     {{ workerLabel(detailCapa.effectivenessVerifiedByUserId, '—') }}
                   </dd>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div>
                   <dt class="text-xs text-muted-foreground">验证时间</dt>
                   <dd class="mt-1 text-sm">
                     {{ formatDateTime(detailCapa.effectivenessVerifiedAtUtc) }}
                   </dd>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div>
                   <dt class="text-xs text-muted-foreground">关单人</dt>
                   <dd class="mt-1 text-sm">{{ workerLabel(detailCapa.closedByUserId, '—') }}</dd>
                 </div>
-                <div class="rounded-lg border bg-card p-3">
+                <div>
                   <dt class="text-xs text-muted-foreground">关单时间</dt>
                   <dd class="mt-1 text-sm">{{ formatDateTime(detailCapa.closedAtUtc) }}</dd>
                 </div>
@@ -625,3 +632,18 @@ function actionRowKey(row: QualityCapaActionItem) {
     </NvSheet>
   </BusinessLayout>
 </template>
+
+<style scoped>
+.capa-facts > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-block: 0.375rem;
+  border-bottom: 1px solid var(--border);
+}
+.capa-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+</style>

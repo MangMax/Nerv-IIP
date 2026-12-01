@@ -1,15 +1,6 @@
 # 主数据 UX 模板规范（Master Data UX Templates）
 
-> 状态：草案 v1（设计规范，对标 SAP / Oracle / D365 / 同类 MES 的主数据维护范式）。
-> 适用：`apps/business-console` 「基础数据」域全部页面，**后续所有主数据模块照此抄、§1.5 评审照此卡**。
-> 体例：每个页型 = **判定**（何时用）→ **规则**（标准骨架 + 统一约定 + 关键交互 + 空状态）→ **正例/反例**（有现网证据才写）。§ 编号保持稳定（被 `interaction-patterns.md`、AGENTS 引用）。
-> 关联：
->
-> - 应用守则：[`apps/business-console/AGENTS.md`](https://github.com/Mang-X/Nerv-IIP/blob/main/frontend/apps/business-console/AGENTS.md)（§1.5 两轮自检、§3 区块、§4 区块与数据约定）
-> - 反馈规范：[`feedback-and-notifications.md`](../feedback-and-notifications.md)（toast 与内联，单一事实源）
-> - 列表基线：[`list-workbench.md`](./list-workbench.md)（FE-2 区块拼装）
-> - 创建/确认流：[`../flows/create-dialog.md`](../flows/create-dialog.md)、[`../flows/confirm-destroy.md`](../flows/confirm-destroy.md)
-> - 产品依据：[`docs/product/master-data/design.md`](https://github.com/Mang-X/Nerv-IIP/blob/main/docs/product/master-data/design.md) §6、[`数据字典 Reference`](https://github.com/Mang-X/Nerv-IIP/blob/main/docs/reference/master-data/dictionary.md)
+基础数据页面先按下列规则搭建，再按数据关系选择台账、目录或主从模板。
 
 ---
 
@@ -510,3 +501,16 @@ NvPageHeader（字典分组数 + [刷新] [+ 新建字典条目（选中可维�
 
 > 新建主数据页前：先按 §6 判定 IA 载体 → 选对应页型骨架（§1–§5/§7）→ 实现前过 AGENTS
 > §1.5-A、完成后过 §1.5-B + 本文 §7.2 清单。
+
+## 版本与相关规范
+
+> 状态：草案 v1（设计规范，对标 SAP / Oracle / D365 / 同类 MES 的主数据维护范式）。
+> 适用：`apps/business-console` 「基础数据」域全部页面，**后续所有主数据模块照此抄、§1.5 评审照此卡**。
+> 体例：每个页型 = **判定**（何时用）→ **规则**（标准骨架 + 统一约定 + 关键交互 + 空状态）→ **正例/反例**（有现网证据才写）。§ 编号保持稳定（被 `interaction-patterns.md`、AGENTS 引用）。
+> 关联：
+>
+> - 应用守则：[`apps/business-console/AGENTS.md`](https://github.com/Mang-X/Nerv-IIP/blob/main/frontend/apps/business-console/AGENTS.md)（§1.5 两轮自检、§3 区块、§4 区块与数据约定）
+> - 反馈规范：[`feedback-and-notifications.md`](../feedback-and-notifications.md)（toast 与内联，单一事实源）
+> - 列表基线：[`list-workbench.md`](./list-workbench.md)（FE-2 区块拼装）
+> - 创建/确认流：[`../flows/create-dialog.md`](../flows/create-dialog.md)、[`../flows/confirm-destroy.md`](../flows/confirm-destroy.md)
+> - 产品依据：[`docs/product/master-data/design.md`](https://github.com/Mang-X/Nerv-IIP/blob/main/docs/product/master-data/design.md) §6、[`数据字典 Reference`](https://github.com/Mang-X/Nerv-IIP/blob/main/docs/reference/master-data/dictionary.md)

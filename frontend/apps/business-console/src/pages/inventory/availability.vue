@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatWarehouseQuantity as formatQuantity } from '@/utils/format'
 import { inventoryFilterFields } from '@/composables/inventory/inventoryFilterFields'
 import type { NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
@@ -116,9 +117,11 @@ watch(
   (query) => {
     const sku = firstQuery(query.skuCode) || firstQuery(query.skuId)
     const lot = firstQuery(query.lotNo) || firstQuery(query.materialLotId)
+    const serial = firstQuery(query.serialNo)
     const location = firstQuery(query.locationCode)
     if (sku) filters.skuCode = sku
     if (lot) filters.lotNo = lot
+    if (serial) filters.serialNo = serial
     if (location) filters.locationCode = location
   },
   { immediate: true },
@@ -458,9 +461,6 @@ function lineFrozen(row: {
     (row.onHandQuantity ?? 0) - (row.availableQuantity ?? 0) - (row.reservedQuantity ?? 0),
     0,
   )
-}
-function formatQuantity(value?: number) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value ?? 0)
 }
 function firstQuery(value: unknown) {
   if (Array.isArray(value)) return typeof value[0] === 'string' ? value[0] : ''

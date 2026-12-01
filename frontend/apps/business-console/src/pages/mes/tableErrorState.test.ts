@@ -102,7 +102,7 @@ vi.mock('vue-router', async (importOriginal) => {
     useRouter: () => ({
       push: vi.fn(),
       replace: vi.fn(),
-      resolve: () => ({ href: '#' }),
+      resolve: () => ({ href: '#', matched: [{}], meta: {} }),
     }),
     onBeforeRouteLeave: () => {},
     RouterLink: { props: ['to'], template: '<a><slot /></a>' },

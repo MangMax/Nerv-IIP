@@ -14,6 +14,7 @@ import {
   useBusinessTelemetryHistory,
 } from '@/composables/equipment/useBusinessTelemetry'
 import { useTelemetryTagCatalog } from '@/composables/equipment/useEquipmentPickerCatalog'
+import EquipmentScopeLoadError from '@/components/equipment/EquipmentScopeLoadError.vue'
 import { useEquipmentScopeSelection } from '@/composables/equipment/useEquipmentScopeSelection'
 import { useMasterDataDisplayNames } from '@/composables/master-data/useMasterDataDisplayNames'
 import BusinessLayout from '@/layouts/BusinessLayout.vue'
@@ -78,9 +79,10 @@ const defaultWindowEndUtc = filters.windowEndUtc
 
 // 车间 → 产线 → 设备 级联范围：设备层是查询范围的唯一事实源；
 // 深链 query 里带了设备号时以它初始化下钻。
-const { scope, levels, devicesInScope, scopeLabel, scopePending } = useEquipmentScopeSelection({
-  device: routeQuery('deviceAssetId'),
-})
+const { scope, levels, devicesInScope, scopeLabel, scopePending, scopeError, retryScope } =
+  useEquipmentScopeSelection({
+    device: routeQuery('deviceAssetId'),
+  })
 watch(
   () => scope.value.device,
   (device) => {
@@ -389,8 +391,9 @@ function fromDateInput(value: string, dayOffset: number) {
       </NvFieldGroup>
     </div>
 
+    <EquipmentScopeLoadError v-if="scopeError" @retry="retryScope" />
     <EquipmentScopeOverviewCard
-      v-if="!hasDeviceScope"
+      v-else-if="!hasDeviceScope"
       :devices="devicesInScope"
       :scope-label="scopeLabel"
       :pending="scopePending"

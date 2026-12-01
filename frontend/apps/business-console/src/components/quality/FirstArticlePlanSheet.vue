@@ -168,9 +168,9 @@ async function submit() {
         result.activationError,
         '方案已创建但未启用，请在方案列表中重新启用。',
       )
-      return
+    } else {
+      notifySuccess(`首件检验方案 ${form.planCode.trim()} 已创建并启用。`)
     }
-    notifySuccess(`首件检验方案 ${form.planCode.trim()} 已创建并启用。`)
     openModel.value = false
     resetForm()
   } catch (error) {

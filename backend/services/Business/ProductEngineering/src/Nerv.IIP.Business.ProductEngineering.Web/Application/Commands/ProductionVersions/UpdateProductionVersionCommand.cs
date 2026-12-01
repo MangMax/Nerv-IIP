@@ -49,7 +49,7 @@ public sealed class UpdateProductionVersionCommandHandler(
             request.ProductionVersionId,
             cancellationToken))
         {
-            throw new KnownException($"物料 {version.SkuCode} 在该生效区间已有生产版本，请先归档或关闭现有版本。");
+            throw new KnownException($"物料 {version.SkuCode} 在该生效区间已有生产版本，请先归档或关闭现有版本。", errorCode: StatusCodes.Status409Conflict);
         }
 
         var binding = await ProductionVersionBindingValidator.ResolveAsync(

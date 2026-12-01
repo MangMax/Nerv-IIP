@@ -13,7 +13,6 @@ import {
 } from '@/composables/shared/lifecycleAction'
 import { usePendingWriteLeaveGuard } from '@nerv-iip/app-shell/pending-write'
 import WmsAssignWorkPoolDialog from '@/components/wms/WmsAssignWorkPoolDialog.vue'
-import WmsInventoryContextPanel from '@/components/wms/WmsInventoryContextPanel.vue'
 import WmsOperationalCandidateFilters from '@/components/wms/WmsOperationalCandidateFilters.vue'
 import { WMS_LINE_OWNER_TYPE_OPTIONS, wmsStatusTone } from '@/data/businessLabels'
 import { hasBusinessContext } from '@/composables/shared/businessContextBinding'
@@ -565,11 +564,6 @@ function refreshAll() {
     </NvPageHeader>
 
     <NvMetricStrip :cells="metricCells" />
-
-    <WmsInventoryContextPanel
-      title="库存明细"
-      gap-message="逐行的批次、序列号与预留冻结明细请从对应拣货任务进入库存页查看。"
-    />
 
     <!-- 读失败 / 未选组织环境都由表格自己的三态呈现，绝不退化成「暂无出库单」。 -->
     <NvDataTable
