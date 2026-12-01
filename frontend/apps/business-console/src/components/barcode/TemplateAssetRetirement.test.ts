@@ -18,7 +18,11 @@ vi.mock('@/stores/auth', () => ({
     principal: { permissionCodes: api.allowed ? ['business.barcodes.template-assets.retire'] : [] },
   }),
 }))
-vi.mock('@/utils/notify', () => ({ notifyError: api.error, notifySuccess: api.success }))
+vi.mock('@/utils/notify', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/notify')>()),
+  notifyError: api.error,
+  notifySuccess: api.success,
+}))
 
 const props = {
   organizationId: 'org-001',
@@ -154,6 +158,17 @@ describe('template asset retirement interaction', () => {
     expect(api.retire.mock.calls[1]![0].body).toEqual(api.retire.mock.calls[0]![0].body)
     expect(api.error.mock.calls.flat().join(' ')).not.toMatch(/secret|internal-object|敏感原因/)
     expect(wrapper.text()).not.toMatch(/secret|internal-object|敏感原因/)
+  })
+
+  it('shows the reference conflict after the server refuses retirement', async () => {
+    api.retire.mockRejectedValue({ status: 409 })
+    const wrapper = render()
+    await click(wrapper, '资产退役')
+    await wrapper.get('textarea').setValue('隔离样例退役')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role=alert]').text()).toContain('模板资产仍被引用')
+    expect(api.success).not.toHaveBeenCalled()
   })
 
   it('does not enable submission when the initial read fails', async () => {

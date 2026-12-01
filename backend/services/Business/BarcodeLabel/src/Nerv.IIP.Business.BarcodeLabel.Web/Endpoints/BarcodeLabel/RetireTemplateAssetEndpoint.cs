@@ -41,10 +41,20 @@ public sealed class RetireTemplateAssetEndpoint(ISender sender, TemplateAssetRet
                 options: null, contentType: null, cancellationToken: ct);
             return;
         }
-        var id = await sender.Send(new CreateTemplateAssetRetirementDecisionCommand(
-            req.OrganizationId, req.EnvironmentId, new LabelTemplateId(req.TemplateId), req.FileId,
-            req.Checksum, req.IdempotencyKey, subject, TemplateAssetRetirementDecision.RequiredPermission,
-            req.Reason, HttpContext.TraceIdentifier), ct);
-        await Send.OkAsync(new RetireTemplateAssetResponse(id.Id).AsResponseData(), cancellation: ct);
+        try
+        {
+            var id = await sender.Send(new CreateTemplateAssetRetirementDecisionCommand(
+                req.OrganizationId, req.EnvironmentId, new LabelTemplateId(req.TemplateId), req.FileId,
+                req.Checksum, req.IdempotencyKey, subject, TemplateAssetRetirementDecision.RequiredPermission,
+                req.Reason, HttpContext.TraceIdentifier), ct);
+            await Send.OkAsync(new RetireTemplateAssetResponse(id.Id).AsResponseData(), cancellation: ct);
+        }
+        catch (ReferencedTemplateAssetException exception)
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await HttpContext.Response.WriteAsJsonAsync(
+                new ResponseData(false, exception.Message, StatusCodes.Status409Conflict),
+                options: null, contentType: null, cancellationToken: ct);
+        }
     }
 }

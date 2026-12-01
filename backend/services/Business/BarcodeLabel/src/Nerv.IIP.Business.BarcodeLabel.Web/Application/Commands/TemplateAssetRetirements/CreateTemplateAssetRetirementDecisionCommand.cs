@@ -6,6 +6,8 @@ using Nerv.IIP.Business.BarcodeLabel.Infrastructure.Concurrency;
 
 namespace Nerv.IIP.Business.BarcodeLabel.Web.Application.Commands.TemplateAssetRetirements;
 
+public sealed class ReferencedTemplateAssetException(string message) : KnownException(message);
+
 public sealed record CreateTemplateAssetRetirementDecisionCommand(
     string OrganizationId,
     string EnvironmentId,
@@ -103,7 +105,7 @@ public sealed class CreateTemplateAssetRetirementDecisionCommandHandler(
         }
         if (currentReferences.Any(x => x.Id != template.Id || x.Status == LabelTemplate.ActiveStatus))
         {
-            throw new KnownException("模板资产仍可被标签模板引用，不能退役。");
+            throw new ReferencedTemplateAssetException("模板资产仍可被标签模板引用，不能退役。");
         }
 
         if (currentReferences.Any(x => x.Status != LabelTemplate.InactiveStatus))
@@ -134,7 +136,7 @@ public sealed class CreateTemplateAssetRetirementDecisionCommandHandler(
 
         if (batchDispositions.Contains(TemplateAssetReferenceDisposition.Reachable))
         {
-            throw new KnownException("模板资产仍可被打印批次引用，不能退役。");
+            throw new ReferencedTemplateAssetException("模板资产仍可被打印批次引用，不能退役。");
         }
 
         var decision = TemplateAssetRetirementDecision.Create(

@@ -135,20 +135,35 @@ describe('inventory workflow pages', () => {
     ['inbound', '1.000001', 1.000001],
     ['outbound', '1.000001', -1.000001],
     ['adjustment', '-0.000001', -0.000001],
-  ])('%s movements post the signed quantity at warehouse precision', async (type, input, expected) => {
-    routeState.query = { sourceDocumentId: 'DOC-1', skuCode: 'SKU-001', siteCode: 'S1', locationCode: 'A1' }
-    inventoryState.postMovement.mockResolvedValue({})
-    const wrapper = mountInventoryPage(MovementsPage)
-    useBusinessContextStore().patchContext({ organizationId: 'org-001', environmentId: 'env-dev' })
-    const movementType = wrapper.findAllComponents(uiStubs.NvSelect)
-      .find((field) => field.find('[aria-label="移动类型"]').exists())!
-    movementType.vm.$emit('update:modelValue', type)
-    await wrapper.get('#movement-quantity').setValue(input)
-    await wrapper.get('form').trigger('submit')
-    await flushPromises()
-    expect(inventoryState.postMovement.mock.calls[0]?.[0]).toMatchObject({ movementType: type, quantity: expected })
-    wrapper.unmount()
-  })
+  ])(
+    '%s movements post the signed quantity at warehouse precision',
+    async (type, input, expected) => {
+      routeState.query = {
+        sourceDocumentId: 'DOC-1',
+        skuCode: 'SKU-001',
+        siteCode: 'S1',
+        locationCode: 'A1',
+      }
+      inventoryState.postMovement.mockResolvedValue({})
+      const wrapper = mountInventoryPage(MovementsPage)
+      useBusinessContextStore().patchContext({
+        organizationId: 'org-001',
+        environmentId: 'env-dev',
+      })
+      const movementType = wrapper
+        .findAllComponents(uiStubs.NvSelect)
+        .find((field) => field.find('[aria-label="移动类型"]').exists())!
+      movementType.vm.$emit('update:modelValue', type)
+      await wrapper.get('#movement-quantity').setValue(input)
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(inventoryState.postMovement.mock.calls[0]?.[0]).toMatchObject({
+        movementType: type,
+        quantity: expected,
+      })
+      wrapper.unmount()
+    },
+  )
 
   it('uses design-system table components for the stock movement read face', () => {
     const wrapper = mountInventoryPage(MovementsPage)
