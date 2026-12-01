@@ -12,31 +12,7 @@ PDA 的 WMS 作业、质检、工序执行、维修工单和设备报警任务�
 
 工程资料：EBOM -> MBOM -> 工艺路线 -> 生产版本。
 
-```mermaid
-flowchart LR
-  subgraph Master["前置资料 / 主数据"]
-    M1["角色: 主数据维护员<br/>入口: /master-data/skus, /master-data/units<br/>对象/状态: SKU, UOM, 工厂资源 Active<br/>缺口: 无"]
-  end
-  subgraph Engineering["工程 / 工艺"]
-    E1["角色: 工程资料维护员<br/>入口: /engineering/items<br/>对象/状态: EngineeringItem Draft<br/>缺口: 无"]
-    E2["角色: 工程资料维护员<br/>入口: /engineering/ebom<br/>对象/状态: EBOM Draft -> Published<br/>缺口: 无"]
-    E3["角色: 工艺工程师<br/>入口: /engineering/mbom<br/>对象/状态: MBOM Draft -> Published<br/>缺口: 无"]
-    E4["角色: 工艺工程师<br/>入口: /engineering/standard-operations<br/>对象/状态: StandardOperation Enabled<br/>缺口: 无"]
-    E5["角色: 工艺工程师<br/>入口: /engineering/routings<br/>对象/状态: Routing Draft -> Published<br/>缺口: 无"]
-    E6["角色: 生产准备员<br/>入口: /engineering/production-versions<br/>对象/状态: ProductionVersion Draft -> Published<br/>缺口: 无"]
-    E7["角色: 工程变更员<br/>入口: /engineering/eco<br/>对象/状态: ECO/ECN release -> affected versions Archived<br/>缺口: effectiveDate 未来生效延迟切换后续深化"]
-  end
-  subgraph Downstream["下游引用"]
-    D1["角色: 计划员 / MES 主管<br/>入口: /planning, /mes/plans<br/>对象/状态: Published ProductionVersion 可被计划和 MES 引用<br/>缺口: 高级版本矩阵后续深化"]
-  end
-
-  M1 --> E1 --> E2 --> E3 --> E5 --> E6 --> D1
-  E4 --> E5
-  E7 -.变更归档.-> E2
-  E7 -.变更归档.-> E3
-  E7 -.变更归档.-> E5
-  E7 -.变更归档.-> E6
-```
+![准备物料、单位和工厂资源 → 登记工程物料，发布设计 BOM → 从设计修订编制制造 BOM → 选择已启用的标准工序，发布路线 → 关联制造 BOM 和路线，发布生产版本 → 引用已发布的生产版本](/images/processes/engineering.svg)
 
 | 节点                 | Business Console 页面                                                                        | BusinessGateway 门面                                                                                                         | 当前事实或缺口                                                          |
 | -------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -52,27 +28,7 @@ flowchart LR
 
 计划生产：需求 -> MRP -> APS -> 生产计划 -> 工单 -> 报工 -> 入库。
 
-```mermaid
-flowchart LR
-  subgraph Plan["计划 / 排程"]
-    P0["角色: 计划员<br/>前置: Published ProductionVersion, 可用物料范围<br/>入口: /planning<br/>对象/状态: Demand Active<br/>缺口: 无"]
-    P1["角色: 计划员<br/>入口: /planning<br/>对象/状态: MRP Run Completed, Suggestion Pending<br/>缺口: 无"]
-    P2["角色: 排程员<br/>入口: /scheduling<br/>对象/状态: SchedulePlan Draft -> Released<br/>当前: 表格 + 只读资源甘特<br/>缺口: 高级优化器和交互式重排"]
-  end
-  subgraph MES["制造执行"]
-    M1["角色: 生产主管<br/>入口: /mes/plans<br/>对象/状态: ProductionPlan Ready -> Converted<br/>缺口: 无"]
-    M2["角色: 生产主管<br/>入口: /mes/work-orders[+详情]<br/>对象/状态: WorkOrder Created -> Released；拆分/合并受理后回读<br/>缺口: 无"]
-    M3["角色: 班组长<br/>入口: /mes/dispatch<br/>对象/状态: Dispatch Pending -> Assigned<br/>缺口: 无"]
-    M4["角色: 操作员<br/>入口: /mes/operation-tasks<br/>对象/状态: OperationTask Running -> Completed<br/>缺口: 无"]
-    M5["角色: 操作员<br/>入口: /mes/production-reports<br/>对象/状态: ProductionReport Submitted<br/>缺口: 无"]
-    M6["角色: 仓储员<br/>入口: /mes/receipts<br/>对象/状态: FinishedGoodsReceipt Requested -> Posted/Failed<br/>缺口: 失败诊断仍需更直达"]
-  end
-  subgraph Inventory["库存回写"]
-    I1["角色: 库存管理员<br/>入口: /inventory/movements<br/>对象/状态: InventoryMovement Posted 或 Failed<br/>缺口: 无"]
-  end
-
-  P0 --> P1 --> P2 --> M1 --> M2 --> M3 --> M4 --> M5 --> M6 --> I1
-```
+![登记需求，运行 MRP 并核对建议 → 调整并发布排产方案 → 将计划转成工单并释放 → 给工序分配人员和设备 → 执行工序并报工 → 办理完工入库 → 查库存移动，确认过账结果](/images/processes/production.svg)
 
 | 节点              | Business Console 页面                               | BusinessGateway 门面                                                                                                                       | 当前事实或缺口                                                                                   |
 | ----------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
@@ -90,25 +46,7 @@ PDA 返工任务复用既有工序执行与报工入口，不增加新的顶级�
 
 仓储库存：收货 -> 上架 -> 库存 -> 拣货 -> 出库。
 
-```mermaid
-flowchart LR
-  subgraph Inbound["入库作业"]
-    W1["角色: 仓库收货员<br/>前置: SKU, UOM, 供应商, 仓库库位<br/>入口: /wms/inbound<br/>对象/状态: InboundOrder Open -> Received<br/>缺口: ASN 差异后续深化"]
-    W2["角色: 仓库上架员<br/>入口: /wms/putaway<br/>对象/状态: PutawayTask Open -> Completed<br/>缺口: 定向上架后续深化"]
-  end
-  subgraph Stock["库存事实"]
-    I1["角色: 库存管理员<br/>入口: /inventory/availability<br/>对象/状态: StockBalance OnHand/Reserved/Available<br/>缺口: 无"]
-    I2["角色: 库存管理员<br/>入口: /inventory/movements<br/>对象/状态: InventoryMovement Requested -> Posted/Failed<br/>缺口: 无"]
-  end
-  subgraph Outbound["出库作业"]
-    W3["角色: 仓库发货员<br/>入口: /wms/picking<br/>对象/状态: PickingTask Open -> Picked<br/>缺口: FEFO/FIFO 高级拣货后续深化"]
-    W4["角色: 仓库发货员<br/>入口: /wms/outbound<br/>对象/状态: OutboundOrder Reserved -> Completed 或 InventoryPostingFailed<br/>缺口: LPN/HU 后续深化"]
-    W5["角色: 仓库自动化员<br/>入口: /wms/wcs<br/>对象/状态: WcsTask Dispatched/Failed/Completed<br/>缺口: 不代表设备已在线"]
-  end
-
-  W1 --> W2 --> I1 --> W3 --> W4 --> I2
-  W4 -.自动化任务.-> W5
-```
+![按入库单核对并收货 → 确认上架库位 → 核对在手量、预留量和可用量 → 按任务拣货并确认出库 → 按来源单核对库存移动](/images/processes/warehouse.svg)
 
 | 节点       | Business Console 页面     | BusinessGateway 门面                              | 当前事实或缺口                                                   |
 | ---------- | ------------------------- | ------------------------------------------------- | ---------------------------------------------------------------- |
@@ -123,22 +61,7 @@ flowchart LR
 
 质量审批：检验 -> NCR -> 审批 -> 处置 -> 放行/返工/报废。
 
-```mermaid
-flowchart LR
-  subgraph Quality["质量管理"]
-    Q0["角色: 质量工程师<br/>前置: 检验计划, SKU, 批次/序列范围, 原因码<br/>入口: /quality/inspections<br/>对象/状态: InspectionRecord Created -> Passed/Failed<br/>缺口: 无"]
-    Q1["角色: 质量工程师<br/>入口: /quality/ncrs<br/>对象/状态: NCR Open<br/>缺口: 无"]
-    Q2["角色: 质量工程师<br/>入口: /quality/ncrs<br/>对象/状态: Disposition Draft -> Submitted<br/>缺口: 完整质量处置工作台后续深化"]
-  end
-  subgraph Approval["审批中心"]
-    A1["角色: 审批人<br/>入口: /approval<br/>对象/状态: ApprovalChain Started -> Approved/Rejected<br/>缺口: 跨域工作流体验后续深化"]
-  end
-  subgraph Outcome["处置结果"]
-    O1["角色: 质量工程师<br/>入口: /quality/ncrs<br/>对象/状态: Release / Rework / Scrap -> Closed<br/>缺口: 返工执行与报废财务影响后续深化"]
-  end
-
-  Q0 -->|failed| Q1 --> A1 --> Q2 --> O1
-```
+![记录检验结果 → 检验不合格时登记 NCR → 核对不合格记录并作出审批决定 → 按审批结果办理处置 → 核对放行、返工或报废结果并关闭记录](/images/processes/quality.svg)
 
 | 节点               | Business Console 页面   | BusinessGateway 门面                                                                                               | 当前事实或缺口                                           |
 | ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
@@ -152,22 +75,7 @@ flowchart LR
 
 设备维护：报警 -> 维修工单 -> 备件出库 -> 恢复 -> 可靠性指标。
 
-```mermaid
-flowchart LR
-  subgraph Telemetry["设备监控"]
-    T0["角色: 设备工程师<br/>前置: 设备台账, 采集标签, 报警规则<br/>入口: /equipment/telemetry/tags, /equipment/telemetry/alarm-rules<br/>对象/状态: Tag/AlarmRule Active<br/>缺口: 独立大屏后续深化"]
-    T1["角色: 设备工程师<br/>入口: /equipment/alarms<br/>对象/状态: Alarm Raised/Acknowledged/Shelved/Escalated -> Cleared<br/>缺口: 独立大屏后续深化"]
-  end
-  subgraph Maintenance["维护保养"]
-    M0["角色: 维修主管<br/>入口: /maintenance/work-orders<br/>对象/状态: MaintenanceWorkOrder Open -> Completed<br/>缺口: 完整 CMMS 工作台后续深化"]
-    M1["角色: 维修员<br/>入口: /maintenance/spare-parts<br/>对象/状态: SparePartIssue Requested -> Posted/Failed<br/>缺口: 备件库存策略后续深化"]
-    M2["角色: 维修员<br/>入口: /maintenance/work-orders<br/>对象/状态: Recovery Confirmed<br/>缺口: 无"]
-    M3["角色: 可靠性工程师<br/>入口: /maintenance/reliability, /maintenance/availability<br/>对象/状态: MTBF/MTTR/Availability Updated<br/>缺口: 高级分析后续深化"]
-  end
-
-  T0 --> T1 --> M0 --> M1 --> M2 --> M3
-  T1 -.clear 回写.-> M2
-```
+![配置采集标签和报警规则 → 确认报警并核对设备状态 → 创建维修工单 → 登记领用的备件 → 确认恢复并核对报警状态 → 核对可用率、MTBF 和 MTTR](/images/processes/equipment.svg)
 
 | 节点                       | Business Console 页面                                                                   | BusinessGateway 门面                                                                                                                                                                                                                                        | 当前事实或缺口                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -181,22 +89,7 @@ flowchart LR
 
 条码追溯：条码规则 -> 标签打印 -> 扫码 -> 追溯。
 
-```mermaid
-flowchart LR
-  subgraph Rules["规则与模板"]
-    B0["角色: 主数据维护员<br/>前置: SKU 默认条码规则, UOM, 追踪策略<br/>入口: /master-data/skus, /barcode/rules<br/>对象/状态: BarcodeRule Active<br/>缺口: 无"]
-    B1["角色: 标签管理员<br/>入口: /barcode/templates<br/>对象/状态: BarcodeTemplate Active<br/>缺口: 无"]
-  end
-  subgraph Print["打印"]
-    B2["角色: 标签管理员<br/>入口: /barcode/print-batches<br/>对象/状态: PrintBatch Reserved -> ReadyToPrint -> Sent<br/>缺口: 打印管理体验仍需产品化"]
-  end
-  subgraph Scan["扫码与追溯"]
-    B3["角色: 一线作业员<br/>入口: Business PDA 首页与 /scan；Business Console /barcode/scans<br/>对象/状态: 只读解析并按强 ID 直达；ScanRecord Accepted/Rejected<br/>缺口: 相机扫码与离线解析后续深化"]
-    B4["角色: 质量 / MES / 仓储<br/>入口: /mes/traceability<br/>对象/状态: EPCIS Object/Aggregation/Disaggregation Facts<br/>缺口: 跨域追溯图谱后续深化"]
-  end
-
-  B0 --> B1 --> B2 --> B3 --> B4
-```
+![配置 SKU 的条码规则 → 启用对应标签模板 → 建立打印批次并发送 → 扫码核对对象和处理结果 → 按追溯记录查询聚合与拆分关系](/images/processes/barcode.svg)
 
 | 节点             | Business Console 页面                 | BusinessGateway 门面                                                                                                                                                                                                  | 当前事实或缺口                                                                                                                                                               |
 | ---------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
