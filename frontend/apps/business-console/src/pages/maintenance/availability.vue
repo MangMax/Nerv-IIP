@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import type { EquipmentRuntimeAvailabilityWindow } from '@nerv-iip/api-client'
 import type { NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
 import { useMaintenanceAvailabilityWindows } from '@/composables/maintenance/useBusinessMaintenance'
@@ -29,6 +30,8 @@ import { computed, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { inlineErrorMessage } from '@/utils/notify'
 import { readFaceText } from '@/utils/readFace'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -193,11 +196,6 @@ function toLocalDateTime(value: string) {
 function toIsoDateTime(value: string) {
   const date = value ? new Date(value) : new Date()
   return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString()
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

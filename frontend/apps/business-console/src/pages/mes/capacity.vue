@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
 import { useMesCapacityImpacts } from '@/composables/mes'
@@ -31,6 +32,8 @@ import {
 import { RefreshCwIcon } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import { inlineErrorMessage } from '@/utils/notify'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -129,12 +132,6 @@ const columns: NvDataTableColumn<ImpactRow>[] = [
     accessor: (r) => (r.reasonCode ? describeEquipmentReason(r.reasonCode).label : '无'),
   },
 ]
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-}
 </script>
 
 <template>

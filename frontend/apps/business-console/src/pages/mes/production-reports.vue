@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleMesProductionReportRow } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -53,6 +54,8 @@ import { ClipboardPenIcon, RefreshCwIcon, Undo2Icon } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import { useTelemetryReportCandidates } from './useTelemetryReportCandidates'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -442,11 +445,6 @@ const columns: NvDataTableColumn<ReportRow>[] = [
 
 function formatQuantity(value?: number | null) {
   return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 }).format(value ?? 0)
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 function openWorkOrder(workOrderId?: string | null) {
   if (workOrderId) quickViewWorkOrderId.value = workOrderId

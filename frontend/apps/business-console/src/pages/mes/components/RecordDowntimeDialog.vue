@@ -18,7 +18,7 @@ import {
   NvSelectValue,
   NvDatePicker,
 } from '@nerv-iip/ui'
-import { toLocalDateTimeInput } from '../downtimeDates'
+import { toLocalDateTimeInput } from '@/utils/localDateInput'
 
 defineProps<{
   recordShowErrors: boolean

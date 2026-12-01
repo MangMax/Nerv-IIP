@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type {
   BusinessConsoleMesCreateShiftHandoverRequest,
@@ -63,6 +64,8 @@ import {
 } from '@/utils/notify'
 import HandoverSnapshotTables from './components/HandoverSnapshotTables.vue'
 import { incomingUserLabel, outgoingUserLabel } from './handoverDetailPresentation'
+
+const formatDateTime = localeDateTimeFormatter('未指定')
 
 definePage({
   meta: {
@@ -455,12 +458,6 @@ async function submitAccept() {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '未指定'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

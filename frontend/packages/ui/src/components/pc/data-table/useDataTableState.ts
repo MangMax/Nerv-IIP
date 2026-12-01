@@ -138,14 +138,13 @@ export function useDataTableState<T extends object>(
   }
   function distinctOptions(col: NvDataTableColumn<T>): NvDataTableFilterOption[] {
     if (col.filterOptions) return col.filterOptions
-    const seen = new Map<string, string>()
+    const values = new Set<string>()
     for (const row of props.rows) {
       const v = valueOf(row, col)
       if (v == null) continue
-      const s = String(v)
-      if (!seen.has(s)) seen.set(s, s)
+      values.add(String(v))
     }
-    return [...seen.values()]
+    return [...values]
       .sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
       .map((v) => ({ label: v, value: v }))
   }

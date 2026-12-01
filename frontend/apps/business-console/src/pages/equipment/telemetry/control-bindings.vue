@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { readFaceText } from '@/utils/readFace'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleTelemetryDeviceControlBindingItem } from '@nerv-iip/api-client'
@@ -51,6 +52,8 @@ import {
 } from '@nerv-iip/ui'
 import { PlusIcon, RefreshCwIcon } from '@lucide/vue'
 import { computed, reactive, ref, toRef } from 'vue'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -236,11 +239,6 @@ async function confirmDisable() {
 
 function rowKey(row: BusinessConsoleTelemetryDeviceControlBindingItem) {
   return row.deviceControlChannelBindingId ?? row.deviceAssetId ?? ''
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

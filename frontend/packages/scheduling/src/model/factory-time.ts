@@ -1,3 +1,4 @@
+import { Temporal } from 'temporal-polyfill'
 import type { SchedulingTimeContextItem } from '@nerv-iip/api-client'
 import type { ScheduleModel } from './types'
 
@@ -30,27 +31,24 @@ export function factoryTimeInstant(
   original: string,
 ): string | undefined {
   const normalized = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(wall) ? `${wall}:00` : wall
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(normalized)) return undefined
+  if (!timezone || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(normalized)) return undefined
   // 同值保留原始偏移/毫秒，也避免 DST 重叠区间的无操作保存被重新解释。
-  if (timezone && normalized === factoryTimeInput(original, timezone)) return original
-  const nominal = Date.parse(`${normalized}Z`)
-  if (!Number.isFinite(nominal)) return undefined
-  const candidates = new Set<number>()
-  // 前后一天的偏移覆盖 DST 切换两侧；只有唯一可回显的实际时刻才接受。
-  for (const delta of [-86400000, 0, 86400000]) {
-    const probe = nominal + delta
-    const displayed = factoryTimeInput(new Date(probe).toISOString(), timezone)
-    if (!displayed) return undefined
-    const offset = Date.parse(`${displayed}Z`) - probe
-    const candidate = nominal - offset
-    if (factoryTimeInput(new Date(candidate).toISOString(), timezone) === normalized)
-      candidates.add(candidate)
+  if (normalized === factoryTimeInput(original, timezone)) return original
+  try {
+    const instant = Temporal.PlainDateTime.from(normalized).toZonedDateTime(timezone, {
+      disambiguation: 'reject',
+    })
+    const candidate = new Date(instant.epochMilliseconds)
+    if (factoryTimeInput(candidate.toISOString(), timezone) !== normalized) return undefined
+    const originalDate = new Date(original)
+    if (Number.isFinite(originalDate.getTime())) {
+      candidate.setUTCMilliseconds(originalDate.getUTCMilliseconds())
+    }
+    return candidate.toISOString()
+  } catch (error) {
+    if (error instanceof RangeError) return undefined
+    throw error
   }
-  const originalMillis = Date.parse(original)
-  const milliseconds = Number.isFinite(originalMillis) ? ((originalMillis % 1000) + 1000) % 1000 : 0
-  return candidates.size === 1
-    ? new Date([...candidates][0] + milliseconds).toISOString()
-    : undefined
 }
 
 /** 未传时区的通用调用者保留原行为；APS 显式传空值时不猜时区。 */

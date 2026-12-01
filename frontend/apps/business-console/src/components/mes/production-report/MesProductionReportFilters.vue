@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localMidnightIso } from '@/utils/localDateInput'
 import type { BusinessConsoleMesProductionStatisticsDimension } from '@nerv-iip/api-client'
 import type { DateRange } from '@nerv-iip/ui'
 import {
@@ -44,8 +45,8 @@ const windowRange = computed<DateRange>({
   }),
   set: (range) => {
     const patch: Partial<MesProductionStatisticsFilters> = {}
-    if (range.start) patch.windowStartUtc = fromDateInput(range.start, 0)
-    if (range.end) patch.windowEndUtc = fromDateInput(range.end, 1)
+    if (range.start) patch.windowStartUtc = localMidnightIso(range.start, 0)
+    if (range.end) patch.windowEndUtc = localMidnightIso(range.end, 1)
     emit('update', patch)
   },
 })
@@ -56,11 +57,6 @@ function toDateInput(value: string, dayOffset = 0) {
   if (dayOffset) date.setDate(date.getDate() + dayOffset)
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
   return local.toISOString().slice(0, 10)
-}
-
-function fromDateInput(value: string, dayOffset: number) {
-  const [year, month, day] = value.split('-').map(Number)
-  return new Date(year!, month! - 1, day! + dayOffset).toISOString()
 }
 </script>
 

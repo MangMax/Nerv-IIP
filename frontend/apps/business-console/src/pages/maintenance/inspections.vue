@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { queryFilterField } from '@/composables/shared/documentFilterFields'
 import DirectoryPicker from '@/components/business/DirectoryPicker.vue'
 
@@ -67,6 +68,8 @@ import {
 } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
 import { computed, reactive, shallowRef, watch } from 'vue'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 const { resolveDevice, formatUom } = useMasterDataDisplayNames({ devices: true, uoms: true })
 const route = useRoute()
@@ -327,12 +330,6 @@ async function submitRecord() {
   } catch (error) {
     notifyOperationFailure('点检记录提交失败', error, '点检记录提交失败，请稍后重试。')
   }
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

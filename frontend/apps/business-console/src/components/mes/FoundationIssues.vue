@@ -3,6 +3,7 @@ import type { BusinessConsoleMesReadinessIssue } from '@nerv-iip/api-client'
 import type { MesFoundationReadinessFilters } from '@/composables/mes'
 import { hasRoutePermission } from '@/router/guards/auth'
 import { useAuthStore } from '@/stores/auth'
+import { groupBy } from 'es-toolkit/array'
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -13,14 +14,8 @@ const props = defineProps<{
 const auth = useAuthStore()
 const router = useRouter()
 const groups = computed(() => {
-  const result = new Map<string, BusinessConsoleMesReadinessIssue[]>()
-  for (const issue of props.issues) {
-    const key = `${issue.code}:${issue.severity}`
-    const group = result.get(key) ?? []
-    group.push(issue)
-    result.set(key, group)
-  }
-  return [...result.entries()].map(([key, issues]) => ({
+  const result = groupBy(props.issues, (issue) => `${issue.code}:${issue.severity}`)
+  return Object.entries(result).map(([key, issues]) => ({
     key,
     issues: issues.map((issue) => ({ issue, href: maintenanceUrl(issue) })),
     first: issues[0]!,

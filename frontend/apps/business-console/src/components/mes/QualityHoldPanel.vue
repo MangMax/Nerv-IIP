@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import CarriedContextSummary from '@/components/business/CarriedContextSummary.vue'
 import { useMesQualityHold } from '@/composables/mes'
 import { notifyError, notifyOperationFailure, notifySuccess } from '@/utils/notify'
@@ -18,6 +19,8 @@ import {
 } from '@nerv-iip/ui'
 import { LinkIcon, LockIcon, RefreshCwIcon, UnlockIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+
+const formatDateTime = localeDateTimeFormatter('—')
 
 const props = defineProps<{
   organizationId: string
@@ -109,12 +112,6 @@ function originLabel(origin?: string | null) {
 }
 function isReleaseEvent(kind?: string | null) {
   return kind === 'inspection-released' || kind === 'manual-force-released'
-}
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
 async function confirmRelease() {

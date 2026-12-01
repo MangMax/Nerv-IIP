@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatDateTime, formatWarehouseQuantity } from './format'
+import {
+  formatDate,
+  formatDateTime,
+  formatProductionQuantity,
+  formatWarehouseQuantity,
+  localeDateTimeFormatter,
+} from './format'
 
 describe('formatDateTime', () => {
   it('空值返回「无」', () => {
@@ -39,4 +45,19 @@ it('保留仓储数量六位精度，微小盘点差异仍可见', () => {
   expect(formatWarehouseQuantity(0.2525)).toBe('0.2525')
   expect(formatWarehouseQuantity(0.000001)).toBe('0.000001')
   expect(formatWarehouseQuantity(0)).toBe('0')
+})
+
+it('本地化时间保留业务缺值文案和非日期文本，有效时刻按设备语言显示', () => {
+  const format = localeDateTimeFormatter('尚未收到')
+  const instant = '2026-11-01T01:15:30-05:00'
+  expect(format(null)).toBe('尚未收到')
+  expect(localeDateTimeFormatter(undefined)(null)).toBeUndefined()
+  expect(format('本次录入')).toBe('本次录入')
+  expect(format(instant)).toBe(new Date(instant).toLocaleString())
+})
+
+it('生产数量保留三位小数，仓储数量保留六位，两者缺值均按零显示', () => {
+  expect(formatProductionQuantity(1.234567)).toBe('1.235')
+  expect(formatWarehouseQuantity(1.234567)).toBe('1.234567')
+  expect(formatProductionQuantity(null)).toBe('0')
 })

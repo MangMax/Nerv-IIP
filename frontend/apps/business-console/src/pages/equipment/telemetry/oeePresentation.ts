@@ -1,3 +1,4 @@
+import { localMidnightIso } from '@/utils/localDateInput'
 import type {
   BusinessConsoleTelemetryOeeAggregateBucket,
   BusinessConsoleTelemetryOeeAggregateDimension,
@@ -471,7 +472,7 @@ function nullable(value: string | null | undefined) {
  * 两个方向的换算只在这里做：本地日期的 0 点 ⇄ 对应时刻。
  */
 export function oeeWindowFromLocalDates(start: string, end: string) {
-  return { windowStartUtc: localMidnight(start, 0), windowEndUtc: localMidnight(end, 1) }
+  return { windowStartUtc: localMidnightIso(start, 0), windowEndUtc: localMidnightIso(end, 1) }
 }
 
 export function localDatesFromOeeWindow(windowStartUtc: string, windowEndUtc: string) {
@@ -483,11 +484,6 @@ export function recentOeeWindow(days: number, now = new Date()) {
   const today = localDateOf(now)
   const first = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1))
   return oeeWindowFromLocalDates(localDateOf(first), today)
-}
-
-function localMidnight(value: string, dayOffset: number) {
-  const [year, month, day] = value.split('-').map(Number)
-  return new Date(year!, month! - 1, day! + dayOffset).toISOString()
 }
 
 function localDate(value: string, dayOffset: number) {

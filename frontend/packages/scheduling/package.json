@@ -16,6 +16,7 @@
     "@nerv-iip/business-core": "workspace:*",
     "@nerv-iip/ui": "workspace:*",
     "@vueuse/core": "^15.0.0",
+    "temporal-polyfill": "1.0.9",
     "vue": "3.5.45"
   },
   "devDependencies": {

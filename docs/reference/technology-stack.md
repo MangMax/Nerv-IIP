@@ -63,8 +63,10 @@
 | Pinia Colada | 服务端状态/查询层；是否启用插件能力以当前 package/config 为准 | [Pinia Colada](https://pinia-colada.esm.dev/) | [posva/pinia-colada](https://github.com/posva/pinia-colada) |
 | Hey API OpenAPI TypeScript | OpenAPI → 前端客户端生成 | [openapi-ts](https://heyapi.dev/openapi-ts/get-started) | [hey-api/openapi-ts](https://github.com/hey-api/openapi-ts) |
 | shadcn-vue | Console UI 组件体系 | [shadcn-vue](https://www.shadcn-vue.com/docs/) | [unovue/shadcn-vue](https://github.com/unovue/shadcn-vue) |
-| VueUse | 可复用组合式工具候选/依赖；实际使用看 workspace manifest | [VueUse](https://vueuse.org/guide/) | [vueuse/vueuse](https://github.com/vueuse/vueuse) |
-| es-toolkit | 通用数据处理；已接受选择见 [ADR 0034](../adr/2026-08-24-0034-common-tools-and-time-toolchain.md)，实际使用看 workspace manifest | [es-toolkit](https://es-toolkit.dev/) | [toss/es-toolkit](https://github.com/toss/es-toolkit) |
+| VueUse | 上传文件缩略图用 useObjectUrl 管理对象 URL 生命周期 | [VueUse](https://vueuse.org/guide/) | [vueuse/vueuse](https://github.com/vueuse/vueuse) |
+| es-toolkit | 大屏设备分块、MES 问题分组和排产条目去重 | [es-toolkit](https://es-toolkit.dev/) | [toss/es-toolkit](https://github.com/toss/es-toolkit) |
+| date-fns | GS1 日期合法性校验、本地日期输入及排程时间范围 | [date-fns](https://date-fns.org/) | [date-fns/date-fns](https://github.com/date-fns/date-fns) |
+| Temporal（temporal-polyfill） | 排程包把工厂当地日期时间转成实际时刻，拒绝无效或有歧义的时间变更 | [Temporal](https://tc39.es/proposal-temporal/docs/) | [fullcalendar/temporal-polyfill](https://github.com/fullcalendar/temporal-polyfill) |
 
 ## Mobile PDA
 

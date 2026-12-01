@@ -1,3 +1,4 @@
+import { toLocalDateTimeInput } from '@/utils/localDateInput'
 import type { BusinessConsoleMesCreateReceiptRequest } from '@nerv-iip/api-client'
 import { computed, reactive, ref, watch } from 'vue'
 
@@ -33,10 +34,6 @@ function toPositiveNumber(value: string) {
 function optionalText(value: string) {
   const trimmed = value.trim()
   return trimmed || undefined
-}
-function toLocalDateTimeInput(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
 }
 function toIsoFromLocalInput(value: string) {
   const date = new Date(value)

@@ -1,3 +1,4 @@
+import { localeDateTimeFormatter } from '@/utils/format'
 import { useListSort } from '@/composables/shared/useListSort'
 import { statusActionGate } from '@nerv-iip/business-core'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -18,6 +19,8 @@ import {
 import type { LocationQueryRaw } from 'vue-router'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 export function useAlarmPage() {
   const router = useRouter()
@@ -632,11 +635,6 @@ export function useAlarmPage() {
       path: '/mes/downtime',
       query: { deviceAssetId: deviceAssetId ?? undefined },
     })
-  }
-  function formatDateTime(value?: string | null) {
-    if (!value) return '无'
-    const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
   }
 
   return {

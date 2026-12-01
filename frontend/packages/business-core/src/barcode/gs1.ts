@@ -1,3 +1,5 @@
+import { isValid, parseISO } from 'date-fns'
+
 /**
  * GS1-128 / GS1 DataMatrix 元素串（Application Identifier）解析——纯前端能力，
  * 用于 PDA 收货扫码自动带出批号/效期。仅覆盖收货常用 AI：
@@ -50,27 +52,13 @@ const VARIABLE_AIS = new Set(['10', '21'])
 /** YYMMDD → `YYYY-MM-DD`；DD=00 取当月末；非真实日历日期返回 undefined。 */
 function parseGs1Date(yymmdd: string): string | undefined {
   if (!/^\d{6}$/.test(yymmdd)) return undefined
-  const yy = Number(yymmdd.slice(0, 2))
-  const mm = Number(yymmdd.slice(2, 4))
-  let dd = Number(yymmdd.slice(4, 6))
-  if (mm < 1 || mm > 12) return undefined
-  const year = 2000 + yy
-  if (dd === 0) {
-    // GS1：日为 00 表示当月最后一天。
-    dd = new Date(Date.UTC(year, mm, 0)).getUTCDate()
-  }
-  // 按真实日历 round-trip 校验：Date.UTC 会把 2/31、4/31 静默进位到下个月，
-  // 回读三项不一致即非法日期（含闰年 2/29 的正确判定），拒绝而非静默归一化。
-  const probe = new Date(Date.UTC(year, mm - 1, dd))
-  if (
-    probe.getUTCFullYear() !== year ||
-    probe.getUTCMonth() !== mm - 1 ||
-    probe.getUTCDate() !== dd
-  ) {
-    return undefined
-  }
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${year}-${pad(mm)}-${pad(dd)}`
+  const year = 2000 + Number(yymmdd.slice(0, 2))
+  const month = yymmdd.slice(2, 4)
+  const day = yymmdd.slice(4)
+  // GS1 的 00 表示月末。按 UTC 校验日历日期，扫码设备所在时区不参与解析。
+  const calendarDay = day === '00' ? new Date(Date.UTC(year, Number(month), 0)).getUTCDate() : day
+  const iso = `${year}-${month}-${calendarDay}`
+  return isValid(parseISO(`${iso}T00:00:00Z`)) ? iso : undefined
 }
 
 /** 去除符号学标识符（如 `]C1`/`]d2`/`]Q3`）与前导 FNC1。 */

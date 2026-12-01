@@ -1,3 +1,4 @@
+import { toLocalDateTimeInput } from '@/utils/localDateInput'
 import type { BusinessConsoleCreateRushWorkOrderRequest } from '@nerv-iip/api-client'
 import { type useMesOperationTasks } from '@/composables/mes'
 import { useMesMaterialVersionCatalog } from '@/composables/mes/useMesPickerCatalog'
@@ -122,10 +123,6 @@ export function useRushWorkOrderDialog(
   function toIsoFromLocalInput(value: string) {
     const date = new Date(value)
     return Number.isNaN(date.getTime()) ? value : date.toISOString()
-  }
-  function toLocalDateTimeInput(date: Date) {
-    const offset = date.getTimezoneOffset() * 60_000
-    return new Date(date.getTime() - offset).toISOString().slice(0, 16)
   }
 
   function isNonEmpty(value: string) {

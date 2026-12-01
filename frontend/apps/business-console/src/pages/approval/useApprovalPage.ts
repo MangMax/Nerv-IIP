@@ -1,3 +1,4 @@
+import { localeDateTimeFormatter } from '@/utils/format'
 import type {
   BusinessConsoleApprovalChainItem,
   BusinessConsoleApprovalDecisionListItem,
@@ -22,6 +23,8 @@ import { notifyOperationFailure, notifySuccess } from '@/utils/notify'
 import { computed, reactive, shallowRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('—')
 
 export function useApprovalPage() {
   const auth = useAuthStore()
@@ -521,12 +524,6 @@ export function useApprovalPage() {
         row.documentId ??
         JSON.stringify(row),
     )
-  }
-
-  function formatDateTime(value?: string | null) {
-    if (!value) return '—'
-    const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
   }
 
   function firstQuery(value: unknown) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import type { NvDataTableColumn, NvMetricSegment } from '@nerv-iip/ui'
 import { useBusinessTelemetryTags } from '@/composables/equipment/useBusinessTelemetry'
 import { formatCompactTelemetryUnit } from '@/data/businessLabels'
@@ -45,6 +46,8 @@ import {
 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 definePage({
   meta: {
@@ -252,11 +255,6 @@ const visibleBlockCards = computed(() =>
 )
 function recordDowntime(deviceAssetId?: string | null) {
   void router.push({ path: '/mes/downtime', query: { deviceAssetId: deviceAssetId ?? undefined } })
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '无'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

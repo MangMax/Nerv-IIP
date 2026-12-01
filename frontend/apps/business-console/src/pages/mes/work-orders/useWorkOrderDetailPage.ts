@@ -1,3 +1,4 @@
+import { localeDateTimeFormatter } from '@/utils/format'
 import { traceabilityReturnPath } from '@/composables/mes/traceWorkOrderLink'
 import { statusActionGate } from '@nerv-iip/business-core'
 import type { NvDataTableColumn, NvMetricStatus, NvMetricTone, StatusTone } from '@nerv-iip/ui'
@@ -39,6 +40,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { operationTaskLabel } from '@/utils/mesTaskIdentity'
 import { useWorkOrderMaterialActions } from './useWorkOrderMaterialActions'
 import { useWorkOrderCancellation } from './useWorkOrderCancellation'
+
+const formatDateTime = localeDateTimeFormatter('无')
 
 export function useWorkOrderDetailPage() {
   const route = useRoute()
@@ -640,11 +643,6 @@ export function useWorkOrderDetailPage() {
         quantity: detail.value?.quantity?.toString() ?? undefined,
       },
     })
-  }
-  function formatDateTime(value?: string | null) {
-    if (!value) return '无'
-    const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
   }
   function formatQuantity(value?: number) {
     return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 }).format(value ?? 0)

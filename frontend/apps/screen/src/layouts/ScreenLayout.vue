@@ -102,7 +102,6 @@ withDefaults(
   },
 )
 
-const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 // 秒级展示：固定 1s 间隔，避免默认 rAF 每帧触发布局重算（大屏常驻页）
 const now = useScreenClock()
 
@@ -114,7 +113,7 @@ const time = computed(() => {
   const d = now.value
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 })
-const date = computed(() => WEEKDAYS[now.value.getDay()])
+const date = computed(() => now.value.toLocaleDateString('zh-CN', { weekday: 'long' }))
 </script>
 
 <template>

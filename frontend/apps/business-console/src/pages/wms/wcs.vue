@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeDateTimeFormatter } from '@/utils/format'
 import { documentFilterFields } from '@/composables/shared/documentFilterFields'
 import type { BusinessConsoleWmsWcsTaskItem } from '@nerv-iip/api-client'
 import type { NvDataTableColumn } from '@nerv-iip/ui'
@@ -44,6 +45,8 @@ import {
 import { CheckCircle2Icon, RefreshCwIcon, SendIcon, XCircleIcon } from '@lucide/vue'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+
+const formatDateTime = localeDateTimeFormatter('—')
 
 definePage({
   meta: {
@@ -298,11 +301,6 @@ const statusFilter = computed({
 })
 function statusLabel(value?: string | null) {
   return labelFor(WCS_TASK_STATUS_LABELS, value, '未知状态')
-}
-function formatDateTime(value?: string | null) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 
