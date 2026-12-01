@@ -741,8 +741,8 @@ try {
     $parsedWorkflow = Assert-FullChainV1WorkflowContract -Path (Join-Path $repoRoot '.github/workflows/ci.yml')
     $installer = 'scripts/ci/install-frontend-dependencies.sh'
     foreach ($jobName in @('business-full-chain-acceptance-v1', 'frontend-check', 'frontend-unit-test-shards', 'frontend-validation-shards')) {
-        $install = @($parsedWorkflow.jobs.$jobName.steps | Where-Object { $_.name -ceq 'Install frontend dependencies' })
-        Assert-Contract ($install.Count -eq 1 -and $install[0].run -ceq "bash $installer") "The $jobName job must run the shared frontend installer."
+        $install = @($parsedWorkflow.jobs.$jobName.steps | Where-Object { [string]::Equals($_.name, 'Install frontend dependencies', [StringComparison]::Ordinal) })
+        Assert-Contract ($install.Count -eq 1 -and [string]::Equals($install[0].run, "bash $installer", [StringComparison]::Ordinal)) "The $jobName job must run the shared frontend installer."
     }
     if (-not $IsWindows) {
         # Observe the arguments pnpm receives on a hosted install without contacting the registry.
@@ -753,7 +753,7 @@ source "$1"
 '@
         $invocation = Invoke-NativeCommandOutput -Command 'bash' -Arguments @('-c', $probe, 'probe', $installer) -WorkingDirectory $repoRoot -Name 'full-chain-frontend-install'
         $arguments = @($invocation.Stdout -split '\r?\n' | Where-Object { $_.StartsWith('<', [StringComparison]::Ordinal) })
-        Assert-Contract (($arguments -join ' ') -ceq '<-C> <frontend> <install> <--frozen-lockfile>') 'CI must install the frontend workspace against the frozen lockfile.'
+        Assert-Contract ([string]::Equals(($arguments -join ' '), '<-C> <frontend> <install> <--frozen-lockfile>', [StringComparison]::Ordinal)) 'CI must install the frontend workspace against the frozen lockfile.'
     }
     foreach ($requiredWorkflowFragment in @(
         'business-full-chain-acceptance-v1:',
