@@ -6,7 +6,7 @@ import {
   NvButton,
   NvDataTable,
   NvDropdownMenuItem,
-  NvToolbar,
+  NvInput,
   NvCheckbox,
   NvSelect,
   NvSelectTrigger,
@@ -17,7 +17,7 @@ import {
   NvRowActions,
   NvStatusBadge,
 } from '@nerv-iip/ui'
-import { CheckCircle2Icon, PlusIcon, RefreshCwIcon } from '@lucide/vue'
+import { CheckCircle2Icon, PlusIcon, RefreshCwIcon, SearchIcon } from '@lucide/vue'
 import MaintenanceWorkOrderCreateSheet from './components/MaintenanceWorkOrderCreateSheet.vue'
 import MaintenanceExpectedRestoreSheet from './components/MaintenanceExpectedRestoreSheet.vue'
 import MaintenanceWorkOrderCompleteSheet from './components/MaintenanceWorkOrderCompleteSheet.vue'
@@ -171,35 +171,42 @@ const {
       empty-message="暂无维护工单。设备报警或巡检发现异常时在此开单。"
     >
       <template #toolbar-start>
-        <NvToolbar v-model:search="keyword" search-placeholder="搜索工单号或设备编码">
-          <template #filters>
-            <NvSelect v-model="status"
-              ><NvSelectTrigger aria-label="工单状态" class="w-32"
-                ><NvSelectValue
-              /></NvSelectTrigger>
-              <NvSelectContent
-                ><NvSelectItem value="all">全部状态</NvSelectItem
-                ><NvSelectItem v-for="o in statusOptions" :value="o.value" :key="o.value">{{
-                  o.label
-                }}</NvSelectItem></NvSelectContent
-              ></NvSelect
-            >
-            <NvSelect v-model="priority"
-              ><NvSelectTrigger aria-label="工单优先级" class="w-32"
-                ><NvSelectValue
-              /></NvSelectTrigger>
-              <NvSelectContent
-                ><NvSelectItem value="all">全部优先级</NvSelectItem
-                ><NvSelectItem v-for="o in filterPriorityOptions" :value="o.value" :key="o.value">{{
-                  o.label
-                }}</NvSelectItem></NvSelectContent
-              ></NvSelect
-            >
-            <label class="flex items-center gap-2 whitespace-nowrap text-sm"
-              ><NvCheckbox v-model="overdue" />已超预计恢复时间</label
-            >
-          </template>
-        </NvToolbar>
+        <div class="grid w-full grid-cols-2 gap-2 sm:contents">
+          <NvInput
+            v-model="keyword"
+            type="search"
+            aria-label="搜索工单号或设备编码"
+            placeholder="搜索工单号或设备编码"
+            class="col-span-2 w-full sm:w-52"
+          >
+            <template #leading><SearchIcon aria-hidden="true" /></template>
+          </NvInput>
+          <NvSelect v-model="status"
+            ><NvSelectTrigger aria-label="工单状态" class="w-full sm:w-32"
+              ><NvSelectValue
+            /></NvSelectTrigger>
+            <NvSelectContent
+              ><NvSelectItem value="all">全部状态</NvSelectItem
+              ><NvSelectItem v-for="o in statusOptions" :value="o.value" :key="o.value">{{
+                o.label
+              }}</NvSelectItem></NvSelectContent
+            ></NvSelect
+          >
+          <NvSelect v-model="priority"
+            ><NvSelectTrigger aria-label="工单优先级" class="w-full sm:w-32"
+              ><NvSelectValue
+            /></NvSelectTrigger>
+            <NvSelectContent
+              ><NvSelectItem value="all">全部优先级</NvSelectItem
+              ><NvSelectItem v-for="o in filterPriorityOptions" :value="o.value" :key="o.value">{{
+                o.label
+              }}</NvSelectItem></NvSelectContent
+            ></NvSelect
+          >
+          <label class="col-span-2 flex items-center gap-2 whitespace-nowrap text-sm"
+            ><NvCheckbox v-model="overdue" />已超预计恢复时间</label
+          >
+        </div>
       </template>
       <template #cell-warrantyStatus="{ row }"
         ><NvStatusBadge
