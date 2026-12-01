@@ -87,7 +87,7 @@ const columns: NvDataTableColumn<(typeof rows.value)[number]>[] = [
   { key: 'orderedQuantity', header: '订单数量', align: 'end', width: 'w-28' },
   { key: 'receivedQuantity', header: '已收数量', align: 'end', width: 'w-28' },
   { key: 'openQuantity', header: '待收数量', align: 'end', width: 'w-28' },
-  { key: 'receiptReadiness', header: '收货状态', width: 'w-28' },
+  { key: 'receiptReadiness', header: '整单收货状态', width: 'w-28' },
   { key: 'actions', header: '操作', align: 'end', width: 'w-28' },
 ]
 
@@ -290,9 +290,11 @@ async function submit() {
           @click="openDialog(row)"
           >登记收货</NvButton
         >
-        <span v-if="receiptBlockReason(row)" class="text-sm text-muted-foreground">{{
-          receiptBlockReason(row)
-        }}</span>
+        <span
+          v-if="receiptBlockReason(row)"
+          class="mt-1 block text-sm whitespace-normal text-muted-foreground"
+          >{{ receiptBlockReason(row) }}</span
+        >
       </template>
     </NvDataTable>
 

@@ -3,7 +3,7 @@ import { useVirtualList } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { CheckIcon, PlusIcon, SearchIcon } from '@lucide/vue'
 import { cn } from '../../../lib/utils'
-import type { EntityPickerOption } from './types'
+import { distinctEntityCode, type EntityPickerOption } from './types'
 
 /**
  * 内部件（不从包外导出）：NvEntityPicker 两种形态共用的「搜索框 + 实体列表」。
@@ -227,7 +227,10 @@ defineExpose({ focus: () => inputEl.value?.focus() })
           />
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm">{{ option.label }}</span>
-            <span v-if="showCode" class="block truncate font-mono text-xs text-muted-foreground">
+            <span
+              v-if="showCode && distinctEntityCode(option)"
+              class="block truncate font-mono text-xs text-muted-foreground"
+            >
               {{ codeOf(option) }}
             </span>
           </span>

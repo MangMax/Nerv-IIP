@@ -13,11 +13,11 @@
   <circle cx="37" cy="190" r="7" fill="#206b73" />
   <path d="M37 198v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
   <text x="60" y="196" fill="#345a64" font-size="17">审批人</text>
-  <text x="240" y="196" fill="#152f3b" font-size="20">核对不合格记录并作出审批决定</text>
+  <text x="240" y="196" fill="#152f3b" font-size="20">重大处置需 MRB 评审及中央审批</text>
   <circle cx="37" cy="252" r="7" fill="#206b73" />
   <path d="M37 260v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
   <text x="60" y="258" fill="#345a64" font-size="17">质量工程师</text>
-  <text x="240" y="258" fill="#152f3b" font-size="20">按审批结果办理处置</text>
+  <text x="240" y="258" fill="#152f3b" font-size="20">按处置类型提交证据及所需审批记录</text>
   <circle cx="37" cy="314" r="7" fill="#206b73" />
   <text x="60" y="320" fill="#345a64" font-size="17">质量工程师</text>
   <text x="240" y="320" fill="#152f3b" font-size="20">核对放行、返工或报废结果并关闭记录</text>

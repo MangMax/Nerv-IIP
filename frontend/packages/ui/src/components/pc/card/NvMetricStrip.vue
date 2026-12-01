@@ -112,7 +112,7 @@ function chartAriaLabel(cell: NvMetricStripCell) {
       <p
         :class="
           cn(
-            'truncate text-2xl font-semibold tabular-nums tracking-tight',
+            'wrap-anywhere text-2xl font-semibold tabular-nums tracking-tight',
             cell.valueTone ? metricToneText[cell.valueTone] : '',
           )
         "

@@ -84,16 +84,28 @@ const operationColumns: NvDataTableColumn<BusinessConsoleErpOperationMachineOver
     header: '机器实绩工时',
     accessor: (row) => machineHours(row.actualMachineHours),
   },
-  { key: 'amounts', header: '预定分配（固定 / 变动 / 合计）' },
-  { key: 'lineage', header: '费率与结算' },
+  {
+    key: 'amounts',
+    cellClass: 'whitespace-normal wrap-anywhere',
+    header: '预定分配（固定 / 变动 / 合计）',
+  },
+  { key: 'lineage', cellClass: 'whitespace-normal wrap-anywhere', header: '费率与结算' },
 ]
 const monthlyColumns: NvDataTableColumn<BusinessConsoleErpMachineOverheadReconciliationItem>[] = [
   { key: 'workCenterId', header: '工作中心', accessor: (row) => row.workCenterId },
   { key: 'reconciliationStatus', header: '核对状态' },
-  { key: 'actual', header: '月度实际池（固定 / 变动 / 合计）' },
-  { key: 'applied', header: '已分配（固定 / 变动 / 合计）' },
-  { key: 'difference', header: '未 / 多分配差异' },
-  { key: 'revision', header: '期间与版本' },
+  {
+    key: 'actual',
+    cellClass: 'whitespace-normal wrap-anywhere',
+    header: '月度实际池（固定 / 变动 / 合计）',
+  },
+  {
+    key: 'applied',
+    cellClass: 'whitespace-normal wrap-anywhere',
+    header: '已分配（固定 / 变动 / 合计）',
+  },
+  { key: 'difference', cellClass: 'whitespace-normal wrap-anywhere', header: '未 / 多分配差异' },
+  { key: 'revision', cellClass: 'whitespace-normal wrap-anywhere', header: '期间与版本' },
 ]
 
 function queryOrder() {

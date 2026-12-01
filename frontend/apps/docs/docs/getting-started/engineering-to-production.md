@@ -38,7 +38,7 @@
 2. 在 `/engineering/items` 建立或检查工程物料。当前 `ItemCode` 语义冻结为 MasterData SKU 编码。
 3. 在 `/engineering/documents` 点击「登记文档」，选择图纸、作业指导或质量证据文件；上传完成后填写修订、选择文档类型和关联物料并登记。刷新列表，点击「查看」→「打开文件」→文件链接，确认内容。
 
-   ![在「登记工程文档」选修订、文档类型，上传文件后按需要选择关联物料。](/images/handbook-start/document.webp)
+   ![在「登记工程文档」填写修订号、选择文档类型，上传文件后按需要选择关联物料。](/images/handbook-start/document.webp)
 
 4. 在 `/engineering/ebom` 维护设计结构，确认替代料、虚拟件、位号、得率和损耗。
 5. 在 `/engineering/mbom` 将 EBOM 转为制造用料，确保非虚拟件（phantom）的 EBOM 子项 SKU 被 MBOM 物料行覆盖。

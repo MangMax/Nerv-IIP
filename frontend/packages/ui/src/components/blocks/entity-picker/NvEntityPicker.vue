@@ -15,7 +15,7 @@ import { ChevronsUpDownIcon, XIcon } from '@lucide/vue'
 import { cn } from '../../../lib/utils'
 import NvDialogContent from '../../pc/dialog/NvDialogContent.vue'
 import EntityPickerPanel from './EntityPickerPanel.vue'
-import type { EntityPickerOption, EntityPickerVariant } from './types'
+import { distinctEntityCode, type EntityPickerOption, type EntityPickerVariant } from './types'
 
 /**
  * Blocks — 实体选择器：从主数据目录（物料 / SKU / 设备 / 工厂 / 质量特性…）里挑一个实体，
@@ -118,7 +118,7 @@ const searchAriaLabel = computed(() => `搜索${props.ariaLabel ?? props.title}`
 
 /** 选中项要显示的编码：优先 `code`，否则回落 `value`；关掉编码行时为空。 */
 const selectedCode = computed(() =>
-  props.showCode ? (selected.value?.code ?? selected.value?.value) : undefined,
+  props.showCode && selected.value ? distinctEntityCode(selected.value) : undefined,
 )
 const selectedTitle = computed(() => {
   if (!selected.value) return undefined

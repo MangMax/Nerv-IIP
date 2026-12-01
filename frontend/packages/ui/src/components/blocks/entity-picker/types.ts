@@ -21,6 +21,11 @@ export interface EntityPickerOption {
   hint?: string
 }
 
+export function distinctEntityCode(option: EntityPickerOption): string {
+  const code = option.code ?? option.value
+  return code === option.label ? '' : code
+}
+
 /**
  * 实体选择器的呈现形态。
  *
