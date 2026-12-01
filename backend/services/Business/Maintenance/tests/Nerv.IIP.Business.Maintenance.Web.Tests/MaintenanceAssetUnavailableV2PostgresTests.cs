@@ -114,7 +114,7 @@ public sealed class MaintenanceAssetUnavailableV2PostgresTests
         await InitializeCapAsync(factory);
         using var client = CreateClient(factory);
 
-        var expectedRestore = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var expectedRestore = TruncateToMicroseconds(DateTimeOffset.UtcNow.AddHours(2));
         var response = await client.PostAsJsonAsync("/api/business/v2/maintenance/work-orders", V2Body("v2-pg-exact", ExactCode, expectedRestore));
         var body = await response.Content.ReadAsStringAsync();
 
