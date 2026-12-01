@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="388" viewBox="0 0 680 388" font-family="system-ui, sans-serif">
+  <title>质量审批操作流程</title>
+  <rect width="680" height="388" rx="12" fill="#f5f8fa" />
+  <text x="28" y="33" fill="#203947" font-size="22" font-weight="650">质量审批</text>
+  <circle cx="37" cy="66" r="7" fill="#206b73" />
+  <path d="M37 74v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="72" fill="#345a64" font-size="17">质量工程师</text>
+  <text x="240" y="72" fill="#152f3b" font-size="20">记录检验结果</text>
+  <circle cx="37" cy="128" r="7" fill="#206b73" />
+  <path d="M37 136v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="134" fill="#345a64" font-size="17">质量工程师</text>
+  <text x="240" y="134" fill="#152f3b" font-size="20">检验不合格时登记 NCR</text>
+  <circle cx="37" cy="190" r="7" fill="#206b73" />
+  <path d="M37 198v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="196" fill="#345a64" font-size="17">审批人</text>
+  <text x="240" y="196" fill="#152f3b" font-size="20">核对不合格记录并作出审批决定</text>
+  <circle cx="37" cy="252" r="7" fill="#206b73" />
+  <path d="M37 260v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="258" fill="#345a64" font-size="17">质量工程师</text>
+  <text x="240" y="258" fill="#152f3b" font-size="20">按审批结果办理处置</text>
+  <circle cx="37" cy="314" r="7" fill="#206b73" />
+  <text x="60" y="320" fill="#345a64" font-size="17">质量工程师</text>
+  <text x="240" y="320" fill="#152f3b" font-size="20">核对放行、返工或报废结果并关闭记录</text>
+  <text x="28" y="371" fill="#385562" font-size="16">从检验记录保留批次、来源单与 NCR 的关联。</text>
+</svg>

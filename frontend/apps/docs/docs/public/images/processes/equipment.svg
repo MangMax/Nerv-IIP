@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="450" viewBox="0 0 680 450" font-family="system-ui, sans-serif">
+  <title>设备维护操作流程</title>
+  <rect width="680" height="450" rx="12" fill="#f5f8fa" />
+  <text x="28" y="33" fill="#203947" font-size="22" font-weight="650">设备维护</text>
+  <circle cx="37" cy="66" r="7" fill="#206b73" />
+  <path d="M37 74v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="72" fill="#345a64" font-size="17">设备工程师</text>
+  <text x="240" y="72" fill="#152f3b" font-size="20">配置采集标签和报警规则</text>
+  <circle cx="37" cy="128" r="7" fill="#206b73" />
+  <path d="M37 136v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="134" fill="#345a64" font-size="17">设备工程师</text>
+  <text x="240" y="134" fill="#152f3b" font-size="20">确认报警并核对设备状态</text>
+  <circle cx="37" cy="190" r="7" fill="#206b73" />
+  <path d="M37 198v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="196" fill="#345a64" font-size="17">维修主管</text>
+  <text x="240" y="196" fill="#152f3b" font-size="20">创建维修工单</text>
+  <circle cx="37" cy="252" r="7" fill="#206b73" />
+  <path d="M37 260v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="258" fill="#345a64" font-size="17">维修员</text>
+  <text x="240" y="258" fill="#152f3b" font-size="20">登记领用的备件</text>
+  <circle cx="37" cy="314" r="7" fill="#206b73" />
+  <path d="M37 322v40m-4 -5 4 5 4 -5" stroke="#54858c" fill="none" />
+  <text x="60" y="320" fill="#345a64" font-size="17">维修员</text>
+  <text x="240" y="320" fill="#152f3b" font-size="20">确认恢复并核对报警状态</text>
+  <circle cx="37" cy="376" r="7" fill="#206b73" />
+  <text x="60" y="382" fill="#345a64" font-size="17">可靠性工程师</text>
+  <text x="240" y="382" fill="#152f3b" font-size="20">核对可用率、MTBF 和 MTTR</text>
+  <text x="28" y="433" fill="#385562" font-size="16">报警清除后，在原维修工单核对恢复记录。</text>
+</svg>

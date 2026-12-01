@@ -184,7 +184,11 @@ describe('product docs app contract', () => {
       expect(processContent).toContain(diagram)
     }
 
-    expect(processContent.match(/```mermaid/g)?.length ?? 0).toBeGreaterThanOrEqual(6)
+    const figures = [...processContent.matchAll(/!\[[^\]]+\]\(\/(images\/processes\/[^)]+)\)/g)]
+    expect(new Set(figures.map(([, asset]) => asset)).size).toBe(6)
+    for (const [, asset] of figures) {
+      expect(readDocsFile('public/' + asset)).toContain('<svg')
+    }
     expect(processContent).toContain('BusinessGateway 门面')
     expect(processContent).toContain('当前缺口')
   })
