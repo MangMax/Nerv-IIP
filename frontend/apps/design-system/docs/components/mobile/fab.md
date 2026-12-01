@@ -31,6 +31,9 @@ function onFabSelect(action) {
       </div>
       <NvFab :actions="fabActions" @select="onFabSelect" />
     </div>
+    <p class="mt-3 min-h-5 text-sm text-muted-foreground" role="status">
+      <template v-if="last">已选择「{{ last }}」</template>
+    </p>
   </section>
 </template>
 

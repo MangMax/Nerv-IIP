@@ -15,7 +15,7 @@ const actions = [
 ]
 const picked = ref('')
 function onAction(value) {
-  picked.value = value
+  picked.value = actions.find((action) => action.value === value).label
 }
 </script>
 
@@ -34,6 +34,9 @@ function onAction(value) {
       :actions="actions"
       @select="onAction"
     />
+    <p class="mt-3 min-h-5 text-sm text-muted-foreground" role="status">
+      <template v-if="picked">已选择「{{ picked }}」</template>
+    </p>
   </section>
 </template>
 
