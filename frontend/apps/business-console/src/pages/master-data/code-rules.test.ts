@@ -1,3 +1,5 @@
+import { useAuthStore } from '@/stores/auth'
+import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, reactive, shallowRef } from 'vue'
@@ -103,12 +105,25 @@ afterEach(() => {
 })
 
 beforeEach(() => {
+  setActivePinia(createPinia())
+  useAuthStore().$patch({
+    principal: { permissionCodes: ['business.masterdata.resources.manage'] },
+  })
   stub.createRuleVersion.mockReset().mockResolvedValue({})
   stub.notifyFailure.mockClear()
   stub.notifySuccess.mockClear()
 })
 
 describe('编码规则版本的变更原因', () => {
+  it('只读用户可以查看规则，不能新建版本', () => {
+    useAuthStore().$patch({
+      principal: { permissionCodes: ['business.masterdata.resources.read'] },
+    })
+    wrapper = mount(CodeRulesPage, { global: { stubs } })
+    expect(button('查看')).toBeDefined()
+    expect(button('新建版本')).toBeUndefined()
+  })
+
   it.each(['1.5', '2147483648', '0', '-1'])(
     '流水段宽度为 %s 时自动展开并定位，且不发请求',
     async (width) => {

@@ -108,7 +108,7 @@ watch(
         {{ treeListError }}
       </p>
 
-      <ScrollArea class="h-[28rem]">
+      <ScrollArea class="md:h-[28rem] max-md:[&_[data-slot=scroll-area-viewport]]:max-h-[35svh]">
         <div v-if="treePending && !forest.length" class="px-1 py-2 text-sm text-muted-foreground">
           加载层级中…
         </div>
@@ -151,7 +151,9 @@ watch(
             :expanded="expanded"
             :highlighted-key="highlightedKey"
             :selected-key="selectedKey"
-            :child-label-of="childLabelOf"
+            :child-label-of="
+              (type) => (can(P.masterDataResourcesManage) ? childLabelOf(type) : undefined)
+            "
             @select="selectNode"
             @toggle="toggleExpand"
             @create-child="openCreateChild"
@@ -266,11 +268,16 @@ watch(
           v-if="selectedNode.type === 'work-center'"
           class="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3"
         >
-          <NvButton v-if="stationLine" type="button" size="sm" @click="openRelatedStation">
+          <NvButton
+            v-if="stationLine && can(P.masterDataResourcesManage)"
+            type="button"
+            size="sm"
+            @click="openRelatedStation"
+          >
             <PlusIcon aria-hidden="true" />
             新建关联工位
           </NvButton>
-          <p v-else class="text-sm text-muted-foreground">
+          <p v-else-if="can(P.masterDataResourcesManage)" class="text-sm text-muted-foreground">
             工作中心或所属产线不可用，暂不能新建关联工位。
           </p>
           <NvButton as-child size="sm" variant="outline">
